@@ -194,7 +194,7 @@ export class Game {
     this.tradeRange = config.game.tradeRange;
     this.bayRange = config.game.bayRange;
     this.hirePrice = config.game.crew.hirePrice;
-    this.goods = Object.entries(config.goods).map(([id, good]) => ({ id, name: good.name }));
+    this.goods = Object.entries(config.goods).map(([id, good]) => ({ id, name: good.name, symbol: good.symbol }));
     this.ports = buildPorts(config.ports, this.world);
     this.npcs = new NpcDirector(this, config.npcs);
     this.economy = new Economy(this, config);
@@ -693,6 +693,7 @@ export class Game {
       cargo: { ...player.cargo },
       capacity: this.cargoCapacity(player),
       wanted: player.wanted,
+      shipType: player.shipType,
       upgrades: { ...player.upgrades },
       maxUpgradeLevel: this.economy.maxUpgradeLevel(player),
       crew: player.crew,
@@ -751,10 +752,15 @@ export class Game {
   shipInfos(): ShipInfo[] {
     const list: ShipInfo[] = [];
     for (const p of this.players.values()) {
-      if (p.online) list.push({ id: p.id, name: p.name, kind: p.kind, look: p.look, maxHp: p.stats.hull });
+      if (p.online) list.push({ id: p.id, name: p.name, kind: p.kind, look: p.look, model: p.stats.model, nation: '', maxHp: p.stats.hull });
     }
     for (const npc of this.npcs.list) {
-      if (npc.alive) list.push({ id: npc.id, name: npc.name, kind: npc.kind, look: 0, maxHp: this.ships[npc.shipType]?.hull ?? 1 });
+      if (npc.alive) {
+        const type = this.ships[npc.shipType];
+        // Patrouillen fahren unter der Flagge ihres Heimathafens.
+        const nation = npc.kind === 'patrol' ? (npc.home?.flag ?? '') : '';
+        list.push({ id: npc.id, name: npc.name, kind: npc.kind, look: 0, model: type?.model ?? 'brigg', nation, maxHp: type?.hull ?? 1 });
+      }
     }
     return list;
   }

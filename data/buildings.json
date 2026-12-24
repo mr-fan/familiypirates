@@ -1,13 +1,23 @@
 {
+  "haupthaus": {
+    "name": "Haupthaus",
+    "text": "Das Herz deiner Bucht. Kein anderes Gebäude kann höher ausgebaut sein als das Haupthaus.",
+    "levels": [
+      { "gold": 30, "goods": { "holz": 3 } },
+      { "gold": 200, "goods": { "holz": 14 } },
+      { "gold": 500, "goods": { "holz": 24, "tuch": 6 } }
+    ]
+  },
   "steg": {
     "name": "Steg",
-    "text": "Hier legt dein Schiff an und wird repariert. Alles andere braucht zuerst den Steg.",
+    "text": "Repariert dein Schiff in der Bucht. Der steinerne Kai der zweiten Stufe repariert doppelt so schnell.",
     "levels": [
-      { "gold": 30, "goods": { "holz": 3 } }
+      { "gold": 40, "goods": { "holz": 4 } },
+      { "gold": 180, "goods": { "holz": 12 } }
     ]
   },
   "lager": {
-    "name": "Lager",
+    "name": "Lagerhaus",
     "text": "Bewahrt Waren sicher auf: 20 Plätze je Stufe.",
     "levels": [
       { "gold": 60, "goods": { "holz": 8 } },
@@ -17,10 +27,11 @@
   },
   "werft": {
     "name": "Werft",
-    "text": "Erlaubt in den Häfen eine höhere Ausbaustufe für dein Schiff.",
+    "text": "Stufe 1: Schiffsausbau bis Stufe 2. Stufe 2: Brigg und Ausbau bis Stufe 3. Stufe 3: Fregatte.",
     "levels": [
       { "gold": 150, "goods": { "holz": 12 } },
-      { "gold": 320, "goods": { "holz": 20 } }
+      { "gold": 320, "goods": { "holz": 20 } },
+      { "gold": 600, "goods": { "holz": 26, "tuch": 8 } }
     ]
   },
   "taverne": {
@@ -33,8 +44,8 @@
     ]
   },
   "tuerme": {
-    "name": "Türme",
-    "text": "Schießen auf Piraten in der Nähe: eine Kanone je Stufe.",
+    "name": "Turm",
+    "text": "Schießt auf Piraten in der Nähe: eine Kanone je Stufe.",
     "levels": [
       { "gold": 120, "goods": { "holz": 6, "kanonen": 3 } },
       { "gold": 250, "goods": { "holz": 10, "kanonen": 6 } },
@@ -43,10 +54,11 @@
   },
   "mauer": {
     "name": "Mauer",
-    "text": "Schützt die Bucht beim großen Angriff. Der kommt erst später im Spiel.",
+    "text": "Erst aus Holz, dann aus Stein, dann aus Eisen. Schützt die Bucht beim großen Angriff, der erst später im Spiel kommt.",
     "levels": [
       { "gold": 100, "goods": { "holz": 10 } },
-      { "gold": 220, "goods": { "holz": 18 } }
+      { "gold": 220, "goods": { "holz": 18 } },
+      { "gold": 420, "goods": { "holz": 20, "kanonen": 6 } }
     ]
   }
 }

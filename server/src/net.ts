@@ -37,8 +37,9 @@ const ECONOMY_TEXT: Record<EconomyProblem, string> = {
   bay: 'Dafür musst du in deiner eigenen Bucht liegen.',
   unknown: 'Das gibt es hier nicht.',
   max: 'Das ist schon ganz ausgebaut.',
-  werft: 'Dafür ist deine Werft noch zu klein. Baue sie in deiner Bucht aus.',
-  steg: 'Baue zuerst den Steg.',
+  werft: 'Dafür ist die Werft in deiner Bucht noch zu klein.',
+  haupthaus: 'Baue zuerst dein Haupthaus weiter aus.',
+  sameShip: 'Dieses Schiff fährst du schon.',
   gold: 'Dafür reicht dein Gold nicht.',
   goods: 'Dir fehlen Waren im Laderaum.',
   crewFull: 'Deine Crew ist vollzählig.',
@@ -209,7 +210,9 @@ export function attachNet(httpServer: HttpServer, game: Game, log: (line: string
       const result =
         msg.type === 'upgrade'
           ? economy.upgradeShip(player, msg.id)
-          : msg.type === 'hire'
+          : msg.type === 'buyShip'
+            ? economy.buyShip(player, msg.id)
+            : msg.type === 'hire'
             ? economy.hire(player, msg.amount)
             : msg.type === 'build'
               ? economy.build(player, msg.id)
@@ -260,6 +263,7 @@ export function attachNet(httpServer: HttpServer, game: Game, log: (line: string
       bayRange: game.bayRange,
       hirePrice: game.hirePrice,
       upgrades: game.economy.upgradeOptions,
+      shipyard: game.economy.shipOffers,
       buildings: game.economy.buildingOptions,
       bays: game.economy.bayInfos(),
       island: game.economy.islandInfo(),

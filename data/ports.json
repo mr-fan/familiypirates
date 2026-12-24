@@ -2,6 +2,7 @@
   "port_royal": {
     "name": "Port Royal",
     "nation": "England",
+    "flag": "england",
     "view": "england",
     "governor": true,
     "info": "Jamaika ist seit 1655 englisch. 1692 versank bei einem Erdbeben ein großer Teil der Stadt im Meer.",
@@ -18,6 +19,7 @@
   "santiago_de_cuba": {
     "name": "Santiago de Cuba",
     "nation": "Spanien",
+    "flag": "spanien",
     "view": "spanien",
     "governor": true,
     "info": "1515 von den Spaniern gegründet und früher die Hauptstadt Kubas. Die Festung San Pedro de la Roca über der Bucht soll die Stadt vor Piraten schützen.",
@@ -34,11 +36,12 @@
   "tortuga": {
     "name": "Tortuga",
     "nation": "Frankreich",
+    "flag": "frankreich",
     "view": "piratennest",
     "governor": false,
     "info": "Die Schildkröteninsel war im 17. Jahrhundert das bekannteste Versteck der Bukaniere. Seit dem Frieden von Rijswijk 1697 gilt der Westen Hispaniolas als französisch.",
-    "fort": [57, 10],
-    "dock": [58, 13.5],
+    "fort": [60, 9],
+    "dock": [61, 13.5],
     "prices": {
       "zucker": { "buy": 24, "sell": 20 },
       "tabak": { "buy": 20, "sell": 17 },

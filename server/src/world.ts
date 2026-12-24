@@ -88,6 +88,8 @@ export class World {
       height: this.height,
       blockTiles: block,
       rows: [...data.rows],
+      landscape: [...data.landscape],
+      features: data.features.map((feature) => ({ ...feature })),
       labels: data.labels.map((label) => ({ ...label })),
     };
   }

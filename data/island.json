@@ -3,8 +3,7 @@
   "name": "Festung der Piratenbande",
   "levels": [
     { "name": "Palisade", "gold": 200, "goods": { "holz": 20, "kanonen": 4 } },
-    { "name": "Wachtürme", "gold": 400, "goods": { "holz": 40, "kanonen": 10 } },
-    { "name": "Steinmauer", "gold": 800, "goods": { "holz": 60, "kanonen": 20 } },
-    { "name": "Große Festung", "gold": 1500, "goods": { "holz": 100, "kanonen": 40 } }
+    { "name": "Steinfestung", "gold": 500, "goods": { "holz": 40, "kanonen": 12 } },
+    { "name": "Große Festung", "gold": 1200, "goods": { "holz": 80, "kanonen": 30 } }
   ]
 }

@@ -3,7 +3,7 @@
 // Browser- noch Node-Funktionen verwenden.
 
 /** Wird erhöht, sobald sich das Nachrichtenformat ändert. */
-export const PROTOCOL_VERSION = 4;
+export const PROTOCOL_VERSION = 5;
 
 export const NAME_MAX_LENGTH = 16;
 /** Längste Nachricht, die der Server von einem Client annimmt (Zeichen). */
@@ -69,6 +69,12 @@ export interface HireMsg {
   amount: number;
 }
 
+/** In der Werft eines Hafens ein anderes Schiff kaufen (z. B. id "brigg"). */
+export interface BuyShipMsg {
+  type: 'buyShip';
+  id: string;
+}
+
 /** Ein Gebäude in der eigenen Bucht bauen oder ausbauen (z. B. id "steg"). */
 export interface BuildMsg {
   type: 'build';
@@ -96,6 +102,7 @@ export type ClientMsg =
   | TradeMsg
   | FireMsg
   | UpgradeMsg
+  | BuyShipMsg
   | HireMsg
   | BuildMsg
   | StoreMsg
@@ -104,6 +111,23 @@ export type ClientMsg =
 // ---------------------------------------------------------------------------
 // Server -> Client
 // ---------------------------------------------------------------------------
+
+/** Schiffsbilder, die es gibt. Die Brigg ist das Schiff aus dem Kenney-Paket. */
+export const SHIP_MODELS = ['schaluppe', 'brigg', 'fregatte', 'handelsschiff', 'schatzgaleone', 'piratenkoenig'] as const;
+export type ShipModel = (typeof SHIP_MODELS)[number];
+
+/** Landschaften, die als Fläche auf dem Land liegen. Buchstabe in world.json: D, S, U, T. */
+export const ZONE_KINDS = ['dschungel', 'savanne', 'sumpf', 'teich'] as const;
+export type ZoneKind = (typeof ZONE_KINDS)[number];
+
+/** Etwas Großes auf dem Land, z. B. ein Berg. Nur zum Ansehen. */
+export interface FeatureInfo {
+  /** Bildname im Atlas "objekte". */
+  sprite: string;
+  /** Mitte in Kacheln. */
+  x: number;
+  y: number;
+}
 
 /** Beschriftung auf der Karte, z. B. "Jamaika" oder "Karibisches Meer". */
 export interface LabelInfo {
@@ -123,12 +147,20 @@ export interface WorldInfo {
   blockTiles: number;
   /** Die Karte von Nord nach Süd: '#' = Land, '.' = Wasser. */
   rows: string[];
+  /**
+   * Landschaft, gleiche Größe wie rows: 'D' Dschungel, 'S' Savanne, 'U' Sumpf,
+   * 'T' Teich, '.' nichts Besonderes. Nur zum Ansehen.
+   */
+  landscape: string[];
+  features: FeatureInfo[];
   labels: LabelInfo[];
 }
 
 export interface GoodInfo {
   id: string;
   name: string;
+  /** Name des Symbols im Paket Piratenspiel-Assets, z. B. "zucker" für symbol_zucker. Leer = keins. */
+  symbol: string;
 }
 
 export interface PortPrice {
@@ -142,11 +174,17 @@ export interface PortPrice {
 export const PORT_VIEWS = ['england', 'spanien', 'frankreich', 'holland', 'piratennest'] as const;
 export type PortView = (typeof PORT_VIEWS)[number];
 
+/** Nationen mit eigenen Schiffen und Flaggen (Bilder im Atlas "nationen"). */
+export const NATIONS = ['england', 'spanien', 'frankreich', 'holland'] as const;
+export type Nation = (typeof NATIONS)[number];
+
 export interface PortInfo {
   id: string;
   name: string;
   /** Wem der Hafen um 1700 gehört, z. B. "Spanien". */
   nation: string;
+  /** Unter welcher Flagge die Patrouillen des Hafens fahren. */
+  flag: Nation;
   /** Ein Satz Geschichte zum Hafen. */
   info: string;
   /** Welches Stadtbild beim Anlegen gezeigt wird. */
@@ -175,6 +213,23 @@ export interface BuildOption {
   levels: Cost[];
 }
 
+/** Ein Schiff, das man in der Werft kaufen kann. */
+export interface ShipOffer {
+  id: string;
+  name: string;
+  text: string;
+  model: ShipModel;
+  price: Cost;
+  /** So hoch muss die Werft in der eigenen Bucht sein. */
+  needsYard: number;
+  hull: number;
+  cannons: number;
+  cargo: number;
+  crew: number;
+  /** Höchstgeschwindigkeit in Pixeln pro Sekunde. */
+  speed: number;
+}
+
 /** Eine Bucht auf der Karte. Was alle sehen dürfen. */
 export interface BayInfo {
   id: number;
@@ -186,7 +241,10 @@ export interface BayInfo {
   /** Nummer des Besitzers, 0 = noch frei. */
   ownerId: number;
   ownerName: string;
+  /** Farbe des Besitzers (wie bei seinem Schiff). */
+  ownerLook: number;
   /** Ausbaustufen, die man von See aus sieht. */
+  haupthaus: number;
   steg: number;
   tuerme: number;
   mauer: number;
@@ -216,6 +274,8 @@ export interface YouState {
   capacity: number;
   /** true, solange Patrouillen den Spieler jagen. */
   wanted: boolean;
+  /** Das eigene Schiff (Kennung aus ships.json). */
+  shipType: string;
   /** Ausbaustufen des Schiffs je Ausbau. */
   upgrades: Record<string, number>;
   /** Höchste Stufe, die die Werften zurzeit bauen (hängt an der eigenen Werft). */
@@ -241,6 +301,10 @@ export interface ShipInfo {
   kind: ShipKind;
   /** Farbe des Schiffs bei Spielern, vom Server vergeben. */
   look: number;
+  /** Welches Schiffsbild gezeigt wird. */
+  model: ShipModel;
+  /** Unter welcher Flagge das Schiff fährt. Leer bei Spielern, Händlern und Piraten. */
+  nation: Nation | '';
   /** Rumpfpunkte eines heilen Schiffs. */
   maxHp: number;
 }
@@ -285,6 +349,8 @@ export interface WelcomeMsg {
   /** Preis für einen Matrosen in der Taverne. */
   hirePrice: number;
   upgrades: BuildOption[];
+  /** Schiffe, die es in der Werft zu kaufen gibt. */
+  shipyard: ShipOffer[];
   buildings: BuildOption[];
   bays: BayInfo[];
   island: IslandInfo | null;
@@ -435,7 +501,7 @@ export function parseClientMsg(raw: string): ClientMsg | null {
     return { type: 'fire', side };
   }
 
-  if (data.type === 'upgrade' || data.type === 'build') {
+  if (data.type === 'upgrade' || data.type === 'build' || data.type === 'buyShip') {
     const { id } = data;
     if (typeof id !== 'string' || !ID_PATTERN.test(id)) return null;
     return { type: data.type, id };

@@ -74,7 +74,7 @@ describe('Werft im Hafen', () => {
     expect(game.youState(anna).maxUpgradeLevel).toBe(1);
     expect(game.economy.upgradeShip(anna, 'rumpf')).toEqual({ ok: false, problem: 'werft' });
 
-    anna.buildings = { steg: 1, werft: 1 };
+    anna.buildings = { haupthaus: 1, werft: 1 };
     expect(game.youState(anna).maxUpgradeLevel).toBe(2);
     expect(game.economy.upgradeShip(anna, 'rumpf')).toEqual({ ok: true, amount: 2 });
     expect(anna.stats.hull).toBe(140);
@@ -97,6 +97,91 @@ describe('Werft im Hafen', () => {
     expect(anna.gold).toBe(100);
     expect(anna.cargo).toEqual({ holz: 5 });
     expect(anna.upgrades).toEqual({});
+  });
+});
+
+describe('Schiffsklassen', () => {
+  it('verkauft das große Schiff erst, wenn die eigene Werft groß genug ist', () => {
+    const { game, anna } = setup();
+    anna.gold = 300;
+    anna.cargo = { holz: 6 };
+    expect(game.economy.shipOffers.map((o) => [o.id, o.needsYard])).toEqual([
+      ['test', 0],
+      ['gross', 2],
+    ]);
+    expect(game.economy.buyShip(anna, 'gross')).toEqual({ ok: false, problem: 'werft' });
+    anna.buildings = { haupthaus: 2, werft: 2 };
+    game.drainEvents();
+    expect(game.economy.buyShip(anna, 'gross')).toEqual({ ok: true, amount: 1 });
+    expect(anna.gold).toBe(240);
+    expect(anna.cargo).toEqual({ holz: 4 });
+    expect(anna.shipType).toBe('gross');
+    expect(anna.stats).toMatchObject({ hull: 200, cannons: 5, cargoCapacity: 30, crew: 16, radius: 36 });
+    expect(anna.hp).toBe(200);
+    expect(game.youState(anna)).toMatchObject({ shipType: 'gross', capacity: 30, crew: 10, maxCrew: 16 });
+    expect(game.shipInfos().find((s) => s.id === anna.id)).toMatchObject({ model: 'fregatte', maxHp: 200 });
+    expect(game.drainEvents()).toContainEqual({ type: 'roster' });
+    expect(game.economy.buyShip(anna, 'gross')).toEqual({ ok: false, problem: 'sameShip' });
+  });
+
+  it('nimmt den Ausbau mit aufs neue Schiff', () => {
+    const { game, anna } = setup();
+    anna.gold = 500;
+    anna.cargo = { holz: 6 };
+    anna.buildings = { haupthaus: 2, werft: 2 };
+    game.economy.upgradeShip(anna, 'rumpf');
+    game.economy.upgradeShip(anna, 'kanonen');
+    expect(anna.stats).toMatchObject({ hull: 120, cannons: 4 });
+    expect(game.economy.buyShip(anna, 'gross').ok).toBe(true);
+    expect(anna.stats).toMatchObject({ hull: 220, cannons: 6 });
+    expect(anna.upgrades).toEqual({ rumpf: 1, kanonen: 1 });
+  });
+
+  it('lehnt ab, was nicht geht', () => {
+    const { game, anna } = setup();
+    anna.gold = 300;
+    anna.cargo = { holz: 6 };
+    anna.buildings = { haupthaus: 2, werft: 2 };
+    expect(game.economy.buyShip(anna, 'floss')).toEqual({ ok: false, problem: 'unknown' });
+    expect(game.economy.buyShip(anna, 'constructor')).toEqual({ ok: false, problem: 'unknown' });
+    anna.gold = 10;
+    expect(game.economy.buyShip(anna, 'gross')).toEqual({ ok: false, problem: 'gold' });
+    anna.gold = 300;
+    Object.assign(anna, OPEN_SEA);
+    expect(game.economy.buyShip(anna, 'gross')).toEqual({ ok: false, problem: 'port' });
+    expect(anna.shipType).toBe('test');
+
+    // Zurück aufs kleine Schiff geht nur, wenn die Ladung hineinpasst.
+    Object.assign(anna, { x: 224, y: 672 });
+    game.economy.buyShip(anna, 'gross');
+    anna.cargo = { zucker: 25 };
+    expect(game.economy.buyShip(anna, 'test')).toEqual({ ok: false, problem: 'space' });
+    expect(anna.shipType).toBe('gross');
+    anna.cargo = { zucker: 8 };
+    expect(game.economy.buyShip(anna, 'test')).toEqual({ ok: true, amount: 1 });
+    expect(anna.hp).toBe(100);
+  });
+
+  it('erlaubt mit der Werft höhere Ausbaustufen, aber nie mehr als drei', () => {
+    const { game, anna } = setup();
+    for (const [werft, max] of [[0, 1], [1, 2], [2, 3], [3, 3]] as const) {
+      anna.buildings = { haupthaus: 3, werft };
+      expect(game.youState(anna).maxUpgradeLevel).toBe(max);
+    }
+  });
+
+  it('bleibt nach dem Laden das gekaufte Schiff', () => {
+    const { game, anna } = setup();
+    anna.gold = 300;
+    anna.cargo = { holz: 6 };
+    anna.buildings = { haupthaus: 2, werft: 2 };
+    game.economy.buyShip(anna, 'gross');
+    anna.hp = 170;
+    const loaded = new Game(testConfig(), seededRandom(1));
+    loaded.importState(JSON.parse(JSON.stringify(game.exportState())));
+    const back = loaded.join('Anna');
+    expect(back.ok && back.player).toMatchObject({ shipType: 'gross', hp: 170 });
+    expect(back.ok && back.player.stats.hull).toBe(200);
   });
 });
 
@@ -162,22 +247,36 @@ describe('Eigene Bucht', () => {
     expect(join(game, 'Anna').bayId).toBe(1);
   });
 
-  it('baut zuerst den Steg, dann alles andere', () => {
+  it('baut zuerst das Haupthaus, dann alles andere', () => {
     const { game, anna } = setup();
     anna.cargo = { holz: 3 };
-    expect(game.economy.build(anna, 'steg')).toEqual({ ok: false, problem: 'bay' });
+    expect(game.economy.build(anna, 'haupthaus')).toEqual({ ok: false, problem: 'bay' });
     Object.assign(anna, NORTH_BAY);
-    expect(game.economy.build(anna, 'lager')).toEqual({ ok: false, problem: 'steg' });
-    expect(game.economy.build(anna, 'steg')).toEqual({ ok: true, amount: 1 });
+    expect(game.economy.build(anna, 'lager')).toEqual({ ok: false, problem: 'haupthaus' });
+    expect(game.economy.build(anna, 'haupthaus')).toEqual({ ok: true, amount: 1 });
     expect(anna.gold).toBe(90);
     expect(anna.cargo).toEqual({ holz: 2 });
-    expect(game.economy.build(anna, 'steg')).toEqual({ ok: false, problem: 'max' });
+    expect(game.economy.build(anna, 'steg')).toEqual({ ok: true, amount: 1 });
     expect(game.economy.build(anna, 'lager')).toEqual({ ok: true, amount: 1 });
     expect(game.economy.build(anna, 'burg')).toEqual({ ok: false, problem: 'unknown' });
     const events = game.drainEvents();
     expect(events).toContainEqual({ type: 'bays' });
-    expect(game.economy.bayInfos()[0]).toMatchObject({ steg: 1, tuerme: 0, mauer: 0 });
-    expect(game.youState(anna).buildings).toEqual({ steg: 1, lager: 1 });
+    expect(game.economy.bayInfos()[0]).toMatchObject({ haupthaus: 1, steg: 1, tuerme: 0, mauer: 0, ownerLook: anna.look });
+    expect(game.youState(anna).buildings).toEqual({ haupthaus: 1, steg: 1, lager: 1 });
+  });
+
+  it('lässt kein Gebäude höher wachsen als das Haupthaus', () => {
+    const { game, anna } = setup();
+    anna.gold = 500;
+    Object.assign(anna, NORTH_BAY);
+    anna.buildings = { haupthaus: 1, lager: 1 };
+    expect(game.economy.build(anna, 'lager')).toEqual({ ok: false, problem: 'haupthaus' });
+    expect(game.economy.build(anna, 'haupthaus')).toEqual({ ok: true, amount: 2 });
+    expect(game.economy.build(anna, 'lager')).toEqual({ ok: true, amount: 2 });
+    expect(game.economy.build(anna, 'lager')).toEqual({ ok: false, problem: 'max' });
+    // Das Haupthaus selbst hat drei Stufen, danach ist Schluss.
+    expect(game.economy.build(anna, 'haupthaus')).toEqual({ ok: true, amount: 3 });
+    expect(game.economy.build(anna, 'haupthaus')).toEqual({ ok: false, problem: 'max' });
   });
 
   it('lässt niemanden in fremden Buchten bauen', () => {
@@ -190,7 +289,7 @@ describe('Eigene Bucht', () => {
   it('gibt mit der Taverne Platz für mehr Crew', () => {
     const { game, anna } = setup();
     Object.assign(anna, NORTH_BAY);
-    anna.buildings = { steg: 1 };
+    anna.buildings = { haupthaus: 1 };
     expect(game.economy.build(anna, 'taverne').ok).toBe(true);
     expect(game.youState(anna)).toMatchObject({ crew: 10, maxCrew: 12 });
   });
@@ -238,6 +337,10 @@ describe('Eigene Bucht', () => {
     run(game, 2);
     expect(anna.hp).toBeCloseTo(60);
     expect(ben.hp).toBe(40);
+    // Der steinerne Kai (Stufe 2) repariert doppelt so schnell.
+    anna.buildings = { steg: 2 };
+    run(game, 1);
+    expect(anna.hp).toBeCloseTo(80);
   });
 
   it('ist eine sichere Zone', () => {
@@ -379,6 +482,7 @@ describe('Spielstand', () => {
     game.economy.upgradeShip(anna, 'kanonen');
     game.economy.donate(anna, 'gold', 20);
     Object.assign(anna, NORTH_BAY);
+    game.economy.build(anna, 'haupthaus');
     game.economy.build(anna, 'steg');
     game.economy.build(anna, 'lager');
     game.economy.build(anna, 'tuerme');
@@ -397,9 +501,9 @@ describe('Spielstand', () => {
     expect(p.hp).toBe(115);
     expect(p.crew).toBe(7);
     expect(p.bayId).toBe(1);
-    expect(p.buildings).toEqual({ steg: 1, lager: 1, tuerme: 1 });
+    expect(p.buildings).toEqual({ haupthaus: 1, steg: 1, lager: 1, tuerme: 1 });
     expect(p.storage).toEqual({ holz: 4 });
-    expect(loaded.economy.bayInfos()[0]).toMatchObject({ ownerName: 'Anna', steg: 1, tuerme: 1 });
+    expect(loaded.economy.bayInfos()[0]).toMatchObject({ ownerName: 'Anna', haupthaus: 1, steg: 1, tuerme: 1 });
     expect(loaded.economy.bayInfos()[1]).toMatchObject({ ownerName: ben.name });
     expect(loaded.economy.islandInfo()).toMatchObject({ level: 0, have: { gold: 20 }, contributions: [{ name: 'Anna', gold: 20 }] });
   });
@@ -425,7 +529,8 @@ describe('Spielstand', () => {
     expect(old.player.bayId).toBeGreaterThan(0);
     expect(cheat.player.upgrades).toEqual({ rumpf: 2 });
     expect(cheat.player.crew).toBe(10);
-    expect(cheat.player.buildings).toEqual({ lager: 2 });
+    // Das Haupthaus gab es in Etappe 4 noch nicht: Es ist so hoch wie das höchste Gebäude.
+    expect(cheat.player.buildings).toEqual({ lager: 2, haupthaus: 2 });
     expect(cheat.player.storage).toEqual({ holz: 2 });
     expect(cheat.player.bayId).toBeGreaterThan(0);
     expect(cheat.player.bayId).not.toBe(old.player.bayId);
@@ -448,6 +553,19 @@ describe('Echte Spieldaten', () => {
     basins.forEach((a, i) => {
       for (const b of basins.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(a.r + b.r);
     });
+    // Schaluppe, Brigg und Fregatte gibt es zu kaufen. Die Waren für das
+    // nächstgrößere Schiff passen in den Laderaum des kleineren.
+    const offers = game.economy.shipOffers;
+    expect(offers.map((o) => [o.id, o.model, o.needsYard])).toEqual([
+      ['schaluppe', 'schaluppe', 0],
+      ['brigg', 'brigg', 2],
+      ['fregatte', 'fregatte', 3],
+    ]);
+    offers.slice(1).forEach((offer, index) => {
+      const units = Object.values(offer.price.goods).reduce((sum, n) => sum + n, 0);
+      expect(units, offer.name).toBeLessThanOrEqual(offers[index]?.cargo ?? 0);
+      expect(offer.hull).toBeGreaterThan(offers[index]?.hull ?? 0);
+    });
     // Jeder Ausbau und jedes Gebäude ist mit dem Laderaum bezahlbar (höchstens mit Ausbau).
     const biggestHold = 20 + 3 * 10;
     for (const option of [...game.economy.upgradeOptions, ...game.economy.buildingOptions]) {
@@ -460,8 +578,32 @@ describe('Echte Spieldaten', () => {
 
   it('lassen sich die ersten Schritte mit Startgold und etwas Handel bezahlen', () => {
     const game = new Game(realConfig(), seededRandom(1));
-    const steg = game.economy.buildingOptions.find((b) => b.id === 'steg')?.levels[0];
-    expect(steg?.gold).toBeLessThanOrEqual(100);
+    const first = game.economy.buildingOptions.find((b) => b.id === 'haupthaus')?.levels[0];
+    expect(first?.gold).toBeLessThanOrEqual(100);
+    // Mit Startgold lässt sich das Holz dafür im Starthafen kaufen.
+    const holz = game.ports.find((p) => p.id === 'port_royal')?.prices.holz?.buy ?? 999;
+    expect((first?.gold ?? 0) + (first?.goods.holz ?? 0) * holz).toBeLessThanOrEqual(100);
+  });
+
+  it('hat eine Landschaft, die nur auf Land liegt, und Berge mit bekannten Bildern', () => {
+    const config = realConfig();
+    const world = config.world;
+    expect(world.landscape).toHaveLength(world.rows.length);
+    let zones = 0;
+    world.landscape.forEach((row, y) => {
+      for (let x = 0; x < row.length; x++) {
+        if (row[x] === '.') continue;
+        zones++;
+        expect(world.rows[y]?.[x], `Landschaft bei ${x}, ${y}`).toBe('#');
+      }
+    });
+    expect(zones).toBeGreaterThan(50);
+    const game = new Game(config, seededRandom(1));
+    for (const feature of world.features) {
+      expect(['berg_gruen', 'berg_grau', 'vulkan']).toContain(feature.sprite);
+      expect(game.world.isLand(Math.floor(feature.x), Math.floor(feature.y))).toBe(true);
+    }
+    expect(game.world.info.landscape).toEqual(world.landscape);
   });
 });
 
@@ -469,12 +611,15 @@ describe('Nachrichten', () => {
   it('nimmt die neuen Wünsche an und verwirft Unsinn', () => {
     expect(parseClientMsg('{"type":"upgrade","id":"rumpf","level":9}')).toEqual({ type: 'upgrade', id: 'rumpf' });
     expect(parseClientMsg('{"type":"build","id":"steg"}')).toEqual({ type: 'build', id: 'steg' });
+    expect(parseClientMsg('{"type":"buyShip","id":"brigg","gold":0}')).toEqual({ type: 'buyShip', id: 'brigg' });
     expect(parseClientMsg('{"type":"hire","amount":3}')).toEqual({ type: 'hire', amount: 3 });
     expect(parseClientMsg('{"type":"store","good":"holz","action":"in","amount":5}')).toEqual({ type: 'store', good: 'holz', action: 'in', amount: 5 });
     expect(parseClientMsg('{"type":"donate","what":"gold","amount":500}')).toEqual({ type: 'donate', what: 'gold', amount: 500 });
     for (const raw of [
       '{"type":"upgrade"}',
       '{"type":"upgrade","id":"../x"}',
+      '{"type":"buyShip"}',
+      '{"type":"buyShip","id":"BRIGG"}',
       '{"type":"build","id":5}',
       '{"type":"hire","amount":0}',
       '{"type":"hire","amount":2.5}',

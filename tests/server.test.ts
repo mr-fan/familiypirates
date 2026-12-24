@@ -224,12 +224,14 @@ describe('Server', () => {
       ['Ostbucht', ''],
     ]);
     expect(welcome.upgrades.map((u) => u.id)).toContain('rumpf');
-    expect(welcome.buildings.map((b) => b.id)).toEqual(['steg', 'lager', 'werft', 'taverne', 'tuerme', 'mauer']);
+    expect(welcome.buildings.map((b) => b.id)).toEqual(['haupthaus', 'steg', 'lager', 'werft', 'taverne', 'tuerme', 'mauer']);
+    expect(welcome.shipyard.map((o) => o.id)).toEqual(['test', 'gross']);
+    expect(welcome.ships.find((s) => s.id === welcome.id)?.model).toBe('schaluppe');
     expect(welcome.island).toMatchObject({ portId: 'testhafen', level: 0 });
     expect(welcome.hirePrice).toBe(10);
 
     // Bauen geht nur in der eigenen Bucht.
-    client.send({ type: 'build', id: 'steg' });
+    client.send({ type: 'build', id: 'haupthaus' });
     expect((await client.next('failed')).text).toContain('Bucht');
 
     // Schiff ausbauen im Hafen: Der Server meldet den neuen Stand und die neue Schiffsliste.
@@ -244,12 +246,12 @@ describe('Server', () => {
     expect(island.island).toMatchObject({ have: { gold: 25 }, contributions: [{ name: 'Anna', gold: 25 }] });
     expect(server.game.getPlayer(welcome.id)?.gold).toBe(35);
 
-    // In der Bucht: Steg bauen, alle sehen ihn auf der Karte.
+    // In der Bucht: Haupthaus bauen, alle sehen es auf der Karte.
     const anna = server.game.getPlayer(welcome.id);
     if (anna) Object.assign(anna, { x: 640, y: 416, cargo: { holz: 2 } });
-    client.send({ type: 'build', id: 'steg', level: 3, gold: 0 });
+    client.send({ type: 'build', id: 'haupthaus', level: 3, gold: 0 });
     const bays = await watcher.client.next('bays', watcher.client.messages.length);
-    expect(bays.bays[0]).toMatchObject({ ownerName: 'Anna', steg: 1 });
+    expect(bays.bays[0]).toMatchObject({ ownerName: 'Anna', haupthaus: 1 });
     expect(anna?.gold).toBe(25);
   });
 

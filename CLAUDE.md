@@ -6,7 +6,7 @@ Piratenbande der Karibik: ein Piratenspiel fürs Heim-LAN. Die Idee, die Etappen
 
 - Es wird Etappe für Etappe gebaut. Die nächste Etappe beginnt erst, wenn der Nutzer die vorige selbst getestet hat. Nichts aus späteren Etappen vorziehen.
 - Punkte mit **[Vorschlag]** in `KONZEPT.md` sind nicht entschieden. Vor dem Umsetzen nachfragen oder die Annahme klar benennen.
-- Stand: Etappe 1 (segeln, sich sehen, Wiedereinstieg), Etappe 2 (Häfen, Handel, Gold, Speicherstand), Etappe 3 (Breitseiten, Schaden, Computerschiffe, Beute, Wind) und Etappe 4 (Schiffsausbau, Crew, eigene Bucht, Pirateninsel) sind umgesetzt. Dazu Startbild und Hafenansicht mit Hafen, Taverne und Gouverneur.
+- Stand: Etappe 1 (segeln, sich sehen, Wiedereinstieg), Etappe 2 (Häfen, Handel, Gold, Speicherstand), Etappe 3 (Breitseiten, Schaden, Computerschiffe, Beute, Wind) und Etappe 4 (Schiffsausbau, Crew, eigene Bucht, Pirateninsel) sind umgesetzt. Dazu Startbild und Hafenansicht mit Hafen, Taverne und Gouverneur. Ein Zwischenschritt vor Etappe 5 hat die Grafiken aus dem Paket Piratenspiel-Assets eingebaut: Schiffsklassen, Gebäudebilder, Landschaft, Städte und Effekte.
 - Welcher Bereich der Hafenansicht in welcher Etappe Inhalt bekommt, steht in `KONZEPT.md` unter „Hafenansicht“.
 
 ## Befehle
@@ -75,6 +75,8 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 ## Ausbau, Buchten und Pirateninsel
 
 - Alles dazu steht in `server/src/economy.ts`: Schiff ausbauen, Crew anheuern, Gebäude bauen, Lager, Einzahlen auf der Pirateninsel, Türme.
+- Schiffe zum Kaufen sind die Einträge in `data/ships.json` mit `price`. `needsYard` ist die nötige Stufe der Werft in der eigenen Bucht. Welches Bild ein Schiff hat, sagt `model` (erlaubte Werte: `SHIP_MODELS` in `shared/protocol.ts`).
+- Kein Gebäude kann höher ausgebaut sein als das Haupthaus.
 - Die Werte eines Spielerschiffs stehen in `player.stats`. Sie werden aus Schiffstyp, Ausbau und Bucht berechnet (`economy.refresh`). Nie `ships[player.shipType]` direkt benutzen, sondern `game.shipTypeOf(vessel)`.
 - Kosten sind immer ein `Cost` (Gold plus Waren aus dem Laderaum). Welche Gebäude es gibt, steht fest im Code (`BUILDING_IDS`), was sie kosten in `data/buildings.json`, wie stark sie wirken in `data/game.json` unter `bay`.
 - Jede Aktion prüft zuerst den Ort: Werft und Taverne nur im Hafenbecken, Bauen und Lager nur im Becken der eigenen Bucht, Einzahlen nur im Hafen der Pirateninsel.
@@ -83,10 +85,22 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 - Ein Schiff, das in einem Schritt schon gesunken ist, darf nicht noch einmal getroffen werden (`canDamage`). Sonst gibt es Beute und Verluste mehrfach.
 - Neue Werte am Spieler gehören in `exportState`, `importState` und `youState`. Ältere Spielstände ohne das Feld müssen weiter laden.
 
+## Grafiken aus dem Paket Piratenspiel-Assets
+
+- Das Paket liegt entpackt in `client/public/assets/piratenspiel/`. Seine `LIESMICH.md` erklärt die Atlanten, `ausbau.json` ordnet Bilder den Ausbaustufen zu, `uebersichten/` zeigt alle Teile mit Namen.
+- Im Spiel (Phaser) die Atlanten aus `atlas/1x` benutzen: `schiffe`, `gebaeude`, `objekte`, `symbole`, `effekte`. In den Fenstern (HTML) die Einzelbilder aus `einzeln/PNG`.
+- Welches Schiffsbild wohin gehört, steht in `client/src/shipArt.ts`. Die Brigg ist das Schiff aus dem Kenney-Paket.
+- Schiffe der Nationen liegen in `client/public/assets/piratenspiel/nationen/` (Atlas `nationen`, siehe dessen `LIESMICH.md`). Jeder Hafen hat in `data/ports.json` ein Feld `flag` (erlaubte Werte: `NATIONS` in `shared/protocol.ts`). Patrouillen bekommen die Flagge ihres Heimathafens als `ShipInfo.nation`. Bei Spielern, Händlern und Piraten ist `nation` leer.
+- Landschaft: `landscape` in `data/world.json` hat dieselbe Größe wie `rows` (D Dschungel, S Savanne, U Sumpf, T Teich). `client/src/tiles.ts` macht daraus Flächen, die nur im Inselinneren liegen und mindestens zwei Kacheln breit sind. Berge stehen unter `features`.
+- Bäume, Häuser und Kais berechnet `client/src/scenery.ts` aus der Karte, ohne Zufall zur Laufzeit. So sieht die Welt bei allen gleich aus. Landschaft und Städte sind nur zum Ansehen: Der Server kennt sie nicht, Kollision gibt es nur mit der Küste.
+- Animationen kommen aus `animationen.json` und heißen dort z. B. `kielwasser`, `holzsplitter`, `wassertreffer`, `explosion`, `untergang`. Der Atlas muss in Phaser den Schlüssel `effekte` haben.
+- Der Client wird nicht verkleinert gebaut (`minify: false` in `vite.config.ts`): Der Verkleinerer von Vite 8.4 hat beim Zusammenziehen von Funktionen fehlerhaften Code erzeugt.
+
 ## Hafenansicht und Szenenbilder
 
-- Die Bilder liegen in `client/public/assets/szenen/`: `titel.jpg`, `stadt_<view>.jpg` je Stadtbild, dazu `hafen.jpg`, `taverne.jpg`, `gouverneur.jpg`. Noch nicht eingebaut, für Etappe 5 vorgesehen: `piratenkoenig.jpg` (Empfang im Piratennest), `schatzsuche.jpg`, `verwandte_frau.jpg` und `verwandter_mann.jpg` (Ereignisse). Die erlaubten Werte für `view` stehen als `PORT_VIEWS` in `shared/protocol.ts`.
+- Die Bilder liegen in `client/public/assets/szenen/`: `titel.jpg`, `stadt_<view>.jpg` je Stadtbild, dazu `hafen.jpg`, `taverne.jpg`, `gouverneur.jpg` und `bucht.jpg` (Fenster der eigenen Bucht). Noch nicht eingebaut, für Etappe 5 vorgesehen: `piratenkoenig.jpg` (Empfang im Piratennest), `schatzsuche.jpg`, `verwandte_frau.jpg` und `verwandter_mann.jpg` (Ereignisse). Die erlaubten Werte für `view` stehen als `PORT_VIEWS` in `shared/protocol.ts`.
 - `client/src/portPanel.ts` zeigt die Hafenansicht, `client/src/bayPanel.ts` die eigene Bucht, beide als HTML über dem Spiel. Gemeinsame Helfer stehen in `client/src/ui.ts`. Neue Bereiche bekommen dort einen Raum und in `index.html` eine Tafel. Bestehende Formulare (z. B. der Handelsposten) werden weiterverwendet.
+- Wunsch des Projektinhabers: Die Szenenbilder bleiben frei. Keine Tafel ist von allein offen. Jede klappt erst nach einem Klick auf ihr Schild im Bild auf (`spotButton` in `ui.ts`) und hat ein Kreuz zum Zuklappen. Die Schilder sitzen in Prozent der Bildgröße auf der passenden Stelle: `TOWN_SPOTS` und `ROOM_SPOTS` in `portPanel.ts`, `SPOTS` in `bayPanel.ts`. Kommt ein neues Bild, die Stellen neu setzen.
 
 ## Sprache
 

@@ -1,0 +1,1213 @@
+{
+ "frames": {
+  "piratenkoenig": {
+   "frame": {
+    "x": 2,
+    "y": 2,
+    "w": 102,
+    "h": 202
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 102,
+    "h": 202
+   },
+   "sourceSize": {
+    "w": 102,
+    "h": 202
+   }
+  },
+  "piratenkoenig_beschaedigt": {
+   "frame": {
+    "x": 108,
+    "y": 2,
+    "w": 102,
+    "h": 202
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 102,
+    "h": 202
+   },
+   "sourceSize": {
+    "w": 102,
+    "h": 202
+   }
+  },
+  "piratenkoenig_stark_beschaedigt": {
+   "frame": {
+    "x": 214,
+    "y": 2,
+    "w": 102,
+    "h": 202
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 102,
+    "h": 202
+   },
+   "sourceSize": {
+    "w": 102,
+    "h": 202
+   }
+  },
+  "piratenkoenig_wrack": {
+   "frame": {
+    "x": 320,
+    "y": 2,
+    "w": 102,
+    "h": 202
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 102,
+    "h": 202
+   },
+   "sourceSize": {
+    "w": 102,
+    "h": 202
+   }
+  },
+  "schatzgaleone": {
+   "frame": {
+    "x": 426,
+    "y": 2,
+    "w": 104,
+    "h": 199
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 199
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 199
+   }
+  },
+  "schatzgaleone_beschaedigt": {
+   "frame": {
+    "x": 534,
+    "y": 2,
+    "w": 104,
+    "h": 199
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 199
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 199
+   }
+  },
+  "schatzgaleone_stark_beschaedigt": {
+   "frame": {
+    "x": 642,
+    "y": 2,
+    "w": 104,
+    "h": 199
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 199
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 199
+   }
+  },
+  "schatzgaleone_wrack": {
+   "frame": {
+    "x": 750,
+    "y": 2,
+    "w": 104,
+    "h": 199
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 199
+   },
+   "sourceSize": {
+    "w": 104,
+    "h": 199
+   }
+  },
+  "fregatte_weiss": {
+   "frame": {
+    "x": 858,
+    "y": 2,
+    "w": 92,
+    "h": 173
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 92,
+    "h": 173
+   },
+   "sourceSize": {
+    "w": 92,
+    "h": 173
+   }
+  },
+  "fregatte_weiss_beschaedigt": {
+   "frame": {
+    "x": 2,
+    "y": 208,
+    "w": 92,
+    "h": 173
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 92,
+    "h": 173
+   },
+   "sourceSize": {
+    "w": 92,
+    "h": 173
+   }
+  },
+  "fregatte_weiss_stark_beschaedigt": {
+   "frame": {
+    "x": 98,
+    "y": 208,
+    "w": 92,
+    "h": 173
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 92,
+    "h": 173
+   },
+   "sourceSize": {
+    "w": 92,
+    "h": 173
+   }
+  },
+  "fregatte_weiss_wrack": {
+   "frame": {
+    "x": 194,
+    "y": 208,
+    "w": 92,
+    "h": 173
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 92,
+    "h": 173
+   },
+   "sourceSize": {
+    "w": 92,
+    "h": 173
+   }
+  },
+  "fregatte_schwarz": {
+   "frame": {
+    "x": 290,
+    "y": 208,
+    "w": 92,
+    "h": 173
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 92,
+    "h": 173
+   },
+   "sourceSize": {
+    "w": 92,
+    "h": 173
+   }
+  },
+  "fregatte_schwarz_beschaedigt": {
+   "frame": {
+    "x": 386,
+    "y": 208,
+    "w": 92,
+    "h": 173
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 92,
+    "h": 173
+   },
+   "sourceSize": {
+    "w": 92,
+    "h": 173
+   }
+  },
+  "fregatte_schwarz_stark_beschaedigt": {
+   "frame": {
+    "x": 482,
+    "y": 208,
+    "w": 92,
+    "h": 173
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 92,
+    "h": 173
+   },
+   "sourceSize": {
+    "w": 92,
+    "h": 173
+   }
+  },
+  "fregatte_schwarz_wrack": {
+   "frame": {
+    "x": 578,
+    "y": 208,
+    "w": 92,
+    "h": 173
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 92,
+    "h": 173
+   },
+   "sourceSize": {
+    "w": 92,
+    "h": 173
+   }
+  },
+  "fregatte_rot": {
+   "frame": {
+    "x": 674,
+    "y": 208,
+    "w": 92,
+    "h": 173
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 92,
+    "h": 173
+   },
+   "sourceSize": {
+    "w": 92,
+    "h": 173
+   }
+  },
+  "fregatte_rot_beschaedigt": {
+   "frame": {
+    "x": 770,
+    "y": 208,
+    "w": 92,
+    "h": 173
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 92,
+    "h": 173
+   },
+   "sourceSize": {
+    "w": 92,
+    "h": 173
+   }
+  },
+  "fregatte_rot_stark_beschaedigt": {
+   "frame": {
+    "x": 866,
+    "y": 208,
+    "w": 92,
+    "h": 173
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 92,
+    "h": 173
+   },
+   "sourceSize": {
+    "w": 92,
+    "h": 173
+   }
+  },
+  "fregatte_rot_wrack": {
+   "frame": {
+    "x": 2,
+    "y": 385,
+    "w": 92,
+    "h": 173
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 92,
+    "h": 173
+   },
+   "sourceSize": {
+    "w": 92,
+    "h": 173
+   }
+  },
+  "fregatte_gruen": {
+   "frame": {
+    "x": 98,
+    "y": 385,
+    "w": 92,
+    "h": 173
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 92,
+    "h": 173
+   },
+   "sourceSize": {
+    "w": 92,
+    "h": 173
+   }
+  },
+  "fregatte_gruen_beschaedigt": {
+   "frame": {
+    "x": 194,
+    "y": 385,
+    "w": 92,
+    "h": 173
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 92,
+    "h": 173
+   },
+   "sourceSize": {
+    "w": 92,
+    "h": 173
+   }
+  },
+  "fregatte_gruen_stark_beschaedigt": {
+   "frame": {
+    "x": 290,
+    "y": 385,
+    "w": 92,
+    "h": 173
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 92,
+    "h": 173
+   },
+   "sourceSize": {
+    "w": 92,
+    "h": 173
+   }
+  },
+  "fregatte_gruen_wrack": {
+   "frame": {
+    "x": 386,
+    "y": 385,
+    "w": 92,
+    "h": 173
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 92,
+    "h": 173
+   },
+   "sourceSize": {
+    "w": 92,
+    "h": 173
+   }
+  },
+  "fregatte_blau": {
+   "frame": {
+    "x": 482,
+    "y": 385,
+    "w": 92,
+    "h": 173
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 92,
+    "h": 173
+   },
+   "sourceSize": {
+    "w": 92,
+    "h": 173
+   }
+  },
+  "fregatte_blau_beschaedigt": {
+   "frame": {
+    "x": 578,
+    "y": 385,
+    "w": 92,
+    "h": 173
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 92,
+    "h": 173
+   },
+   "sourceSize": {
+    "w": 92,
+    "h": 173
+   }
+  },
+  "fregatte_blau_stark_beschaedigt": {
+   "frame": {
+    "x": 674,
+    "y": 385,
+    "w": 92,
+    "h": 173
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 92,
+    "h": 173
+   },
+   "sourceSize": {
+    "w": 92,
+    "h": 173
+   }
+  },
+  "fregatte_blau_wrack": {
+   "frame": {
+    "x": 770,
+    "y": 385,
+    "w": 92,
+    "h": 173
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 92,
+    "h": 173
+   },
+   "sourceSize": {
+    "w": 92,
+    "h": 173
+   }
+  },
+  "fregatte_gelb": {
+   "frame": {
+    "x": 866,
+    "y": 385,
+    "w": 92,
+    "h": 173
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 92,
+    "h": 173
+   },
+   "sourceSize": {
+    "w": 92,
+    "h": 173
+   }
+  },
+  "fregatte_gelb_beschaedigt": {
+   "frame": {
+    "x": 2,
+    "y": 562,
+    "w": 92,
+    "h": 173
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 92,
+    "h": 173
+   },
+   "sourceSize": {
+    "w": 92,
+    "h": 173
+   }
+  },
+  "fregatte_gelb_stark_beschaedigt": {
+   "frame": {
+    "x": 98,
+    "y": 562,
+    "w": 92,
+    "h": 173
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 92,
+    "h": 173
+   },
+   "sourceSize": {
+    "w": 92,
+    "h": 173
+   }
+  },
+  "fregatte_gelb_wrack": {
+   "frame": {
+    "x": 194,
+    "y": 562,
+    "w": 92,
+    "h": 173
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 92,
+    "h": 173
+   },
+   "sourceSize": {
+    "w": 92,
+    "h": 173
+   }
+  },
+  "handelsschiff": {
+   "frame": {
+    "x": 290,
+    "y": 562,
+    "w": 84,
+    "h": 135
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 84,
+    "h": 135
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 135
+   }
+  },
+  "handelsschiff_beschaedigt": {
+   "frame": {
+    "x": 378,
+    "y": 562,
+    "w": 84,
+    "h": 135
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 84,
+    "h": 135
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 135
+   }
+  },
+  "handelsschiff_stark_beschaedigt": {
+   "frame": {
+    "x": 466,
+    "y": 562,
+    "w": 84,
+    "h": 135
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 84,
+    "h": 135
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 135
+   }
+  },
+  "handelsschiff_wrack": {
+   "frame": {
+    "x": 554,
+    "y": 562,
+    "w": 84,
+    "h": 135
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 84,
+    "h": 135
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 135
+   }
+  },
+  "schaluppe_weiss": {
+   "frame": {
+    "x": 642,
+    "y": 562,
+    "w": 60,
+    "h": 95
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 95
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 95
+   }
+  },
+  "schaluppe_weiss_beschaedigt": {
+   "frame": {
+    "x": 706,
+    "y": 562,
+    "w": 60,
+    "h": 95
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 95
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 95
+   }
+  },
+  "schaluppe_weiss_stark_beschaedigt": {
+   "frame": {
+    "x": 770,
+    "y": 562,
+    "w": 60,
+    "h": 95
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 95
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 95
+   }
+  },
+  "schaluppe_weiss_wrack": {
+   "frame": {
+    "x": 834,
+    "y": 562,
+    "w": 60,
+    "h": 95
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 95
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 95
+   }
+  },
+  "schaluppe_schwarz": {
+   "frame": {
+    "x": 898,
+    "y": 562,
+    "w": 60,
+    "h": 95
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 95
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 95
+   }
+  },
+  "schaluppe_schwarz_beschaedigt": {
+   "frame": {
+    "x": 962,
+    "y": 562,
+    "w": 60,
+    "h": 95
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 95
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 95
+   }
+  },
+  "schaluppe_schwarz_stark_beschaedigt": {
+   "frame": {
+    "x": 2,
+    "y": 739,
+    "w": 60,
+    "h": 95
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 95
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 95
+   }
+  },
+  "schaluppe_schwarz_wrack": {
+   "frame": {
+    "x": 66,
+    "y": 739,
+    "w": 60,
+    "h": 95
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 95
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 95
+   }
+  },
+  "schaluppe_rot": {
+   "frame": {
+    "x": 130,
+    "y": 739,
+    "w": 60,
+    "h": 95
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 95
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 95
+   }
+  },
+  "schaluppe_rot_beschaedigt": {
+   "frame": {
+    "x": 194,
+    "y": 739,
+    "w": 60,
+    "h": 95
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 95
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 95
+   }
+  },
+  "schaluppe_rot_stark_beschaedigt": {
+   "frame": {
+    "x": 258,
+    "y": 739,
+    "w": 60,
+    "h": 95
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 95
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 95
+   }
+  },
+  "schaluppe_rot_wrack": {
+   "frame": {
+    "x": 322,
+    "y": 739,
+    "w": 60,
+    "h": 95
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 95
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 95
+   }
+  },
+  "schaluppe_gruen": {
+   "frame": {
+    "x": 386,
+    "y": 739,
+    "w": 60,
+    "h": 95
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 95
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 95
+   }
+  },
+  "schaluppe_gruen_beschaedigt": {
+   "frame": {
+    "x": 450,
+    "y": 739,
+    "w": 60,
+    "h": 95
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 95
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 95
+   }
+  },
+  "schaluppe_gruen_stark_beschaedigt": {
+   "frame": {
+    "x": 514,
+    "y": 739,
+    "w": 60,
+    "h": 95
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 95
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 95
+   }
+  },
+  "schaluppe_gruen_wrack": {
+   "frame": {
+    "x": 578,
+    "y": 739,
+    "w": 60,
+    "h": 95
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 95
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 95
+   }
+  },
+  "schaluppe_blau": {
+   "frame": {
+    "x": 642,
+    "y": 739,
+    "w": 60,
+    "h": 95
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 95
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 95
+   }
+  },
+  "schaluppe_blau_beschaedigt": {
+   "frame": {
+    "x": 706,
+    "y": 739,
+    "w": 60,
+    "h": 95
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 95
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 95
+   }
+  },
+  "schaluppe_blau_stark_beschaedigt": {
+   "frame": {
+    "x": 770,
+    "y": 739,
+    "w": 60,
+    "h": 95
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 95
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 95
+   }
+  },
+  "schaluppe_blau_wrack": {
+   "frame": {
+    "x": 834,
+    "y": 739,
+    "w": 60,
+    "h": 95
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 95
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 95
+   }
+  },
+  "schaluppe_gelb": {
+   "frame": {
+    "x": 898,
+    "y": 739,
+    "w": 60,
+    "h": 95
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 95
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 95
+   }
+  },
+  "schaluppe_gelb_beschaedigt": {
+   "frame": {
+    "x": 962,
+    "y": 739,
+    "w": 60,
+    "h": 95
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 95
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 95
+   }
+  },
+  "schaluppe_gelb_stark_beschaedigt": {
+   "frame": {
+    "x": 2,
+    "y": 838,
+    "w": 60,
+    "h": 95
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 95
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 95
+   }
+  },
+  "schaluppe_gelb_wrack": {
+   "frame": {
+    "x": 66,
+    "y": 838,
+    "w": 60,
+    "h": 95
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 95
+   },
+   "sourceSize": {
+    "w": 60,
+    "h": 95
+   }
+  }
+ },
+ "meta": {
+  "image": "schiffe.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1024,
+   "h": 935
+  },
+  "scale": "1"
+ }
+}

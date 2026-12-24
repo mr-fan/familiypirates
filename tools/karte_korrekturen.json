@@ -1,14 +1,38 @@
 [
   {
-    "lon": -72.9,
-    "lat": 20.6,
+    "lon": -72.6,
+    "lat": 20.9,
     "land": true,
-    "grund": "Tortuga (westlicher Teil). Die Insel liegt in Wirklichkeit dichter an Hispaniola und etwas weiter südlich. Sie ist nach Norden gerückt, damit zwischen ihr und Hispaniola eine breite Durchfahrt bleibt."
+    "grund": "Tortuga. Die Insel liegt in Wirklichkeit dichter an Hispaniola und ist viel schmaler. Sie ist nach Norden gerückt und vergrößert, damit eine breite Durchfahrt bleibt und die Festung der Piratenbande Platz hat."
+  },
+  {
+    "lon": -72.4,
+    "lat": 20.9,
+    "land": true,
+    "grund": "Tortuga"
+  },
+  {
+    "lon": -72.1,
+    "lat": 20.9,
+    "land": true,
+    "grund": "Tortuga"
   },
   {
     "lon": -72.6,
     "lat": 20.6,
     "land": true,
-    "grund": "Tortuga (östlicher Teil)"
+    "grund": "Tortuga"
+  },
+  {
+    "lon": -72.4,
+    "lat": 20.6,
+    "land": true,
+    "grund": "Tortuga"
+  },
+  {
+    "lon": -72.1,
+    "lat": 20.6,
+    "land": true,
+    "grund": "Tortuga"
   }
 ]

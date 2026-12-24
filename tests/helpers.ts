@@ -56,6 +56,31 @@ export function testConfig(overrides: Partial<Config['game']> = {}): Config {
         cannons: 3,
         reloadSeconds: 2,
         crew: 10,
+        model: 'schaluppe',
+        text: 'Testschiff',
+        price: { gold: 0, goods: {} },
+        needsYard: 0,
+      },
+      // Ein größeres Schiff zum Kaufen: braucht die Werft der Bucht auf Stufe 2.
+      gross: {
+        name: 'Großes Testschiff',
+        radius: 36,
+        maxSpeed: 160,
+        acceleration: 100,
+        deceleration: 100,
+        turnRate: 1.2,
+        minTurnFactor: 0.35,
+        sailSpeedFactors: [0, 0.5, 1],
+        groundingDrag: 300,
+        cargoCapacity: 30,
+        hull: 200,
+        cannons: 5,
+        reloadSeconds: 2,
+        crew: 16,
+        model: 'fregatte',
+        text: 'Groß',
+        price: { gold: 60, goods: { holz: 2 } },
+        needsYard: 2,
       },
     },
     world: {
@@ -80,6 +105,8 @@ export function testConfig(overrides: Partial<Config['game']> = {}): Config {
         [16, 16],
       ],
       labels: [{ name: 'Testinsel', x: 10, y: 10, kind: 'land' }],
+      landscape: Array.from({ length: 10 }, () => '..........'),
+      features: [],
       // Zwei Buchten: eine an der Nordküste der Insel (Becken um 640, 416),
       // eine an der Ostküste (Becken um 819, 608).
       bays: [
@@ -87,12 +114,13 @@ export function testConfig(overrides: Partial<Config['game']> = {}): Config {
         { name: 'Ostbucht', plot: [10, 9], dock: [12.8, 9.5] },
       ],
     },
-    goods: { holz: { name: 'Holz' }, zucker: { name: 'Zucker' } },
+    goods: { holz: { name: 'Holz', symbol: 'holz' }, zucker: { name: 'Zucker', symbol: '' } },
     ports: {
       // Das Hafenbecken liegt genau auf Startplatz 1 (Kachel 3, 10).
       testhafen: {
         name: 'Testhafen',
         nation: 'Testland',
+        flag: 'england',
         info: 'Ein Hafen nur für die Tests.',
         view: 'england',
         governor: true,
@@ -110,9 +138,10 @@ export function testConfig(overrides: Partial<Config['game']> = {}): Config {
       laderaum: { name: 'Laderaum', text: '+5 Plätze', hull: 0, cannons: 0, speedPercent: 0, cargo: 5, levels: [{ gold: 20, goods: {} }] },
     },
     buildings: {
-      steg: { name: 'Steg', text: 'Steg', levels: [{ gold: 10, goods: { holz: 1 } }] },
+      haupthaus: { name: 'Haupthaus', text: 'Haupthaus', levels: [{ gold: 10, goods: { holz: 1 } }, { gold: 10, goods: {} }, { gold: 10, goods: {} }] },
+      steg: { name: 'Steg', text: 'Steg', levels: [{ gold: 10, goods: {} }, { gold: 10, goods: {} }] },
       lager: { name: 'Lager', text: 'Lager', levels: [{ gold: 10, goods: {} }, { gold: 20, goods: {} }] },
-      werft: { name: 'Werft', text: 'Werft', levels: [{ gold: 10, goods: {} }] },
+      werft: { name: 'Werft', text: 'Werft', levels: [{ gold: 10, goods: {} }, { gold: 10, goods: {} }, { gold: 10, goods: {} }] },
       taverne: { name: 'Taverne', text: 'Taverne', levels: [{ gold: 10, goods: {} }] },
       tuerme: { name: 'Türme', text: 'Türme', levels: [{ gold: 10, goods: {} }, { gold: 10, goods: {} }] },
       mauer: { name: 'Mauer', text: 'Mauer', levels: [{ gold: 10, goods: {} }] },

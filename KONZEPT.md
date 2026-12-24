@@ -46,6 +46,8 @@ Wer in einem Hafen anlegt, sieht zuerst ein Bild der Stadt, passend zur Nation (
 | Empfang beim Gouverneur | Statusereignisse, Ansehen bei der Nation | 6 |
 | Piratenkönig und Piratenkönigin | Im Piratennest statt des Gouverneurs: Aufträge und später Statusereignisse | 5 und 6 |
 
+In jedem Bild sitzen Schilder auf den passenden Stellen (z. B. Werft am großen Schiff, Handel am Handelsposten). Die Tafeln mit den Formularen klappen erst nach einem Klick auf das Schild auf, damit die Bilder nicht verdeckt sind und man nur öffnet, was man braucht. Das gilt auch für die eigene Bucht (Gebäude bauen, Lager).
+
 Taverne und Gouverneur sind schon zu betreten, zeigen aber vorerst nur ihr Bild und einen Hinweis. Ein Piratennest hat keinen Gouverneur. Dort empfangen später Piratenkönig und Piratenkönigin (Bild liegt bereit: `piratenkoenig.jpg`).
 
 **Bilder für Ereignisse**, liegen bereit und werden mit Etappe 5 eingebaut:
@@ -82,6 +84,17 @@ Taverne und Gouverneur sind schon zu betreten, zeigen aber vorerst nur ihr Bild 
 - Hinweise sind auf die Spieler verteilt. Erst alle Teile zusammen zeigen das Ziel.
 - Teile kann man tauschen, verkaufen oder zurückhalten.
 
+### Landschaften und Schatzorte
+- Landschaften: Grasland, Dschungel, Savanne, Sumpf und Vulkaninsel, dazu Teiche, Berge und Wege.
+- Schätze liegen bei markanten Punkten, z. B. Totempfahl, Schädelfels, Höhle, Runenstein, Strandhütte, Schiffswrack.
+- Jeder Punkt hat einen Hinweistext (`schatzorte.json`). Der Server wählt den Ort zufällig und verrät ihn den Clients nicht vorab. **[Vorschlag]**
+- Ablauf: Hinweis finden, Landmarke suchen, graben, Szenenbild "Schatzsuche". **[Vorschlag]**
+
+Stand nach dem Zwischenschritt vor Etappe 5:
+
+- Gebaut: Dschungel, Savanne, Sumpf und ein See als Flächen auf den Inseln, dazu Bäume, Büsche und Felsen. Passend zur echten Karte: die Sierra Maestra auf Kuba, die Blue Mountains auf Jamaika, die Cordillera Central und der Enriquillo-See auf Hispaniola. Die Landschaft steht in `data/world.json` (`landscape`, `features`) und ist nur zum Ansehen da.
+- Noch nicht gebaut: Vulkaninsel (passt erst, wenn die Karte bis zu den Kleinen Antillen reicht), Wege, die Schatzorte und das Graben. Die Schatzorte gehören zu Etappe 5.
+
 ### Der böse Pirat (gemeinsamer Gegner)
 - Zieht über die Karte, wird mit der Zeit stärker und greift Häfen und Basen an.
 - Der Endkampf ist nur gemeinsam zu schaffen.
@@ -93,10 +106,26 @@ Taverne und Gouverneur sind schon zu betreten, zeigen aber vorerst nur ihr Bild 
 So ist es in Etappe 4 gebaut (alles **[Vorschlag]**, die Werte stehen in `data/`):
 
 - **Buchten:** Jeder Kapitän bekommt beim ersten Anmelden eine freie Bucht an einem echten Ort: Bluefields Bay, Bucht von Guantánamo, Île de la Gonâve, Île-à-Vache, Great Inagua, Bucht von Samaná. Das Becken vor einer Bucht ist eine sichere Zone wie ein Hafenbecken.
-- **Gebäude der Bucht:** Steg (Reparatur, muss zuerst stehen), Lager (Waren sicher aufbewahren, auch wenn das Schiff sinkt), Werft (erlaubt höhere Ausbaustufen fürs Schiff), Taverne (Platz für mehr Crew), Türme (schießen auf Piraten in der Nähe, die Beute geht an den Besitzer), Mauer (wirkt erst beim großen Angriff in Etappe 6). Bezahlt wird mit Gold, Holz und Kanonen.
-- **Schiff ausbauen:** in der Werft jedes Hafens: Rumpf, Kanonen, Segel, Laderaum. Die erste Stufe geht immer, höhere Stufen brauchen die Werft in der eigenen Bucht.
+- **Gebäude der Bucht:** Haupthaus (muss zuerst stehen und begrenzt die Stufe aller anderen), Steg (Reparatur), Lager (Waren sicher aufbewahren, auch wenn das Schiff sinkt), Werft (erlaubt höhere Ausbaustufen fürs Schiff), Taverne (Platz für mehr Crew), Türme (schießen auf Piraten in der Nähe, die Beute geht an den Besitzer), Mauer (wirkt erst beim großen Angriff in Etappe 6). Bezahlt wird mit Gold, Holz und Kanonen.
+- **Schiff ausbauen:** in der Werft jedes Hafens: Rumpf, Kanonen, Segel, Laderaum. Die erste Stufe geht immer, höhere Stufen brauchen die Werft in der eigenen Bucht. Dort gibt es auch die größeren Schiffe zu kaufen (siehe „Ausbaustufen und Schiffsklassen“).
 - **Crew:** wird in der Taverne jedes Hafens angeheuert. Mit voller Crew laden die Kanonen am schnellsten nach. Wer versenkt wird, verliert einen Teil der Crew.
-- **Pirateninsel:** Die gemeinsame Insel ist Tortuga. Im Piratennest gibt es die „Festung der Piratenbande“ mit vier Ausbaustufen (Palisade, Wachtürme, Steinmauer, Große Festung). Alle zahlen dort Gold, Holz und Kanonen ein, die Beiträge sieht jeder. Ihre Schutzwirkung kommt mit dem bösen Piraten in Etappe 6.
+- **Pirateninsel:** Die gemeinsame Insel ist Tortuga. Im Piratennest gibt es die „Festung der Piratenbande“ mit drei Ausbaustufen (Palisade, Steinfestung, Große Festung). Alle zahlen dort Gold, Holz und Kanonen ein, die Beiträge sieht jeder. Ihre Schutzwirkung kommt mit dem bösen Piraten in Etappe 6.
+
+### Ausbaustufen und Schiffsklassen **[Vorschlag]**
+- Haupthaus, Taverne, Werft, Lagerhaus, Turm und Mauer haben je 3 Stufen, die gemeinsame Inselfestung ebenfalls. Der Steg hat 2 Stufen (Holz, Stein).
+- Während des Ausbaus steht dort eine Baustelle, nach einem Angriff Trümmer.
+- Die Werftstufe bestimmt die Schiffsklasse: Stufe 1 Schaluppe, Stufe 2 Brigg (Kenney-Schiff), Stufe 3 Fregatte.
+- Besondere Schiffe: Handelsschiff, Schatzgaleone, Schiff des Piratenkönigs. Alle Schiffe haben 4 Schadenszustände.
+
+Stand nach dem Zwischenschritt vor Etappe 5:
+
+- Gebaut: alle Gebäude mit ihren Stufen und Bildern, im Fenster der Bucht und auf der Seekarte. Kein Gebäude kann höher ausgebaut sein als das Haupthaus. Der steinerne Kai repariert doppelt so schnell wie der Holzsteg.
+- Gebaut: Schaluppe, Brigg und Fregatte zum Kaufen in der Werft jedes Hafens. Jeder beginnt mit der Schaluppe. Die Brigg braucht die eigene Werft auf Stufe 2, die Fregatte auf Stufe 3. Werft Stufe 1 erlaubt den Schiffsausbau bis Stufe 2. Ausbau, Crew und Ladung ziehen aufs neue Schiff um.
+- Gebaut: Handelsschiffe fahren mit dem Bild des Handelsschiffs, Patrouillen als Fregatte, Piraten als Brigg. Alle Schiffe zeigen ihre Schadenszustände und gehen als Wrack unter.
+- Gebaut: Die Festung auf Tortuga hat 3 Stufen und wächst auf der Karte mit. Davor steht dort eine Baustelle.
+- Gebaut: Patrouillen fahren unter der Flagge ihres Hafens mit den Segeln ihrer Nation (England, Spanien, Frankreich, Holland; Ergänzungspaket „Schiffe der vier Nationen“). Über den Häfen weht die Flagge.
+- Für später aus dem Ergänzungspaket: Handelsschiffe je Nation (sinnvoll mit den Kaperbriefen, Etappe 5 oder 6), das Linienschiff als größtes Schiff (braucht eine eigene Kollisionsform, z. B. als Geleit der Schatzflotte), Wappen und Kartenpunkte der Nationen.
+- Noch nicht gebaut: Bauzeit mit Baustelle für Gebäude der Bucht (gebaut wird sofort), Trümmer nach Angriffen (Etappe 6), Schatzgaleone (Etappe 5), Schiff des Piratenkönigs (Etappe 6).
 
 ### Szenenbilder und Zwischensequenzen **[Vorschlag]**
 - **Szenenbilder:** Bei Ereignissen erscheint ein großes Bild mit kurzem Text, z. B. Schatz gefunden, Schatzflotte gesichtet, Verwandter gerettet, Basis angegriffen. Leichte Bewegung durch verschobene Bildebenen, Zoom und Partikel.
@@ -147,6 +176,8 @@ So ist es in Etappe 4 gebaut (alles **[Vorschlag]**, die Werte stehen in `data/`
 package.json
 client/
   public/assets/kenney_pirate_pack/
+  public/assets/piratenspiel/
+  public/assets/szenen/
   src/       Phaser-Szenen, Eingabe, Anzeige, Kamera
 server/
   src/       Spielregeln, Simulation, Speichern
@@ -162,7 +193,9 @@ tests/
 - Lizenz CC0. Namensnennung ist nicht nötig, wir nennen Kenney trotzdem im Abspann.
 - Das Paket selbst herunterladen und nach `client/public/assets/kenney_pirate_pack/` entpacken.
 - Für 3D-Sequenzen: Kenney Pirate Kit (3D-Modelle, CC0), https://kenney.nl/assets/pirate-kit
-- Szenenbilder (Startbild, Stadtbilder der Nationen, Piratennest, Hafen, Taverne, Empfang beim Gouverneur): vom Projektinhaber bereitgestellt, liegen in `client/public/assets/szenen/`.
+- Eigene Ergänzung `Piratenspiel-Assets` im gleichen Stil: Landschaften, Schatzorte, Schiffe, Gebäude mit Ausbaustufen, Symbole, Oberfläche und animierte Effekte. Liegt entpackt in `client/public/assets/piratenspiel/`, die `LIESMICH.md` darin beachten. Zuordnung der Ausbaustufen in `ausbau.json`, Animationen in `animationen.json`. Getestet mit Phaser 4.3.0.
+- Aus dem Paket werden bisher benutzt: Schiffe, Gebäude, Landschaftsflächen, Bäume und Berge, Stege und Kais, Flaggen, Windrose, Warensymbole und die Animationen für Kielwasser, Mündungsfeuer, Treffer, Einschlag, Explosion, Untergang und Feuer. Noch nicht benutzt: Landmarken und Schatz, Ereignisse auf See (Strudel, Krake, Treibgut), Wege, Tafeln und Knöpfe.
+- Szenenbilder: eigene Grafiken im Format 16:9 in `client/public/assets/szenen/`, vom Projektinhaber bereitgestellt. Vorhanden: Startbild, Stadtbilder der Nationen, Piratennest, Hafen, Taverne, Empfang beim Gouverneur, Piratenbucht, Piratenkönig, Schatzsuche, Verwandte gefunden (weiblich und männlich). Schaltflächen und Aktionen legt das Spiel als eigene Ebene über das Bild.
 
 ### Ton **[Vorschlag]**
 

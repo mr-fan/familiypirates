@@ -41,24 +41,20 @@
           <button id="port-leave" type="button">Ablegen</button>
         </div>
 
-        <div id="port-overview" class="parchment">
-          <p id="port-info"></p>
-          <div class="port-choices">
-            <button id="go-harbor" type="button">Hafen<small>Handelsposten</small></button>
-            <button id="go-tavern" type="button">Taverne<small>Crew und Gerüchte</small></button>
-            <button id="go-governor" type="button">Gouverneur<small>Empfang</small></button>
-            <button id="go-island" type="button">Festung<small>Pirateninsel ausbauen</small></button>
-          </div>
-        </div>
+        <!-- Schilder im Bild: Ein Klick führt in einen Raum oder klappt eine Tafel auf. -->
+        <div id="port-spots" class="spots"></div>
+        <p id="port-info" class="parchment"></p>
 
         <p id="port-message" class="parchment error" role="alert" hidden></p>
 
         <div id="port-yard" class="parchment build-panel" hidden>
+          <button class="panel-close" type="button" data-close="yard" aria-label="Schließen">×</button>
           <h3>Werft</h3>
           <div id="yard-rows"></div>
         </div>
 
         <div id="port-harbor" class="parchment trade-panel" hidden>
+          <button class="panel-close" type="button" data-close="trade" aria-label="Schließen">×</button>
           <h3>Handelsposten</h3>
           <p id="trade-status"></p>
           <div class="amounts">
@@ -78,16 +74,19 @@
         </div>
 
         <div id="port-tavern" class="parchment port-text" hidden>
-          <h3>Taverne</h3>
+          <button class="panel-close" type="button" data-close="crew" aria-label="Schließen">×</button>
+          <h3>Crew anheuern</h3>
           <div id="tavern-crew"></div>
           <p class="later">Später kannst du hier auch Gerüchte hören und Aufträge annehmen.</p>
         </div>
 
         <div id="port-island" class="parchment" hidden>
+          <button class="panel-close" type="button" data-close="island" aria-label="Schließen">×</button>
           <div id="island-box"></div>
         </div>
 
         <div id="port-governor" class="parchment port-text" hidden>
+          <button class="panel-close" type="button" data-close="audience" aria-label="Schließen">×</button>
           <h3>Empfang beim Gouverneur</h3>
           <p>Der Gouverneur begrüßt gerade seine Gäste und hat noch keine Zeit für dich.</p>
           <p class="later">Später bekommst du hier Aufträge und erfährst, wie du bei dieser Nation angesehen bist.</p>
@@ -103,12 +102,15 @@
           <button id="bay-leave" type="button">Ablegen</button>
         </div>
         <p id="bay-message" class="error" role="alert" hidden></p>
-        <div class="bay-columns">
-          <div class="parchment build-panel">
-            <h3>Gebäude</h3>
-            <div id="bay-buildings"></div>
-          </div>
-          <div id="bay-storage" class="parchment trade-panel"></div>
+        <div id="bay-spots" class="spots"></div>
+        <div id="bay-store" class="parchment trade-panel" hidden>
+          <button class="panel-close" type="button" data-close="storage" aria-label="Schließen">×</button>
+          <div id="bay-storage"></div>
+        </div>
+        <div id="bay-build" class="parchment build-panel" hidden>
+          <button class="panel-close" type="button" data-close="buildings" aria-label="Schließen">×</button>
+          <h3>Gebäude</h3>
+          <div id="bay-buildings"></div>
         </div>
       </div>
     </div>

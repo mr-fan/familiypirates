@@ -16,6 +16,7 @@ import {
   type Sails,
   type ServerMsg,
   type ShipInfo,
+  type ShipOffer,
   type ShipState,
   type TradeAction,
   type WorldInfo,
@@ -79,6 +80,7 @@ export class Session {
     cargo: {},
     capacity: 0,
     wanted: false,
+    shipType: '',
     upgrades: {},
     maxUpgradeLevel: 1,
     crew: 0,
@@ -91,6 +93,8 @@ export class Session {
   /** Was man am Schiff und in der Bucht bauen kann, mit Kosten je Stufe. */
   upgrades: BuildOption[] = [];
   buildings: BuildOption[] = [];
+  /** Schiffe, die es in der Werft zu kaufen gibt. */
+  shipyard: ShipOffer[] = [];
   /** Alle Buchten auf der Karte. baysVersion zählt hoch, wenn sich etwas ändert. */
   bays: BayInfo[] = [];
   baysVersion = 0;
@@ -185,6 +189,10 @@ export class Session {
     if (this.phase === 'playing') this.send({ type: 'upgrade', id });
   }
 
+  buyShip(id: string): void {
+    if (this.phase === 'playing') this.send({ type: 'buyShip', id });
+  }
+
   hire(amount: number): void {
     if (this.phase === 'playing') this.send({ type: 'hire', amount });
   }
@@ -245,8 +253,9 @@ export class Session {
     switch (msg.type) {
       case 'welcome': {
         // Hat der Server inzwischen eine andere Karte oder andere Häfen, fängt die Seite neu an.
-        const before = JSON.stringify([this.world, this.ports, this.goods, this.upgrades, this.buildings]);
-        if (this.world && before !== JSON.stringify([msg.world, msg.ports, msg.goods, msg.upgrades, msg.buildings])) {
+        const before = JSON.stringify([this.world, this.ports, this.goods, this.upgrades, this.buildings, this.shipyard]);
+        const now = JSON.stringify([msg.world, msg.ports, msg.goods, msg.upgrades, msg.buildings, msg.shipyard]);
+        if (this.world && before !== now) {
           window.location.reload();
           return;
         }
@@ -259,6 +268,7 @@ export class Session {
         this.bayRange = msg.bayRange;
         this.hirePrice = msg.hirePrice;
         this.upgrades = msg.upgrades;
+        this.shipyard = msg.shipyard;
         this.buildings = msg.buildings;
         this.bays = msg.bays;
         this.baysVersion++;

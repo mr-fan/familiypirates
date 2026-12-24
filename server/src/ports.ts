@@ -28,6 +28,7 @@ export function buildPorts(ports: Record<string, PortData>, world: World): PortI
       id,
       name: port.name,
       nation: port.nation,
+      flag: port.flag,
       info: port.info,
       view: port.view,
       governor: port.governor,

@@ -5,11 +5,16 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   ID_PATTERN,
+  NATIONS,
   PORT_VIEWS,
   SAIL_LEVELS,
+  SHIP_MODELS,
   type Cost,
+  type FeatureInfo,
+  type Nation,
   type PortPrice,
   type PortView,
+  type ShipModel,
 } from '../../shared/protocol.ts';
 
 export interface GameConfig {
@@ -66,7 +71,7 @@ export interface UpgradeDef {
 }
 
 /** Die Gebäude der eigenen Bucht. Was sie bewirken, steht im Code und in game.json ("bay"). */
-export const BUILDING_IDS = ['steg', 'lager', 'werft', 'taverne', 'tuerme', 'mauer'] as const;
+export const BUILDING_IDS = ['haupthaus', 'steg', 'lager', 'werft', 'taverne', 'tuerme', 'mauer'] as const;
 export type BuildingId = (typeof BUILDING_IDS)[number];
 
 export interface BuildingDef {
@@ -169,15 +174,27 @@ export interface ShipType {
   reloadSeconds: number;
   /** Plätze für Crew. */
   crew: number;
+  /** Welches Schiffsbild gezeigt wird. */
+  model: ShipModel;
+  /** Beschreibung für die Werft. */
+  text: string;
+  /** Preis in der Werft. Fehlt er, kann man das Schiff nicht kaufen. */
+  price: Cost | null;
+  /** So hoch muss die Werft in der eigenen Bucht sein, um es zu kaufen. */
+  needsYard: number;
 }
 
 export interface GoodType {
   name: string;
+  /** Name des Symbols im Paket Piratenspiel-Assets, z. B. "zucker". */
+  symbol: string;
 }
 
 export interface PortData {
   name: string;
   nation: string;
+  /** Flagge der Patrouillen dieses Hafens. */
+  flag: Nation;
   info: string;
   /** Stadtbild für die Hafenansicht. */
   view: PortView;
@@ -213,6 +230,10 @@ export interface WorldData {
   labels: LabelData[];
   /** Plätze für die Buchten der Spieler. */
   bays: BayData[];
+  /** Landschaft, gleiche Größe wie rows (siehe WorldInfo). */
+  landscape: string[];
+  /** Berge und anderes Große auf dem Land. */
+  features: FeatureInfo[];
 }
 
 export interface Config {
@@ -362,6 +383,7 @@ function parseBuildings(raw: unknown, goods: Record<string, GoodType>): Record<B
     };
   };
   return {
+    haupthaus: one('haupthaus'),
     steg: one('steg'),
     lager: one('lager'),
     werft: one('werft'),
@@ -497,6 +519,11 @@ function parseShips(raw: unknown): Record<string, ShipType> {
       cannons: int(where, value, 'cannons', 0, 20),
       reloadSeconds: num(where, value, 'reloadSeconds', 0.2, 120),
       crew: int(where, value, 'crew', 1, 1000),
+      model: SHIP_MODELS.find((m) => m === value.model) ?? fail(where, `"model" muss eines von ${SHIP_MODELS.join(', ')} sein.`),
+      text: typeof value.text === 'string' ? value.text : '',
+      // Der Preis wird geprüft, sobald die Waren bekannt sind (siehe loadConfig).
+      price: value.price === undefined ? null : (value.price as Cost),
+      needsYard: value.needsYard === undefined ? 0 : int(where, value, 'needsYard', 0, 20),
     };
   }
   if (Object.keys(ships).length === 0) return fail(file, 'enthält kein Schiff.');
@@ -561,7 +588,26 @@ function parseWorld(raw: unknown): WorldData {
     return { name: str(where, entry, 'name'), plot: pair(where, entry, 'plot', true), dock: pair(where, entry, 'dock', false) };
   });
 
-  return { tileSize, blockTiles, rows: rows as string[], spawns, labels, bays };
+  const rawLandscape = raw.landscape ?? (rows as string[]).map((row) => '.'.repeat(row.length));
+  if (
+    !Array.isArray(rawLandscape) ||
+    rawLandscape.length !== rows.length ||
+    !rawLandscape.every((row) => typeof row === 'string' && row.length === first.length && /^[.DSUT]+$/.test(row))
+  ) {
+    return fail(file, '"landscape" muss so groß sein wie "rows" und darf nur ".", "D", "S", "U" und "T" enthalten.');
+  }
+
+  const rawFeatures = raw.features ?? [];
+  if (!Array.isArray(rawFeatures)) return fail(file, '"features" muss eine Liste sein.');
+  const features = rawFeatures.map((entry, index): FeatureInfo => {
+    const where = `${file} (Landmarke ${index + 1})`;
+    if (!isObject(entry)) return fail(where, 'erwartet ein Objekt.');
+    const sprite = str(where, entry, 'sprite');
+    if (!/^[a-z0-9_]{1,40}$/.test(sprite)) return fail(where, '"sprite" ist kein gültiger Bildname.');
+    return { sprite, x: num(where, entry, 'x', 0, width), y: num(where, entry, 'y', 0, height) };
+  });
+
+  return { tileSize, blockTiles, rows: rows as string[], spawns, labels, bays, landscape: rawLandscape as string[], features };
 }
 
 function parseGoods(raw: unknown): Record<string, GoodType> {
@@ -572,7 +618,9 @@ function parseGoods(raw: unknown): Record<string, GoodType> {
     const where = `${file} ("${key}")`;
     if (!ID_PATTERN.test(key)) return fail(where, 'Kennungen bestehen aus Kleinbuchstaben, Ziffern und "_".');
     if (!isObject(value)) return fail(where, 'erwartet ein Objekt.');
-    goods[key] = { name: str(where, value, 'name') };
+    const symbol = value.symbol === undefined ? '' : str(where, value, 'symbol');
+    if (!/^[a-z0-9_]{0,30}$/.test(symbol)) return fail(where, '"symbol" ist kein gültiger Bildname.');
+    goods[key] = { name: str(where, value, 'name'), symbol };
   }
   if (Object.keys(goods).length === 0) return fail(file, 'enthält keine Ware.');
   return goods;
@@ -594,6 +642,13 @@ function portView(where: string, obj: Record<string, unknown>): PortView {
   const value = obj.view;
   const found = PORT_VIEWS.find((view) => view === value);
   if (!found) return fail(where, `"view" muss eines von ${PORT_VIEWS.join(', ')} sein.`);
+  return found;
+}
+
+function portFlag(where: string, obj: Record<string, unknown>): Nation {
+  const value = obj.flag;
+  const found = NATIONS.find((nation) => nation === value);
+  if (!found) return fail(where, `"flag" muss eines von ${NATIONS.join(', ')} sein.`);
   return found;
 }
 
@@ -620,6 +675,7 @@ function parsePorts(raw: unknown, goods: Record<string, GoodType>): Record<strin
     ports[key] = {
       name: str(where, value, 'name'),
       nation: str(where, value, 'nation'),
+      flag: portFlag(where, value),
       info: str(where, value, 'info'),
       view: portView(where, value),
       governor: bool(where, value, 'governor'),
@@ -640,6 +696,9 @@ export function loadConfig(dataDir: string): Config {
     fail('game.json', `"startShip": Das Schiff "${game.startShip}" gibt es in ships.json nicht.`);
   }
   const goods = parseGoods(readJson(dataDir, 'goods.json'));
+  for (const [id, ship] of Object.entries(ships)) {
+    if (ship.price !== null) ship.price = parseCost(`ships.json ("${id}"), Preis`, ship.price, goods);
+  }
   const ports = parsePorts(readJson(dataDir, 'ports.json'), goods);
   const npcs = parseNpcs(readJson(dataDir, 'npcs.json'), ships);
   const upgrades = parseUpgrades(readJson(dataDir, 'upgrades.json'), goods);

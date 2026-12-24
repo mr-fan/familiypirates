@@ -214,8 +214,7 @@ body {
   gap: 8px;
 }
 
-#port-foot button,
-.port-choices button {
+#port-foot button {
   border: 3px solid #8a5a2b;
   border-radius: 10px;
   font: inherit;
@@ -242,50 +241,6 @@ body {
 
 #port-foot #port-leave:hover {
   background: #a93725;
-}
-
-#port-overview {
-  position: absolute;
-  right: 1.6%;
-  bottom: 2.6%;
-  left: 1.6%;
-  padding: 12px 16px 14px;
-}
-
-#port-info {
-  margin: 0 0 10px;
-  font-size: 16px;
-  font-style: italic;
-  line-height: 1.35;
-}
-
-.port-choices {
-  display: flex;
-  justify-content: center;
-  gap: 14px;
-}
-
-.port-choices button {
-  min-width: 170px;
-  padding: 9px 18px;
-  background: #2f7d4f;
-  font-size: 20px;
-  color: #fff;
-}
-
-.port-choices button:hover {
-  background: #25653f;
-}
-
-.port-choices button[hidden] {
-  display: none;
-}
-
-.port-choices small {
-  display: block;
-  font-size: 13px;
-  font-weight: 500;
-  opacity: 0.9;
 }
 
 /* Handelsposten: rechts im Hafenbild. */
@@ -717,19 +672,213 @@ body {
   text-align: center;
 }
 
-.bay-columns {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-items: start;
-  gap: 14px;
-}
-
-.bay-columns .parchment {
-  padding: 12px 16px;
-}
-
 .bay-status {
   margin: 0 0 6px;
   font-size: 16px;
   font-weight: 600;
+}
+
+/* Bilder in den Zeilen für Gebäude, Ausbau und Schiffe */
+.build-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.build-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.build-picture {
+  flex: none;
+  width: 60px;
+  height: 60px;
+  object-fit: contain;
+}
+
+.build-picture.unbuilt {
+  opacity: 0.35;
+  filter: grayscale(0.6);
+}
+
+.ship-picture {
+  flex: none;
+  width: 44px;
+  height: 78px;
+  object-fit: contain;
+  /* Die Schiffsbilder zeigen mit dem Bug nach unten. */
+  transform: rotate(180deg);
+}
+
+.build-panel h4 {
+  margin: 6px 0 2px;
+  padding-bottom: 2px;
+  border-bottom: 2px solid #8a5a2b;
+  font-size: 15px;
+  text-align: left;
+  color: #8a5a2b;
+}
+
+.symbol {
+  width: 22px;
+  height: 22px;
+  margin-right: 6px;
+  vertical-align: -5px;
+}
+
+/* Die eigene Bucht mit ihrem Bild */
+#bay-card {
+  position: relative;
+  width: min(96vw, calc((100vh - 28px) * 16 / 9), 1344px);
+  aspect-ratio: 16 / 9;
+  max-height: none;
+  overflow: hidden;
+  padding: 0;
+  background: #24170d url('/assets/szenen/bucht.jpg') center / cover no-repeat;
+}
+
+.bay-top {
+  position: absolute;
+  top: 2.2%;
+  right: 1.6%;
+  left: 1.6%;
+  margin: 0;
+}
+
+#bay-message {
+  position: absolute;
+  top: 2.2%;
+  left: 50%;
+  z-index: 2;
+  max-width: 36%;
+  margin: 0;
+  transform: translateX(-50%);
+}
+
+/* Schilder in den Szenenbildern: Ein Klick führt in einen Raum oder klappt eine Tafel auf. */
+.spot {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: none;
+  transform: translate(-50%, -50%);
+  font: inherit;
+  cursor: pointer;
+}
+
+.spot-circle {
+  display: grid;
+  place-items: center;
+  width: clamp(44px, 5vw, 62px);
+  aspect-ratio: 1;
+  border: 3px solid #8a5a2b;
+  border-radius: 50%;
+  background: rgba(251, 233, 198, 0.95);
+  box-shadow: 0 0 0 4px rgba(255, 243, 166, 0.55), 0 4px 12px rgba(0, 0, 0, 0.5);
+  animation: spot-glow 1.8s ease-in-out infinite;
+}
+
+.spot-circle .symbol {
+  width: 66%;
+  height: 66%;
+  margin: 0;
+  object-fit: contain;
+}
+
+.spot-label {
+  padding: 2px 10px;
+  border: 2px solid #8a5a2b;
+  border-radius: 9px;
+  background: rgba(251, 233, 198, 0.95);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+  font-size: clamp(13px, 1.3vw, 16px);
+  font-weight: 700;
+  white-space: nowrap;
+  color: #3b2a1a;
+}
+
+.spot:hover .spot-circle,
+.spot:focus-visible .spot-circle {
+  background: #fff3a6;
+  transform: scale(1.12);
+}
+
+.spot:hover .spot-label,
+.spot:focus-visible .spot-label {
+  background: #fff3a6;
+}
+
+@keyframes spot-glow {
+  50% {
+    box-shadow: 0 0 0 9px rgba(255, 243, 166, 0.3), 0 4px 12px rgba(0, 0, 0, 0.5);
+  }
+}
+
+/* Tafeln liegen über den Schildern und lassen sich mit dem Kreuz wieder zuklappen. */
+#port-card .parchment,
+#bay-card .parchment {
+  z-index: 2;
+}
+
+.panel-close {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 2px solid #8a5a2b;
+  border-radius: 50%;
+  background: #fbe9c6;
+  font: inherit;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  color: #8a5a2b;
+  cursor: pointer;
+}
+
+.panel-close:hover {
+  background: #fff3a6;
+}
+
+/* Der Satz über die Stadt: ein schmaler Streifen am unteren Bildrand. */
+#port-info {
+  position: absolute;
+  bottom: 2.4%;
+  left: 50%;
+  width: max-content;
+  max-width: 62%;
+  margin: 0;
+  padding: 6px 16px;
+  transform: translateX(-50%);
+  font-size: 15px;
+  font-style: italic;
+  line-height: 1.3;
+}
+
+/* Bucht: Das Lager klappt links am Steg auf, die Gebäude rechts bei den Hütten. */
+#bay-store,
+#bay-build {
+  position: absolute;
+  top: 13%;
+  max-height: 84%;
+  overflow-y: auto;
+  padding: 12px 16px;
+}
+
+#bay-store {
+  left: 1.6%;
+  width: min(42%, 520px);
+}
+
+#bay-build {
+  right: 1.6%;
+  width: min(46%, 600px);
 }

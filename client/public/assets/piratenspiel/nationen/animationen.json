@@ -1,0 +1,100 @@
+{
+ "anims": [
+  {
+   "key": "flagge_england",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "nationen",
+     "frame": "flagge_england_1"
+    },
+    {
+     "key": "nationen",
+     "frame": "flagge_england_2"
+    },
+    {
+     "key": "nationen",
+     "frame": "flagge_england_3"
+    },
+    {
+     "key": "nationen",
+     "frame": "flagge_england_4"
+    }
+   ],
+   "frameRate": 7,
+   "repeat": -1
+  },
+  {
+   "key": "flagge_spanien",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "nationen",
+     "frame": "flagge_spanien_1"
+    },
+    {
+     "key": "nationen",
+     "frame": "flagge_spanien_2"
+    },
+    {
+     "key": "nationen",
+     "frame": "flagge_spanien_3"
+    },
+    {
+     "key": "nationen",
+     "frame": "flagge_spanien_4"
+    }
+   ],
+   "frameRate": 7,
+   "repeat": -1
+  },
+  {
+   "key": "flagge_frankreich",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "nationen",
+     "frame": "flagge_frankreich_1"
+    },
+    {
+     "key": "nationen",
+     "frame": "flagge_frankreich_2"
+    },
+    {
+     "key": "nationen",
+     "frame": "flagge_frankreich_3"
+    },
+    {
+     "key": "nationen",
+     "frame": "flagge_frankreich_4"
+    }
+   ],
+   "frameRate": 7,
+   "repeat": -1
+  },
+  {
+   "key": "flagge_holland",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "nationen",
+     "frame": "flagge_holland_1"
+    },
+    {
+     "key": "nationen",
+     "frame": "flagge_holland_2"
+    },
+    {
+     "key": "nationen",
+     "frame": "flagge_holland_3"
+    },
+    {
+     "key": "nationen",
+     "frame": "flagge_holland_4"
+    }
+   ],
+   "frameRate": 7,
+   "repeat": -1
+  }
+ ]
+}
