@@ -43,8 +43,16 @@ Wer in einem Hafen anlegt, sieht zuerst ein Bild der Stadt, passend zur Nation (
 | Taverne | Gerüchte und Aufträge | 5 |
 | Empfang beim Gouverneur | Aufträge | 5 |
 | Empfang beim Gouverneur | Statusereignisse, Ansehen bei der Nation | 6 |
+| Piratenkönig und Piratenkönigin | Im Piratennest statt des Gouverneurs: Aufträge und später Statusereignisse | 5 und 6 |
 
-Taverne und Gouverneur sind schon zu betreten, zeigen aber vorerst nur ihr Bild und einen Hinweis. Ein Piratennest hat keinen Gouverneur.
+Taverne und Gouverneur sind schon zu betreten, zeigen aber vorerst nur ihr Bild und einen Hinweis. Ein Piratennest hat keinen Gouverneur. Dort empfangen später Piratenkönig und Piratenkönigin (Bild liegt bereit: `piratenkoenig.jpg`).
+
+**Bilder für Ereignisse**, liegen bereit und werden mit Etappe 5 eingebaut:
+
+| Bild | Ereignis |
+|---|---|
+| `schatzsuche.jpg` | Schatz gefunden |
+| `verwandte_frau.jpg`, `verwandter_mann.jpg` | Verschollene Verwandte gefunden (zwei Fassungen: Frau und Mann) |
 
 ### Gerüchte und wechselnde Preise **[Vorschlag, für später]**
 - Preise bleiben nicht fest, sondern wechseln mit der Zeit.
