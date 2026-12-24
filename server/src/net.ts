@@ -1,0 +1,206 @@
+// WebSocket-Anbindung: nimmt Nachrichten an, prüft sie und verteilt den
+// Spielzustand. Die Regeln selbst stehen in game.ts.
+
+import type { Server as HttpServer } from 'node:http';
+import { WebSocketServer, type WebSocket } from 'ws';
+import {
+  MAX_CLIENT_MESSAGE_LENGTH,
+  PROTOCOL_VERSION,
+  parseClientMsg,
+  type ErrorCode,
+  type ServerMsg,
+} from '../../shared/protocol.ts';
+import type { Game } from './game.ts';
+
+const ERROR_TEXT: Record<ErrorCode, string> = {
+  name: 'Bitte gib einen Namen ein.',
+  taken: 'Diesen Namen benutzt gerade schon jemand.',
+  full: 'Das Meer ist voll. Mehr Kapitäne passen gerade nicht ins Spiel.',
+  version: 'Das Spiel wurde aktualisiert. Bitte lade die Seite neu.',
+  replaced: 'Dein Schiff wird jetzt in einem anderen Fenster gesteuert.',
+};
+
+/** Mehr Nachrichten pro Sekunde werden verworfen. */
+const MAX_MESSAGES_PER_SECOND = 40;
+/** Ab so vielen Nachrichten pro Sekunde wird die Verbindung getrennt. */
+const FLOOD_MESSAGES_PER_SECOND = 400;
+/** Stockt eine Verbindung, werden Zustandsmeldungen für sie ausgelassen. */
+const MAX_BUFFERED_BYTES = 256 * 1024;
+const HEARTBEAT_MS = 5000;
+
+interface Connection {
+  playerId: number | null;
+  alive: boolean;
+  windowStart: number;
+  windowCount: number;
+}
+
+export interface Net {
+  /** Schickt den aktuellen Zustand an alle angemeldeten Spieler. */
+  broadcastState(): void;
+  close(): Promise<void>;
+  /** Zähler für verworfene Nachrichten, nur zur Kontrolle. */
+  readonly stats: { dropped: number };
+}
+
+export function attachNet(httpServer: HttpServer, game: Game, log: (line: string) => void): Net {
+  const wss = new WebSocketServer({
+    server: httpServer,
+    path: '/ws',
+    // Bytes; großzügiger als die Zeichenprüfung, damit Umlaute Platz haben.
+    maxPayload: MAX_CLIENT_MESSAGE_LENGTH * 4,
+  });
+  const connections = new Map<WebSocket, Connection>();
+  const socketByPlayer = new Map<number, WebSocket>();
+  const stats = { dropped: 0 };
+
+  const send = (ws: WebSocket, msg: ServerMsg): void => {
+    if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(msg));
+  };
+
+  const sendError = (ws: WebSocket, code: ErrorCode): void => {
+    send(ws, { type: 'error', code, text: ERROR_TEXT[code] });
+  };
+
+  const broadcast = (msg: ServerMsg, skipSlow = false): void => {
+    const text = JSON.stringify(msg);
+    for (const ws of socketByPlayer.values()) {
+      if (ws.readyState !== ws.OPEN) continue;
+      if (skipSlow && ws.bufferedAmount > MAX_BUFFERED_BYTES) continue;
+      ws.send(text);
+    }
+  };
+
+  const broadcastPlayers = (): void => {
+    broadcast({ type: 'players', players: game.playerInfos() });
+  };
+
+  const handleMessage = (ws: WebSocket, conn: Connection, raw: string): void => {
+    const msg = parseClientMsg(raw);
+    if (msg === null) {
+      stats.dropped++;
+      return;
+    }
+
+    if (msg.type === 'input') {
+      if (conn.playerId === null) {
+        stats.dropped++;
+        return;
+      }
+      game.setInput(conn.playerId, msg.rudder, msg.sails);
+      return;
+    }
+
+    // msg.type === 'join'
+    if (conn.playerId !== null) {
+      stats.dropped++;
+      return;
+    }
+    if (msg.protocol !== PROTOCOL_VERSION) {
+      sendError(ws, 'version');
+      return;
+    }
+    const result = game.join(msg.name, msg.token);
+    if (!result.ok) {
+      sendError(ws, result.code);
+      return;
+    }
+
+    const player = result.player;
+    const previous = socketByPlayer.get(player.id);
+    if (previous && previous !== ws) {
+      const previousConn = connections.get(previous);
+      if (previousConn) previousConn.playerId = null;
+      sendError(previous, 'replaced');
+      previous.close(4001, 'replaced');
+    }
+    conn.playerId = player.id;
+    socketByPlayer.set(player.id, ws);
+
+    send(ws, {
+      type: 'welcome',
+      protocol: PROTOCOL_VERSION,
+      id: player.id,
+      name: player.name,
+      token: player.token,
+      tickRate: game.tickRate,
+      world: game.world.info,
+      players: game.playerInfos(),
+    });
+    broadcastPlayers();
+    log(`${player.name} ${result.resumed ? 'ist wieder an Bord' : 'sticht in See'} (${game.onlinePlayers().length} auf See)`);
+  };
+
+  wss.on('connection', (ws) => {
+    const conn: Connection = { playerId: null, alive: true, windowStart: Date.now(), windowCount: 0 };
+    connections.set(ws, conn);
+
+    ws.on('pong', () => {
+      conn.alive = true;
+    });
+
+    ws.on('message', (data, isBinary) => {
+      const now = Date.now();
+      if (now - conn.windowStart >= 1000) {
+        conn.windowStart = now;
+        conn.windowCount = 0;
+      }
+      conn.windowCount++;
+      if (conn.windowCount > FLOOD_MESSAGES_PER_SECOND) {
+        ws.terminate();
+        return;
+      }
+      if (isBinary || conn.windowCount > MAX_MESSAGES_PER_SECOND) {
+        stats.dropped++;
+        return;
+      }
+      try {
+        handleMessage(ws, conn, data.toString());
+      } catch (err) {
+        // Eine kaputte Nachricht darf den Server nie anhalten.
+        stats.dropped++;
+        log(`Fehler beim Verarbeiten einer Nachricht: ${(err as Error).message}`);
+      }
+    });
+
+    ws.on('close', () => {
+      connections.delete(ws);
+      const id = conn.playerId;
+      if (id === null || socketByPlayer.get(id) !== ws) return;
+      socketByPlayer.delete(id);
+      const name = game.getPlayer(id)?.name ?? '?';
+      game.leave(id);
+      broadcastPlayers();
+      log(`${name} hat die Verbindung verloren (${game.onlinePlayers().length} auf See)`);
+    });
+
+    ws.on('error', () => {
+      // 'close' folgt immer, dort wird aufgeräumt.
+    });
+  });
+
+  // Erkennt Verbindungen, die ohne Abmeldung verschwunden sind (PC aus, Kabel raus).
+  const heartbeat = setInterval(() => {
+    for (const [ws, conn] of connections) {
+      if (!conn.alive) {
+        ws.terminate();
+        continue;
+      }
+      conn.alive = false;
+      ws.ping();
+    }
+  }, HEARTBEAT_MS);
+
+  return {
+    stats,
+    broadcastState(): void {
+      if (socketByPlayer.size === 0) return;
+      broadcast({ type: 'state', tick: game.tick, ships: game.shipStates() }, true);
+    },
+    close(): Promise<void> {
+      clearInterval(heartbeat);
+      for (const ws of connections.keys()) ws.terminate();
+      return new Promise((resolve) => wss.close(() => resolve()));
+    },
+  };
+}

@@ -1,0 +1,13 @@
+{
+  "schaluppe": {
+    "name": "Schaluppe",
+    "radius": 30,
+    "maxSpeed": 190,
+    "acceleration": 70,
+    "deceleration": 110,
+    "turnRate": 1.5,
+    "minTurnFactor": 0.35,
+    "sailSpeedFactors": [0, 0.5, 1],
+    "groundingDrag": 320
+  }
+}

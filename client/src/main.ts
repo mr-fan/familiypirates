@@ -1,0 +1,77 @@
+// Startpunkt im Browser: Anmeldefenster, dann das Spiel.
+
+import * as Phaser from 'phaser';
+import { NAME_MAX_LENGTH, sanitizeName } from '../../shared/protocol.ts';
+import { SeaScene } from './scenes/SeaScene.ts';
+import { Session, loadLastName } from './session.ts';
+
+function element<T extends HTMLElement>(id: string): T {
+  const found = document.getElementById(id);
+  if (!found) throw new Error(`Element #${id} fehlt in index.html.`);
+  return found as T;
+}
+
+const login = element<HTMLDivElement>('login');
+const form = element<HTMLFormElement>('login-form');
+const nameInput = element<HTMLInputElement>('name');
+const loginButton = element<HTMLButtonElement>('login-button');
+const loginError = element<HTMLParagraphElement>('login-error');
+const notice = element<HTMLDivElement>('notice');
+const noticeText = element<HTMLParagraphElement>('notice-text');
+const noticeReload = element<HTMLButtonElement>('notice-reload');
+
+let game: Phaser.Game | null = null;
+
+const session = new Session({
+  onStart() {
+    login.hidden = true;
+    game = new Phaser.Game({
+      type: Phaser.AUTO,
+      parent: 'game',
+      backgroundColor: '#9bdcf5',
+      scale: {
+        mode: Phaser.Scale.RESIZE,
+        width: window.innerWidth,
+        height: window.innerHeight,
+      },
+      // Ton kommt in einer späteren Etappe.
+      audio: { noAudio: true },
+      banner: false,
+      disableContextMenu: true,
+      scene: [new SeaScene(session)],
+    });
+  },
+  onLoginError(text) {
+    loginError.textContent = text;
+    loginButton.disabled = false;
+    nameInput.disabled = false;
+    nameInput.focus();
+  },
+  onNotice(text, offerReload) {
+    notice.hidden = text === null;
+    noticeText.textContent = text ?? '';
+    noticeReload.hidden = !offerReload;
+  },
+});
+
+nameInput.maxLength = NAME_MAX_LENGTH;
+nameInput.value = loadLastName();
+nameInput.select();
+
+form.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const name = sanitizeName(nameInput.value);
+  if (name === null) {
+    loginError.textContent = 'Bitte gib einen Namen ein.';
+    return;
+  }
+  loginError.textContent = '';
+  loginButton.disabled = true;
+  nameInput.disabled = true;
+  session.start(name);
+});
+
+noticeReload.addEventListener('click', () => window.location.reload());
+
+// Zum Nachsehen in der Browser-Konsole und für automatische Tests.
+Object.assign(window, { piraten: { session, game: () => game } });
