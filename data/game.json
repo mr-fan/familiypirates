@@ -1,0 +1,9 @@
+{
+  "port": 3000,
+  "maxPlayers": 3,
+  "tickRate": 20,
+  "startShip": "schaluppe",
+  "startGold": 100,
+  "tradeRange": 170,
+  "saveIntervalSeconds": 30
+}

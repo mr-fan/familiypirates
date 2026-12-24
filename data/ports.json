@@ -1,0 +1,44 @@
+{
+  "port_royal": {
+    "name": "Port Royal",
+    "nation": "England",
+    "info": "Jamaika ist seit 1655 englisch. 1692 versank bei einem Erdbeben ein großer Teil der Stadt im Meer.",
+    "fort": [24, 32],
+    "dock": [25, 35.2],
+    "prices": {
+      "zucker": { "buy": 10, "sell": 8 },
+      "tabak": { "buy": 26, "sell": 22 },
+      "tuch": { "buy": 22, "sell": 18 },
+      "holz": { "buy": 16, "sell": 13 },
+      "kanonen": { "buy": 60, "sell": 50 }
+    }
+  },
+  "santiago_de_cuba": {
+    "name": "Santiago de Cuba",
+    "nation": "Spanien",
+    "info": "1515 von den Spaniern gegründet und früher die Hauptstadt Kubas. Die Festung San Pedro de la Roca über der Bucht soll die Stadt vor Piraten schützen.",
+    "fort": [32, 14],
+    "dock": [32.5, 17],
+    "prices": {
+      "zucker": { "buy": 20, "sell": 17 },
+      "tabak": { "buy": 12, "sell": 9 },
+      "tuch": { "buy": 36, "sell": 31 },
+      "holz": { "buy": 12, "sell": 10 },
+      "kanonen": { "buy": 85, "sell": 72 }
+    }
+  },
+  "tortuga": {
+    "name": "Tortuga",
+    "nation": "Frankreich",
+    "info": "Die Schildkröteninsel war im 17. Jahrhundert das bekannteste Versteck der Bukaniere. Seit dem Frieden von Rijswijk 1697 gilt der Westen Hispaniolas als französisch.",
+    "fort": [57, 12],
+    "dock": [58, 15],
+    "prices": {
+      "zucker": { "buy": 24, "sell": 20 },
+      "tabak": { "buy": 20, "sell": 17 },
+      "tuch": { "buy": 30, "sell": 25 },
+      "holz": { "buy": 8, "sell": 6 },
+      "kanonen": { "buy": 72, "sell": 62 }
+    }
+  }
+}

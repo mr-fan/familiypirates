@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Piratenspiel</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="game"></div>
+
+    <div id="login" class="overlay">
+      <form id="login-form" class="panel" autocomplete="off">
+        <h1>Piratenspiel</h1>
+        <label for="name">Wie heißt dein Kapitän?</label>
+        <input id="name" name="name" type="text" maxlength="16" spellcheck="false" autofocus />
+        <button id="login-button" type="submit">In See stechen</button>
+        <p id="login-error" class="error" role="alert"></p>
+      </form>
+    </div>
+
+    <div id="port-hint" hidden>
+      <button id="port-hint-button" type="button"></button>
+    </div>
+
+    <div id="trade" hidden>
+      <div class="panel trade-panel">
+        <h2 id="trade-title"></h2>
+        <p id="trade-nation"></p>
+        <p id="trade-info"></p>
+        <p id="trade-status"></p>
+        <div class="amounts">
+          <span>Menge je Klick:</span>
+          <span id="trade-amounts"></span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Ware</th>
+              <th>An Bord</th>
+              <th colspan="2">Preis je Stück in Gold</th>
+            </tr>
+          </thead>
+          <tbody id="trade-rows"></tbody>
+        </table>
+        <p id="trade-message" class="error" role="alert"></p>
+        <button id="trade-close" type="button">Ablegen (Esc)</button>
+      </div>
+    </div>
+
+    <div id="notice" class="overlay" hidden>
+      <div class="panel">
+        <p id="notice-text"></p>
+        <button id="notice-reload" type="button" hidden>Seite neu laden</button>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

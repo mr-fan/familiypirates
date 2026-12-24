@@ -1,0 +1,164 @@
+# Piratenspiel fürs Heim-LAN (Arbeitstitel)
+
+Grundlage für die Entwicklung mit Claude Code. Punkte mit **[Vorschlag]** sind noch nicht entschieden und dürfen sich beim Ausprobieren ändern.
+
+## 1. Idee
+
+Ein Multiplayer-Piratenspiel für die Familie im Heimnetz, im Geist von Sid Meier's Pirates!, aber keine Kopie. Jeder spielt an seinem eigenen PC einen eigenen Kapitän in derselben Karibik. Mal arbeitet man zusammen, mal gegeneinander.
+
+**Leitplanken**
+
+- Eigener Name, eigene Figuren, eigene Texte. Keine Grafiken, Namen oder Daten aus dem Original.
+- 2D, Blick von oben.
+- Zielgröße fürs Erste: 3 Spieler an 3 PCs. Die Spielerzahl ist ein Einstellwert, nicht fest im Code.
+- Nur LAN: keine Konten, kein Internetzwang.
+- Kindgerecht: Wer versenkt wird, verliert etwas Ladung, aber nie den ganzen Fortschritt.
+
+## 2. Spielelemente
+
+### Karte
+- Die Karte zeigt die echte Karibik um das Jahr 1700: echte Inseln, echte Hafenstädte, echte Namen. Keine Fantasienamen. So lernt man beim Spielen etwas.
+- Jeder Hafen nennt die Nation, zu der er um 1700 gehört, und einen kurzen Satz Geschichte.
+- Begonnen wird mit einem kleinen Ausschnitt: Jamaika, Ostkuba und Hispaniola mit Port Royal (England), Santiago de Cuba (Spanien) und Tortuga (Frankreich). Der Ausschnitt wird später erweitert, wenn es passt.
+- Die Küsten stammen aus den gemeinfreien Daten von Natural Earth und werden mit `tools/karte_erzeugen.py` ins Raster des Spiels übertragen.
+
+### Segeln und Handeln
+- Jeder hat ein eigenes Schiff. Der Wind beeinflusst die Geschwindigkeit.
+- Häfen kaufen und verkaufen Waren zu unterschiedlichen Preisen.
+- Rohstoffe: Gold, Holz, Kanonen. **[Vorschlag]**
+- Handelswaren in Etappe 2: Zucker, Tabak, Tuch, Holz, Kanonen. Gold ist das Zahlungsmittel. **[Vorschlag]**
+
+### Kampf
+- Breitseiten nach links und rechts, mit Nachladezeit.
+- Gegner: Handelsschiffe, Patrouillen, Piraten.
+- Kampf zwischen Spielern ist zu Beginn einer Partie ein- oder ausschaltbar. **[Vorschlag]**
+
+### Schatzflotte (gemeinsame Aktion)
+- Taucht gelegentlich auf und ist für einen allein zu stark. Stärke abhängig davon, wie viele gerade mitspielen. **[Vorschlag]**
+- **Piratenehre:** Beute aus gemeinsamen Aktionen wird immer gleichmäßig unter allen Beteiligten geteilt. Das macht der Server automatisch. Ein Rest, der nicht aufgeht, kommt in die Kasse der gemeinsamen Pirateninsel. **[Vorschlag nur für den Rest]**
+
+### Kartenteile und verschollene Familie
+- Hinweise sind auf die Spieler verteilt. Erst alle Teile zusammen zeigen das Ziel.
+- Teile kann man tauschen, verkaufen oder zurückhalten.
+
+### Der böse Pirat (gemeinsamer Gegner)
+- Zieht über die Karte, wird mit der Zeit stärker und greift Häfen und Basen an.
+- Der Endkampf ist nur gemeinsam zu schaffen.
+
+### Basen
+- **Eigene Bucht:** Jeder baut seine eigene aus, etwa Steg, Mauer, Türme mit Kanonen, Werft (bessere Schiffe) und Taverne (mehr Crew).
+- **Gemeinsame Pirateninsel:** Alle zahlen Gold, Holz und Kanonen ein. Nur sie schützt gegen den großen Angriff des bösen Piraten. Die Beiträge sind für alle sichtbar. **[Vorschlag]**
+
+### Szenenbilder und Zwischensequenzen **[Vorschlag]**
+- **Szenenbilder:** Bei Ereignissen erscheint ein großes Bild mit kurzem Text, z. B. Schatz gefunden, Schatzflotte gesichtet, Verwandter gerettet, Basis angegriffen. Leichte Bewegung durch verschobene Bildebenen, Zoom und Partikel.
+- **3D-Sequenzen:** Nur für wenige große Momente, z. B. Auftritt des bösen Piraten, Endkampf, Sieg. Kurz, etwa 5 bis 15 Sekunden.
+- Alles ist überspringbar. Das Spiel läuft auf dem Server weiter, deshalb ist ein Schiff geschützt, solange sein Spieler eine Szene sieht.
+- Bei gemeinsamen Ereignissen sehen alle Beteiligten die Szene gleichzeitig.
+
+### Spielende **[Vorschlag]**
+- Wird der böse Pirat besiegt, gewinnen alle.
+- Zusätzlich gibt es eine Rangliste nach Ruhm: Beute, Basis, Beiträge zur Insel, gefundene Verwandte.
+
+## 3. Technik
+
+| Thema | Festlegung |
+|---|---|
+| Engine | Phaser (Open Source, MIT-Lizenz), aktuelle stabile Version |
+| Sprache | TypeScript für Client und Server |
+| Build | Vite für den Client |
+| 3D-Sequenzen | Three.js in einer eigenen Ebene über dem Phaser-Spiel, erst ab Etappe 6 |
+| Netzwerk | WebSocket mit dem Paket `ws`, Nachrichten als JSON |
+| Server | Node.js (LTS) unter Linux im Homelab, liefert auch die Webseite aus |
+| Clients | Browser, vor allem Firefox, unter Windows und Linux |
+| Aufruf | `http://<server-adresse>:<port>`, keine Installation auf den Spieler-PCs |
+| Speicherstand | Nur auf dem Server, JSON-Datei |
+
+**Warum Phaser statt Godot:** Godot-Webspiele verlangen im LAN eine HTTPS-Verbindung mit Zertifikaten. Phaser läuft über normales HTTP. Außerdem besteht das ganze Projekt aus Textdateien, die Claude Code direkt bearbeiten kann.
+
+**Folgen daraus**
+
+- Phaser hat keinen eingebauten Multiplayer. Den Netzwerkteil bauen wir selbst.
+- Phaser läuft nur im Client und kümmert sich um Anzeige, Eingabe und Ton. Bewegung, Kollision und Treffer berechnet der Server ohne Phaser in einem festen Takt, z. B. 20-mal pro Sekunde. **[Vorschlag]**
+- Alle Bibliotheken und Grafiken liefert der eigene Server aus, nichts wird zur Laufzeit aus dem Internet geladen.
+- Keine Browserfunktionen verwenden, die HTTPS voraussetzen.
+- Der Server ist nur für das Heimnetz gedacht und wird nicht ins Internet freigegeben.
+
+**Regeln für den Netzwerkcode**
+
+1. Der Server entscheidet alles: Positionen, Treffer, Gold, Beute.
+2. Clients schicken nur Eingaben, z. B. Ruder, Segel, Feuern.
+3. Clients zeigen andere Schiffe geglättet an (Interpolation).
+4. Bei einem Verbindungsabbruch bleibt der Spielstand erhalten, ein Wiedereinstieg ist möglich.
+5. Der Server prüft jede Nachricht und verwirft ungültige.
+6. Spielwerte wie Preise, Schiffe und Gebäude liegen in Datendateien, nicht im Code.
+
+**Ordnerstruktur**
+
+```
+package.json
+client/
+  public/assets/kenney_pirate_pack/
+  src/       Phaser-Szenen, Eingabe, Anzeige, Kamera
+server/
+  src/       Spielregeln, Simulation, Speichern
+shared/      Nachrichten, gemeinsame Datentypen
+data/        Schiffe, Waren, Gebäude, Häfen
+tests/
+```
+
+## 4. Grafik
+
+- Kenney Pirate Pack: https://kenney.nl/assets/pirate-pack
+- Über 190 Sprites von oben: Schiffe, Landkacheln, Objekte und Teile für Forts.
+- Lizenz CC0. Namensnennung ist nicht nötig, wir nennen Kenney trotzdem im Abspann.
+- Das Paket selbst herunterladen und nach `client/public/assets/kenney_pirate_pack/` entpacken.
+- Für 3D-Sequenzen: Kenney Pirate Kit (3D-Modelle, CC0), https://kenney.nl/assets/pirate-kit
+- Szenenbilder: Herkunft noch offen, siehe Abschnitt 6. Bis dahin Platzhalter aus dem Pirate Pack.
+
+### Ton **[Vorschlag]**
+
+- Musik: Free Pirate Game Music Pack von alkakrab, https://alkakrab.itch.io/free-pirate-game-music-pack. Lizenz vor dem Einbau auf der Seite prüfen (Nutzung, Namensnennung, Weitergabe im Repo).
+- Geräusche (Kanone, Wellen, Münzen, Treffer): frei verwendbare Pakete suchen, am liebsten CC0 wie bei den Grafiken.
+- Ton gehört zu keiner Etappe fest dazu. Sinnvoll frühestens mit Etappe 3 (Kampf). Dateien selbst herunterladen und nach `client/public/assets/` legen, nichts wird aus dem Internet nachgeladen.
+
+## 5. Etappen
+
+Jede Etappe muss spielbar sein, bevor die nächste beginnt.
+
+### Etappe 1: Drei Schiffe im selben Meer
+Umfang: Server starten, Adresse im Browser öffnen, Namen eingeben, segeln, sich gegenseitig sehen. Dazu ein paar Inseln als Hindernisse.
+
+Fertig, wenn:
+- [ ] drei PCs im LAN (Windows und Linux gemischt) in Firefox verbunden sind und alle drei Schiffe flüssig fahren
+- [ ] Schiffe nicht durch Inseln fahren
+- [ ] ein Spieler aussteigen und wieder einsteigen kann, ohne dass das Spiel abstürzt
+
+**Nicht enthalten:** Handel, Kampf, Basis, Wind, Speichern.
+
+### Etappe 2: Häfen und Handel
+Drei Häfen, Waren, Gold, Speicherstand auf dem Server.
+
+### Etappe 3: Kampf
+Breitseiten, Schaden, computergesteuerte Schiffe, Beute, Wind.
+
+### Etappe 4: Basen
+Eigene Bucht und gemeinsame Pirateninsel mit Ausbaustufen.
+
+### Etappe 5: Gemeinsame Aufgaben
+Schatzflotte, Kartenteile, gleichmäßige Beuteteilung, erste Szenenbilder.
+
+### Etappe 6: Der böse Pirat
+Wachsende Bedrohung, Angriffe auf Basen, Endkampf, Rangliste, 3D-Sequenzen.
+
+## 6. Offene Fragen
+
+- Wie alt sind die Spieler?
+- Woher kommen die Szenenbilder: selbst gemalt, KI-generiert oder aus freien Paketen?
+- Wie lang soll eine Partie sein: ein Abend oder eine Kampagne über Wochen?
+- Dürfen Spieler sich gegenseitig angreifen, auch in ihrer Bucht?
+
+Keine dieser Fragen blockiert Etappe 1.
+
+## 7. Startauftrag für Claude Code
+
+> Lies KONZEPT.md vollständig. Setze nur Etappe 1 um. Prüfe zuerst, welche Node.js-Version installiert ist und welche Phaser-Version aktuell stabil ist, und zeige mir kurz deinen Plan. Halte dich an die Netzwerkregeln in Abschnitt 3. Teste mit dem Server und drei Browserfenstern auf diesem Rechner. Der Server muss auch von anderen PCs im LAN erreichbar sein. Schreibe danach eine README mit dem Startbefehl und der Adresse für die Mitspieler und lege eine CLAUDE.md mit den wichtigsten Projektregeln an. Beginne Etappe 2 erst, wenn ich Etappe 1 getestet habe.

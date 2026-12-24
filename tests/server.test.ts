@@ -1,0 +1,237 @@
+// Startet den echten Server und spricht über WebSocket mit ihm.
+
+import { get } from 'node:http';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import WebSocket from 'ws';
+import { startServer, type RunningServer } from '../server/src/server.ts';
+import { PROTOCOL_VERSION, type ServerMsg, type StateMsg, type WelcomeMsg } from '../shared/protocol.ts';
+import { projectRoot, testConfig } from './helpers.ts';
+
+let server: RunningServer;
+const sockets: WebSocket[] = [];
+
+beforeEach(async () => {
+  server = await startServer({
+    config: testConfig(),
+    clientDir: join(projectRoot, 'client', 'dist'),
+    host: '127.0.0.1',
+    port: 0,
+  });
+});
+
+afterEach(async () => {
+  for (const ws of sockets.splice(0)) ws.terminate();
+  await server.stop();
+});
+
+interface Client {
+  ws: WebSocket;
+  messages: ServerMsg[];
+  send(data: unknown): void;
+  next<T extends ServerMsg['type']>(type: T, after?: number): Promise<Extract<ServerMsg, { type: T }>>;
+}
+
+async function connect(): Promise<Client> {
+  const ws = new WebSocket(`ws://127.0.0.1:${server.port}/ws`);
+  sockets.push(ws);
+  const messages: ServerMsg[] = [];
+  const waiting: (() => void)[] = [];
+  ws.on('message', (data) => {
+    messages.push(JSON.parse(data.toString()) as ServerMsg);
+    for (const wake of waiting.splice(0)) wake();
+  });
+  await new Promise<void>((resolve, reject) => {
+    ws.once('open', () => resolve());
+    ws.once('error', reject);
+  });
+  return {
+    ws,
+    messages,
+    send: (data) => ws.send(typeof data === 'string' ? data : JSON.stringify(data)),
+    async next(type, after = 0) {
+      const deadline = Date.now() + 2000;
+      for (;;) {
+        const found = messages.slice(after).find((m) => m.type === type);
+        if (found) return found as never;
+        if (Date.now() > deadline) throw new Error(`Keine Nachricht "${type}" bekommen.`);
+        await new Promise<void>((resolve) => {
+          waiting.push(resolve);
+          setTimeout(resolve, 100);
+        });
+      }
+    },
+  };
+}
+
+async function joinAs(name: string, token?: string): Promise<{ client: Client; welcome: WelcomeMsg }> {
+  const client = await connect();
+  client.send({ type: 'join', protocol: PROTOCOL_VERSION, name, token });
+  return { client, welcome: await client.next('welcome') };
+}
+
+const closed = (ws: WebSocket): Promise<void> => new Promise((resolve) => ws.once('close', () => resolve()));
+
+describe('Server', () => {
+  it('bringt drei Kapitäne zusammen und meldet allen alle Schiffe', async () => {
+    const anna = await joinAs('Anna');
+    const ben = await joinAs('Ben');
+    const papa = await joinAs('Papa');
+    expect(anna.welcome.world.rows).toHaveLength(10);
+    expect(papa.welcome.players.map((p) => p.name)).toEqual(['Anna', 'Ben', 'Papa']);
+
+    for (const { client } of [anna, ben, papa]) {
+      // Die erste Meldung nach Papas Anmeldung enthält alle drei Schiffe.
+      const deadline = Date.now() + 2000;
+      let ids: number[] = [];
+      while (ids.length < 3 && Date.now() < deadline) {
+        const state = await client.next('state', client.messages.length);
+        ids = state.ships.map((s) => s.id).sort();
+      }
+      expect(ids).toEqual([1, 2, 3]);
+    }
+  });
+
+  it('bewegt ein Schiff nur über Eingaben', async () => {
+    const { client, welcome } = await joinAs('Anna');
+    const first = await client.next('state');
+    const before = first.ships.find((s) => s.id === welcome.id);
+    client.send({ type: 'input', rudder: 0, sails: 2 });
+    await new Promise((r) => setTimeout(r, 600));
+    const later = client.messages.filter((m): m is StateMsg => m.type === 'state').at(-1);
+    const after = later?.ships.find((s) => s.id === welcome.id);
+    expect(after?.v).toBeGreaterThan(20);
+    expect(Math.hypot((after?.x ?? 0) - (before?.x ?? 0), (after?.y ?? 0) - (before?.y ?? 0))).toBeGreaterThan(3);
+  });
+
+  it('verkraftet Unsinn und läuft weiter', async () => {
+    const { client } = await joinAs('Anna');
+    const stranger = await connect();
+    const junk = [
+      'hallo',
+      '{"type":"input","rudder":99,"sails":-4}',
+      '{"type":"teleport","x":0,"y":0}',
+      '{"__proto__":{"admin":true},"type":"input"}',
+      '[]',
+      'null',
+      JSON.stringify({ type: 'join', protocol: PROTOCOL_VERSION, name: { $gt: '' } }),
+      'x'.repeat(1500),
+    ];
+    for (const raw of junk) {
+      client.send(raw);
+      stranger.send(raw);
+    }
+    client.ws.send(Buffer.from([0, 1, 2, 3]));
+    stranger.send({ type: 'input', rudder: 1, sails: 2 }); // Eingabe ohne Anmeldung
+    await new Promise((r) => setTimeout(r, 200));
+
+    expect(server.stats.dropped).toBeGreaterThanOrEqual(junk.length * 2);
+    expect(server.game.onlinePlayers()).toHaveLength(1);
+    const mark = client.messages.length;
+    await client.next('state', mark);
+  });
+
+  it('trennt bei zu großen Nachrichten, ohne abzustürzen', async () => {
+    const { client } = await joinAs('Anna');
+    const stranger = await connect();
+    const gone = closed(stranger.ws);
+    stranger.send('x'.repeat(100_000));
+    await gone;
+    await client.next('state', client.messages.length);
+  });
+
+  it('lässt einen Kapitän aussteigen und wieder einsteigen', async () => {
+    const anna = await joinAs('Anna');
+    const ben = await joinAs('Ben');
+    ben.client.send({ type: 'input', rudder: 0, sails: 2 });
+    await new Promise((r) => setTimeout(r, 400));
+    const position = { ...server.game.getPlayer(ben.welcome.id) };
+
+    const gone = closed(ben.client.ws);
+    ben.client.ws.close();
+    await gone;
+    await new Promise((r) => setTimeout(r, 150));
+    expect(server.game.onlinePlayers().map((p) => p.name)).toEqual(['Anna']);
+    const afterLeave = anna.client.messages.filter((m) => m.type === 'players').at(-1);
+    expect(afterLeave?.type === 'players' && afterLeave.players.map((p) => p.name)).toEqual(['Anna']);
+
+    const back = await joinAs('Ben', ben.welcome.token);
+    expect(back.welcome.id).toBe(ben.welcome.id);
+    expect(back.welcome.token).toBe(ben.welcome.token);
+    const now = server.game.getPlayer(ben.welcome.id);
+    expect(now?.x).toBe(position.x);
+    expect(now?.y).toBe(position.y);
+    expect(server.game.onlinePlayers()).toHaveLength(2);
+  });
+
+  it('übergibt ein Schiff an ein neues Fenster und schließt das alte', async () => {
+    const first = await joinAs('Anna');
+    const gone = closed(first.client.ws);
+    const second = await joinAs('Anna', first.welcome.token);
+    await gone;
+    expect(second.welcome.id).toBe(first.welcome.id);
+    const error = await first.client.next('error');
+    expect(error.code).toBe('replaced');
+    await new Promise((r) => setTimeout(r, 100));
+    // Das Schließen des alten Fensters darf den Kapitän nicht abmelden.
+    expect(server.game.onlinePlayers()).toHaveLength(1);
+  });
+
+  it('meldet volle Karte, vergebene Namen und falsche Version', async () => {
+    await joinAs('Anna');
+    await joinAs('Ben');
+    await joinAs('Papa');
+
+    const fourth = await connect();
+    fourth.send({ type: 'join', protocol: PROTOCOL_VERSION, name: 'Vierter' });
+    expect((await fourth.next('error')).code).toBe('full');
+    fourth.send({ type: 'join', protocol: PROTOCOL_VERSION, name: 'anna' });
+    expect((await fourth.next('error', 1)).code).toBe('taken');
+    fourth.send({ type: 'join', protocol: PROTOCOL_VERSION + 1, name: 'Neu' });
+    expect((await fourth.next('error', 2)).code).toBe('version');
+  });
+
+  it('handelt im Hafen und meldet Gold und Ladung nur dem Händler', async () => {
+    // Anna bekommt Startplatz 1 und liegt damit im Becken des Testhafens.
+    const anna = await joinAs('Anna');
+    const ben = await joinAs('Ben');
+    expect(anna.welcome.you).toEqual({ gold: 100, cargo: {}, capacity: 10 });
+    expect(anna.welcome.ports.map((p) => p.id)).toEqual(['testhafen']);
+    expect(anna.welcome.goods.map((g) => g.id)).toEqual(['holz', 'zucker']);
+
+    anna.client.send({ type: 'trade', port: 'testhafen', good: 'holz', action: 'buy', amount: 4 });
+    const you = await anna.client.next('you');
+    expect(you.you).toEqual({ gold: 60, cargo: { holz: 4 }, capacity: 10 });
+
+    // Ben liegt woanders: abgelehnt, sein Gold bleibt.
+    ben.client.send({ type: 'trade', port: 'testhafen', good: 'holz', action: 'buy', amount: 1 });
+    const failed = await ben.client.next('tradeFailed');
+    expect(failed.text).toContain('zu weit');
+    expect(server.game.getPlayer(ben.welcome.id)?.gold).toBe(100);
+    expect(ben.client.messages.some((m) => m.type === 'you')).toBe(false);
+
+    // Erfundene Felder wie "gold" oder "price" bewirken nichts.
+    anna.client.send({ type: 'trade', port: 'testhafen', good: 'holz', action: 'sell', amount: 1, price: 9999, gold: 9999 });
+    const after = await anna.client.next('you', anna.client.messages.indexOf(you) + 1);
+    expect(after.you.gold).toBe(68);
+  });
+
+  it('liefert die Webseite aus und nichts außerhalb davon', async () => {
+    const base = `http://127.0.0.1:${server.port}`;
+    const index = await fetch(`${base}/`);
+    // 200, wenn die Seite gebaut ist, sonst der Hinweis auf "npm run build".
+    expect([200, 503]).toContain(index.status);
+    // fetch würde ".." schon selbst auflösen, deshalb hier eine rohe Anfrage.
+    for (const path of ['/../package.json', '/%2e%2e/package.json', '/build/..%2f..%2fpackage.json']) {
+      const status = await new Promise<number>((resolve, reject) => {
+        get({ host: '127.0.0.1', port: server.port, path }, (res) => {
+          res.resume();
+          resolve(res.statusCode ?? 0);
+        }).on('error', reject);
+      });
+      expect(status).toBe(403);
+    }
+    expect((await fetch(`${base}/gibt-es-nicht.png`)).status).toBe(404);
+    expect((await fetch(`${base}/`, { method: 'POST' })).status).toBe(405);
+  });
+});
