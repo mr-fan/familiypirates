@@ -28,6 +28,13 @@ Ein Multiplayer-Piratenspiel für die Familie im Heimnetz, im Geist von Sid Meie
 - Rohstoffe: Gold, Holz, Kanonen. **[Vorschlag]**
 - Handelswaren in Etappe 2: Zucker, Tabak, Tuch, Holz, Kanonen. Gold ist das Zahlungsmittel. **[Vorschlag]**
 
+### Gerüchte und wechselnde Preise **[Vorschlag, für später]**
+- Preise bleiben nicht fest, sondern wechseln mit der Zeit.
+- Ab und zu wird in einem Hafen eine bestimmte Ware gerade gesucht. Wer sie hinbringt, verdient gut. So entstehen kleine Handelsaufträge mit Gewinn, ganz ohne Entern.
+- Davon erfährt man passend zur Zeit um 1700: als Gerücht in der Taverne. Jeder Hafen bekommt dafür ein Tavernenbild.
+- Ein Zufallsgenerator bestimmt ganz simpel, ob es gerade ein Gerücht gibt, um welche Ware es geht und in welchem Hafen. Jedes Mal ein wenig anders.
+- Noch keiner Etappe zugeordnet. Dran ist es, wenn die Ereignisse gebaut werden.
+
 ### Kampf
 - Breitseiten nach links und rechts, mit Nachladezeit.
 - Gegner: Handelsschiffe, Patrouillen, Piraten.
