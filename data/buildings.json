@@ -1,0 +1,52 @@
+{
+  "steg": {
+    "name": "Steg",
+    "text": "Hier legt dein Schiff an und wird repariert. Alles andere braucht zuerst den Steg.",
+    "levels": [
+      { "gold": 30, "goods": { "holz": 3 } }
+    ]
+  },
+  "lager": {
+    "name": "Lager",
+    "text": "Bewahrt Waren sicher auf: 20 Plätze je Stufe.",
+    "levels": [
+      { "gold": 60, "goods": { "holz": 8 } },
+      { "gold": 130, "goods": { "holz": 14 } },
+      { "gold": 240, "goods": { "holz": 20 } }
+    ]
+  },
+  "werft": {
+    "name": "Werft",
+    "text": "Erlaubt in den Häfen eine höhere Ausbaustufe für dein Schiff.",
+    "levels": [
+      { "gold": 150, "goods": { "holz": 12 } },
+      { "gold": 320, "goods": { "holz": 20 } }
+    ]
+  },
+  "taverne": {
+    "name": "Taverne",
+    "text": "Platz für 2 Matrosen mehr je Stufe.",
+    "levels": [
+      { "gold": 80, "goods": { "holz": 6 } },
+      { "gold": 170, "goods": { "holz": 10 } },
+      { "gold": 300, "goods": { "holz": 16 } }
+    ]
+  },
+  "tuerme": {
+    "name": "Türme",
+    "text": "Schießen auf Piraten in der Nähe: eine Kanone je Stufe.",
+    "levels": [
+      { "gold": 120, "goods": { "holz": 6, "kanonen": 3 } },
+      { "gold": 250, "goods": { "holz": 10, "kanonen": 6 } },
+      { "gold": 400, "goods": { "holz": 14, "kanonen": 10 } }
+    ]
+  },
+  "mauer": {
+    "name": "Mauer",
+    "text": "Schützt die Bucht beim großen Angriff. Der kommt erst später im Spiel.",
+    "levels": [
+      { "gold": 100, "goods": { "holz": 10 } },
+      { "gold": 220, "goods": { "holz": 18 } }
+    ]
+  }
+}

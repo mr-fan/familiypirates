@@ -20,6 +20,7 @@ import {
   type YouState,
 } from '../../shared/protocol.ts';
 import type { CombatConfig, Config, ShipType } from './config.ts';
+import { Economy, type SavedIsland } from './economy.ts';
 import { Nav } from './nav.ts';
 import { NpcDirector, type Npc } from './npc.ts';
 import { buildPorts } from './ports.ts';
@@ -69,6 +70,16 @@ export interface Player extends Vessel {
   sunkFor: number;
   /** true, solange mindestens eine Patrouille den Spieler jagt. */
   wanted: boolean;
+  /** Ausbaustufen des Schiffs je Ausbau (upgrades.json). */
+  upgrades: Record<string, number>;
+  /** Das Schiff mit allen Verbesserungen. Wird aus Schiffstyp, Ausbau und Bucht berechnet. */
+  stats: ShipType;
+  crew: number;
+  /** Nummer der eigenen Bucht, 0 = keine. */
+  bayId: number;
+  /** Ausbaustufen der Gebäude in der Bucht und die Waren im Lager. */
+  buildings: Record<string, number>;
+  storage: Record<string, number>;
   /** Tick, in dem der Spieler zuletzt verbunden war. */
   lastSeen: number;
 }
@@ -77,7 +88,9 @@ interface Ball {
   id: number;
   /** Schiff, das gefeuert hat. Es wird von der eigenen Kugel nicht getroffen. */
   ownerId: number;
-  ownerKind: ShipKind;
+  ownerKind: ShipKind | 'tower';
+  /** Spieler, dem ein Treffer angerechnet wird (für die Beute), 0 = niemand. */
+  creditId: number;
   x: number;
   y: number;
   vx: number;
@@ -89,6 +102,8 @@ interface Ball {
 /** Was nach einem Schritt an die Clients gehen soll. */
 export type GameEvent =
   | { type: 'roster' }
+  | { type: 'bays' }
+  | { type: 'island' }
   | { type: 'you'; playerId: number }
   | { type: 'toast'; playerId: number; text: string }
   | { type: 'fired'; playerId: number; side: 'left' | 'right'; reloadMs: number }
@@ -114,12 +129,18 @@ export interface SavedPlayer {
   gold: number;
   cargo: Record<string, number>;
   hp: number;
+  upgrades: Record<string, number>;
+  crew: number;
+  bayId: number;
+  buildings: Record<string, number>;
+  storage: Record<string, number>;
 }
 
 export interface SaveData {
   version: 1;
   nextId: number;
   players: SavedPlayer[];
+  island: SavedIsland;
 }
 
 export type JoinResult =
@@ -133,6 +154,8 @@ export class Game {
   readonly tickRate: number;
   readonly maxPlayers: number;
   readonly tradeRange: number;
+  readonly bayRange: number;
+  readonly hirePrice: number;
   readonly pvp: boolean;
   readonly combat: CombatConfig;
   readonly goods: GoodInfo[];
@@ -140,6 +163,7 @@ export class Game {
   /** Zufallszahlen von 0 bis 1. In Tests austauschbar, damit sie wiederholbar sind. */
   readonly random: () => number;
   readonly npcs: NpcDirector;
+  readonly economy: Economy;
   tick = 0;
   /** true, sobald sich etwas geändert hat, das gespeichert werden sollte. */
   dirty = false;
@@ -147,6 +171,7 @@ export class Game {
   private readonly ships: Record<string, ShipType>;
   private readonly startShip: string;
   private readonly startGold: number;
+  private readonly sinkCrewLoss: number;
   private readonly players = new Map<number, Player>();
   private nextId = 1;
   private balls: Ball[] = [];
@@ -165,10 +190,14 @@ export class Game {
     this.ships = config.ships;
     this.startShip = config.game.startShip;
     this.startGold = config.game.startGold;
+    this.sinkCrewLoss = config.game.crew.sinkLoss;
     this.tradeRange = config.game.tradeRange;
+    this.bayRange = config.game.bayRange;
+    this.hirePrice = config.game.crew.hirePrice;
     this.goods = Object.entries(config.goods).map(([id, good]) => ({ id, name: good.name }));
     this.ports = buildPorts(config.ports, this.world);
     this.npcs = new NpcDirector(this, config.npcs);
+    this.economy = new Economy(this, config);
   }
 
   getPlayer(id: number): Player | undefined {
@@ -179,8 +208,9 @@ export class Game {
     return [...this.players.values()].filter((p) => p.online);
   }
 
+  /** Die Werte eines Schiffs. Bei Spielern mit allen Verbesserungen. */
   shipTypeOf(vessel: Vessel): ShipType | undefined {
-    return this.ships[vessel.shipType];
+    return vessel.kind === 'player' ? (vessel as Player).stats : this.ships[vessel.shipType];
   }
 
   /** Alle Schiffe, die gerade auf dem Wasser sind. */
@@ -231,6 +261,7 @@ export class Game {
       existing.sails = 0;
       existing.speed = 0;
       if (!wasOnline) existing.protectedFor = this.combat.protectSeconds;
+      this.economy.assignBay(existing);
       this.dirty = true;
       return { ok: true, player: existing, resumed: true, wasOnline };
     }
@@ -264,9 +295,17 @@ export class Game {
       cargo: {},
       sunkFor: 0,
       wanted: false,
+      upgrades: {},
+      stats: this.ships[this.startShip] as ShipType,
+      crew: this.ships[this.startShip]?.crew ?? 1,
+      bayId: 0,
+      buildings: {},
+      storage: {},
       lastSeen: this.tick,
     };
     this.players.set(id, player);
+    this.economy.refresh(player);
+    this.economy.assignBay(player);
     this.forgetOldPlayers();
     this.dirty = true;
     return { ok: true, player, resumed: false, wasOnline: false };
@@ -300,6 +339,7 @@ export class Game {
     this.tick++;
     this.wind.step(dt);
     this.npcs.step(dt);
+    this.economy.step(dt);
 
     for (const player of this.players.values()) {
       if (!player.online) continue;
@@ -327,17 +367,20 @@ export class Game {
   }
 
   private stepVessel(v: Vessel, dt: number): void {
-    const type = this.ships[v.shipType];
+    const type = this.shipTypeOf(v);
     if (!type) return;
 
     if (v.reloadLeft > 0) v.reloadLeft = Math.max(0, v.reloadLeft - dt);
     if (v.reloadRight > 0) v.reloadRight = Math.max(0, v.reloadRight - dt);
     if (v.protectedFor > 0) v.protectedFor = Math.max(0, v.protectedFor - dt);
-    // Im Hafenbecken wird das Schiff eines Spielers von selbst repariert.
-    // Computerschiffe behalten ihre Schäden, bis sie sinken.
-    if (v.kind === 'player' && v.hp < type.hull && this.inBasin(v)) {
-      v.hp = Math.min(type.hull, v.hp + this.combat.repairPerSecond * dt);
-      this.dirty = true;
+    // Im Hafenbecken und am eigenen Steg wird das Schiff eines Spielers von
+    // selbst repariert. Computerschiffe behalten ihre Schäden, bis sie sinken.
+    if (v.kind === 'player' && v.hp < type.hull) {
+      const repair = this.economy.repairRate(v as Player);
+      if (repair > 0) {
+        v.hp = Math.min(type.hull, v.hp + repair * dt);
+        this.dirty = true;
+      }
     }
 
     const target = type.maxSpeed * (type.sailSpeedFactors[v.sails] ?? 0) * this.wind.speedFactor(v.heading);
@@ -362,15 +405,20 @@ export class Game {
   // Kampf
   // -------------------------------------------------------------------------
 
-  /** Hafenbecken sind sichere Zonen: Dort wird weder gefeuert noch getroffen. */
+  /** Die Becken vor Häfen und Buchten sind sichere Zonen: Dort wird weder gefeuert noch getroffen. */
   inBasin(v: { x: number; y: number }): boolean {
-    return this.ports.some((port) => Math.hypot(v.x - port.dock.x, v.y - port.dock.y) <= this.tradeRange);
+    return this.economy.portAt(v) !== undefined || this.economy.bayAt(v) !== undefined;
   }
 
   /** Darf eine Kugel dieses Absenders dieses Ziel beschädigen? */
-  canDamage(ownerId: number, ownerKind: ShipKind, target: Vessel): boolean {
+  canDamage(ownerId: number, ownerKind: ShipKind | 'tower', target: Vessel): boolean {
     if (target.id === ownerId) return false;
+    // Ein Schiff, das in diesem Augenblick schon gesunken ist, wird nicht noch
+    // einmal getroffen. Sonst gäbe es Beute und Verluste mehrfach.
+    if (target.kind === 'player' ? (target as Player).sunkFor > 0 : !(target as Npc).alive) return false;
     if (target.protectedFor > 0 || this.inBasin(target)) return false;
+    // Die Türme einer Bucht schießen nur auf Piraten.
+    if (ownerKind === 'tower') return target.kind === 'pirate';
     if (ownerKind === 'player') return target.kind === 'player' ? this.pvp : true;
     if (ownerKind === 'pirate') return target.kind !== 'pirate';
     // Handelsschiffe und Patrouillen halten zusammen.
@@ -384,14 +432,31 @@ export class Game {
     return this.fire(player, side);
   }
 
+  /** Eine Kugel, die nicht von einem Schiff kommt (Türme einer Bucht). */
+  shootFrom(x: number, y: number, angle: number, range: number, creditId: number): void {
+    this.balls.push({
+      id: this.nextBallId++,
+      ownerId: 0,
+      ownerKind: 'tower',
+      creditId,
+      x,
+      y,
+      vx: Math.cos(angle) * this.combat.ballSpeed,
+      vy: Math.sin(angle) * this.combat.ballSpeed,
+      left: range,
+    });
+  }
+
   fire(v: Vessel, side: FireSide): boolean {
-    const type = this.ships[v.shipType];
+    const type = this.shipTypeOf(v);
     if (!type || type.cannons < 1 || this.inBasin(v)) return false;
+    // Mit weniger Crew dauert das Nachladen länger.
+    const reload = type.reloadSeconds * (v.kind === 'player' ? this.economy.reloadFactor(v as Player) : 1);
     let fired = false;
     for (const one of side === 'both' ? (['left', 'right'] as const) : [side]) {
       if ((one === 'left' ? v.reloadLeft : v.reloadRight) > 0) continue;
-      if (one === 'left') v.reloadLeft = type.reloadSeconds;
-      else v.reloadRight = type.reloadSeconds;
+      if (one === 'left') v.reloadLeft = reload;
+      else v.reloadRight = reload;
       // Links vom Schiff heißt: Kurs minus 90 Grad (y wächst nach unten).
       const sideSign = one === 'left' ? -1 : 1;
       const out = v.heading + (sideSign * Math.PI) / 2;
@@ -403,6 +468,7 @@ export class Game {
           id: this.nextBallId++,
           ownerId: v.id,
           ownerKind: v.kind,
+          creditId: v.kind === 'player' ? v.id : 0,
           x: v.x + Math.cos(v.heading) * along + Math.cos(out) * type.radius * 0.6,
           y: v.y + Math.sin(v.heading) * along + Math.sin(out) * type.radius * 0.6,
           vx: Math.cos(angle) * this.combat.ballSpeed,
@@ -411,7 +477,7 @@ export class Game {
         });
       }
       if (v.kind === 'player') {
-        this.emit({ type: 'fired', playerId: v.id, side: one, reloadMs: type.reloadSeconds * 1000 });
+        this.emit({ type: 'fired', playerId: v.id, side: one, reloadMs: Math.round(reload * 1000) });
       }
       fired = true;
     }
@@ -435,7 +501,7 @@ export class Game {
       let hitAt = Infinity;
       for (const target of vessels) {
         if (!this.canDamage(ball.ownerId, ball.ownerKind, target)) continue;
-        const radius = (this.ships[target.shipType]?.radius ?? 0) * 0.9;
+        const radius = (this.shipTypeOf(target)?.radius ?? 0) * 0.9;
         const dx = nx - ball.x;
         const dy = ny - ball.y;
         const t = Math.min(1, Math.max(0, ((target.x - ball.x) * dx + (target.y - ball.y) * dy) / (dx * dx + dy * dy || 1)));
@@ -455,7 +521,8 @@ export class Game {
       ball.x = nx;
       ball.y = ny;
       ball.left -= stepLength;
-      if (this.world.isLandAt(nx, ny)) {
+      // Türme stehen an Land und schießen über die Küste hinweg.
+      if (ball.ownerKind !== 'tower' && this.world.isLandAt(nx, ny)) {
         this.emit({ type: 'fx', kind: 'land', x: Math.round(nx), y: Math.round(ny) });
       } else if (ball.left <= 0) {
         this.emit({ type: 'fx', kind: 'splash', x: Math.round(nx), y: Math.round(ny) });
@@ -468,7 +535,7 @@ export class Game {
 
   private damage(target: Vessel, ball: Ball): void {
     target.hp -= this.combat.ballDamage;
-    const shooter = ball.ownerKind === 'player' ? this.players.get(ball.ownerId) : undefined;
+    const shooter = ball.creditId ? this.players.get(ball.creditId) : undefined;
 
     if (target.kind !== 'player') {
       const npc = target as Npc;
@@ -478,7 +545,7 @@ export class Game {
       }
       // Handelsschiffe und Patrouillen wehren sich, und Patrouillen in
       // Sichtweite jagen den Angreifer. Piraten kämpfen ohnehin.
-      if (npc.kind !== 'pirate') this.npcs.reportAttack(npc, ball.ownerId);
+      if (npc.kind !== 'pirate' && ball.ownerKind !== 'tower') this.npcs.reportAttack(npc, ball.ownerId);
       if (npc.hp <= 0) this.sinkNpc(npc);
       return;
     }
@@ -494,13 +561,15 @@ export class Game {
       .map((id) => this.players.get(id))
       .filter((p): p is Player => p !== undefined && p.online);
     if (sharers.length > 0) {
-      // Die Beute wird gleichmäßig unter allen geteilt, die getroffen haben.
-      // Was nicht aufgeht, bekommt, wer den letzten Treffer gesetzt hat.
+      // Piratenehre: Die Beute wird gleichmäßig unter allen geteilt, die
+      // getroffen haben. Was nicht aufgeht, kommt in die Kasse der Pirateninsel.
+      // Braucht die Insel nichts mehr, bekommt es der letzte Treffer.
       const last = sharers.find((p) => p.id === npc.lastHitBy) ?? sharers[0];
       const [goldLow, goldHigh] = npc.def.lootGold;
       const gold = goldLow + Math.floor(this.random() * (goldHigh - goldLow + 1));
       const share = Math.floor(gold / sharers.length);
-      const rest = gold - share * sharers.length;
+      let rest = gold - share * sharers.length;
+      if (rest > 0 && this.economy.addToTreasury(rest)) rest = 0;
 
       const [cargoLow, cargoHigh] = npc.def.lootCargo;
       const units = cargoLow + Math.floor(this.random() * (cargoHigh - cargoLow + 1));
@@ -557,6 +626,12 @@ export class Game {
         if (taken > 0) by.cargo[good.id] = (Object.hasOwn(by.cargo, good.id) ? (by.cargo[good.id] ?? 0) : 0) + taken;
       }
     }
+    // Ein Teil der Crew geht von Bord, mindestens ein Matrose bleibt.
+    const crewLost = Math.min(player.crew - 1, Math.ceil(player.crew * this.sinkCrewLoss));
+    if (crewLost > 0) {
+      player.crew -= crewLost;
+      lost.push(crewLost === 1 ? '1 Matrose' : `${crewLost} Matrosen`);
+    }
     player.hp = 0;
     player.speed = 0;
     player.sunkFor = Math.max(1 / this.tickRate, this.combat.respawnSeconds);
@@ -574,7 +649,7 @@ export class Game {
 
   /** Das Schiff taucht repariert im nächsten Hafen wieder auf. */
   private respawn(player: Player): void {
-    const type = this.ships[player.shipType];
+    const type = player.stats;
     let place = { x: player.x, y: player.y };
     let portName = '';
     let best = Infinity;
@@ -609,7 +684,7 @@ export class Game {
   }
 
   cargoCapacity(player: Player): number {
-    return this.ships[player.shipType]?.cargoCapacity ?? 0;
+    return player.stats.cargoCapacity;
   }
 
   youState(player: Player): YouState {
@@ -618,6 +693,14 @@ export class Game {
       cargo: { ...player.cargo },
       capacity: this.cargoCapacity(player),
       wanted: player.wanted,
+      upgrades: { ...player.upgrades },
+      maxUpgradeLevel: this.economy.maxUpgradeLevel(player),
+      crew: player.crew,
+      maxCrew: player.stats.crew,
+      bayId: player.bayId,
+      buildings: { ...player.buildings },
+      storage: { ...player.storage },
+      storageCapacity: this.economy.storageCapacity(player),
     };
   }
 
@@ -668,7 +751,7 @@ export class Game {
   shipInfos(): ShipInfo[] {
     const list: ShipInfo[] = [];
     for (const p of this.players.values()) {
-      if (p.online) list.push({ id: p.id, name: p.name, kind: p.kind, look: p.look, maxHp: this.ships[p.shipType]?.hull ?? 1 });
+      if (p.online) list.push({ id: p.id, name: p.name, kind: p.kind, look: p.look, maxHp: p.stats.hull });
     }
     for (const npc of this.npcs.list) {
       if (npc.alive) list.push({ id: npc.id, name: npc.name, kind: npc.kind, look: 0, maxHp: this.ships[npc.shipType]?.hull ?? 1 });
@@ -716,7 +799,13 @@ export class Game {
         gold: p.gold,
         cargo: { ...p.cargo },
         hp: Math.max(1, Math.ceil(p.hp)),
+        upgrades: { ...p.upgrades },
+        crew: p.crew,
+        bayId: p.bayId,
+        buildings: { ...p.buildings },
+        storage: { ...p.storage },
       })),
+      island: this.economy.exportIsland(),
     };
   }
 
@@ -727,8 +816,9 @@ export class Game {
    */
   importState(raw: unknown): number {
     if (typeof raw !== 'object' || raw === null) return 0;
-    const data = raw as { players?: unknown; nextId?: unknown };
+    const data = raw as { players?: unknown; nextId?: unknown; island?: unknown };
     if (!Array.isArray(data.players)) return 0;
+    this.economy.importIsland(data.island);
 
     const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
     let highestId = 0;
@@ -746,7 +836,6 @@ export class Game {
           ? entry.shipType
           : this.startShip;
       const type = this.ships[shipType];
-      const hull = type?.hull ?? 1;
       // Hat sich die Karte geändert, landet das Schiff im nächsten freien Wasser.
       const place = this.world.resolveCircle(
         finite(entry.x) ? entry.x : this.world.pixelWidth / 2,
@@ -764,7 +853,7 @@ export class Game {
         }
       }
 
-      this.players.set(id, {
+      const player: Player = {
         id,
         kind: 'player',
         name,
@@ -780,7 +869,8 @@ export class Game {
         rudder: 0,
         sails: 0,
         // Ältere Spielstände kennen noch keinen Rumpf: dann ist das Schiff heil.
-        hp: finite(entry.hp) ? Math.min(hull, Math.max(1, entry.hp)) : hull,
+        // Die Obergrenze setzt refresh() weiter unten, wenn der Ausbau bekannt ist.
+        hp: finite(entry.hp) ? Math.max(1, entry.hp) : Number.MAX_SAFE_INTEGER,
         reloadLeft: 0,
         reloadRight: 0,
         protectedFor: 0,
@@ -789,8 +879,18 @@ export class Game {
         cargo,
         sunkFor: 0,
         wanted: false,
+        upgrades: this.economy.cleanLevels(entry.upgrades, 'upgrades'),
+        stats: type as ShipType,
+        // Ältere Spielstände kennen noch keine Crew: dann ist sie vollzählig.
+        crew: finite(entry.crew) ? Math.max(1, Math.floor(entry.crew)) : Number.MAX_SAFE_INTEGER,
+        bayId: finite(entry.bayId) && Number.isInteger(entry.bayId) ? entry.bayId : 0,
+        buildings: this.economy.cleanLevels(entry.buildings, 'buildings'),
+        storage: this.economy.cleanGoods(entry.storage),
         lastSeen: 0,
-      });
+      };
+      this.economy.refresh(player);
+      this.economy.claimBay(player);
+      this.players.set(id, player);
       highestId = Math.max(highestId, id);
     }
 

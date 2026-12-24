@@ -168,6 +168,20 @@ describe('Versenkt werden', () => {
     expect(anna.cargo).toEqual({ holz: 3, zucker: 1 });
   });
 
+  it('zählt nur einmal, auch wenn mehrere Kugeln gleichzeitig treffen', () => {
+    const game = new Game(pvpConfig());
+    const anna = join(game, 'Anna', OPEN.x, OPEN.y);
+    const ben = join(game, 'Ben', OPEN.x, OPEN.y - 150);
+    // Schon die erste der drei Kugeln versenkt Ben.
+    ben.hp = 5;
+    ben.cargo = { holz: 8 };
+    game.firePlayer(anna.id, 'left');
+    const events = run(game, 0.5);
+    expect(ben.cargo).toEqual({ holz: 4 });
+    expect(events.filter((e) => e.type === 'fx' && e.kind === 'sunk')).toHaveLength(1);
+    expect(events.filter((e) => e.type === 'toast' && e.playerId === ben.id)).toHaveLength(1);
+  });
+
   it('bringt das Schiff repariert in den nächsten Hafen zurück', () => {
     const { game, ben } = sinkBen();
     const events = run(game, 2.1);
@@ -248,13 +262,24 @@ describe('Computerschiffe versenken', () => {
     const events = run(game, 0.5);
 
     expect(kahn?.alive).toBe(false);
-    // 11 Gold für zwei: je 5, der Rest geht an Ben für den letzten Treffer.
+    // 11 Gold für zwei: je 5. Der Rest wandert in die Kasse der Pirateninsel.
     expect(anna.gold).toBe(105);
-    expect(ben.gold).toBe(106);
+    expect(ben.gold).toBe(105);
+    expect(game.economy.islandInfo()?.contributions).toEqual([{ name: 'Beutekasse', gold: 1, goods: {} }]);
     expect(game.cargoUsed(anna) + game.cargoUsed(ben)).toBe(2);
     expect(events.filter((e) => e.type === 'toast' && e.text.includes('geteilt'))).toHaveLength(2);
     expect(events).toContainEqual({ type: 'roster' });
     expect(game.shipInfos().some((s) => s.kind === 'merchant')).toBe(false);
+  });
+
+  it('gibt die Beute nur einmal, auch wenn mehrere Kugeln gleichzeitig treffen', () => {
+    const { game, anna } = withMerchant(10);
+    hold(game);
+    game.npcs.list[0]!.hp = 5;
+    game.firePlayer(anna.id, 'left');
+    const events = run(game, 0.5);
+    expect(anna.gold).toBe(110);
+    expect(events.filter((e) => e.type === 'toast' && e.text.includes('versenkt'))).toHaveLength(1);
   });
 
   it('bleibt ohne Folgen, wenn keine Patrouille den Angriff sieht', () => {

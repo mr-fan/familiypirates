@@ -3,7 +3,14 @@
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ID_PATTERN, PORT_VIEWS, SAIL_LEVELS, type PortPrice, type PortView } from '../../shared/protocol.ts';
+import {
+  ID_PATTERN,
+  PORT_VIEWS,
+  SAIL_LEVELS,
+  type Cost,
+  type PortPrice,
+  type PortView,
+} from '../../shared/protocol.ts';
 
 export interface GameConfig {
   port: number;
@@ -18,8 +25,69 @@ export interface GameConfig {
   saveIntervalSeconds: number;
   /** Dürfen Spieler sich gegenseitig beschießen? */
   pvp: boolean;
+  /** So nah (in Pixeln) muss ein Schiff an einer Bucht sein, um an Land zu gehen. */
+  bayRange: number;
+  crew: CrewConfig;
+  bay: BayConfig;
   combat: CombatConfig;
   wind: WindConfig;
+}
+
+export interface CrewConfig {
+  /** Preis für einen Matrosen in der Taverne. */
+  hirePrice: number;
+  /** Anteil der Crew, der beim Versenken verloren geht (0 bis 1). */
+  sinkLoss: number;
+  /** Ganz ohne Crew dauert das Nachladen so viel mal länger. */
+  slowestReloadFactor: number;
+}
+
+export interface BayConfig {
+  /** Reparatur am eigenen Steg in Rumpfpunkten pro Sekunde. */
+  repairPerSecond: number;
+  /** Lagerplätze je Stufe des Lagers. */
+  storagePerLevel: number;
+  /** Zusätzliche Plätze für Crew je Stufe der Taverne. */
+  crewPerLevel: number;
+  /** So weit schießen die Türme (Pixel) und so lange laden sie nach. */
+  towerRange: number;
+  towerReloadSeconds: number;
+}
+
+/** Ein Ausbau fürs Schiff. Die Wirkung gilt je Stufe. */
+export interface UpgradeDef {
+  name: string;
+  text: string;
+  hull: number;
+  cannons: number;
+  speedPercent: number;
+  cargo: number;
+  levels: Cost[];
+}
+
+/** Die Gebäude der eigenen Bucht. Was sie bewirken, steht im Code und in game.json ("bay"). */
+export const BUILDING_IDS = ['steg', 'lager', 'werft', 'taverne', 'tuerme', 'mauer'] as const;
+export type BuildingId = (typeof BUILDING_IDS)[number];
+
+export interface BuildingDef {
+  name: string;
+  text: string;
+  levels: Cost[];
+}
+
+export interface IslandData {
+  /** Hafen, in dem man einzahlt. */
+  port: string;
+  name: string;
+  levels: (Cost & { name: string })[];
+}
+
+export interface BayData {
+  name: string;
+  /** Linke der zwei Landkacheln für Türme und Mauer. */
+  plot: [number, number];
+  /** Mitte des Beckens in Kacheln, Kommazahlen erlaubt (muss im Wasser liegen). */
+  dock: [number, number];
 }
 
 export interface CombatConfig {
@@ -99,6 +167,8 @@ export interface ShipType {
   cannons: number;
   /** Nachladezeit je Seite. */
   reloadSeconds: number;
+  /** Plätze für Crew. */
+  crew: number;
 }
 
 export interface GoodType {
@@ -141,6 +211,8 @@ export interface WorldData {
   spawns: [number, number][];
   /** Beschriftungen, Position in Kacheln. */
   labels: LabelData[];
+  /** Plätze für die Buchten der Spieler. */
+  bays: BayData[];
 }
 
 export interface Config {
@@ -150,6 +222,9 @@ export interface Config {
   goods: Record<string, GoodType>;
   ports: Record<string, PortData>;
   npcs: Record<string, NpcDef>;
+  upgrades: Record<string, UpgradeDef>;
+  buildings: Record<BuildingId, BuildingDef>;
+  island: IslandData;
 }
 
 export class ConfigError extends Error {}
@@ -202,6 +277,112 @@ function bool(file: string, obj: Record<string, unknown>, key: string): boolean 
   const value = obj[key];
   if (typeof value !== 'boolean') return fail(file, `"${key}" muss true oder false sein.`);
   return value;
+}
+
+function parseCrew(raw: unknown): CrewConfig {
+  const file = 'game.json ("crew")';
+  if (!isObject(raw)) return fail(file, 'erwartet ein Objekt.');
+  return {
+    hirePrice: int(file, raw, 'hirePrice', 0, 100000),
+    sinkLoss: num(file, raw, 'sinkLoss', 0, 1),
+    slowestReloadFactor: num(file, raw, 'slowestReloadFactor', 1, 10),
+  };
+}
+
+function parseBay(raw: unknown): BayConfig {
+  const file = 'game.json ("bay")';
+  if (!isObject(raw)) return fail(file, 'erwartet ein Objekt.');
+  return {
+    repairPerSecond: num(file, raw, 'repairPerSecond', 0, 10000),
+    storagePerLevel: int(file, raw, 'storagePerLevel', 0, 10000),
+    crewPerLevel: int(file, raw, 'crewPerLevel', 0, 1000),
+    towerRange: num(file, raw, 'towerRange', 0, 5000),
+    towerReloadSeconds: num(file, raw, 'towerReloadSeconds', 0.5, 600),
+  };
+}
+
+function parseCost(where: string, raw: unknown, goods: Record<string, GoodType>): Cost {
+  if (!isObject(raw)) return fail(where, 'erwartet { "gold": ..., "goods": { ... } }.');
+  const gold = int(where, raw, 'gold', 0, 10_000_000);
+  const rawGoods = raw.goods ?? {};
+  if (!isObject(rawGoods)) return fail(where, '"goods" muss ein Objekt sein.');
+  const cost: Cost = { gold, goods: {} };
+  for (const [good, amount] of Object.entries(rawGoods)) {
+    if (!goods[good]) return fail(where, `Die Ware "${good}" gibt es in goods.json nicht.`);
+    if (typeof amount !== 'number' || !Number.isInteger(amount) || amount < 1) {
+      return fail(where, `Die Menge für "${good}" muss eine ganze Zahl ab 1 sein.`);
+    }
+    cost.goods[good] = amount;
+  }
+  return cost;
+}
+
+function parseLevels(where: string, raw: unknown, goods: Record<string, GoodType>): Cost[] {
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length > 20) {
+    return fail(where, '"levels" muss eine Liste mit 1 bis 20 Stufen sein.');
+  }
+  return raw.map((level, index) => parseCost(`${where}, Stufe ${index + 1}`, level, goods));
+}
+
+function parseUpgrades(raw: unknown, goods: Record<string, GoodType>): Record<string, UpgradeDef> {
+  const file = 'upgrades.json';
+  if (!isObject(raw)) return fail(file, 'erwartet ein Objekt.');
+  const upgrades: Record<string, UpgradeDef> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    const where = `${file} ("${key}")`;
+    if (!ID_PATTERN.test(key)) return fail(where, 'Kennungen bestehen aus Kleinbuchstaben, Ziffern und "_".');
+    if (!isObject(value)) return fail(where, 'erwartet ein Objekt.');
+    const effect = (name: string, max: number): number => (value[name] === undefined ? 0 : num(where, value, name, 0, max));
+    upgrades[key] = {
+      name: str(where, value, 'name'),
+      text: str(where, value, 'text'),
+      hull: effect('hull', 100000),
+      cannons: Math.floor(effect('cannons', 20)),
+      speedPercent: effect('speedPercent', 100),
+      cargo: Math.floor(effect('cargo', 10000)),
+      levels: parseLevels(where, value.levels, goods),
+    };
+  }
+  return upgrades;
+}
+
+function parseBuildings(raw: unknown, goods: Record<string, GoodType>): Record<BuildingId, BuildingDef> {
+  const file = 'buildings.json';
+  if (!isObject(raw)) return fail(file, 'erwartet ein Objekt.');
+  const unknown = Object.keys(raw).find((key) => !BUILDING_IDS.some((id) => id === key));
+  if (unknown) return fail(file, `Das Gebäude "${unknown}" kennt das Spiel nicht. Erlaubt: ${BUILDING_IDS.join(', ')}.`);
+  const one = (id: BuildingId): BuildingDef => {
+    const where = `${file} ("${id}")`;
+    const value = raw[id];
+    if (!isObject(value)) return fail(where, 'fehlt oder ist kein Objekt.');
+    return {
+      name: str(where, value, 'name'),
+      text: str(where, value, 'text'),
+      levels: parseLevels(where, value.levels, goods),
+    };
+  };
+  return {
+    steg: one('steg'),
+    lager: one('lager'),
+    werft: one('werft'),
+    taverne: one('taverne'),
+    tuerme: one('tuerme'),
+    mauer: one('mauer'),
+  };
+}
+
+function parseIsland(raw: unknown, goods: Record<string, GoodType>, ports: Record<string, PortData>): IslandData {
+  const file = 'island.json';
+  if (!isObject(raw)) return fail(file, 'erwartet ein Objekt.');
+  const port = str(file, raw, 'port');
+  if (!ports[port]) return fail(file, `Den Hafen "${port}" gibt es in ports.json nicht.`);
+  if (!Array.isArray(raw.levels) || raw.levels.length === 0) return fail(file, '"levels" muss mindestens eine Stufe enthalten.');
+  const levels = raw.levels.map((level, index) => {
+    const where = `${file}, Stufe ${index + 1}`;
+    if (!isObject(level)) return fail(where, 'erwartet ein Objekt.');
+    return { name: str(where, level, 'name'), ...parseCost(where, level, goods) };
+  });
+  return { port, name: str(file, raw, 'name'), levels };
 }
 
 function parseCombat(raw: unknown): CombatConfig {
@@ -278,6 +459,9 @@ function parseGame(raw: unknown): GameConfig {
     tradeRange: num(file, raw, 'tradeRange', 32, 2000),
     saveIntervalSeconds: num(file, raw, 'saveIntervalSeconds', 1, 3600),
     pvp: bool(file, raw, 'pvp'),
+    bayRange: num(file, raw, 'bayRange', 32, 2000),
+    crew: parseCrew(raw.crew),
+    bay: parseBay(raw.bay),
     combat: parseCombat(raw.combat),
     wind: parseWind(raw.wind),
   };
@@ -312,6 +496,7 @@ function parseShips(raw: unknown): Record<string, ShipType> {
       hull: num(where, value, 'hull', 1, 100000),
       cannons: int(where, value, 'cannons', 0, 20),
       reloadSeconds: num(where, value, 'reloadSeconds', 0.2, 120),
+      crew: int(where, value, 'crew', 1, 1000),
     };
   }
   if (Object.keys(ships).length === 0) return fail(file, 'enthält kein Schiff.');
@@ -368,7 +553,15 @@ function parseWorld(raw: unknown): WorldData {
     };
   });
 
-  return { tileSize, blockTiles, rows: rows as string[], spawns, labels };
+  const rawBays = raw.bays ?? [];
+  if (!Array.isArray(rawBays)) return fail(file, '"bays" muss eine Liste sein.');
+  const bays = rawBays.map((entry, index): BayData => {
+    const where = `${file} (Bucht ${index + 1})`;
+    if (!isObject(entry)) return fail(where, 'erwartet ein Objekt.');
+    return { name: str(where, entry, 'name'), plot: pair(where, entry, 'plot', true), dock: pair(where, entry, 'dock', false) };
+  });
+
+  return { tileSize, blockTiles, rows: rows as string[], spawns, labels, bays };
 }
 
 function parseGoods(raw: unknown): Record<string, GoodType> {
@@ -449,5 +642,8 @@ export function loadConfig(dataDir: string): Config {
   const goods = parseGoods(readJson(dataDir, 'goods.json'));
   const ports = parsePorts(readJson(dataDir, 'ports.json'), goods);
   const npcs = parseNpcs(readJson(dataDir, 'npcs.json'), ships);
-  return { game, ships, world, goods, ports, npcs };
+  const upgrades = parseUpgrades(readJson(dataDir, 'upgrades.json'), goods);
+  const buildings = parseBuildings(readJson(dataDir, 'buildings.json'), goods);
+  const island = parseIsland(readJson(dataDir, 'island.json'), goods, ports);
+  return { game, ships, world, goods, ports, npcs, upgrades, buildings, island };
 }

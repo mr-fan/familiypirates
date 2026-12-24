@@ -12,7 +12,8 @@
     "cargoCapacity": 20,
     "hull": 100,
     "cannons": 3,
-    "reloadSeconds": 3
+    "reloadSeconds": 3,
+    "crew": 10
   },
   "handelsschiff": {
     "name": "Handelsschiff",
@@ -27,7 +28,8 @@
     "cargoCapacity": 0,
     "hull": 48,
     "cannons": 1,
-    "reloadSeconds": 5
+    "reloadSeconds": 5,
+    "crew": 8
   },
   "piratenschiff": {
     "name": "Piratenschiff",
@@ -42,7 +44,8 @@
     "cargoCapacity": 0,
     "hull": 64,
     "cannons": 2,
-    "reloadSeconds": 4.5
+    "reloadSeconds": 4.5,
+    "crew": 10
   },
   "kriegsschiff": {
     "name": "Kriegsschiff",
@@ -57,6 +60,7 @@
     "cargoCapacity": 0,
     "hull": 120,
     "cannons": 3,
-    "reloadSeconds": 4
+    "reloadSeconds": 4,
+    "crew": 14
   }
 }

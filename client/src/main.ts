@@ -4,6 +4,7 @@ import * as Phaser from 'phaser';
 import { NAME_MAX_LENGTH, sanitizeName } from '../../shared/protocol.ts';
 import { SeaScene } from './scenes/SeaScene.ts';
 import { Session, loadLastName } from './session.ts';
+import { BayPanel } from './bayPanel.ts';
 import { PortPanel } from './portPanel.ts';
 
 function element<T extends HTMLElement>(id: string): T {
@@ -39,7 +40,7 @@ const session = new Session({
       audio: { noAudio: true },
       banner: false,
       disableContextMenu: true,
-      scene: [new SeaScene(session, trade)],
+      scene: [new SeaScene(session, trade, bay)],
     });
   },
   onLoginError(text) {
@@ -50,7 +51,10 @@ const session = new Session({
   },
   onNotice(text, offerReload) {
     // Ohne Verbindung geht es zurück aufs Schiff.
-    if (text !== null) trade.close();
+    if (text !== null) {
+      trade.close();
+      bay.close();
+    }
     notice.hidden = text === null;
     noticeText.textContent = text ?? '';
     noticeReload.hidden = !offerReload;
@@ -58,6 +62,7 @@ const session = new Session({
 });
 
 const trade = new PortPanel(session);
+const bay = new BayPanel(session);
 
 // Kurze Meldungen vom Server (Beute, versenkt, gesucht) oben in der Mitte.
 const toasts = element<HTMLDivElement>('toasts');

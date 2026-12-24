@@ -14,7 +14,7 @@ function setup(): { game: Game; anna: Player } {
 describe('Handel', () => {
   it('gibt neuen Kapitänen Startgold und einen leeren Laderaum', () => {
     const { game, anna } = setup();
-    expect(game.youState(anna)).toEqual({ gold: 100, cargo: {}, capacity: 10, wanted: false });
+    expect(game.youState(anna)).toMatchObject({ gold: 100, cargo: {}, capacity: 10, wanted: false });
   });
 
   it('kauft Waren gegen Gold', () => {

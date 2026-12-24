@@ -22,8 +22,11 @@
 
     <div id="toasts" aria-live="polite"></div>
 
-    <div id="port-hint" hidden>
+    <div id="port-hint" class="hint" hidden>
       <button id="port-hint-button" type="button"></button>
+    </div>
+    <div id="bay-hint" class="hint" hidden>
+      <button id="bay-hint-button" type="button"></button>
     </div>
 
     <!-- Hafenansicht: Überblick über die Stadt, von dort in Hafen, Taverne und zum Gouverneur -->
@@ -44,7 +47,15 @@
             <button id="go-harbor" type="button">Hafen<small>Handelsposten</small></button>
             <button id="go-tavern" type="button">Taverne<small>Crew und Gerüchte</small></button>
             <button id="go-governor" type="button">Gouverneur<small>Empfang</small></button>
+            <button id="go-island" type="button">Festung<small>Pirateninsel ausbauen</small></button>
           </div>
+        </div>
+
+        <p id="port-message" class="parchment error" role="alert" hidden></p>
+
+        <div id="port-yard" class="parchment build-panel" hidden>
+          <h3>Werft</h3>
+          <div id="yard-rows"></div>
         </div>
 
         <div id="port-harbor" class="parchment trade-panel" hidden>
@@ -64,20 +75,40 @@
             </thead>
             <tbody id="trade-rows"></tbody>
           </table>
-          <p id="trade-message" class="error" role="alert"></p>
-          <p class="later">Werft: Hier kannst du später dein Schiff ausbauen.</p>
         </div>
 
         <div id="port-tavern" class="parchment port-text" hidden>
           <h3>Taverne</h3>
-          <p>Hier ist es voll und laut. Die Matrosen erzählen von fernen Häfen.</p>
-          <p class="later">Später kannst du hier Crew anheuern, Gerüchte hören und Aufträge annehmen.</p>
+          <div id="tavern-crew"></div>
+          <p class="later">Später kannst du hier auch Gerüchte hören und Aufträge annehmen.</p>
+        </div>
+
+        <div id="port-island" class="parchment" hidden>
+          <div id="island-box"></div>
         </div>
 
         <div id="port-governor" class="parchment port-text" hidden>
           <h3>Empfang beim Gouverneur</h3>
           <p>Der Gouverneur begrüßt gerade seine Gäste und hat noch keine Zeit für dich.</p>
           <p class="later">Später bekommst du hier Aufträge und erfährst, wie du bei dieser Nation angesehen bist.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Die eigene Bucht: Gebäude bauen und das Lager nutzen -->
+    <div id="bay" class="overlay" hidden>
+      <div id="bay-card">
+        <div class="bay-top">
+          <h2 id="bay-title"></h2>
+          <button id="bay-leave" type="button">Ablegen</button>
+        </div>
+        <p id="bay-message" class="error" role="alert" hidden></p>
+        <div class="bay-columns">
+          <div class="parchment build-panel">
+            <h3>Gebäude</h3>
+            <div id="bay-buildings"></div>
+          </div>
+          <div id="bay-storage" class="parchment trade-panel"></div>
         </div>
       </div>
     </div>

@@ -10,6 +10,14 @@
     [27, 37],
     [25, 38]
   ],
+  "bays": [
+    { "name": "Bluefields Bay", "plot": [16, 31], "dock": [17, 33] },
+    { "name": "Bucht von Guantánamo", "plot": [37, 15], "dock": [39.5, 17] },
+    { "name": "Île de la Gonâve", "plot": [54, 24], "dock": [55, 26.5] },
+    { "name": "Île-à-Vache", "plot": [48, 31], "dock": [49, 33] },
+    { "name": "Great Inagua", "plot": [52, 7], "dock": [53, 9] },
+    { "name": "Bucht von Samaná", "plot": [82, 22], "dock": [83, 20.5] }
+  ],
   "labels": [
     { "name": "Kuba", "x": 26, "y": 9, "kind": "land" },
     { "name": "Jamaika", "x": 22.5, "y": 31, "kind": "land" },

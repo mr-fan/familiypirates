@@ -2,11 +2,12 @@
 // Phaser zeigt nur an. Wo die Schiffe sind und wer trifft, bestimmt allein der Server.
 
 import * as Phaser from 'phaser';
-import type { FxMsg, PortInfo, Rudder, ShipInfo, ShipKind, ShipState } from '../../../shared/protocol.ts';
+import type { BayInfo, FxMsg, PortInfo, Rudder, ShipInfo, ShipKind, ShipState } from '../../../shared/protocol.ts';
+import type { BayPanel } from '../bayPanel.ts';
 import type { View } from '../interpolation.ts';
 import { createMapLayers, createWaterTexture } from '../mapArt.ts';
 import type { Session } from '../session.ts';
-import { FORT_TILES, buildMapTiles, landGrid, type Grid } from '../tiles.ts';
+import { FORT_TILES, buildMapTiles, landGrid, sheetPosition, type Grid } from '../tiles.ts';
 import type { PortPanel } from '../portPanel.ts';
 
 const PACK = 'assets/kenney_pirate_pack';
@@ -47,6 +48,14 @@ const PIXELS_PER_KNOT = 24;
 const MAP_WIDTH = 230;
 const MARGIN = 14;
 const RELOAD_WIDTH = 130;
+
+// Kacheln für die Türme und die Mauer einer Bucht (zwei Kacheln nebeneinander).
+const TOWER = 13;
+const TOWER_WALL_RIGHT = 46;
+const TOWER_WALL_LEFT = 30;
+const WALL_END_LEFT = 64;
+const WALL_END_RIGHT = 80;
+const BAY_TILES = [TOWER, TOWER_WALL_RIGHT, TOWER_WALL_LEFT, WALL_END_LEFT, WALL_END_RIGHT];
 
 /** Der Hinweis erscheint erst etwas innerhalb der Reichweite, damit der Server sicher zustimmt. */
 const TRADE_RANGE_MARGIN = 12;
@@ -100,7 +109,11 @@ function shipFrame(ship: number, level: number): string {
 export class SeaScene extends Phaser.Scene {
   private readonly session: Session;
   private readonly trade: PortPanel;
+  private readonly bay: BayPanel;
   private readonly ships = new Map<number, ShipView>();
+  /** Alles, was für die Buchten auf der Karte gemalt wurde. Wird bei Änderungen neu aufgebaut. */
+  private bayObjects: Phaser.GameObjects.GameObject[] = [];
+  private shownBaysVersion = -1;
   private readonly balls = new Map<number, Phaser.GameObjects.Image>();
   private land!: Grid;
   private keys!: Record<'left' | 'right' | 'a' | 'd', Phaser.Input.Keyboard.Key>;
@@ -122,10 +135,11 @@ export class SeaScene extends Phaser.Scene {
   private shownRosterVersion = -1;
   private shownStatus = '';
 
-  constructor(session: Session, trade: PortPanel) {
+  constructor(session: Session, trade: PortPanel, bay: BayPanel) {
     super('sea');
     this.session = session;
     this.trade = trade;
+    this.bay = bay;
   }
 
   preload(): void {
@@ -185,6 +199,13 @@ export class SeaScene extends Phaser.Scene {
         .setDepth(DEPTH_MAP_NAME);
     }
 
+    // Einzelne Kacheln für die Buchten aus dem Kachelbild herauslösen.
+    const tiles = this.textures.get('tiles');
+    for (const tile of BAY_TILES) {
+      const { sx, sy } = sheetPosition(tile, world.tileSize);
+      tiles.add(`tile${tile}`, 0, sx, sy, world.tileSize, world.tileSize);
+    }
+
     this.cameras.main.setBounds(0, 0, width, height);
     this.cameras.main.setBackgroundColor(0x9bdcf5);
     this.cameras.main.centerOn(width / 2, height / 2);
@@ -211,7 +232,8 @@ export class SeaScene extends Phaser.Scene {
       const knots = Math.round(own.v / PIXELS_PER_KNOT);
       const maxHp = this.session.ships.get(own.id)?.maxHp ?? own.hp;
       const status =
-        `Gold: ${gold}\nLaderaum: ${used} von ${capacity}\nRumpf: ${own.hp} von ${maxHp}\n` +
+        `Gold: ${gold}\nLaderaum: ${used} von ${capacity}\n` +
+        `Crew: ${this.session.you.crew} von ${this.session.you.maxCrew}\nRumpf: ${own.hp} von ${maxHp}\n` +
         `Segel: ${SAIL_TEXT[own.s] ?? ''}\nFahrt: ${knots} Knoten`;
       if (status !== this.shownStatus) {
         this.shownStatus = status;
@@ -220,6 +242,8 @@ export class SeaScene extends Phaser.Scene {
     }
     this.wantedText.setVisible(this.session.you.wanted);
     this.trade.setNearby(own ? this.portInRange(own) : null);
+    if (this.shownBaysVersion !== this.session.baysVersion) this.drawBays();
+    this.bay.setNearby(own ? this.bayInRange(own) : null);
 
     this.windArrow.setRotation(view.wind);
     this.drawReload();
@@ -256,15 +280,18 @@ export class SeaScene extends Phaser.Scene {
           this.session.fire('both');
           break;
         case 'KeyH':
-          this.trade.toggle();
+          // Im Hafen oder in der eigenen Bucht an Land gehen.
+          if (!this.trade.toggle()) this.bay.toggle();
           break;
         case 'Escape':
           this.trade.back();
+          this.bay.close();
           break;
         case 'ArrowUp':
         case 'KeyW':
           // Wer Segel setzt, legt ab.
           this.trade.close();
+          this.bay.close();
           this.session.changeSails(1);
           break;
         case 'ArrowDown':
@@ -298,6 +325,80 @@ export class SeaScene extends Phaser.Scene {
       if (Math.hypot(own.x - port.dock.x, own.y - port.dock.y) <= range) return port;
     }
     return null;
+  }
+
+  /** Die Bucht, in deren Becken das Schiff liegt, sonst null. */
+  private bayInRange(own: ShipState): BayInfo | null {
+    const range = this.session.bayRange - TRADE_RANGE_MARGIN;
+    for (const bay of this.session.bays) {
+      if (Math.hypot(own.x - bay.dock.x, own.y - bay.dock.y) <= range) return bay;
+    }
+    return null;
+  }
+
+  // -------------------------------------------------------------------------
+  // Buchten
+  // -------------------------------------------------------------------------
+
+  /** Malt alle Buchten neu: Becken, Steg, Türme, Mauer und wem sie gehört. */
+  private drawBays(): void {
+    this.shownBaysVersion = this.session.baysVersion;
+    for (const object of this.bayObjects) object.destroy();
+    this.bayObjects = [];
+    const ts = this.session.world?.tileSize ?? 64;
+
+    for (const bay of this.session.bays) {
+      const own = bay.id === this.session.you.bayId;
+      const taken = bay.ownerId !== 0;
+      const plotX = (bay.plot.x + 1) * ts;
+      const plotY = (bay.plot.y + 0.5) * ts;
+
+      // Becken: die eigene Bucht gelb, vergebene weiß, freie nur angedeutet.
+      const basin = this.add.graphics().setDepth(DEPTH_DOCK);
+      const color = own ? 0xfff3a6 : 0xffffff;
+      basin.fillStyle(color, taken ? 0.16 : 0.07).fillCircle(bay.dock.x, bay.dock.y, this.session.bayRange);
+      basin.lineStyle(4, color, taken ? 0.55 : 0.25).strokeCircle(bay.dock.x, bay.dock.y, this.session.bayRange);
+      this.bayObjects.push(basin);
+
+      // Steg: Planken vom Bauplatz ins Becken.
+      if (bay.steg > 0) {
+        const jetty = this.add.graphics().setDepth(DEPTH_ON_LAND);
+        const angle = Math.atan2(bay.dock.y - plotY, bay.dock.x - plotX);
+        const length = Math.hypot(bay.dock.x - plotX, bay.dock.y - plotY) - 34;
+        jetty.setPosition(plotX, plotY).setRotation(angle);
+        jetty.fillStyle(0x6b4420, 1).fillRect(20, -9, length - 20, 18);
+        jetty.fillStyle(0xb98a4e, 1).fillRect(22, -7, length - 24, 14);
+        jetty.fillStyle(0x6b4420, 0.8);
+        for (let x = 34; x < length - 6; x += 12) jetty.fillRect(x, -7, 2, 14);
+        this.bayObjects.push(jetty);
+      }
+
+      // Türme und Mauer auf den zwei Kacheln des Bauplatzes.
+      const wall = bay.mauer > 0;
+      const left = bay.tuerme >= 1 ? (wall ? TOWER_WALL_RIGHT : TOWER) : wall ? WALL_END_LEFT : 0;
+      const right = bay.tuerme >= 2 ? (wall ? TOWER_WALL_LEFT : TOWER) : wall ? WALL_END_RIGHT : 0;
+      [left, right].forEach((tile, index) => {
+        if (!tile) return;
+        const image = this.add
+          .image((bay.plot.x + index + 0.5) * ts, plotY, 'tiles', `tile${tile}`)
+          .setDepth(DEPTH_ON_LAND + 0.5);
+        this.bayObjects.push(image);
+      });
+
+      const owner = own ? 'Deine Bucht' : taken ? `Bucht von ${bay.ownerName}` : 'Freie Bucht';
+      const label = this.add
+        .text(plotX, bay.plot.y * ts - 10, `${owner}\n${bay.name}`, {
+          ...TEXT_STYLE,
+          fontSize: '15px',
+          align: 'center',
+          color: own ? '#fff3a6' : '#ffffff',
+          stroke: '#6b4420',
+        })
+        .setOrigin(0.5, 1)
+        .setAlpha(taken ? 1 : 0.7)
+        .setDepth(DEPTH_MAP_NAME);
+      this.bayObjects.push(label);
+    }
   }
 
   // -------------------------------------------------------------------------
@@ -450,7 +551,7 @@ export class SeaScene extends Phaser.Scene {
       this.add.text(
         0,
         0,
-        'Ruder: ← → oder A D     Segel: ↑ ↓ oder W S     Feuern: Q links, E rechts, Leertaste beide     Im Hafen an Land: H',
+        'Ruder: ← → oder A D     Segel: ↑ ↓ oder W S     Feuern: Q links, E rechts, Leertaste beide     An Land gehen: H',
         { ...TEXT_STYLE, fontSize: '15px', strokeThickness: 3 },
       ),
     ).setOrigin(0.5, 1);
@@ -508,7 +609,7 @@ export class SeaScene extends Phaser.Scene {
     this.playersText.setPosition(MARGIN + 22, MARGIN);
     this.playersDots.setPosition(MARGIN, MARGIN);
     this.statusText.setPosition(MARGIN, height - MARGIN);
-    this.wantedText.setPosition(MARGIN, height - MARGIN - 162);
+    this.wantedText.setPosition(MARGIN, height - MARGIN - 190);
     const showHelp = width >= 1250;
     this.helpText.setPosition(width / 2, height - MARGIN).setVisible(showHelp);
     const reloadY = height - MARGIN - (showHelp ? 30 : 4);
@@ -554,6 +655,14 @@ export class SeaScene extends Phaser.Scene {
 
   private drawMapDots(states: ShipState[]): void {
     this.mapDots.clear();
+    // Die eigene Bucht als gelbes Viereck.
+    const home = this.session.bays.find((bay) => bay.id === this.session.you.bayId);
+    if (home) {
+      const x = home.dock.x * this.mapScale;
+      const y = home.dock.y * this.mapScale;
+      this.mapDots.fillStyle(0x6b4420, 1).fillRect(x - 4, y - 4, 8, 8);
+      this.mapDots.fillStyle(0xfff3a6, 1).fillRect(x - 2.5, y - 2.5, 5, 5);
+    }
     for (const state of states) {
       const info = this.session.ships.get(state.id);
       if (!info) continue;

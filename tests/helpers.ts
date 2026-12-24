@@ -21,6 +21,9 @@ export function testConfig(overrides: Partial<Config['game']> = {}): Config {
       tradeRange: 150,
       saveIntervalSeconds: 3600,
       pvp: false,
+      bayRange: 120,
+      crew: { hirePrice: 10, sinkLoss: 0.5, slowestReloadFactor: 2 },
+      bay: { repairPerSecond: 10, storagePerLevel: 5, crewPerLevel: 2, towerRange: 300, towerReloadSeconds: 2 },
       combat: {
         ballSpeed: 500,
         ballRange: 400,
@@ -52,6 +55,7 @@ export function testConfig(overrides: Partial<Config['game']> = {}): Config {
         hull: 100,
         cannons: 3,
         reloadSeconds: 2,
+        crew: 10,
       },
     },
     world: {
@@ -76,6 +80,12 @@ export function testConfig(overrides: Partial<Config['game']> = {}): Config {
         [16, 16],
       ],
       labels: [{ name: 'Testinsel', x: 10, y: 10, kind: 'land' }],
+      // Zwei Buchten: eine an der Nordküste der Insel (Becken um 640, 416),
+      // eine an der Ostküste (Becken um 819, 608).
+      bays: [
+        { name: 'Nordbucht', plot: [9, 8], dock: [10, 6.5] },
+        { name: 'Ostbucht', plot: [10, 9], dock: [12.8, 9.5] },
+      ],
     },
     goods: { holz: { name: 'Holz' }, zucker: { name: 'Zucker' } },
     ports: {
@@ -93,6 +103,28 @@ export function testConfig(overrides: Partial<Config['game']> = {}): Config {
     },
     // Ohne Computerschiffe. Tests dazu tragen ihre eigenen ein.
     npcs: {},
+    upgrades: {
+      rumpf: { name: 'Rumpf', text: '+20 Rumpf', hull: 20, cannons: 0, speedPercent: 0, cargo: 0, levels: [{ gold: 30, goods: { holz: 2 } }, { gold: 50, goods: { holz: 3 } }] },
+      kanonen: { name: 'Kanonen', text: '+1 Kanone', hull: 0, cannons: 1, speedPercent: 0, cargo: 0, levels: [{ gold: 40, goods: {} }] },
+      segel: { name: 'Segel', text: '+10 % Fahrt', hull: 0, cannons: 0, speedPercent: 10, cargo: 0, levels: [{ gold: 20, goods: {} }] },
+      laderaum: { name: 'Laderaum', text: '+5 Plätze', hull: 0, cannons: 0, speedPercent: 0, cargo: 5, levels: [{ gold: 20, goods: {} }] },
+    },
+    buildings: {
+      steg: { name: 'Steg', text: 'Steg', levels: [{ gold: 10, goods: { holz: 1 } }] },
+      lager: { name: 'Lager', text: 'Lager', levels: [{ gold: 10, goods: {} }, { gold: 20, goods: {} }] },
+      werft: { name: 'Werft', text: 'Werft', levels: [{ gold: 10, goods: {} }] },
+      taverne: { name: 'Taverne', text: 'Taverne', levels: [{ gold: 10, goods: {} }] },
+      tuerme: { name: 'Türme', text: 'Türme', levels: [{ gold: 10, goods: {} }, { gold: 10, goods: {} }] },
+      mauer: { name: 'Mauer', text: 'Mauer', levels: [{ gold: 10, goods: {} }] },
+    },
+    island: {
+      port: 'testhafen',
+      name: 'Testfestung',
+      levels: [
+        { name: 'Palisade', gold: 50, goods: { holz: 3 } },
+        { name: 'Turm', gold: 80, goods: { holz: 5 } },
+      ],
+    },
   };
 }
 

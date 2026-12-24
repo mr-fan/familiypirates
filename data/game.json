@@ -7,6 +7,19 @@
   "tradeRange": 170,
   "saveIntervalSeconds": 30,
   "pvp": false,
+  "bayRange": 140,
+  "crew": {
+    "hirePrice": 12,
+    "sinkLoss": 0.3,
+    "slowestReloadFactor": 2
+  },
+  "bay": {
+    "repairPerSecond": 6,
+    "storagePerLevel": 20,
+    "crewPerLevel": 2,
+    "towerRange": 420,
+    "towerReloadSeconds": 4
+  },
   "combat": {
     "ballSpeed": 520,
     "ballRange": 430,

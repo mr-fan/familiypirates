@@ -3,7 +3,7 @@
 // Browser- noch Node-Funktionen verwenden.
 
 /** Wird erhöht, sobald sich das Nachrichtenformat ändert. */
-export const PROTOCOL_VERSION = 3;
+export const PROTOCOL_VERSION = 4;
 
 export const NAME_MAX_LENGTH = 16;
 /** Längste Nachricht, die der Server von einem Client annimmt (Zeichen). */
@@ -57,7 +57,49 @@ export interface FireMsg {
   side: FireSide;
 }
 
-export type ClientMsg = JoinMsg | InputMsg | TradeMsg | FireMsg;
+/** Schiff in der Werft eines Hafens ausbauen (z. B. id "rumpf"). */
+export interface UpgradeMsg {
+  type: 'upgrade';
+  id: string;
+}
+
+/** Matrosen in der Taverne eines Hafens anheuern. */
+export interface HireMsg {
+  type: 'hire';
+  amount: number;
+}
+
+/** Ein Gebäude in der eigenen Bucht bauen oder ausbauen (z. B. id "steg"). */
+export interface BuildMsg {
+  type: 'build';
+  id: string;
+}
+
+/** Waren ins Lager der eigenen Bucht legen oder herausholen. */
+export interface StoreMsg {
+  type: 'store';
+  good: string;
+  action: 'in' | 'out';
+  amount: number;
+}
+
+/** Gold ("gold") oder eine Ware in die gemeinsame Pirateninsel einzahlen. */
+export interface DonateMsg {
+  type: 'donate';
+  what: string;
+  amount: number;
+}
+
+export type ClientMsg =
+  | JoinMsg
+  | InputMsg
+  | TradeMsg
+  | FireMsg
+  | UpgradeMsg
+  | HireMsg
+  | BuildMsg
+  | StoreMsg
+  | DonateMsg;
 
 // ---------------------------------------------------------------------------
 // Server -> Client
@@ -119,7 +161,53 @@ export interface PortInfo {
   prices: Record<string, PortPrice>;
 }
 
-/** Was nur der Spieler selbst über sein Schiff erfährt. */
+/** Was etwas kostet: Gold und Waren aus dem Laderaum. */
+export interface Cost {
+  gold: number;
+  goods: Record<string, number>;
+}
+
+/** Ein Ausbau fürs Schiff oder ein Gebäude für die Bucht, mit den Kosten je Stufe. */
+export interface BuildOption {
+  id: string;
+  name: string;
+  text: string;
+  levels: Cost[];
+}
+
+/** Eine Bucht auf der Karte. Was alle sehen dürfen. */
+export interface BayInfo {
+  id: number;
+  name: string;
+  /** Linke der zwei Kacheln, auf denen Türme und Mauer stehen. */
+  plot: { x: number; y: number };
+  /** Mitte des Beckens vor der Bucht in Pixeln. */
+  dock: { x: number; y: number };
+  /** Nummer des Besitzers, 0 = noch frei. */
+  ownerId: number;
+  ownerName: string;
+  /** Ausbaustufen, die man von See aus sieht. */
+  steg: number;
+  tuerme: number;
+  mauer: number;
+}
+
+/** Die gemeinsame Pirateninsel. Die Beiträge sind für alle sichtbar. */
+export interface IslandInfo {
+  /** Hafen, in dem man einzahlt. */
+  portId: string;
+  name: string;
+  /** Erreichte Stufe, 0 = noch nichts gebaut. */
+  level: number;
+  levelNames: string[];
+  /** Was für die nächste Stufe schon da ist und was gebraucht wird. null = fertig ausgebaut. */
+  have: Cost;
+  need: Cost | null;
+  /** Wer wie viel beigetragen hat. "Beutekasse" sammelt Reste aus geteilter Beute. */
+  contributions: { name: string; gold: number; goods: Record<string, number> }[];
+}
+
+/** Was nur der Spieler selbst über sein Schiff und seine Bucht erfährt. */
 export interface YouState {
   gold: number;
   /** Menge je Ware im Laderaum. */
@@ -128,6 +216,19 @@ export interface YouState {
   capacity: number;
   /** true, solange Patrouillen den Spieler jagen. */
   wanted: boolean;
+  /** Ausbaustufen des Schiffs je Ausbau. */
+  upgrades: Record<string, number>;
+  /** Höchste Stufe, die die Werften zurzeit bauen (hängt an der eigenen Werft). */
+  maxUpgradeLevel: number;
+  crew: number;
+  maxCrew: number;
+  /** Nummer der eigenen Bucht, 0 = keine. */
+  bayId: number;
+  /** Ausbaustufen der Gebäude in der eigenen Bucht. */
+  buildings: Record<string, number>;
+  /** Waren im Lager der Bucht und wie viel hineinpasst. */
+  storage: Record<string, number>;
+  storageCapacity: number;
 }
 
 /** Wer ein Schiff steuert. */
@@ -179,8 +280,28 @@ export interface WelcomeMsg {
   ports: PortInfo[];
   /** So nah (in Pixeln) muss ein Schiff am Hafenbecken sein, um zu handeln. */
   tradeRange: number;
+  /** So nah muss ein Schiff an einer Bucht sein, um an Land zu gehen. */
+  bayRange: number;
+  /** Preis für einen Matrosen in der Taverne. */
+  hirePrice: number;
+  upgrades: BuildOption[];
+  buildings: BuildOption[];
+  bays: BayInfo[];
+  island: IslandInfo | null;
   you: YouState;
   ships: ShipInfo[];
+}
+
+/** Eine Bucht hat einen Besitzer bekommen oder wurde ausgebaut. */
+export interface BaysMsg {
+  type: 'bays';
+  bays: BayInfo[];
+}
+
+/** Auf der Pirateninsel hat sich etwas getan. */
+export interface IslandMsg {
+  type: 'island';
+  island: IslandInfo;
 }
 
 /** Gold oder Ladung haben sich geändert. */
@@ -189,9 +310,9 @@ export interface YouMsg {
   you: YouState;
 }
 
-/** Ein Handel hat nicht geklappt. */
-export interface TradeFailedMsg {
-  type: 'tradeFailed';
+/** Ein Handel, Ausbau oder eine Einzahlung hat nicht geklappt. */
+export interface FailedMsg {
+  type: 'failed';
   text: string;
 }
 
@@ -248,7 +369,9 @@ export type ServerMsg =
   | RosterMsg
   | StateMsg
   | YouMsg
-  | TradeFailedMsg
+  | FailedMsg
+  | BaysMsg
+  | IslandMsg
   | FiredMsg
   | FxMsg
   | ToastMsg
@@ -275,6 +398,10 @@ export function sanitizeName(raw: unknown): string | null {
 /** Zwei Namen gelten als gleich, wenn sie sich nur in Groß-/Kleinschreibung unterscheiden. */
 export function nameKey(name: string): string {
   return name.normalize('NFKC').toLowerCase();
+}
+
+function isAmount(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= MAX_TRADE_AMOUNT;
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -306,6 +433,33 @@ export function parseClientMsg(raw: string): ClientMsg | null {
     const { side } = data;
     if (side !== 'left' && side !== 'right' && side !== 'both') return null;
     return { type: 'fire', side };
+  }
+
+  if (data.type === 'upgrade' || data.type === 'build') {
+    const { id } = data;
+    if (typeof id !== 'string' || !ID_PATTERN.test(id)) return null;
+    return { type: data.type, id };
+  }
+
+  if (data.type === 'hire') {
+    if (!isAmount(data.amount)) return null;
+    return { type: 'hire', amount: data.amount };
+  }
+
+  if (data.type === 'store') {
+    const { good, action, amount } = data;
+    if (typeof good !== 'string' || !ID_PATTERN.test(good)) return null;
+    if (action !== 'in' && action !== 'out') return null;
+    if (!isAmount(amount)) return null;
+    return { type: 'store', good, action, amount };
+  }
+
+  if (data.type === 'donate') {
+    const { what, amount } = data;
+    if (typeof what !== 'string' || !ID_PATTERN.test(what)) return null;
+    // Gold darf in größeren Beträgen eingezahlt werden als Waren.
+    if (typeof amount !== 'number' || !Number.isInteger(amount) || amount < 1 || amount > 100_000) return null;
+    return { type: 'donate', what, amount };
   }
 
   if (data.type === 'trade') {

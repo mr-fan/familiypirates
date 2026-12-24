@@ -1,0 +1,531 @@
+// Ausbau und Besitz: Schiff verbessern, Crew anheuern, die eigene Bucht
+// ausbauen und gemeinsam in die Pirateninsel einzahlen.
+// Wie überall entscheidet der Server. Die Clients schicken nur Wünsche.
+
+import type { BayInfo, BuildOption, Cost, IslandInfo, PortInfo } from '../../shared/protocol.ts';
+import { BUILDING_IDS, ConfigError, type BuildingId, type Config, type ShipType } from './config.ts';
+import type { Game, Player } from './game.ts';
+
+/** Die Türme und die Mauer einer Bucht stehen auf zwei Kacheln nebeneinander. */
+export const PLOT_TILES = 2;
+/** Unter diesem Namen stehen Reste aus geteilter Beute bei den Beiträgen zur Insel. */
+export const TREASURY_NAME = 'Beutekasse';
+
+/** Warum ein Ausbau, ein Kauf oder eine Einzahlung nicht geklappt hat. */
+export type EconomyProblem =
+  | 'offline'
+  | 'port'
+  | 'bay'
+  | 'unknown'
+  | 'max'
+  | 'werft'
+  | 'steg'
+  | 'gold'
+  | 'goods'
+  | 'crewFull'
+  | 'noStorage'
+  | 'storageFull'
+  | 'space'
+  | 'nothing'
+  | 'island'
+  | 'done'
+  | 'notNeeded';
+
+export type ActionResult = { ok: true; amount: number } | { ok: false; problem: EconomyProblem };
+
+interface Bay {
+  id: number;
+  name: string;
+  plot: { x: number; y: number };
+  /** Mitte des Beckens in Pixeln. */
+  dock: { x: number; y: number };
+  /** Nummer des Besitzers, 0 = frei. */
+  ownerId: number;
+  /** Sekunden, bis die Türme wieder schießen. */
+  towerReload: number;
+}
+
+/** Die Pirateninsel, wie sie in der Speicherdatei steht. */
+export interface SavedIsland {
+  level: number;
+  have: Cost;
+  contributions: Record<string, Cost>;
+}
+
+function emptyCost(): Cost {
+  return { gold: 0, goods: {} };
+}
+
+function amountOf(record: Record<string, number>, key: string): number {
+  return Object.hasOwn(record, key) ? (record[key] ?? 0) : 0;
+}
+
+function add(record: Record<string, number>, key: string, amount: number): void {
+  const total = amountOf(record, key) + amount;
+  if (total > 0) record[key] = total;
+  else delete record[key];
+}
+
+export class Economy {
+  readonly bays: Bay[];
+  readonly upgradeOptions: BuildOption[];
+  readonly buildingOptions: BuildOption[];
+  private readonly game: Game;
+  private readonly config: Config;
+  private readonly islandPort: PortInfo | undefined;
+  private island: SavedIsland = { level: 0, have: emptyCost(), contributions: {} };
+
+  constructor(game: Game, config: Config) {
+    this.game = game;
+    this.config = config;
+    const world = game.world;
+    this.bays = config.world.bays.map((bay, index) => {
+      const [px, py] = bay.plot;
+      for (let dx = 0; dx < PLOT_TILES; dx++) {
+        if (!world.isLand(px + dx, py)) {
+          throw new ConfigError(`world.json (Bucht "${bay.name}"): Der Bauplatz muss auf Land liegen.`);
+        }
+      }
+      const [dx, dy] = bay.dock;
+      if (dx < 0.5 || dy < 0.5 || dx > world.width - 0.5 || dy > world.height - 0.5 || world.isLand(Math.floor(dx), Math.floor(dy))) {
+        throw new ConfigError(`world.json (Bucht "${bay.name}"): Das Becken muss im Wasser und auf der Karte liegen.`);
+      }
+      return {
+        id: index + 1,
+        name: bay.name,
+        plot: { x: px, y: py },
+        dock: { x: dx * world.tileSize, y: dy * world.tileSize },
+        ownerId: 0,
+        towerReload: 0,
+      };
+    });
+    this.upgradeOptions = Object.entries(config.upgrades).map(([id, def]) => ({
+      id,
+      name: def.name,
+      text: def.text,
+      levels: def.levels,
+    }));
+    this.buildingOptions = BUILDING_IDS.map((id) => ({
+      id,
+      name: config.buildings[id].name,
+      text: config.buildings[id].text,
+      levels: config.buildings[id].levels,
+    }));
+    this.islandPort = game.ports.find((port) => port.id === config.island.port);
+  }
+
+  // -------------------------------------------------------------------------
+  // Wo liegt das Schiff?
+  // -------------------------------------------------------------------------
+
+  portAt(v: { x: number; y: number }): PortInfo | undefined {
+    return this.game.ports.find((port) => Math.hypot(v.x - port.dock.x, v.y - port.dock.y) <= this.game.tradeRange);
+  }
+
+  bayAt(v: { x: number; y: number }): Bay | undefined {
+    const range = this.config.game.bayRange;
+    return this.bays.find((bay) => Math.hypot(v.x - bay.dock.x, v.y - bay.dock.y) <= range);
+  }
+
+  /** Liegt der Spieler im Becken seiner eigenen Bucht? */
+  private atOwnBay(player: Player): boolean {
+    const bay = this.bayAt(player);
+    return bay !== undefined && bay.ownerId === player.id;
+  }
+
+  /** Reparatur in Rumpfpunkten pro Sekunde an der Stelle, an der das Schiff liegt. */
+  repairRate(player: Player): number {
+    if (this.portAt(player)) return this.config.game.combat.repairPerSecond;
+    if (this.atOwnBay(player) && this.level(player, 'steg') > 0) return this.config.game.bay.repairPerSecond;
+    return 0;
+  }
+
+  // -------------------------------------------------------------------------
+  // Werte, die sich aus Ausbau und Bucht ergeben
+  // -------------------------------------------------------------------------
+
+  level(player: Player, building: BuildingId): number {
+    return amountOf(player.buildings, building);
+  }
+
+  /** Die Werften der Häfen bauen eine Stufe mehr, als die eigene Werft hoch ist. */
+  maxUpgradeLevel(player: Player): number {
+    return 1 + this.level(player, 'werft');
+  }
+
+  storageCapacity(player: Player): number {
+    return this.level(player, 'lager') * this.config.game.bay.storagePerLevel;
+  }
+
+  /** Das Schiff des Spielers mit allen Verbesserungen. */
+  statsFor(player: Player): ShipType {
+    const base = this.config.ships[player.shipType] ?? this.config.ships[this.config.game.startShip];
+    if (!base) throw new Error('Kein Schiffstyp vorhanden.');
+    const stats: ShipType = { ...base };
+    for (const [id, def] of Object.entries(this.config.upgrades)) {
+      const levels = amountOf(player.upgrades, id);
+      stats.hull += def.hull * levels;
+      stats.cannons += def.cannons * levels;
+      stats.maxSpeed *= 1 + (def.speedPercent * levels) / 100;
+      stats.cargoCapacity += def.cargo * levels;
+    }
+    stats.crew += this.level(player, 'taverne') * this.config.game.bay.crewPerLevel;
+    return stats;
+  }
+
+  /** Rechnet das Schiff neu aus, nachdem sich Ausbau oder Bucht geändert haben. */
+  refresh(player: Player): void {
+    player.stats = this.statsFor(player);
+    player.crew = Math.min(player.crew, player.stats.crew);
+    player.hp = Math.min(player.hp, player.stats.hull);
+  }
+
+  /** Mit voller Crew lädt das Schiff am schnellsten nach. */
+  reloadFactor(player: Player): number {
+    const slowest = this.config.game.crew.slowestReloadFactor;
+    const part = Math.min(1, Math.max(0, player.crew / Math.max(1, player.stats.crew)));
+    return slowest - (slowest - 1) * part;
+  }
+
+  // -------------------------------------------------------------------------
+  // Bezahlen
+  // -------------------------------------------------------------------------
+
+  private missing(player: Player, cost: Cost): EconomyProblem | null {
+    if (player.gold < cost.gold) return 'gold';
+    for (const [good, amount] of Object.entries(cost.goods)) {
+      if (amountOf(player.cargo, good) < amount) return 'goods';
+    }
+    return null;
+  }
+
+  private pay(player: Player, cost: Cost): void {
+    player.gold -= cost.gold;
+    for (const [good, amount] of Object.entries(cost.goods)) add(player.cargo, good, -amount);
+  }
+
+  private changed(player: Player): void {
+    this.game.dirty = true;
+    this.game.emit({ type: 'you', playerId: player.id });
+  }
+
+  // -------------------------------------------------------------------------
+  // Im Hafen: Werft und Taverne
+  // -------------------------------------------------------------------------
+
+  upgradeShip(player: Player, id: string): ActionResult {
+    if (!this.active(player)) return { ok: false, problem: 'offline' };
+    if (!this.portAt(player)) return { ok: false, problem: 'port' };
+    const def = Object.hasOwn(this.config.upgrades, id) ? this.config.upgrades[id] : undefined;
+    if (!def) return { ok: false, problem: 'unknown' };
+    const current = amountOf(player.upgrades, id);
+    const cost = def.levels[current];
+    if (!cost) return { ok: false, problem: 'max' };
+    if (current + 1 > this.maxUpgradeLevel(player)) return { ok: false, problem: 'werft' };
+    const problem = this.missing(player, cost);
+    if (problem) return { ok: false, problem };
+
+    this.pay(player, cost);
+    player.upgrades[id] = current + 1;
+    this.refresh(player);
+    // Ein stärkerer Rumpf ist sofort heil.
+    player.hp = Math.min(player.stats.hull, player.hp + def.hull);
+    this.changed(player);
+    this.game.emit({ type: 'roster' });
+    return { ok: true, amount: current + 1 };
+  }
+
+  hire(player: Player, wanted: number): ActionResult {
+    if (!this.active(player)) return { ok: false, problem: 'offline' };
+    if (!this.portAt(player)) return { ok: false, problem: 'port' };
+    if (!Number.isInteger(wanted) || wanted < 1) return { ok: false, problem: 'nothing' };
+    const free = player.stats.crew - player.crew;
+    if (free < 1) return { ok: false, problem: 'crewFull' };
+    const price = this.config.game.crew.hirePrice;
+    const affordable = price > 0 ? Math.floor(player.gold / price) : free;
+    if (affordable < 1) return { ok: false, problem: 'gold' };
+    const amount = Math.min(wanted, free, affordable);
+    player.gold -= amount * price;
+    player.crew += amount;
+    this.changed(player);
+    return { ok: true, amount };
+  }
+
+  // -------------------------------------------------------------------------
+  // In der eigenen Bucht: Bauen und Lager
+  // -------------------------------------------------------------------------
+
+  /** Gibt dem Spieler eine freie Bucht, falls er noch keine hat. */
+  assignBay(player: Player): void {
+    const own = this.bays.find((bay) => bay.id === player.bayId);
+    if (own && (own.ownerId === 0 || own.ownerId === player.id)) {
+      own.ownerId = player.id;
+      return;
+    }
+    const free = this.bays.find((bay) => bay.ownerId === 0);
+    player.bayId = free ? free.id : 0;
+    if (free) {
+      free.ownerId = player.id;
+      this.game.dirty = true;
+      this.game.emit({ type: 'bays' });
+    }
+  }
+
+  build(player: Player, id: string): ActionResult {
+    if (!this.active(player)) return { ok: false, problem: 'offline' };
+    if (!this.atOwnBay(player)) return { ok: false, problem: 'bay' };
+    const building = BUILDING_IDS.find((b) => b === id);
+    if (!building) return { ok: false, problem: 'unknown' };
+    const current = this.level(player, building);
+    const cost = this.config.buildings[building].levels[current];
+    if (!cost) return { ok: false, problem: 'max' };
+    if (building !== 'steg' && this.level(player, 'steg') < 1) return { ok: false, problem: 'steg' };
+    const problem = this.missing(player, cost);
+    if (problem) return { ok: false, problem };
+
+    this.pay(player, cost);
+    player.buildings[building] = current + 1;
+    this.refresh(player);
+    this.changed(player);
+    this.game.emit({ type: 'bays' });
+    return { ok: true, amount: current + 1 };
+  }
+
+  store(player: Player, good: string, action: 'in' | 'out', wanted: number): ActionResult {
+    if (!this.active(player)) return { ok: false, problem: 'offline' };
+    if (!this.atOwnBay(player)) return { ok: false, problem: 'bay' };
+    if (!this.game.goods.some((g) => g.id === good)) return { ok: false, problem: 'unknown' };
+    if (!Number.isInteger(wanted) || wanted < 1) return { ok: false, problem: 'nothing' };
+    const capacity = this.storageCapacity(player);
+    if (capacity < 1) return { ok: false, problem: 'noStorage' };
+
+    const stored = Object.values(player.storage).reduce((sum, n) => sum + n, 0);
+    if (action === 'in') {
+      const owned = amountOf(player.cargo, good);
+      if (owned < 1) return { ok: false, problem: 'nothing' };
+      if (capacity - stored < 1) return { ok: false, problem: 'storageFull' };
+      const amount = Math.min(wanted, owned, capacity - stored);
+      add(player.cargo, good, -amount);
+      add(player.storage, good, amount);
+      this.changed(player);
+      return { ok: true, amount };
+    }
+    const inStorage = amountOf(player.storage, good);
+    if (inStorage < 1) return { ok: false, problem: 'nothing' };
+    const room = player.stats.cargoCapacity - this.game.cargoUsed(player);
+    if (room < 1) return { ok: false, problem: 'space' };
+    const amount = Math.min(wanted, inStorage, room);
+    add(player.storage, good, -amount);
+    add(player.cargo, good, amount);
+    this.changed(player);
+    return { ok: true, amount };
+  }
+
+  bayInfos(): BayInfo[] {
+    return this.bays.map((bay) => {
+      const owner = bay.ownerId ? this.game.getPlayer(bay.ownerId) : undefined;
+      return {
+        id: bay.id,
+        name: bay.name,
+        plot: bay.plot,
+        dock: bay.dock,
+        ownerId: owner ? owner.id : 0,
+        ownerName: owner ? owner.name : '',
+        steg: owner ? this.level(owner, 'steg') : 0,
+        tuerme: owner ? this.level(owner, 'tuerme') : 0,
+        mauer: owner ? this.level(owner, 'mauer') : 0,
+      };
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // Die gemeinsame Pirateninsel
+  // -------------------------------------------------------------------------
+
+  /** Die nächste Ausbaustufe oder undefined, wenn die Insel fertig ist. */
+  private nextIslandLevel(): (Cost & { name: string }) | undefined {
+    return this.config.island.levels[this.island.level];
+  }
+
+  donate(player: Player, what: string, wanted: number): ActionResult {
+    if (!this.active(player)) return { ok: false, problem: 'offline' };
+    const port = this.portAt(player);
+    if (!this.islandPort || port?.id !== this.islandPort.id) return { ok: false, problem: 'island' };
+    const need = this.nextIslandLevel();
+    if (!need) return { ok: false, problem: 'done' };
+    if (!Number.isInteger(wanted) || wanted < 1) return { ok: false, problem: 'nothing' };
+
+    const isGold = what === 'gold';
+    if (!isGold && !Object.hasOwn(need.goods, what)) return { ok: false, problem: 'notNeeded' };
+    const open = isGold ? need.gold - this.island.have.gold : amountOf(need.goods, what) - amountOf(this.island.have.goods, what);
+    if (open < 1) return { ok: false, problem: 'notNeeded' };
+    const owned = isGold ? player.gold : amountOf(player.cargo, what);
+    if (owned < 1) return { ok: false, problem: isGold ? 'gold' : 'nothing' };
+
+    const amount = Math.min(wanted, open, owned);
+    const given = (this.island.contributions[player.name] ??= emptyCost());
+    if (isGold) {
+      player.gold -= amount;
+      this.island.have.gold += amount;
+      given.gold += amount;
+    } else {
+      add(player.cargo, what, -amount);
+      add(this.island.have.goods, what, amount);
+      add(given.goods, what, amount);
+    }
+    this.changed(player);
+    this.checkIslandLevel();
+    this.game.emit({ type: 'island' });
+    return { ok: true, amount };
+  }
+
+  /**
+   * Reste aus geteilter Beute wandern in die Kasse der Insel (Piratenehre).
+   * Gibt false zurück, wenn die Insel fertig ist und nichts mehr braucht.
+   */
+  addToTreasury(gold: number): boolean {
+    if (gold < 1 || !this.nextIslandLevel()) return false;
+    this.island.have.gold += gold;
+    (this.island.contributions[TREASURY_NAME] ??= emptyCost()).gold += gold;
+    this.game.dirty = true;
+    this.checkIslandLevel();
+    this.game.emit({ type: 'island' });
+    return true;
+  }
+
+  private checkIslandLevel(): void {
+    for (let need = this.nextIslandLevel(); need; need = this.nextIslandLevel()) {
+      const have = this.island.have;
+      const enough = have.gold >= need.gold && Object.entries(need.goods).every(([good, amount]) => amountOf(have.goods, good) >= amount);
+      if (!enough) return;
+      have.gold -= need.gold;
+      for (const [good, amount] of Object.entries(need.goods)) add(have.goods, good, -amount);
+      this.island.level++;
+      for (const player of this.game.onlinePlayers()) {
+        this.game.emit({ type: 'toast', playerId: player.id, text: `Die Pirateninsel ist gewachsen: ${need.name} fertig!` });
+      }
+    }
+  }
+
+  islandInfo(): IslandInfo | null {
+    if (!this.islandPort) return null;
+    const need = this.nextIslandLevel();
+    return {
+      portId: this.islandPort.id,
+      name: this.config.island.name,
+      level: this.island.level,
+      levelNames: this.config.island.levels.map((level) => level.name),
+      have: { gold: this.island.have.gold, goods: { ...this.island.have.goods } },
+      need: need ? { gold: need.gold, goods: { ...need.goods } } : null,
+      contributions: Object.entries(this.island.contributions)
+        .map(([name, cost]) => ({ name, gold: cost.gold, goods: { ...cost.goods } }))
+        .sort((a, b) => b.gold - a.gold || a.name.localeCompare(b.name)),
+    };
+  }
+
+  // -------------------------------------------------------------------------
+  // Türme
+  // -------------------------------------------------------------------------
+
+  /** Die Türme einer Bucht schießen auf Piraten in ihrer Reichweite. */
+  step(dt: number): void {
+    const bayConfig = this.config.game.bay;
+    for (const bay of this.bays) {
+      if (bay.towerReload > 0) bay.towerReload -= dt;
+      if (bay.ownerId === 0 || bay.towerReload > 0) continue;
+      const owner = this.game.getPlayer(bay.ownerId);
+      const towers = owner ? this.level(owner, 'tuerme') : 0;
+      if (!owner || towers < 1) continue;
+
+      const ts = this.game.world.tileSize;
+      const from = { x: (bay.plot.x + PLOT_TILES / 2) * ts, y: (bay.plot.y + 0.5) * ts };
+      let target: { x: number; y: number; heading: number; speed: number } | null = null;
+      let nearest = bayConfig.towerRange;
+      for (const npc of this.game.npcs.list) {
+        if (!npc.alive || npc.kind !== 'pirate' || this.game.inBasin(npc)) continue;
+        const distance = Math.hypot(npc.x - from.x, npc.y - from.y);
+        if (distance < nearest) {
+          nearest = distance;
+          target = npc;
+        }
+      }
+      if (!target) continue;
+
+      // Etwas vorhalten: dorthin zielen, wo der Pirat ist, wenn die Kugel ankommt.
+      const flight = nearest / this.game.combat.ballSpeed;
+      const aimX = target.x + Math.cos(target.heading) * target.speed * flight;
+      const aimY = target.y + Math.sin(target.heading) * target.speed * flight;
+      const angle = Math.atan2(aimY - from.y, aimX - from.x);
+      for (let i = 0; i < towers; i++) {
+        this.game.shootFrom(from.x, from.y, angle + (i - (towers - 1) / 2) * 0.06, bayConfig.towerRange + 40, owner.id);
+      }
+      bay.towerReload = bayConfig.towerReloadSeconds;
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Speichern und Laden
+  // -------------------------------------------------------------------------
+
+  exportIsland(): SavedIsland {
+    return JSON.parse(JSON.stringify(this.island)) as SavedIsland;
+  }
+
+  importIsland(raw: unknown): void {
+    if (typeof raw !== 'object' || raw === null) return;
+    const data = raw as { level?: unknown; have?: unknown; contributions?: unknown };
+    const maxLevel = this.config.island.levels.length;
+    const level = typeof data.level === 'number' && Number.isInteger(data.level) ? Math.min(maxLevel, Math.max(0, data.level)) : 0;
+    this.island = { level, have: this.cleanCost(data.have), contributions: {} };
+    if (typeof data.contributions === 'object' && data.contributions !== null) {
+      for (const [name, cost] of Object.entries(data.contributions).slice(0, 200)) {
+        if (name.length > 0 && name.length <= 40) this.island.contributions[name] = this.cleanCost(cost);
+      }
+    }
+  }
+
+  /** Nur ganze, nicht negative Mengen bekannter Waren übernehmen. */
+  cleanCost(raw: unknown): Cost {
+    const cost = emptyCost();
+    if (typeof raw !== 'object' || raw === null) return cost;
+    const data = raw as { gold?: unknown; goods?: unknown };
+    if (typeof data.gold === 'number' && Number.isFinite(data.gold)) cost.gold = Math.max(0, Math.floor(data.gold));
+    cost.goods = this.cleanGoods(data.goods);
+    return cost;
+  }
+
+  /** Ausbaustufen aus einem Spielstand: nur bekannte Namen, höchstens die höchste Stufe. */
+  cleanLevels(raw: unknown, kind: 'upgrades' | 'buildings'): Record<string, number> {
+    const levels: Record<string, number> = {};
+    if (typeof raw !== 'object' || raw === null) return levels;
+    const defs: Record<string, { levels: Cost[] }> = kind === 'upgrades' ? this.config.upgrades : this.config.buildings;
+    for (const [id, def] of Object.entries(defs)) {
+      const value = Object.hasOwn(raw, id) ? (raw as Record<string, unknown>)[id] : 0;
+      if (typeof value === 'number' && Number.isFinite(value) && value >= 1) {
+        levels[id] = Math.min(def.levels.length, Math.floor(value));
+      }
+    }
+    return levels;
+  }
+
+  /** Beim Laden: Der Spieler bekommt seine gespeicherte Bucht zurück, wenn sie noch frei ist. */
+  claimBay(player: Player): void {
+    const bay = this.bays.find((b) => b.id === player.bayId);
+    if (bay && bay.ownerId === 0) bay.ownerId = player.id;
+    else player.bayId = 0;
+  }
+
+  cleanGoods(raw: unknown): Record<string, number> {
+    const goods: Record<string, number> = {};
+    if (typeof raw !== 'object' || raw === null) return goods;
+    for (const good of this.game.goods) {
+      const amount = Object.hasOwn(raw, good.id) ? (raw as Record<string, unknown>)[good.id] : 0;
+      if (typeof amount === 'number' && Number.isFinite(amount) && amount >= 1) goods[good.id] = Math.floor(amount);
+    }
+    return goods;
+  }
+
+  private active(player: Player): boolean {
+    return player.online && player.sunkFor <= 0;
+  }
+}
