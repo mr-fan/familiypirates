@@ -46,7 +46,7 @@ interface Connection {
 }
 
 export interface Net {
-  /** Schickt den aktuellen Zustand an alle angemeldeten Spieler. */
+  /** Schickt den aktuellen Zustand und alle angefallenen Meldungen an die Spieler. */
   broadcastState(): void;
   close(): Promise<void>;
   /** Zähler für verworfene Nachrichten, nur zur Kontrolle. */
@@ -81,8 +81,47 @@ export function attachNet(httpServer: HttpServer, game: Game, log: (line: string
     }
   };
 
-  const broadcastPlayers = (): void => {
-    broadcast({ type: 'players', players: game.playerInfos() });
+  const broadcastRoster = (): void => {
+    broadcast({ type: 'roster', ships: game.shipInfos() });
+  };
+
+  const sendTo = (playerId: number, msg: ServerMsg): void => {
+    const ws = socketByPlayer.get(playerId);
+    if (ws) send(ws, msg);
+  };
+
+  /** Verteilt, was im Spiel seit dem letzten Mal passiert ist. */
+  const flushEvents = (): void => {
+    let rosterChanged = false;
+    const youChanged = new Set<number>();
+    for (const event of game.drainEvents()) {
+      switch (event.type) {
+        case 'roster':
+          rosterChanged = true;
+          break;
+        case 'you':
+          youChanged.add(event.playerId);
+          break;
+        case 'toast':
+          sendTo(event.playerId, { type: 'toast', text: event.text });
+          break;
+        case 'fired':
+          sendTo(event.playerId, { type: 'fired', side: event.side, reloadMs: event.reloadMs });
+          break;
+        case 'fx':
+          broadcast(
+            event.id === undefined
+              ? { type: 'fx', kind: event.kind, x: event.x, y: event.y }
+              : { type: 'fx', kind: event.kind, x: event.x, y: event.y, id: event.id },
+          );
+          break;
+      }
+    }
+    if (rosterChanged) broadcastRoster();
+    for (const id of youChanged) {
+      const player = game.getPlayer(id);
+      if (player) sendTo(id, { type: 'you', you: game.youState(player) });
+    }
   };
 
   const handleMessage = (ws: WebSocket, conn: Connection, raw: string): void => {
@@ -98,6 +137,16 @@ export function attachNet(httpServer: HttpServer, game: Game, log: (line: string
         return;
       }
       game.setInput(conn.playerId, msg.rudder, msg.sails);
+      return;
+    }
+
+    if (msg.type === 'fire') {
+      if (conn.playerId === null) {
+        stats.dropped++;
+        return;
+      }
+      // Ist nicht geladen, passiert einfach nichts.
+      game.firePlayer(conn.playerId, msg.side);
       return;
     }
 
@@ -151,9 +200,9 @@ export function attachNet(httpServer: HttpServer, game: Game, log: (line: string
       ports: game.ports,
       tradeRange: game.tradeRange,
       you: game.youState(player),
-      players: game.playerInfos(),
+      ships: game.shipInfos(),
     });
-    broadcastPlayers();
+    broadcastRoster();
     log(`${player.name} ${result.resumed ? 'ist wieder an Bord' : 'sticht in See'} (${game.onlinePlayers().length} auf See)`);
   };
 
@@ -196,7 +245,7 @@ export function attachNet(httpServer: HttpServer, game: Game, log: (line: string
       socketByPlayer.delete(id);
       const name = game.getPlayer(id)?.name ?? '?';
       game.leave(id);
-      broadcastPlayers();
+      broadcastRoster();
       log(`${name} hat die Verbindung verloren (${game.onlinePlayers().length} auf See)`);
     });
 
@@ -220,8 +269,18 @@ export function attachNet(httpServer: HttpServer, game: Game, log: (line: string
   return {
     stats,
     broadcastState(): void {
+      flushEvents();
       if (socketByPlayer.size === 0) return;
-      broadcast({ type: 'state', tick: game.tick, ships: game.shipStates() }, true);
+      broadcast(
+        {
+          type: 'state',
+          tick: game.tick,
+          wind: Math.round(game.wind.toward * 100) / 100,
+          ships: game.shipStates(),
+          balls: game.ballStates(),
+        },
+        true,
+      );
     },
     close(): Promise<void> {
       clearInterval(heartbeat);

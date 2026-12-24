@@ -3,7 +3,7 @@
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ID_PATTERN, SAIL_LEVELS, type PortPrice } from '../../shared/protocol.ts';
+import { ID_PATTERN, PORT_VIEWS, SAIL_LEVELS, type PortPrice, type PortView } from '../../shared/protocol.ts';
 
 export interface GameConfig {
   port: number;
@@ -16,6 +16,61 @@ export interface GameConfig {
   tradeRange: number;
   /** Abstand zwischen zwei automatischen Speicherungen. */
   saveIntervalSeconds: number;
+  /** Dürfen Spieler sich gegenseitig beschießen? */
+  pvp: boolean;
+  combat: CombatConfig;
+  wind: WindConfig;
+}
+
+export interface CombatConfig {
+  /** Geschwindigkeit der Kugeln in Pixeln pro Sekunde. */
+  ballSpeed: number;
+  /** So weit fliegt eine Kugel in Pixeln. */
+  ballRange: number;
+  /** Schaden je Treffer in Rumpfpunkten. */
+  ballDamage: number;
+  /** Streuung der Kugeln einer Breitseite in Grad. */
+  spreadDegrees: number;
+  /** So lange bleibt ein versenkter Spieler weg. */
+  respawnSeconds: number;
+  /** So lange ist ein Spieler nach dem Neustart geschützt. */
+  protectSeconds: number;
+  /** Anteil der Ladung, den ein versenkter Spieler verliert (0 bis 1). */
+  sinkCargoLoss: number;
+  /** Reparatur im Hafenbecken in Rumpfpunkten pro Sekunde. */
+  repairPerSecond: number;
+  /** So lange jagen Patrouillen einen Spieler nach einem Angriff auf Handelsschiffe. */
+  wantedSeconds: number;
+}
+
+export interface WindConfig {
+  /** Richtung, in die der Wind im Mittel weht: 0 = nach Osten, 90 = nach Süden. */
+  blowsTowardDegrees: number;
+  /** So weit dreht der Wind höchstens nach beiden Seiten. */
+  swingDegrees: number;
+  /** Etwa so oft sucht sich der Wind eine neue Richtung. */
+  changeSeconds: number;
+  /** Anteil der Geschwindigkeit, der genau gegen den Wind bleibt (0 bis 1). */
+  headwindFactor: number;
+}
+
+export type NpcBehavior = 'merchant' | 'pirate' | 'patrol';
+
+/** Eine Sorte Computerschiffe. */
+export interface NpcDef {
+  name: string;
+  behavior: NpcBehavior;
+  /** Schiffstyp aus ships.json. */
+  ship: string;
+  /** Anzahl auf der Karte. Bei Patrouillen: Anzahl je Hafen. */
+  count: number;
+  /** So weit sieht das Schiff Gegner (Pixel). */
+  sightRange: number;
+  /** So lange dauert es, bis nach dem Versenken ein neues kommt. */
+  respawnSeconds: number;
+  /** Beute: Gold von/bis und Wareneinheiten von/bis. */
+  lootGold: [number, number];
+  lootCargo: [number, number];
 }
 
 export interface ShipType {
@@ -36,6 +91,12 @@ export interface ShipType {
   groundingDrag: number;
   /** Platz im Laderaum in Einheiten. */
   cargoCapacity: number;
+  /** Rumpfpunkte eines heilen Schiffs. */
+  hull: number;
+  /** Kugeln je Breitseite. */
+  cannons: number;
+  /** Nachladezeit je Seite. */
+  reloadSeconds: number;
 }
 
 export interface GoodType {
@@ -46,6 +107,10 @@ export interface PortData {
   name: string;
   nation: string;
   info: string;
+  /** Stadtbild für die Hafenansicht. */
+  view: PortView;
+  /** Gibt es hier einen Gouverneur? */
+  governor: boolean;
   /** Linke obere Ecke der Festung (2 x 2 Kacheln, muss auf Land stehen). */
   fort: [number, number];
   /** Mitte des Hafenbeckens in Kacheln, Kommazahlen erlaubt (muss im Wasser liegen). */
@@ -82,6 +147,7 @@ export interface Config {
   world: WorldData;
   goods: Record<string, GoodType>;
   ports: Record<string, PortData>;
+  npcs: Record<string, NpcDef>;
 }
 
 export class ConfigError extends Error {}
@@ -130,6 +196,73 @@ function str(file: string, obj: Record<string, unknown>, key: string): string {
   return value;
 }
 
+function bool(file: string, obj: Record<string, unknown>, key: string): boolean {
+  const value = obj[key];
+  if (typeof value !== 'boolean') return fail(file, `"${key}" muss true oder false sein.`);
+  return value;
+}
+
+function parseCombat(raw: unknown): CombatConfig {
+  const file = 'game.json ("combat")';
+  if (!isObject(raw)) return fail(file, 'erwartet ein Objekt.');
+  return {
+    ballSpeed: num(file, raw, 'ballSpeed', 50, 5000),
+    ballRange: num(file, raw, 'ballRange', 50, 5000),
+    ballDamage: num(file, raw, 'ballDamage', 0, 10000),
+    spreadDegrees: num(file, raw, 'spreadDegrees', 0, 45),
+    respawnSeconds: num(file, raw, 'respawnSeconds', 0, 600),
+    protectSeconds: num(file, raw, 'protectSeconds', 0, 600),
+    sinkCargoLoss: num(file, raw, 'sinkCargoLoss', 0, 1),
+    repairPerSecond: num(file, raw, 'repairPerSecond', 0, 10000),
+    wantedSeconds: num(file, raw, 'wantedSeconds', 0, 3600),
+  };
+}
+
+function parseWind(raw: unknown): WindConfig {
+  const file = 'game.json ("wind")';
+  if (!isObject(raw)) return fail(file, 'erwartet ein Objekt.');
+  return {
+    blowsTowardDegrees: num(file, raw, 'blowsTowardDegrees', -360, 360),
+    swingDegrees: num(file, raw, 'swingDegrees', 0, 180),
+    changeSeconds: num(file, raw, 'changeSeconds', 1, 3600),
+    headwindFactor: num(file, raw, 'headwindFactor', 0.1, 1),
+  };
+}
+
+function range(where: string, obj: Record<string, unknown>, key: string): [number, number] {
+  const [low, high] = pair(where, obj, key, true);
+  if (low < 0 || high < low) return fail(where, `"${key}" muss die Form [von, bis] haben, mit von <= bis.`);
+  return [low, high];
+}
+
+function parseNpcs(raw: unknown, ships: Record<string, ShipType>): Record<string, NpcDef> {
+  const file = 'npcs.json';
+  if (!isObject(raw)) return fail(file, 'erwartet ein Objekt.');
+  const npcs: Record<string, NpcDef> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    const where = `${file} ("${key}")`;
+    if (!ID_PATTERN.test(key)) return fail(where, 'Kennungen bestehen aus Kleinbuchstaben, Ziffern und "_".');
+    if (!isObject(value)) return fail(where, 'erwartet ein Objekt.');
+    const behavior = value.behavior;
+    if (behavior !== 'merchant' && behavior !== 'pirate' && behavior !== 'patrol') {
+      return fail(where, '"behavior" muss "merchant", "pirate" oder "patrol" sein.');
+    }
+    const ship = str(where, value, 'ship');
+    if (!ships[ship]) return fail(where, `Das Schiff "${ship}" gibt es in ships.json nicht.`);
+    npcs[key] = {
+      name: str(where, value, 'name'),
+      behavior,
+      ship,
+      count: int(where, value, 'count', 0, 50),
+      sightRange: num(where, value, 'sightRange', 0, 5000),
+      respawnSeconds: num(where, value, 'respawnSeconds', 1, 3600),
+      lootGold: range(where, value, 'lootGold'),
+      lootCargo: range(where, value, 'lootCargo'),
+    };
+  }
+  return npcs;
+}
+
 function parseGame(raw: unknown): GameConfig {
   const file = 'game.json';
   if (!isObject(raw)) return fail(file, 'erwartet ein Objekt.');
@@ -141,6 +274,9 @@ function parseGame(raw: unknown): GameConfig {
     startGold: int(file, raw, 'startGold', 0, 1_000_000),
     tradeRange: num(file, raw, 'tradeRange', 32, 2000),
     saveIntervalSeconds: num(file, raw, 'saveIntervalSeconds', 1, 3600),
+    pvp: bool(file, raw, 'pvp'),
+    combat: parseCombat(raw.combat),
+    wind: parseWind(raw.wind),
   };
 }
 
@@ -170,6 +306,9 @@ function parseShips(raw: unknown): Record<string, ShipType> {
       sailSpeedFactors: factors as number[],
       groundingDrag: num(where, value, 'groundingDrag', 0, 100000),
       cargoCapacity: int(where, value, 'cargoCapacity', 0, 10000),
+      hull: num(where, value, 'hull', 1, 100000),
+      cannons: int(where, value, 'cannons', 0, 20),
+      reloadSeconds: num(where, value, 'reloadSeconds', 0.2, 120),
     };
   }
   if (Object.keys(ships).length === 0) return fail(file, 'enthält kein Schiff.');
@@ -255,6 +394,13 @@ function pair(where: string, obj: Record<string, unknown>, key: string, whole: b
   return [value[0] as number, value[1] as number];
 }
 
+function portView(where: string, obj: Record<string, unknown>): PortView {
+  const value = obj.view;
+  const found = PORT_VIEWS.find((view) => view === value);
+  if (!found) return fail(where, `"view" muss eines von ${PORT_VIEWS.join(', ')} sein.`);
+  return found;
+}
+
 function parsePorts(raw: unknown, goods: Record<string, GoodType>): Record<string, PortData> {
   const file = 'ports.json';
   if (!isObject(raw)) return fail(file, 'erwartet ein Objekt.');
@@ -279,6 +425,8 @@ function parsePorts(raw: unknown, goods: Record<string, GoodType>): Record<strin
       name: str(where, value, 'name'),
       nation: str(where, value, 'nation'),
       info: str(where, value, 'info'),
+      view: portView(where, value),
+      governor: bool(where, value, 'governor'),
       fort: pair(where, value, 'fort', true),
       dock: pair(where, value, 'dock', false),
       prices,
@@ -297,5 +445,6 @@ export function loadConfig(dataDir: string): Config {
   }
   const goods = parseGoods(readJson(dataDir, 'goods.json'));
   const ports = parsePorts(readJson(dataDir, 'ports.json'), goods);
-  return { game, ships, world, goods, ports };
+  const npcs = parseNpcs(readJson(dataDir, 'npcs.json'), ships);
+  return { game, ships, world, goods, ports, npcs };
 }

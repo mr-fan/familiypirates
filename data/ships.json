@@ -9,6 +9,54 @@
     "minTurnFactor": 0.35,
     "sailSpeedFactors": [0, 0.5, 1],
     "groundingDrag": 320,
-    "cargoCapacity": 20
+    "cargoCapacity": 20,
+    "hull": 100,
+    "cannons": 3,
+    "reloadSeconds": 3
+  },
+  "handelsschiff": {
+    "name": "Handelsschiff",
+    "radius": 30,
+    "maxSpeed": 95,
+    "acceleration": 40,
+    "deceleration": 80,
+    "turnRate": 1.0,
+    "minTurnFactor": 0.35,
+    "sailSpeedFactors": [0, 0.5, 1],
+    "groundingDrag": 320,
+    "cargoCapacity": 0,
+    "hull": 48,
+    "cannons": 1,
+    "reloadSeconds": 5
+  },
+  "piratenschiff": {
+    "name": "Piratenschiff",
+    "radius": 30,
+    "maxSpeed": 150,
+    "acceleration": 60,
+    "deceleration": 100,
+    "turnRate": 1.2,
+    "minTurnFactor": 0.35,
+    "sailSpeedFactors": [0, 0.5, 1],
+    "groundingDrag": 320,
+    "cargoCapacity": 0,
+    "hull": 64,
+    "cannons": 2,
+    "reloadSeconds": 4.5
+  },
+  "kriegsschiff": {
+    "name": "Kriegsschiff",
+    "radius": 30,
+    "maxSpeed": 160,
+    "acceleration": 60,
+    "deceleration": 100,
+    "turnRate": 1.2,
+    "minTurnFactor": 0.35,
+    "sailSpeedFactors": [0, 0.5, 1],
+    "groundingDrag": 320,
+    "cargoCapacity": 0,
+    "hull": 120,
+    "cannons": 3,
+    "reloadSeconds": 4
   }
 }

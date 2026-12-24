@@ -26,6 +26,8 @@ export class World {
   /** Größe in Kacheln. */
   readonly width: number;
   readonly height: number;
+  /** Ein Zeichen der Karte ist ein Block aus blockTiles x blockTiles Kacheln. */
+  readonly blockTiles: number;
   /** Größe in Pixeln. */
   readonly pixelWidth: number;
   readonly pixelHeight: number;
@@ -36,6 +38,7 @@ export class World {
 
   constructor(data: WorldData) {
     const block = data.blockTiles;
+    this.blockTiles = block;
     this.tileSize = data.tileSize;
     this.width = (data.rows[0]?.length ?? 0) * block;
     this.height = data.rows.length * block;
@@ -87,6 +90,11 @@ export class World {
       rows: [...data.rows],
       labels: data.labels.map((label) => ({ ...label })),
     };
+  }
+
+  /** Liegt dieser Punkt (in Pixeln) auf Land? */
+  isLandAt(x: number, y: number): boolean {
+    return this.isLand(Math.floor(x / this.tileSize), Math.floor(y / this.tileSize));
   }
 
   isLand(tx: number, ty: number): boolean {

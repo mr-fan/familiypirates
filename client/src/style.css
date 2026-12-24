@@ -31,8 +31,26 @@ body {
   display: none;
 }
 
+/* Startbild: Das Titelbild füllt den Schirm, die Namenseingabe sitzt unten. */
 #login {
-  background: linear-gradient(#9bdcf5, #5fb8e0);
+  align-items: flex-end;
+  padding-bottom: 4vh;
+  background: #24170d url('/assets/szenen/titel.jpg') center / contain no-repeat;
+}
+
+#login .panel {
+  width: min(92vw, 360px);
+  padding: 16px 22px 12px;
+  background: rgba(251, 233, 198, 0.94);
+}
+
+/* Der Titel steht schon im Bild. Für Vorleseprogramme bleibt er im Text. */
+#login h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .panel {
@@ -112,8 +130,7 @@ body {
   z-index: 5;
 }
 
-#port-hint[hidden],
-#trade[hidden] {
+#port-hint[hidden] {
   display: none;
 }
 
@@ -135,46 +152,178 @@ body {
   background: #fff3d6;
 }
 
-/* Handelsfenster: Das Spiel dahinter bleibt sichtbar. */
-#trade {
-  position: fixed;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  /* Rechts, damit das eigene Schiff in der Bildmitte zu sehen bleibt. */
-  justify-content: flex-end;
-  padding: 0 20px;
-  pointer-events: none;
+/* Hafenansicht: ein großes Bild der Stadt oder des Raums, darauf Pergament-Tafeln. */
+#port {
+  background: rgba(10, 30, 45, 0.82);
   z-index: 6;
 }
 
-.trade-panel {
-  width: min(94vw, 500px);
-  padding: 20px 22px 18px;
-  pointer-events: auto;
+#port-card {
+  position: relative;
+  width: min(96vw, calc((100vh - 28px) * 16 / 9), 1344px);
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 4px solid #8a5a2b;
+  border-radius: 14px;
+  background: #24170d center / cover no-repeat;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
 }
 
-.trade-panel h2 {
-  margin: 0 0 2px;
-  font-size: 26px;
+.parchment {
+  box-sizing: border-box;
+  border: 3px solid #8a5a2b;
+  border-radius: 12px;
+  background: rgba(251, 233, 198, 0.95);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  text-align: center;
 }
 
-.trade-panel #trade-nation {
-  margin: 0 0 6px;
-  font-size: 15px;
+.parchment[hidden] {
+  display: none;
+}
+
+#port-head {
+  position: absolute;
+  top: 2.2%;
+  left: 1.6%;
+  max-width: 30%;
+  padding: 8px 16px;
+}
+
+#port-head h2 {
+  margin: 0;
+  font-size: clamp(18px, 2.2vw, 26px);
+}
+
+#port-head p {
+  margin: 2px 0 0;
+  font-size: 14px;
   font-weight: 600;
   color: #8a5a2b;
 }
 
-.trade-panel #trade-info {
-  margin: 0 0 12px;
-  font-size: 15px;
+#port-foot {
+  position: absolute;
+  top: 2.2%;
+  right: 1.6%;
+  display: flex;
+  gap: 8px;
+}
+
+#port-foot button,
+.port-choices button {
+  border: 3px solid #8a5a2b;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#port-foot button {
+  padding: 8px 16px;
+  background: #fbe9c6;
+  font-size: 16px;
+  color: #3b2a1a;
+}
+
+#port-foot button:hover {
+  background: #fff3d6;
+}
+
+#port-foot #port-leave {
+  border-color: #7d2417;
+  background: #c8442f;
+  color: #fff;
+}
+
+#port-foot #port-leave:hover {
+  background: #a93725;
+}
+
+#port-overview {
+  position: absolute;
+  right: 1.6%;
+  bottom: 2.6%;
+  left: 1.6%;
+  padding: 12px 16px 14px;
+}
+
+#port-info {
+  margin: 0 0 10px;
+  font-size: 16px;
   font-style: italic;
   line-height: 1.35;
 }
 
+.port-choices {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+}
+
+.port-choices button {
+  min-width: 170px;
+  padding: 9px 18px;
+  background: #2f7d4f;
+  font-size: 20px;
+  color: #fff;
+}
+
+.port-choices button:hover {
+  background: #25653f;
+}
+
+.port-choices button[hidden] {
+  display: none;
+}
+
+.port-choices small {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0.9;
+}
+
+/* Handelsposten: rechts im Hafenbild. */
+#port-harbor {
+  position: absolute;
+  top: 15%;
+  right: 1.6%;
+  width: min(46%, 500px);
+  max-height: 82%;
+  overflow-y: auto;
+  padding: 12px 18px 12px;
+}
+
+.parchment h3 {
+  margin: 0 0 6px;
+  font-size: 22px;
+}
+
+.parchment .later {
+  margin: 10px 0 0;
+  font-size: 14px;
+  font-style: italic;
+  color: #6d5a43;
+}
+
+.port-text {
+  position: absolute;
+  right: 20%;
+  bottom: 6%;
+  left: 20%;
+  padding: 14px 22px 16px;
+}
+
+.port-text p {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.4;
+}
+
 .trade-panel #trade-status {
   margin: 0 0 8px;
+  font-size: 17px;
   font-weight: 600;
 }
 
@@ -252,4 +401,58 @@ body {
 .trade-panel td button:disabled,
 .trade-panel td:last-child button:disabled {
   background: #cdbfa8;
+}
+
+/* Kurze Meldungen: Beute, versenkt, gesucht */
+#toasts {
+  position: fixed;
+  top: 14px;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 7;
+}
+
+.toast {
+  max-width: min(80vw, 560px);
+  padding: 9px 18px;
+  border: 3px solid #8a5a2b;
+  border-radius: 10px;
+  background: #fbe9c6;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  font-size: 17px;
+  font-weight: 600;
+  text-align: center;
+  animation: toast-in 0.25s ease-out;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+/* Knöpfe im Handelsposten */
+.trade-panel td button,
+.trade-panel .amounts button {
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.trade-panel td button {
+  border: 0;
+  font-size: 15px;
+  color: #fff;
+}
+
+.trade-panel td button:disabled,
+.trade-panel .amounts button:disabled {
+  cursor: default;
 }

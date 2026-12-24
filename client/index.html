@@ -3,15 +3,16 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Piratenspiel</title>
+    <title>Piratenbande der Karibik</title>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <div id="game"></div>
 
+    <!-- Startbild mit Namenseingabe -->
     <div id="login" class="overlay">
       <form id="login-form" class="panel" autocomplete="off">
-        <h1>Piratenspiel</h1>
+        <h1>Piratenbande der Karibik</h1>
         <label for="name">Wie heißt dein Kapitän?</label>
         <input id="name" name="name" type="text" maxlength="16" spellcheck="false" autofocus />
         <button id="login-button" type="submit">In See stechen</button>
@@ -19,32 +20,65 @@
       </form>
     </div>
 
+    <div id="toasts" aria-live="polite"></div>
+
     <div id="port-hint" hidden>
       <button id="port-hint-button" type="button"></button>
     </div>
 
-    <div id="trade" hidden>
-      <div class="panel trade-panel">
-        <h2 id="trade-title"></h2>
-        <p id="trade-nation"></p>
-        <p id="trade-info"></p>
-        <p id="trade-status"></p>
-        <div class="amounts">
-          <span>Menge je Klick:</span>
-          <span id="trade-amounts"></span>
+    <!-- Hafenansicht: Überblick über die Stadt, von dort in Hafen, Taverne und zum Gouverneur -->
+    <div id="port" class="overlay" hidden>
+      <div id="port-card">
+        <div id="port-head" class="parchment">
+          <h2 id="port-title"></h2>
+          <p id="port-nation"></p>
         </div>
-        <table>
-          <thead>
-            <tr>
-              <th>Ware</th>
-              <th>An Bord</th>
-              <th colspan="2">Preis je Stück in Gold</th>
-            </tr>
-          </thead>
-          <tbody id="trade-rows"></tbody>
-        </table>
-        <p id="trade-message" class="error" role="alert"></p>
-        <button id="trade-close" type="button">Ablegen (Esc)</button>
+        <div id="port-foot">
+          <button id="port-back" type="button" hidden>Zurück zur Stadt</button>
+          <button id="port-leave" type="button">Ablegen</button>
+        </div>
+
+        <div id="port-overview" class="parchment">
+          <p id="port-info"></p>
+          <div class="port-choices">
+            <button id="go-harbor" type="button">Hafen<small>Handelsposten</small></button>
+            <button id="go-tavern" type="button">Taverne<small>Crew und Gerüchte</small></button>
+            <button id="go-governor" type="button">Gouverneur<small>Empfang</small></button>
+          </div>
+        </div>
+
+        <div id="port-harbor" class="parchment trade-panel" hidden>
+          <h3>Handelsposten</h3>
+          <p id="trade-status"></p>
+          <div class="amounts">
+            <span>Menge je Klick:</span>
+            <span id="trade-amounts"></span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Ware</th>
+                <th>An Bord</th>
+                <th colspan="2">Preis je Stück in Gold</th>
+              </tr>
+            </thead>
+            <tbody id="trade-rows"></tbody>
+          </table>
+          <p id="trade-message" class="error" role="alert"></p>
+          <p class="later">Werft: Hier kannst du später dein Schiff ausbauen.</p>
+        </div>
+
+        <div id="port-tavern" class="parchment port-text" hidden>
+          <h3>Taverne</h3>
+          <p>Hier ist es voll und laut. Die Matrosen erzählen von fernen Häfen.</p>
+          <p class="later">Später kannst du hier Crew anheuern, Gerüchte hören und Aufträge annehmen.</p>
+        </div>
+
+        <div id="port-governor" class="parchment port-text" hidden>
+          <h3>Empfang beim Gouverneur</h3>
+          <p>Der Gouverneur begrüßt gerade seine Gäste und hat noch keine Zeit für dich.</p>
+          <p class="later">Später bekommst du hier Aufträge und erfährst, wie du bei dieser Nation angesehen bist.</p>
+        </div>
       </div>
     </div>
 

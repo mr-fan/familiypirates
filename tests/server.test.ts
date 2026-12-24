@@ -78,7 +78,7 @@ describe('Server', () => {
     const ben = await joinAs('Ben');
     const papa = await joinAs('Papa');
     expect(anna.welcome.world.rows).toHaveLength(10);
-    expect(papa.welcome.players.map((p) => p.name)).toEqual(['Anna', 'Ben', 'Papa']);
+    expect(papa.welcome.ships.map((p) => p.name)).toEqual(['Anna', 'Ben', 'Papa']);
 
     for (const { client } of [anna, ben, papa]) {
       // Die erste Meldung nach Papas Anmeldung enthält alle drei Schiffe.
@@ -152,8 +152,8 @@ describe('Server', () => {
     await gone;
     await new Promise((r) => setTimeout(r, 150));
     expect(server.game.onlinePlayers().map((p) => p.name)).toEqual(['Anna']);
-    const afterLeave = anna.client.messages.filter((m) => m.type === 'players').at(-1);
-    expect(afterLeave?.type === 'players' && afterLeave.players.map((p) => p.name)).toEqual(['Anna']);
+    const afterLeave = anna.client.messages.filter((m) => m.type === 'roster').at(-1);
+    expect(afterLeave?.type === 'roster' && afterLeave.ships.map((p) => p.name)).toEqual(['Anna']);
 
     const back = await joinAs('Ben', ben.welcome.token);
     expect(back.welcome.id).toBe(ben.welcome.id);
@@ -195,13 +195,13 @@ describe('Server', () => {
     // Anna bekommt Startplatz 1 und liegt damit im Becken des Testhafens.
     const anna = await joinAs('Anna');
     const ben = await joinAs('Ben');
-    expect(anna.welcome.you).toEqual({ gold: 100, cargo: {}, capacity: 10 });
+    expect(anna.welcome.you).toEqual({ gold: 100, cargo: {}, capacity: 10, wanted: false });
     expect(anna.welcome.ports.map((p) => p.id)).toEqual(['testhafen']);
     expect(anna.welcome.goods.map((g) => g.id)).toEqual(['holz', 'zucker']);
 
     anna.client.send({ type: 'trade', port: 'testhafen', good: 'holz', action: 'buy', amount: 4 });
     const you = await anna.client.next('you');
-    expect(you.you).toEqual({ gold: 60, cargo: { holz: 4 }, capacity: 10 });
+    expect(you.you).toEqual({ gold: 60, cargo: { holz: 4 }, capacity: 10, wanted: false });
 
     // Ben liegt woanders: abgelehnt, sein Gold bleibt.
     ben.client.send({ type: 'trade', port: 'testhafen', good: 'holz', action: 'buy', amount: 1 });

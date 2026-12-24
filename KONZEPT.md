@@ -1,4 +1,6 @@
-# Piratenspiel fürs Heim-LAN (Arbeitstitel)
+# Piratenbande der Karibik
+
+Piratenspiel fürs Heim-LAN. Der Titel stammt vom Startbild.
 
 Grundlage für die Entwicklung mit Claude Code. Punkte mit **[Vorschlag]** sind noch nicht entschieden und dürfen sich beim Ausprobieren ändern.
 
@@ -28,6 +30,22 @@ Ein Multiplayer-Piratenspiel für die Familie im Heimnetz, im Geist von Sid Meie
 - Rohstoffe: Gold, Holz, Kanonen. **[Vorschlag]**
 - Handelswaren in Etappe 2: Zucker, Tabak, Tuch, Holz, Kanonen. Gold ist das Zahlungsmittel. **[Vorschlag]**
 
+### Hafenansicht
+Wer in einem Hafen anlegt, sieht zuerst ein Bild der Stadt, passend zur Nation (englisch, spanisch, französisch, holländisch) oder ein Piratennest wie Tortuga. Von dort geht es in drei Bereiche. Was wann Inhalt bekommt:
+
+| Bereich | Inhalt | Etappe |
+|---|---|---|
+| Startbild | Titelbild bei der Namenseingabe | 3 (gebaut) |
+| Stadtbild je Nation | Überblick beim Anlegen, mit Nation und einem Satz Geschichte | 3 (gebaut) |
+| Hafen | Handelsposten: Waren kaufen und verkaufen | 2 und 3 (gebaut) |
+| Hafen | Werft: Schiff ausbauen | 4 |
+| Taverne | Crew anheuern | 4 |
+| Taverne | Gerüchte und Aufträge | 5 |
+| Empfang beim Gouverneur | Aufträge | 5 |
+| Empfang beim Gouverneur | Statusereignisse, Ansehen bei der Nation | 6 |
+
+Taverne und Gouverneur sind schon zu betreten, zeigen aber vorerst nur ihr Bild und einen Hinweis. Ein Piratennest hat keinen Gouverneur.
+
 ### Gerüchte und wechselnde Preise **[Vorschlag, für später]**
 - Preise bleiben nicht fest, sondern wechseln mit der Zeit.
 - Ab und zu wird in einem Hafen eine bestimmte Ware gerade gesucht. Wer sie hinbringt, verdient gut. So entstehen kleine Handelsaufträge mit Gewinn, ganz ohne Entern.
@@ -38,7 +56,11 @@ Ein Multiplayer-Piratenspiel für die Familie im Heimnetz, im Geist von Sid Meie
 ### Kampf
 - Breitseiten nach links und rechts, mit Nachladezeit.
 - Gegner: Handelsschiffe, Patrouillen, Piraten.
-- Kampf zwischen Spielern ist zu Beginn einer Partie ein- oder ausschaltbar. **[Vorschlag]**
+- Kampf zwischen Spielern ist zu Beginn einer Partie ein- oder ausschaltbar. **[Vorschlag]** Umgesetzt als Schalter `pvp` in `data/game.json`, Vorgabe: aus.
+- Hafenbecken sind sichere Zonen: Dort wird weder gefeuert noch getroffen, und das eigene Schiff wird repariert. **[Vorschlag]**
+- Wer Handelsschiffe oder Patrouillen beschießt, wird eine Weile von Patrouillen gejagt. **[Vorschlag]**
+- Beute von einem versenkten Computerschiff wird gleichmäßig unter allen Spielern geteilt, die getroffen haben. Ein Rest geht vorerst an den letzten Treffer, bis es die Kasse der Pirateninsel gibt. **[Vorschlag]**
+- Wer versenkt wird, verliert die halbe Ladung, behält sein Gold und startet repariert im nächsten Hafen. **[Vorschlag]**
 
 ### Schatzflotte (gemeinsame Aktion)
 - Taucht gelegentlich auf und ist für einen allein zu stark. Stärke abhängig davon, wie viele gerade mitspielen. **[Vorschlag]**
@@ -120,7 +142,7 @@ tests/
 - Lizenz CC0. Namensnennung ist nicht nötig, wir nennen Kenney trotzdem im Abspann.
 - Das Paket selbst herunterladen und nach `client/public/assets/kenney_pirate_pack/` entpacken.
 - Für 3D-Sequenzen: Kenney Pirate Kit (3D-Modelle, CC0), https://kenney.nl/assets/pirate-kit
-- Szenenbilder: Herkunft noch offen, siehe Abschnitt 6. Bis dahin Platzhalter aus dem Pirate Pack.
+- Szenenbilder (Startbild, Stadtbilder der Nationen, Piratennest, Hafen, Taverne, Empfang beim Gouverneur): vom Projektinhaber bereitgestellt, liegen in `client/public/assets/szenen/`.
 
 ### Ton **[Vorschlag]**
 
@@ -160,7 +182,7 @@ Wachsende Bedrohung, Angriffe auf Basen, Endkampf, Rangliste, 3D-Sequenzen.
 ## 6. Offene Fragen
 
 - Wie alt sind die Spieler?
-- Woher kommen die Szenenbilder: selbst gemalt, KI-generiert oder aus freien Paketen?
+- ~~Woher kommen die Szenenbilder?~~ Beantwortet: Der Projektinhaber stellt sie bereit.
 - Wie lang soll eine Partie sein: ein Abend oder eine Kampagne über Wochen?
 - Dürfen Spieler sich gegenseitig angreifen, auch in ihrer Bucht?
 

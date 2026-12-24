@@ -20,6 +20,20 @@ export function testConfig(overrides: Partial<Config['game']> = {}): Config {
       startGold: 100,
       tradeRange: 150,
       saveIntervalSeconds: 3600,
+      pvp: false,
+      combat: {
+        ballSpeed: 500,
+        ballRange: 400,
+        ballDamage: 10,
+        spreadDegrees: 0,
+        respawnSeconds: 2,
+        protectSeconds: 0,
+        sinkCargoLoss: 0.5,
+        repairPerSecond: 20,
+        wantedSeconds: 30,
+      },
+      // headwindFactor 1 = der Wind bremst nicht. Tests zum Wind stellen ihn selbst ein.
+      wind: { blowsTowardDegrees: 0, swingDegrees: 0, changeSeconds: 60, headwindFactor: 1 },
       ...overrides,
     },
     ships: {
@@ -34,6 +48,9 @@ export function testConfig(overrides: Partial<Config['game']> = {}): Config {
         sailSpeedFactors: [0, 0.5, 1],
         groundingDrag: 300,
         cargoCapacity: 10,
+        hull: 100,
+        cannons: 3,
+        reloadSeconds: 2,
       },
     },
     world: {
@@ -66,10 +83,26 @@ export function testConfig(overrides: Partial<Config['game']> = {}): Config {
         name: 'Testhafen',
         nation: 'Testland',
         info: 'Ein Hafen nur für die Tests.',
+        view: 'england',
+        governor: true,
         fort: [9, 9],
         dock: [3.5, 10.5],
         prices: { holz: { buy: 10, sell: 8 }, zucker: { buy: 30, sell: 25 } },
       },
     },
+    // Ohne Computerschiffe. Tests dazu tragen ihre eigenen ein.
+    npcs: {},
+  };
+}
+
+/** Zufallszahlen, die bei gleichem Startwert immer gleich ausfallen (für wiederholbare Tests). */
+export function seededRandom(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }

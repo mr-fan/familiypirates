@@ -5,5 +5,23 @@
   "startShip": "schaluppe",
   "startGold": 100,
   "tradeRange": 170,
-  "saveIntervalSeconds": 30
+  "saveIntervalSeconds": 30,
+  "pvp": false,
+  "combat": {
+    "ballSpeed": 520,
+    "ballRange": 430,
+    "ballDamage": 8,
+    "spreadDegrees": 5,
+    "respawnSeconds": 5,
+    "protectSeconds": 10,
+    "sinkCargoLoss": 0.5,
+    "repairPerSecond": 6,
+    "wantedSeconds": 90
+  },
+  "wind": {
+    "blowsTowardDegrees": 135,
+    "swingDegrees": 50,
+    "changeSeconds": 80,
+    "headwindFactor": 0.55
+  }
 }

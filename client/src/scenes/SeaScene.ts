@@ -1,35 +1,52 @@
-// Die Spielszene: Meer, Inseln, Schiffe, Kamera und Tastatur.
-// Phaser zeigt nur an. Wo die Schiffe sind, bestimmt allein der Server.
+// Die Spielszene: Meer, Inseln, Schiffe, Kugeln, Kamera und Tastatur.
+// Phaser zeigt nur an. Wo die Schiffe sind und wer trifft, bestimmt allein der Server.
 
 import * as Phaser from 'phaser';
-import type { PortInfo, Rudder, ShipState } from '../../../shared/protocol.ts';
+import type { FxMsg, PortInfo, Rudder, ShipInfo, ShipKind, ShipState } from '../../../shared/protocol.ts';
+import type { View } from '../interpolation.ts';
 import { createMapLayers, createWaterTexture } from '../mapArt.ts';
 import type { Session } from '../session.ts';
 import { FORT_TILES, buildMapTiles, landGrid, type Grid } from '../tiles.ts';
-import type { TradePanel } from '../tradePanel.ts';
+import type { PortPanel } from '../portPanel.ts';
 
 const PACK = 'assets/kenney_pirate_pack';
 
-/** Schiffsbild und Farbe je Aussehen (look), das der Server vergibt. */
-const LOOKS = [
-  { frame: 'ship (1).png', color: 0xf7ecd4 },
-  { frame: 'ship (3).png', color: 0xe2574c },
-  { frame: 'ship (5).png', color: 0x5d8fc9 },
-  { frame: 'ship (4).png', color: 0x6fc144 },
-  { frame: 'ship (6).png', color: 0xf2b81f },
-  { frame: 'ship (2).png', color: 0x5d6b70 },
+// Die Schiffsbilder im Kenney-Paket: Nummer 1 bis 6 sind die Farben (Weiß,
+// Schwarz, Rot, Grün, Blau, Gelb). Plus 6 und plus 12 zeigen dasselbe Schiff
+// beschädigt, plus 18 als Wrack.
+const SHIP_WHITE = 1;
+const SHIP_BLACK = 2;
+const SHIP_RED = 3;
+const SHIP_GREEN = 4;
+const SHIP_BLUE = 5;
+const SHIP_YELLOW = 6;
+
+/** Spieler fahren Rot, Blau oder Gelb (look vom Server). */
+const PLAYER_SHIPS = [
+  { ship: SHIP_RED, color: 0xe2574c },
+  { ship: SHIP_BLUE, color: 0x5d8fc9 },
+  { ship: SHIP_YELLOW, color: 0xf2b81f },
 ];
+/** Computerschiffe erkennt man an der Farbe: Händler weiß, Piraten schwarz, Patrouillen grün. */
+const NPC_SHIPS: Record<Exclude<ShipKind, 'player'>, { ship: number; color: number; label: string }> = {
+  merchant: { ship: SHIP_WHITE, color: 0xf7ecd4, label: '#f4ecd8' },
+  pirate: { ship: SHIP_BLACK, color: 0x3a4347, label: '#ffb3a8' },
+  patrol: { ship: SHIP_GREEN, color: 0x6fc144, label: '#c9f5b0' },
+};
 
 // Die Schiffsbilder zeigen mit dem Bug nach unten, Kurs 0 heißt aber "nach Osten".
 const SPRITE_TURN = -Math.PI / 2;
 const SHIP_SCALE = 0.8;
-const LABEL_OFFSET = 58;
+const LABEL_OFFSET = 62;
+const BAR_OFFSET = 46;
+const BAR_WIDTH = 46;
 const SAIL_TEXT = ['eingeholt', 'halb gesetzt', 'voll gesetzt'];
 /** Nur für die Anzeige: Pixel pro Sekunde je Knoten. */
 const PIXELS_PER_KNOT = 24;
 
 const MAP_WIDTH = 230;
 const MARGIN = 14;
+const RELOAD_WIDTH = 130;
 
 /** Der Hinweis erscheint erst etwas innerhalb der Reichweite, damit der Server sicher zustimmt. */
 const TRADE_RANGE_MARGIN = 12;
@@ -40,8 +57,11 @@ const DEPTH_SHALLOW = 2;
 const DEPTH_LAND = 3;
 const DEPTH_ON_LAND = 4;
 const DEPTH_MAP_NAME = 5;
+const DEPTH_WRECK = 9;
 const DEPTH_SHIP = 10;
-const DEPTH_LABEL = 11;
+const DEPTH_LABEL = 12;
+const DEPTH_BALL = 13;
+const DEPTH_FX = 14;
 const DEPTH_HUD = 100;
 
 const TEXT_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
@@ -56,32 +76,53 @@ const TEXT_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
 interface ShipView {
   sprite: Phaser.GameObjects.Image;
   label: Phaser.GameObjects.Text;
-  look: number;
-  name: string;
+  bar: Phaser.GameObjects.Graphics;
+  info: ShipInfo;
+  /** Zuletzt gezeigter Schadenszustand und Rumpf, um nur bei Änderung neu zu malen. */
+  level: number;
+  hp: number;
 }
 
-function lookOf(look: number): { frame: string; color: number } {
-  return LOOKS[look % LOOKS.length] ?? { frame: 'ship (1).png', color: 0xffffff };
+function shipNumber(info: ShipInfo): number {
+  if (info.kind === 'player') return (PLAYER_SHIPS[info.look % PLAYER_SHIPS.length] ?? PLAYER_SHIPS[0])?.ship ?? SHIP_RED;
+  return NPC_SHIPS[info.kind].ship;
+}
+
+function shipColor(info: ShipInfo): number {
+  if (info.kind === 'player') return (PLAYER_SHIPS[info.look % PLAYER_SHIPS.length] ?? PLAYER_SHIPS[0])?.color ?? 0xffffff;
+  return NPC_SHIPS[info.kind].color;
+}
+
+function shipFrame(ship: number, level: number): string {
+  return `ship (${ship + 6 * level}).png`;
 }
 
 export class SeaScene extends Phaser.Scene {
   private readonly session: Session;
-  private readonly trade: TradePanel;
+  private readonly trade: PortPanel;
   private readonly ships = new Map<number, ShipView>();
+  private readonly balls = new Map<number, Phaser.GameObjects.Image>();
   private land!: Grid;
   private keys!: Record<'left' | 'right' | 'a' | 'd', Phaser.Input.Keyboard.Key>;
 
   private statusText!: Phaser.GameObjects.Text;
+  private wantedText!: Phaser.GameObjects.Text;
   private helpText!: Phaser.GameObjects.Text;
   private playersText!: Phaser.GameObjects.Text;
   private playersDots!: Phaser.GameObjects.Graphics;
   private mapBack!: Phaser.GameObjects.Graphics;
   private mapDots!: Phaser.GameObjects.Graphics;
+  private windArrow!: Phaser.GameObjects.Graphics;
+  private windText!: Phaser.GameObjects.Text;
+  private reloadBars!: Phaser.GameObjects.Graphics;
+  private reloadLeftText!: Phaser.GameObjects.Text;
+  private reloadRightText!: Phaser.GameObjects.Text;
   private mapScale = 1;
-  private shownPlayersVersion = -1;
+  private mapHeight = 0;
+  private shownRosterVersion = -1;
   private shownStatus = '';
 
-  constructor(session: Session, trade: TradePanel) {
+  constructor(session: Session, trade: PortPanel) {
     super('sea');
     this.session = session;
     this.trade = trade;
@@ -106,8 +147,8 @@ export class SeaScene extends Phaser.Scene {
     createWaterTexture(this, 'tiles', 'water', world.tileSize);
     this.add.tileSprite(0, 0, width, height, 'water').setOrigin(0).setDepth(DEPTH_SEA);
 
-    // Hafenbecken: Der helle Kreis zeigt, wo man handeln kann. Er liegt unter
-    // dem Land, deshalb ist nur der Teil im Wasser zu sehen.
+    // Hafenbecken: Der helle Kreis zeigt, wo man handeln kann und sicher ist.
+    // Er liegt unter dem Land, deshalb ist nur der Teil im Wasser zu sehen.
     const docks = this.add.graphics().setDepth(DEPTH_DOCK);
     for (const port of this.session.ports) {
       docks.fillStyle(0xffffff, 0.16).fillCircle(port.dock.x, port.dock.y, this.session.tradeRange);
@@ -152,32 +193,38 @@ export class SeaScene extends Phaser.Scene {
     this.createHud(width, height);
     this.layoutHud();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.layoutHud, this);
+    this.session.onFx = (fx) => this.showFx(fx);
   }
 
   override update(): void {
     this.readRudder();
 
-    const states = this.session.sampleShips();
-    this.syncShips(states);
+    const view = this.session.sampleView();
+    this.syncShips(view.ships);
+    this.syncBalls(view);
 
-    const own = states.find((s) => s.id === this.session.selfId);
+    const own = view.ships.find((s) => s.id === this.session.selfId);
     if (own) {
       this.cameras.main.centerOn(own.x, own.y);
       const { gold, cargo, capacity } = this.session.you;
       const used = Object.values(cargo).reduce((sum, n) => sum + n, 0);
       const knots = Math.round(own.v / PIXELS_PER_KNOT);
+      const maxHp = this.session.ships.get(own.id)?.maxHp ?? own.hp;
       const status =
-        `Gold: ${gold}\nLaderaum: ${used} von ${capacity}\n` +
+        `Gold: ${gold}\nLaderaum: ${used} von ${capacity}\nRumpf: ${own.hp} von ${maxHp}\n` +
         `Segel: ${SAIL_TEXT[own.s] ?? ''}\nFahrt: ${knots} Knoten`;
       if (status !== this.shownStatus) {
         this.shownStatus = status;
         this.statusText.setText(status);
       }
     }
+    this.wantedText.setVisible(this.session.you.wanted);
     this.trade.setNearby(own ? this.portInRange(own) : null);
 
-    this.drawMapDots(states);
-    if (this.shownPlayersVersion !== this.session.playersVersion) this.drawPlayerList();
+    this.windArrow.setRotation(view.wind);
+    this.drawReload();
+    this.drawMapDots(view.ships);
+    if (this.shownRosterVersion !== this.session.rosterVersion) this.drawPlayerList();
   }
 
   // -------------------------------------------------------------------------
@@ -196,19 +243,34 @@ export class SeaScene extends Phaser.Scene {
     };
     keyboard.addCapture([codes.UP, codes.DOWN, codes.SPACE]);
 
-    // Segel: jeder Tastendruck eine Stufe.
     keyboard.on('keydown', (event: KeyboardEvent) => {
       if (event.repeat) return;
-      if (event.code === 'KeyE') {
-        this.trade.toggle();
-      } else if (event.code === 'Escape') {
-        this.trade.close();
-      } else if (event.code === 'ArrowUp' || event.code === 'KeyW') {
-        // Wer Segel setzt, legt ab.
-        this.trade.close();
-        this.session.changeSails(1);
-      } else if (event.code === 'ArrowDown' || event.code === 'KeyS') {
-        this.session.changeSails(-1);
+      switch (event.code) {
+        case 'KeyQ':
+          this.session.fire('left');
+          break;
+        case 'KeyE':
+          this.session.fire('right');
+          break;
+        case 'Space':
+          this.session.fire('both');
+          break;
+        case 'KeyH':
+          this.trade.toggle();
+          break;
+        case 'Escape':
+          this.trade.back();
+          break;
+        case 'ArrowUp':
+        case 'KeyW':
+          // Wer Segel setzt, legt ab.
+          this.trade.close();
+          this.session.changeSails(1);
+          break;
+        case 'ArrowDown':
+        case 'KeyS':
+          this.session.changeSails(-1);
+          break;
       }
     });
 
@@ -239,38 +301,64 @@ export class SeaScene extends Phaser.Scene {
   }
 
   // -------------------------------------------------------------------------
-  // Schiffe
+  // Schiffe und Kugeln
   // -------------------------------------------------------------------------
 
   private syncShips(states: ShipState[]): void {
     const seen = new Set<number>();
     for (const state of states) {
-      const info = this.session.players.get(state.id);
-      // Erst anzeigen, wenn auch der Name bekannt ist.
+      const info = this.session.ships.get(state.id);
+      // Erst anzeigen, wenn auch Name und Art bekannt sind.
       if (!info) continue;
       seen.add(state.id);
 
       let view = this.ships.get(state.id);
-      if (view && (view.look !== info.look || view.name !== info.name)) {
+      if (view && (view.info.look !== info.look || view.info.name !== info.name || view.info.kind !== info.kind)) {
         this.removeShip(state.id, view);
         view = undefined;
       }
       if (!view) {
         const own = state.id === this.session.selfId;
         const sprite = this.add
-          .image(state.x, state.y, 'ships', lookOf(info.look).frame)
+          .image(state.x, state.y, 'ships', shipFrame(shipNumber(info), 0))
           .setScale(SHIP_SCALE)
           .setDepth(DEPTH_SHIP + (own ? 1 : 0));
+        const color = own ? '#fff3a6' : info.kind === 'player' ? '#ffffff' : NPC_SHIPS[info.kind].label;
         const label = this.add
-          .text(state.x, state.y, info.name, { ...TEXT_STYLE, color: own ? '#fff3a6' : '#ffffff' })
+          .text(state.x, state.y, info.name, {
+            ...TEXT_STYLE,
+            fontSize: info.kind === 'player' ? '18px' : '15px',
+            color,
+          })
           .setOrigin(0.5)
           .setDepth(DEPTH_LABEL);
-        view = { sprite, label, look: info.look, name: info.name };
+        const bar = this.add.graphics().setDepth(DEPTH_LABEL);
+        view = { sprite, label, bar, info, level: 0, hp: -1 };
         this.ships.set(state.id, view);
       }
 
-      view.sprite.setPosition(state.x, state.y).setRotation(state.h + SPRITE_TURN);
+      // Je kaputter das Schiff, desto zerrissener die Segel.
+      const part = state.hp / Math.max(1, info.maxHp);
+      const level = part > 0.66 ? 0 : part > 0.33 ? 1 : 2;
+      if (level !== view.level) {
+        view.level = level;
+        view.sprite.setFrame(shipFrame(shipNumber(info), level));
+      }
+      if (state.hp !== view.hp) {
+        view.hp = state.hp;
+        const color = part > 0.5 ? 0x5fd35f : part > 0.25 ? 0xf2c230 : 0xe2574c;
+        view.bar.clear();
+        view.bar.fillStyle(0x1d4f6e, 0.9).fillRect(-BAR_WIDTH / 2 - 2, -2, BAR_WIDTH + 4, 9);
+        view.bar.fillStyle(color, 1).fillRect(-BAR_WIDTH / 2, 0, BAR_WIDTH * Math.min(1, Math.max(0, part)), 5);
+      }
+
+      view.sprite
+        .setPosition(state.x, state.y)
+        .setRotation(state.h + SPRITE_TURN)
+        // Durchscheinend, solange das Schiff nach dem Neustart geschützt ist.
+        .setAlpha(state.p ? 0.55 : 1);
       view.label.setPosition(state.x, state.y - LABEL_OFFSET);
+      view.bar.setPosition(state.x, state.y - BAR_OFFSET);
     }
 
     for (const [id, view] of this.ships) {
@@ -281,7 +369,60 @@ export class SeaScene extends Phaser.Scene {
   private removeShip(id: number, view: ShipView): void {
     view.sprite.destroy();
     view.label.destroy();
+    view.bar.destroy();
     this.ships.delete(id);
+  }
+
+  private syncBalls(view: View): void {
+    const seen = new Set<number>();
+    for (const ball of view.balls) {
+      seen.add(ball.id);
+      let image = this.balls.get(ball.id);
+      if (!image) {
+        image = this.add.image(ball.x, ball.y, 'ships', 'cannonBall.png').setScale(1.3).setDepth(DEPTH_BALL);
+        this.balls.set(ball.id, image);
+      }
+      image.setPosition(ball.x, ball.y);
+    }
+    for (const [id, image] of this.balls) {
+      if (seen.has(id)) continue;
+      image.destroy();
+      this.balls.delete(id);
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Treffer, Einschläge, sinkende Schiffe
+  // -------------------------------------------------------------------------
+
+  private showFx(fx: FxMsg): void {
+    // Nur zeigen, was in der Nähe des Bildausschnitts liegt.
+    const cam = this.cameras.main;
+    if (Math.abs(fx.x - cam.midPoint.x) > cam.width || Math.abs(fx.y - cam.midPoint.y) > cam.height) return;
+
+    if (fx.kind === 'hit') {
+      this.puff(fx.x, fx.y, 'explosion3.png', 0.7, 1.3, 320);
+    } else if (fx.kind === 'sunk') {
+      const info = fx.id === undefined ? undefined : this.session.ships.get(fx.id);
+      const view = fx.id === undefined ? undefined : this.ships.get(fx.id);
+      const number = view ? shipNumber(view.info) : info ? shipNumber(info) : SHIP_WHITE;
+      const wreck = this.add
+        .image(fx.x, fx.y, 'ships', `ship (${18 + number}).png`)
+        .setScale(SHIP_SCALE)
+        .setRotation(view ? view.sprite.rotation : 0)
+        .setDepth(DEPTH_WRECK);
+      this.tweens.add({ targets: wreck, alpha: 0, scale: SHIP_SCALE * 0.8, duration: 2600, onComplete: () => wreck.destroy() });
+      this.puff(fx.x, fx.y, 'explosion1.png', 0.6, 1.5, 650);
+    } else {
+      // Einschlag im Wasser (weiß) oder an Land (sandfarben).
+      const ring = this.add.circle(fx.x, fx.y, 5, fx.kind === 'splash' ? 0xffffff : 0xd9c9a0, 0.85).setDepth(DEPTH_FX);
+      this.tweens.add({ targets: ring, scale: 3.2, alpha: 0, duration: 420, onComplete: () => ring.destroy() });
+    }
+  }
+
+  private puff(x: number, y: number, frame: string, from: number, to: number, duration: number): void {
+    const image = this.add.image(x, y, 'ships', frame).setScale(from).setDepth(DEPTH_FX);
+    this.tweens.add({ targets: image, scale: to, alpha: 0, duration, onComplete: () => image.destroy() });
   }
 
   // -------------------------------------------------------------------------
@@ -300,21 +441,33 @@ export class SeaScene extends Phaser.Scene {
     this.playersDots = fixed(this.add.graphics());
     this.playersText = fixed(this.add.text(0, 0, '', { ...TEXT_STYLE, lineSpacing: 6 }));
     this.statusText = fixed(this.add.text(0, 0, '', { ...TEXT_STYLE, lineSpacing: 4 })).setOrigin(0, 1);
+    this.wantedText = fixed(
+      this.add.text(0, 0, 'Gesucht! Patrouillen jagen dich.', { ...TEXT_STYLE, color: '#ffd0c8', stroke: '#8c1f14' }),
+    )
+      .setOrigin(0, 1)
+      .setVisible(false);
     this.helpText = fixed(
-      this.add.text(0, 0, 'Ruder: ← → oder A D     Segel setzen: ↑ oder W     Segel einholen: ↓ oder S     Im Hafen handeln: E', {
-        ...TEXT_STYLE,
-        fontSize: '15px',
-        strokeThickness: 3,
-      }),
+      this.add.text(
+        0,
+        0,
+        'Ruder: ← → oder A D     Segel: ↑ ↓ oder W S     Feuern: Q links, E rechts, Leertaste beide     Im Hafen an Land: H',
+        { ...TEXT_STYLE, fontSize: '15px', strokeThickness: 3 },
+      ),
     ).setOrigin(0.5, 1);
 
-    // Seekarte: Die Inseln werden einmal gemalt, die Schiffe in jedem Bild.
+    // Nachladen: je ein Balken für die linke und die rechte Breitseite.
+    this.reloadBars = fixed(this.add.graphics());
+    const small = { ...TEXT_STYLE, fontSize: '14px', strokeThickness: 3 };
+    this.reloadLeftText = fixed(this.add.text(0, 0, 'Q  Backbord', small)).setOrigin(1, 1);
+    this.reloadRightText = fixed(this.add.text(0, 0, 'Steuerbord  E', small)).setOrigin(0, 1);
+
+    // Seekarte: Das Land wird einmal gemalt, die Schiffe in jedem Bild.
     this.mapScale = MAP_WIDTH / worldWidth;
-    const mapHeight = worldHeight * this.mapScale;
+    this.mapHeight = worldHeight * this.mapScale;
     const tile = (this.session.world?.tileSize ?? 64) * this.mapScale;
     this.mapBack = fixed(this.add.graphics());
-    this.mapBack.fillStyle(0x1d4f6e, 0.55).fillRect(-4, -4, MAP_WIDTH + 8, mapHeight + 8);
-    this.mapBack.fillStyle(0x7fcdee, 0.9).fillRect(0, 0, MAP_WIDTH, mapHeight);
+    this.mapBack.fillStyle(0x1d4f6e, 0.55).fillRect(-4, -4, MAP_WIDTH + 8, this.mapHeight + 8);
+    this.mapBack.fillStyle(0x7fcdee, 0.9).fillRect(0, 0, MAP_WIDTH, this.mapHeight);
     this.mapBack.fillStyle(0xf3deb0, 1);
     const world = this.session.world;
     if (world) {
@@ -340,6 +493,14 @@ export class SeaScene extends Phaser.Scene {
       this.mapBack.fillStyle(0xe2574c, 1).fillCircle(x, y, 2.5);
     }
     this.mapDots = fixed(this.add.graphics());
+
+    // Windpfeil: zeigt, wohin der Wind weht. Mit dem Wind im Rücken ist man am schnellsten.
+    this.windArrow = fixed(this.add.graphics());
+    this.windArrow.fillStyle(0x1d4f6e, 0.55).fillCircle(0, 0, 24);
+    this.windArrow.fillStyle(0xffffff, 1);
+    this.windArrow.fillRect(-16, -3, 22, 6);
+    this.windArrow.fillTriangle(4, -11, 4, 11, 20, 0);
+    this.windText = fixed(this.add.text(0, 0, 'Wind', { ...TEXT_STYLE, fontSize: '15px', strokeThickness: 3 })).setOrigin(1, 0.5);
   }
 
   private layoutHud(): void {
@@ -347,33 +508,66 @@ export class SeaScene extends Phaser.Scene {
     this.playersText.setPosition(MARGIN + 22, MARGIN);
     this.playersDots.setPosition(MARGIN, MARGIN);
     this.statusText.setPosition(MARGIN, height - MARGIN);
-    this.helpText.setPosition(width / 2, height - MARGIN).setVisible(width >= 1100);
+    this.wantedText.setPosition(MARGIN, height - MARGIN - 162);
+    const showHelp = width >= 1250;
+    this.helpText.setPosition(width / 2, height - MARGIN).setVisible(showHelp);
+    const reloadY = height - MARGIN - (showHelp ? 30 : 4);
+    this.reloadBars.setPosition(width / 2, reloadY);
+    this.reloadLeftText.setPosition(width / 2 - RELOAD_WIDTH - 22, reloadY + 4);
+    this.reloadRightText.setPosition(width / 2 + RELOAD_WIDTH + 22, reloadY + 4);
     this.mapBack.setPosition(width - MAP_WIDTH - MARGIN, MARGIN);
     this.mapDots.setPosition(width - MAP_WIDTH - MARGIN, MARGIN);
+    this.windArrow.setPosition(width - MARGIN - 26, MARGIN + this.mapHeight + 40);
+    this.windText.setPosition(width - MARGIN - 60, MARGIN + this.mapHeight + 40);
+  }
+
+  /** Zwei Balken: voll und hell heißt geladen, sonst füllt er sich beim Nachladen. */
+  private drawReload(): void {
+    const now = performance.now();
+    const { left, right, durationMs } = this.session.reload;
+    const part = (until: number): number => 1 - Math.min(1, Math.max(0, (until - now) / durationMs));
+    this.reloadBars.clear();
+    for (const [side, value] of [
+      [-1, part(left)],
+      [1, part(right)],
+    ] as const) {
+      const x = side < 0 ? -RELOAD_WIDTH - 12 : 12;
+      this.reloadBars.fillStyle(0x1d4f6e, 0.75).fillRect(x - 2, -12, RELOAD_WIDTH + 4, 14);
+      this.reloadBars.fillStyle(value >= 1 ? 0xfff3a6 : 0xc8442f, 1);
+      // Der linke Balken füllt sich zur Mitte hin, der rechte von der Mitte weg.
+      const w = RELOAD_WIDTH * value;
+      this.reloadBars.fillRect(side < 0 ? x + RELOAD_WIDTH - w : x, -10, w, 10);
+    }
   }
 
   private drawPlayerList(): void {
-    this.shownPlayersVersion = this.session.playersVersion;
-    const players = [...this.session.players.values()].sort((a, b) => a.id - b.id);
+    this.shownRosterVersion = this.session.rosterVersion;
+    const players = [...this.session.ships.values()].filter((s) => s.kind === 'player').sort((a, b) => a.id - b.id);
     this.playersText.setText(players.map((p) => (p.id === this.session.selfId ? `${p.name} (du)` : p.name)));
     this.playersDots.clear();
     const lineHeight = players.length > 0 ? this.playersText.height / players.length : 0;
     players.forEach((p, index) => {
       this.playersDots.fillStyle(0x1d4f6e, 1).fillCircle(8, lineHeight * (index + 0.5) - 2, 8);
-      this.playersDots.fillStyle(lookOf(p.look).color, 1).fillCircle(8, lineHeight * (index + 0.5) - 2, 6);
+      this.playersDots.fillStyle(shipColor(p), 1).fillCircle(8, lineHeight * (index + 0.5) - 2, 6);
     });
   }
 
   private drawMapDots(states: ShipState[]): void {
     this.mapDots.clear();
     for (const state of states) {
-      const info = this.session.players.get(state.id);
+      const info = this.session.ships.get(state.id);
       if (!info) continue;
       const own = state.id === this.session.selfId;
       const x = state.x * this.mapScale;
       const y = state.y * this.mapScale;
+      if (info.kind !== 'player') {
+        // Computerschiffe als kleine Punkte.
+        this.mapDots.fillStyle(0x1d4f6e, 1).fillCircle(x, y, 2.6);
+        this.mapDots.fillStyle(shipColor(info), 1).fillCircle(x, y, 1.7);
+        continue;
+      }
       this.mapDots.fillStyle(own ? 0xffffff : 0x1d4f6e, 1).fillCircle(x, y, own ? 5 : 4);
-      this.mapDots.fillStyle(lookOf(info.look).color, 1).fillCircle(x, y, own ? 3.5 : 3);
+      this.mapDots.fillStyle(shipColor(info), 1).fillCircle(x, y, own ? 3.5 : 3);
     }
   }
 }

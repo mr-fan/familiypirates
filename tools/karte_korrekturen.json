@@ -1,13 +1,13 @@
 [
   {
     "lon": -72.9,
-    "lat": 20.4,
+    "lat": 20.6,
     "land": true,
-    "grund": "Tortuga (westlicher Teil). Die Insel liegt in Wirklichkeit dichter an Hispaniola. Sie ist etwas nach Norden gerückt, damit eine Durchfahrt bleibt."
+    "grund": "Tortuga (westlicher Teil). Die Insel liegt in Wirklichkeit dichter an Hispaniola und etwas weiter südlich. Sie ist nach Norden gerückt, damit zwischen ihr und Hispaniola eine breite Durchfahrt bleibt."
   },
   {
     "lon": -72.6,
-    "lat": 20.4,
+    "lat": 20.6,
     "land": true,
     "grund": "Tortuga (östlicher Teil)"
   }

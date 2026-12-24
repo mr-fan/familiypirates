@@ -1,8 +1,8 @@
-# Piratenspiel fürs Heim-LAN (Arbeitstitel)
+# Piratenbande der Karibik
 
 Ein Multiplayer-Piratenspiel für die Familie im Heimnetz. Jeder steuert im Browser sein eigenes Schiff, der Server läuft auf einem Rechner im Haus. Die ganze Idee steht in [KONZEPT.md](KONZEPT.md).
 
-**Stand: Etappe 2.** Segeln, sich gegenseitig sehen, in drei Häfen handeln, Gold verdienen. Der Server speichert den Spielstand. Kampf, Basen, Wind und Ton kommen in späteren Etappen.
+**Stand: Etappe 3.** Segeln mit Wind, in drei Häfen handeln, mit Breitseiten kämpfen. Auf dem Meer fahren Handelsschiffe, Piraten und Patrouillen. Der Server speichert den Spielstand. Basen, gemeinsame Aufgaben und Ton kommen in späteren Etappen.
 
 Die Karte zeigt einen echten Ausschnitt der Karibik um das Jahr 1700: Jamaika, den Osten Kubas und Hispaniola.
 
@@ -57,14 +57,39 @@ PORT=8080 npm start
 | `←` `→` oder `A` `D` | Ruder nach links oder rechts |
 | `↑` oder `W` | Segel setzen (eingeholt, halb, voll) |
 | `↓` oder `S` | Segel einholen |
-| `E` | Im Hafen das Handelsfenster öffnen und schließen |
-| `Esc` | Handelsfenster schließen |
+| `Q` | Breitseite nach links (Backbord) feuern |
+| `E` | Breitseite nach rechts (Steuerbord) feuern |
+| Leertaste | Beide Breitseiten feuern |
+| `H` | Im Hafenbecken an Land gehen und wieder ablegen |
+| `Esc` | In der Hafenansicht einen Schritt zurück |
 
 Ein Schiff dreht sich auch im Stand ein wenig. So kommt man von einer Küste wieder weg.
 
+## Wind
+
+Der Pfeil unter der Seekarte zeigt, wohin der Wind weht. Mit dem Wind im Rücken ist ein Schiff am schnellsten, genau gegen den Wind schafft es nur gut die halbe Fahrt. In der Karibik weht meist der Passat aus Nordost. Im Spiel pendelt der Wind deshalb um diese Richtung.
+
+## Kampf
+
+- Kanonen schießen nur zur Seite. Man muss sich also quer zum Gegner stellen. Jede Seite lädt für sich nach, die Balken unten in der Mitte zeigen es.
+- Jedes Schiff hat einen Rumpf (Balken über dem Schiff). Ist er aufgebraucht, sinkt es.
+- **Handelsschiffe** (weiße Segel) pendeln zwischen den Häfen und haben Gold und Waren an Bord. Wer sie beschießt, wird eine Weile von Patrouillen gejagt.
+- **Piraten** (schwarze Segel) greifen Spieler auf offener See an. Sie zu versenken bringt Gold.
+- **Patrouillen** (grüne Segel) kreuzen vor ihrem Hafen. Sie jagen Gesuchte und schießen auf Piraten.
+- **Hafenbecken sind sicher:** Im hellen Kreis vor einem Hafen wird weder gefeuert noch getroffen, und das eigene Schiff wird dort von selbst repariert.
+- **Beute** wird gleichmäßig unter allen Spielern geteilt, die getroffen haben.
+- **Wer versenkt wird,** verliert die halbe Ladung, behält sein Gold und taucht nach ein paar Sekunden repariert im nächsten Hafen auf. Danach ist das Schiff kurz geschützt (es erscheint durchscheinend), bis es selbst schießt.
+- Spieler können sich gegenseitig nicht treffen. Das lässt sich mit `"pvp": true` in `data/game.json` ändern.
+
 ## Handeln
 
-Vor jedem Hafen liegt ein heller Kreis im Wasser, das Hafenbecken. Wer hineinfährt, kann mit `E` oder einem Klick auf den Hinweis handeln. Die Segel werden dabei eingeholt.
+Vor jedem Hafen liegt ein heller Kreis im Wasser, das Hafenbecken. Wer hineinfährt, kann mit `H` oder einem Klick auf den Hinweis an Land gehen. Die Segel werden dabei eingeholt. Man sieht zuerst die Stadt und wählt dann:
+
+- **Hafen:** der Handelsposten zum Kaufen und Verkaufen. Die Werft zum Ausbauen des Schiffs kommt später.
+- **Taverne:** vorerst nur zum Anschauen. Später gibt es hier Crew, Gerüchte und Aufträge.
+- **Gouverneur:** vorerst nur zum Anschauen. Später gibt es hier Aufträge. Tortuga ist ein Piratennest und hat keinen Gouverneur.
+
+Neue Kapitäne starten im Hafenbecken von Port Royal.
 
 | Hafen | Gehört um 1700 zu | Lage |
 |---|---|---|
@@ -96,10 +121,11 @@ Spielwerte stehen in `data/` und nicht im Code. Nach einer Änderung den Server 
 
 | Datei | Inhalt |
 |---|---|
-| `data/game.json` | Port, Höchstzahl der Spieler (`maxPlayers`, zurzeit 3), Startgold, Reichweite zum Handeln, Abstand der Speicherungen |
-| `data/ships.json` | Geschwindigkeit, Wendigkeit, Größe und Laderaum der Schiffe |
+| `data/game.json` | Port, Höchstzahl der Spieler (`maxPlayers`, zurzeit 3), Startgold, Reichweite zum Handeln, Abstand der Speicherungen, Kampf unter Spielern (`pvp`), Kampfwerte (`combat`), Wind (`wind`) |
+| `data/ships.json` | Geschwindigkeit, Wendigkeit, Größe, Laderaum, Rumpf, Kanonen und Nachladezeit der Schiffe |
+| `data/npcs.json` | Computerschiffe: Art, Schiffstyp, Anzahl, Sichtweite, Beute |
 | `data/goods.json` | Die Waren |
-| `data/ports.json` | Häfen: Name, Nation, ein Satz Geschichte, Lage und Preise je Ware (`buy` zahlt der Spieler, `sell` bekommt er) |
+| `data/ports.json` | Häfen: Name, Nation, ein Satz Geschichte, Stadtbild (`view`), Gouverneur ja oder nein, Lage und Preise je Ware (`buy` zahlt der Spieler, `sell` bekommt er) |
 | `data/world.json` | Die Karte, Startplätze und Beschriftungen |
 
 Bei einem Fehler in den Dateien sagt der Server beim Start, was nicht stimmt.
@@ -116,7 +142,7 @@ python3 tools/karte_erzeugen.py --west -80 --nord 22 --spalten 48 --zeilen 22 --
 
 Mit `--nur-zeigen` wird die Karte nur im Terminal ausgegeben. Nach einem neuen Ausschnitt müssen Startplätze, Beschriftungen und Häfen neu gesetzt werden, und ein alter Spielstand passt nicht mehr zur Karte.
 
-Eine Abweichung von der echten Karte: Tortuga liegt etwas weiter nördlich als in Wirklichkeit, damit zwischen der Insel und Hispaniola eine Durchfahrt bleibt. Solche Nachbesserungen stehen in `tools/karte_korrekturen.json`.
+Eine Abweichung von der echten Karte: Tortuga liegt weiter nördlich als in Wirklichkeit (gut einen halben Grad), damit zwischen der Insel und Hispaniola eine breite Durchfahrt bleibt. Solche Nachbesserungen stehen in `tools/karte_korrekturen.json`.
 
 ## Entwickeln
 
@@ -130,7 +156,7 @@ Aufbau:
 
 ```
 client/src/    Phaser-Szene, Eingabe, Anzeige, Verbindung zum Server
-client/public/ Grafiken (Kenney Pirate Pack)
+client/public/ Grafiken (Kenney Pirate Pack, Szenenbilder)
 server/src/    Spielregeln, Simulation, Webserver, WebSocket
 shared/        Nachrichten zwischen Client und Server
 data/          Spielwerte: Schiffe, Karte, Häfen, Waren, Einstellungen
@@ -139,11 +165,12 @@ save/          Spielstand (entsteht beim ersten Start, nicht in Git)
 tests/         Automatische Tests
 ```
 
-Der Server entscheidet alles (Positionen, Kollisionen, Handel). Die Browser schicken nur Ruder und Segel und zeigen an, was der Server meldet. Die Regeln dazu stehen in [CLAUDE.md](CLAUDE.md).
+Der Server entscheidet alles (Positionen, Kollisionen, Handel, Treffer, Beute). Die Browser schicken nur Ruder und Segel und zeigen an, was der Server meldet. Die Regeln dazu stehen in [CLAUDE.md](CLAUDE.md).
 
 ## Grafik und Lizenzen
 
 - Schiffe, Inseln und Festungen: [Kenney Pirate Pack](https://kenney.nl/assets/pirate-pack) von Kenney Vleugels, Lizenz CC0. Danke, Kenney!
 - Küstenlinien: Made with Natural Earth, gemeinfrei.
+- Startbild und Szenenbilder (Städte, Piratennest, Hafen, Taverne, Gouverneur): vom Projektinhaber bereitgestellt, in `client/public/assets/szenen/`.
 - Engine: [Phaser](https://phaser.io) 4, MIT-Lizenz.
 - Der eigene Code steht unter der Lizenz in [LICENSE](LICENSE).

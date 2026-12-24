@@ -3,7 +3,7 @@
 // Browser- noch Node-Funktionen verwenden.
 
 /** Wird erhöht, sobald sich das Nachrichtenformat ändert. */
-export const PROTOCOL_VERSION = 2;
+export const PROTOCOL_VERSION = 3;
 
 export const NAME_MAX_LENGTH = 16;
 /** Längste Nachricht, die der Server von einem Client annimmt (Zeichen). */
@@ -48,7 +48,16 @@ export interface TradeMsg {
   amount: number;
 }
 
-export type ClientMsg = JoinMsg | InputMsg | TradeMsg;
+/** Welche Breitseite feuern soll: links (Backbord), rechts (Steuerbord) oder beide. */
+export type FireSide = 'left' | 'right' | 'both';
+
+/** Wunsch zu feuern. Ob geladen ist, entscheidet der Server. */
+export interface FireMsg {
+  type: 'fire';
+  side: FireSide;
+}
+
+export type ClientMsg = JoinMsg | InputMsg | TradeMsg | FireMsg;
 
 // ---------------------------------------------------------------------------
 // Server -> Client
@@ -87,6 +96,10 @@ export interface PortPrice {
   sell: number;
 }
 
+/** Stadtbilder, die es für die Hafenansicht gibt (assets/szenen/stadt_<Name>.jpg). */
+export const PORT_VIEWS = ['england', 'spanien', 'frankreich', 'holland', 'piratennest'] as const;
+export type PortView = (typeof PORT_VIEWS)[number];
+
 export interface PortInfo {
   id: string;
   name: string;
@@ -94,6 +107,10 @@ export interface PortInfo {
   nation: string;
   /** Ein Satz Geschichte zum Hafen. */
   info: string;
+  /** Welches Stadtbild beim Anlegen gezeigt wird. */
+  view: PortView;
+  /** Gibt es hier einen Gouverneur? In einem Piratennest nicht. */
+  governor: boolean;
   /** Linke obere Ecke der Festung (2 x 2 Kacheln) in Kacheln. */
   fort: { x: number; y: number };
   /** Mitte des Hafenbeckens in Pixeln. Nur hier in der Nähe kann man handeln. */
@@ -109,13 +126,22 @@ export interface YouState {
   cargo: Record<string, number>;
   /** Platz im Laderaum in Einheiten. */
   capacity: number;
+  /** true, solange Patrouillen den Spieler jagen. */
+  wanted: boolean;
 }
 
-export interface PlayerInfo {
+/** Wer ein Schiff steuert. */
+export type ShipKind = 'player' | 'merchant' | 'pirate' | 'patrol';
+
+/** Was sich an einem Schiff selten ändert. Kommt in der Schiffsliste. */
+export interface ShipInfo {
   id: number;
   name: string;
-  /** Aussehen des Schiffs (Farbe), vom Server vergeben. */
+  kind: ShipKind;
+  /** Farbe des Schiffs bei Spielern, vom Server vergeben. */
   look: number;
+  /** Rumpfpunkte eines heilen Schiffs. */
+  maxHp: number;
 }
 
 export interface ShipState {
@@ -128,6 +154,17 @@ export interface ShipState {
   v: number;
   /** Segelstellung. */
   s: Sails;
+  /** Rumpfpunkte. */
+  hp: number;
+  /** 1, solange das Schiff nach einem Neustart geschützt ist. */
+  p?: 1;
+}
+
+/** Eine fliegende Kanonenkugel. */
+export interface BallState {
+  id: number;
+  x: number;
+  y: number;
 }
 
 export interface WelcomeMsg {
@@ -143,7 +180,7 @@ export interface WelcomeMsg {
   /** So nah (in Pixeln) muss ein Schiff am Hafenbecken sein, um zu handeln. */
   tradeRange: number;
   you: YouState;
-  players: PlayerInfo[];
+  ships: ShipInfo[];
 }
 
 /** Gold oder Ladung haben sich geändert. */
@@ -158,15 +195,44 @@ export interface TradeFailedMsg {
   text: string;
 }
 
-export interface PlayersMsg {
-  type: 'players';
-  players: PlayerInfo[];
+/** Die Liste aller Schiffe auf See: Spieler und Computerschiffe. */
+export interface RosterMsg {
+  type: 'roster';
+  ships: ShipInfo[];
 }
 
 export interface StateMsg {
   type: 'state';
   tick: number;
+  /** Richtung, in die der Wind weht, in Bogenmaß (0 = nach Osten, im Uhrzeigersinn). */
+  wind: number;
   ships: ShipState[];
+  balls: BallState[];
+}
+
+/** Die eigene Breitseite wurde abgefeuert und lädt jetzt nach. */
+export interface FiredMsg {
+  type: 'fired';
+  side: 'left' | 'right';
+  reloadMs: number;
+}
+
+/**
+ * Etwas zum Anzeigen: Treffer, Einschlag im Wasser oder an Land, versenktes Schiff.
+ * Bei 'sunk' steht in id, welches Schiff es war.
+ */
+export interface FxMsg {
+  type: 'fx';
+  kind: 'hit' | 'splash' | 'land' | 'sunk';
+  x: number;
+  y: number;
+  id?: number;
+}
+
+/** Kurze Meldung nur für diesen Spieler, z. B. über Beute. */
+export interface ToastMsg {
+  type: 'toast';
+  text: string;
 }
 
 export type ErrorCode = 'name' | 'taken' | 'full' | 'version' | 'replaced';
@@ -177,7 +243,16 @@ export interface ErrorMsg {
   text: string;
 }
 
-export type ServerMsg = WelcomeMsg | PlayersMsg | StateMsg | YouMsg | TradeFailedMsg | ErrorMsg;
+export type ServerMsg =
+  | WelcomeMsg
+  | RosterMsg
+  | StateMsg
+  | YouMsg
+  | TradeFailedMsg
+  | FiredMsg
+  | FxMsg
+  | ToastMsg
+  | ErrorMsg;
 
 // ---------------------------------------------------------------------------
 // Prüfung
@@ -225,6 +300,12 @@ export function parseClientMsg(raw: string): ClientMsg | null {
     if (rudder !== -1 && rudder !== 0 && rudder !== 1) return null;
     if (sails !== 0 && sails !== 1 && sails !== 2) return null;
     return { type: 'input', rudder, sails };
+  }
+
+  if (data.type === 'fire') {
+    const { side } = data;
+    if (side !== 'left' && side !== 'right' && side !== 'both') return null;
+    return { type: 'fire', side };
   }
 
   if (data.type === 'trade') {
