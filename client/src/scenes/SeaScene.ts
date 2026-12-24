@@ -7,6 +7,7 @@ import {
   ZONE_KINDS,
   type BayInfo,
   type FxMsg,
+  type LandmarkInfo,
   type PortInfo,
   type Rudder,
   type ShipInfo,
@@ -15,6 +16,8 @@ import {
 import type { BayPanel } from '../bayPanel.ts';
 import type { View } from '../interpolation.ts';
 import { createMapLayers, createWaterTexture } from '../mapArt.ts';
+import type { MapPanel } from '../mapPanel.ts';
+import type { ScenePanel } from '../scenePanel.ts';
 import type { PortPanel } from '../portPanel.ts';
 import { buildScenery, pier, type Prop } from '../scenery.ts';
 import type { Session } from '../session.ts';
@@ -41,6 +44,8 @@ const STONE_GATE_TILE = 76;
 
 /** Der Hinweis erscheint erst etwas innerhalb der Reichweite, damit der Server sicher zustimmt. */
 const TRADE_RANGE_MARGIN = 12;
+/** Eine Flaschenpost erscheint auf der Seekarte, sobald der Ausguck sie sehen kann (Pixel). */
+const BOTTLE_SIGHT = 1500;
 
 const DEPTH_SEA = 0;
 const DEPTH_DOCK = 1;
@@ -85,7 +90,13 @@ export class SeaScene extends Phaser.Scene {
   private readonly session: Session;
   private readonly trade: PortPanel;
   private readonly bay: BayPanel;
+  private readonly map: MapPanel;
+  private readonly scenes: ScenePanel;
   private readonly ships = new Map<number, ShipView>();
+  /** Flaschenpost im Meer und das Kreuz am Schatzort. Wird neu aufgebaut, wenn sich etwas ändert. */
+  private questObjects: Phaser.GameObjects.GameObject[] = [];
+  private shownQuestsVersion = -1;
+  private shownTarget = '';
   private readonly balls = new Map<number, Phaser.GameObjects.Image>();
   /** Alles, was für die Buchten und die Inselfestung gemalt wurde. Wird bei Änderungen neu aufgebaut. */
   private bayObjects: Phaser.GameObjects.GameObject[] = [];
@@ -113,11 +124,13 @@ export class SeaScene extends Phaser.Scene {
   private shownRosterVersion = -1;
   private shownStatus = '';
 
-  constructor(session: Session, trade: PortPanel, bay: BayPanel) {
+  constructor(session: Session, trade: PortPanel, bay: BayPanel, map: MapPanel, scenes: ScenePanel) {
     super('sea');
     this.session = session;
     this.trade = trade;
     this.bay = bay;
+    this.map = map;
+    this.scenes = scenes;
   }
 
   preload(): void {
@@ -169,6 +182,14 @@ export class SeaScene extends Phaser.Scene {
 
     // Berge, Bäume, Städte und Kais.
     for (const prop of buildScenery(world, this.session.ports, this.session.bays, this.land, islandPort)) this.addProp(prop);
+
+    // Schatzorte: markante Punkte an der Küste. Wo gerade etwas liegt, verrät erst die Karte.
+    for (const landmark of world.landmarks) {
+      this.add
+        .image(landmark.x * ts, landmark.y * ts, 'objekte', landmark.id)
+        .setScale(0.85)
+        .setDepth(DEPTH_PROPS + (landmark.y * ts) / 1_000_000);
+    }
 
     for (const label of world.labels) {
       const sea = label.kind === 'sea';
@@ -243,10 +264,17 @@ export class SeaScene extends Phaser.Scene {
       }
     }
     this.wantedText.setVisible(this.session.you.wanted);
-    this.trade.setNearby(own ? this.portInRange(own) : null);
     if (this.shownBaysVersion !== this.session.baysVersion) this.drawBays();
     if (this.shownIslandLevel !== (this.session.island?.level ?? -1)) this.drawIsland();
-    this.bay.setNearby(own ? this.bayInRange(own) : null);
+    const port = own ? this.portInRange(own) : null;
+    this.trade.setNearby(port);
+    const bay = own ? this.bayInRange(own) : null;
+    this.bay.setNearby(bay);
+    // Im Becken eines Hafens oder einer Bucht geht es dort an Land, gegraben wird draußen.
+    this.map.setNearby(own && !port && !bay ? this.landmarkInRange(own) : null);
+    const target = this.session.you.map.target;
+    const targetKey = target ? `${target.x},${target.y}` : '';
+    if (this.shownQuestsVersion !== this.session.questsVersion || this.shownTarget !== targetKey) this.drawQuests(targetKey);
 
     // Der Windpfeil zeigt nach oben, Winkel 0 heißt im Spiel aber "nach Osten".
     this.windArrow.setRotation(view.wind + Math.PI / 2);
@@ -284,18 +312,29 @@ export class SeaScene extends Phaser.Scene {
           this.session.fire('both');
           break;
         case 'KeyH':
-          // Im Hafen oder in der eigenen Bucht an Land gehen.
-          if (!this.trade.toggle()) this.bay.toggle();
+          // Im Hafen oder in der eigenen Bucht an Land gehen, vor einem Schatzort graben.
+          if (!this.trade.toggle() && !this.bay.toggle()) this.map.dig();
+          break;
+        case 'KeyK':
+          this.map.toggle();
+          break;
+        case 'Enter':
+          if (this.scenes.isOpen) this.scenes.next();
           break;
         case 'Escape':
-          this.trade.back();
-          this.bay.back();
+          if (this.scenes.isOpen) this.scenes.next();
+          else if (this.map.isOpen) this.map.close();
+          else {
+            this.trade.back();
+            this.bay.back();
+          }
           break;
         case 'ArrowUp':
         case 'KeyW':
           // Wer Segel setzt, legt ab.
           this.trade.close();
           this.bay.close();
+          this.map.close();
           this.session.changeSails(1);
           break;
         case 'ArrowDown':
@@ -338,6 +377,47 @@ export class SeaScene extends Phaser.Scene {
       if (Math.hypot(own.x - bay.dock.x, own.y - bay.dock.y) <= range) return bay;
     }
     return null;
+  }
+
+  /** Der Schatzort, vor dem das Schiff liegt, sonst null. */
+  private landmarkInRange(own: ShipState): LandmarkInfo | null {
+    const world = this.session.world;
+    if (!world) return null;
+    const range = this.session.quests.digRange - TRADE_RANGE_MARGIN;
+    for (const landmark of world.landmarks) {
+      if (Math.hypot(own.x - landmark.x * world.tileSize, own.y - landmark.y * world.tileSize) <= range) return landmark;
+    }
+    return null;
+  }
+
+  // -------------------------------------------------------------------------
+  // Schatzkarte: Flaschenpost im Meer und das Kreuz am Schatzort
+  // -------------------------------------------------------------------------
+
+  private drawQuests(targetKey: string): void {
+    this.shownQuestsVersion = this.session.questsVersion;
+    this.shownTarget = targetKey;
+    this.tweens.killTweensOf(this.questObjects);
+    for (const object of this.questObjects) object.destroy();
+    this.questObjects = [];
+
+    for (const piece of this.session.quests.hunt?.pieces ?? []) {
+      if (piece.where !== 'bottle' || piece.x === undefined || piece.y === undefined) continue;
+      // Die Flasche schaukelt und glitzert, damit man sie auf dem weiten Meer findet.
+      const bottle = this.add.image(piece.x, piece.y, 'objekte', 'flaschenpost').setScale(1.2).setDepth(DEPTH_WRECK);
+      this.tweens.add({ targets: bottle, angle: { from: -14, to: 14 }, y: piece.y + 5, duration: 1300, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      const glitter = this.add.sprite(piece.x + 6, piece.y - 16, 'effekte', 'funkeln_1').setDepth(DEPTH_WRECK);
+      glitter.play({ key: 'funkeln', repeat: -1, repeatDelay: 500 });
+      this.questObjects.push(bottle, glitter);
+    }
+
+    // Mit der ganzen Karte: ein rotes Kreuz am Schatzort.
+    const target = this.session.you.map.target;
+    if (target) {
+      const cross = this.add.image(target.x, target.y + 44, 'objekte', 'schatzkreuz').setDepth(DEPTH_PROPS + 1);
+      this.tweens.add({ targets: cross, scale: { from: 0.9, to: 1.25 }, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      this.questObjects.push(cross);
+    }
   }
 
   // -------------------------------------------------------------------------
@@ -591,10 +671,10 @@ export class SeaScene extends Phaser.Scene {
   // -------------------------------------------------------------------------
 
   /** Spielt eine Animation aus animationen.json einmal ab und räumt sie danach weg. */
-  private playOnce(animation: string, x: number, y: number, rotation = 0, scale = 1): void {
+  private playOnce(animation: string, x: number, y: number, rotation = 0, scale = 1, repeat = 0): void {
     const sprite = this.add.sprite(x, y, 'effekte').setRotation(rotation).setScale(scale).setDepth(DEPTH_FX);
     sprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => sprite.destroy());
-    sprite.play(animation);
+    sprite.play({ key: animation, repeat });
   }
 
   private showFx(fx: FxMsg): void {
@@ -608,6 +688,25 @@ export class SeaScene extends Phaser.Scene {
       this.playOnce('wassertreffer', fx.x, fx.y);
     } else if (fx.kind === 'land') {
       this.playOnce('baustaub', fx.x, fx.y, 0, 0.45);
+    } else if (fx.kind === 'dig') {
+      // Am Schatzort wird gegraben: erst die Schaufel, dann steht die offene Truhe da.
+      const y = fx.y + 44;
+      this.playOnce('graben', fx.x, y, 0, 1.2, 2);
+      this.time.delayedCall(1200, () => {
+        const chest = this.add.image(fx.x, y, 'objekte', 'truhe_offen').setDepth(DEPTH_PROPS + 1);
+        const glitter = this.add.sprite(fx.x, y - 20, 'effekte', 'funkeln_1').setScale(1.4).setDepth(DEPTH_PROPS + 2);
+        glitter.play('funkeln');
+        this.tweens.add({
+          targets: [chest, glitter],
+          alpha: 0,
+          delay: 9000,
+          duration: 1500,
+          onComplete: () => {
+            chest.destroy();
+            glitter.destroy();
+          },
+        });
+      });
     } else {
       // Versenkt: Explosion, dann geht das Wrack unter.
       const info = fx.id === undefined ? undefined : this.session.ships.get(fx.id);
@@ -652,7 +751,7 @@ export class SeaScene extends Phaser.Scene {
       this.add.text(
         0,
         0,
-        'Ruder: ← → oder A D     Segel: ↑ ↓ oder W S     Feuern: Q links, E rechts, Leertaste beide     An Land gehen: H',
+        'Ruder: ← → oder A D     Segel: ↑ ↓ oder W S     Feuern: Q links, E rechts, Leertaste beide     An Land gehen: H     Schatzkarte: K',
         { ...TEXT_STYLE, fontSize: '15px', strokeThickness: 3 },
       ),
     ).setOrigin(0.5, 1);
@@ -708,7 +807,7 @@ export class SeaScene extends Phaser.Scene {
     this.playersDots.setPosition(MARGIN, MARGIN);
     this.statusText.setPosition(MARGIN, height - MARGIN);
     this.wantedText.setPosition(MARGIN, height - MARGIN - 190);
-    const showHelp = width >= 1250;
+    const showHelp = width >= 1400;
     this.helpText.setPosition(width / 2, height - MARGIN).setVisible(showHelp);
     const reloadY = height - MARGIN - (showHelp ? 30 : 4);
     this.reloadBars.setPosition(width / 2, reloadY);
@@ -764,12 +863,35 @@ export class SeaScene extends Phaser.Scene {
       this.mapDots.fillStyle(0x6b4420, 1).fillRect(x - 4, y - 4, 8, 8);
       this.mapDots.fillStyle(0xfff3a6, 1).fillRect(x - 2.5, y - 2.5, 5, 5);
     }
+    // Flaschenpost: erst zu sehen, wenn sie in Sichtweite des eigenen Schiffs treibt.
+    const self = states.find((state) => state.id === this.session.selfId);
+    for (const piece of this.session.quests.hunt?.pieces ?? []) {
+      if (piece.where !== 'bottle' || piece.x === undefined || piece.y === undefined || !self) continue;
+      if (Math.hypot(piece.x - self.x, piece.y - self.y) > BOTTLE_SIGHT) continue;
+      this.mapDots.fillStyle(0x1d4f6e, 1).fillCircle(piece.x * this.mapScale, piece.y * this.mapScale, 3.2);
+      this.mapDots.fillStyle(0x9be36b, 1).fillCircle(piece.x * this.mapScale, piece.y * this.mapScale, 2.2);
+    }
+    // Mit der ganzen Karte: ein rotes Kreuz am Schatzort.
+    const target = this.session.you.map.target;
+    if (target) {
+      const x = target.x * this.mapScale;
+      const y = target.y * this.mapScale;
+      this.mapDots.lineStyle(4, 0xffffff, 1).lineBetween(x - 5, y - 5, x + 5, y + 5).lineBetween(x - 5, y + 5, x + 5, y - 5);
+      this.mapDots.lineStyle(2.4, 0xd0261e, 1).lineBetween(x - 5, y - 5, x + 5, y + 5).lineBetween(x - 5, y + 5, x + 5, y - 5);
+    }
+    const galleonId = this.session.quests.fleet?.galleonId ?? -1;
     for (const state of states) {
       const info = this.session.ships.get(state.id);
       if (!info) continue;
       const own = state.id === this.session.selfId;
       const x = state.x * this.mapScale;
       const y = state.y * this.mapScale;
+      if (state.id === galleonId) {
+        // Die Schatzgaleone: ein goldener Punkt, den man nicht übersieht.
+        this.mapDots.fillStyle(0x6b4420, 1).fillCircle(x, y, 5.5);
+        this.mapDots.fillStyle(0xffd23f, 1).fillCircle(x, y, 4);
+        continue;
+      }
       if (info.kind !== 'player') {
         // Computerschiffe als kleine Punkte.
         this.mapDots.fillStyle(0x1d4f6e, 1).fillCircle(x, y, 2.6);

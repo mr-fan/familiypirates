@@ -2,7 +2,7 @@
 
 Ein Multiplayer-Piratenspiel für die Familie im Heimnetz. Jeder steuert im Browser sein eigenes Schiff, der Server läuft auf einem Rechner im Haus. Die ganze Idee steht in [KONZEPT.md](KONZEPT.md).
 
-**Stand: Etappe 4 mit neuen Grafiken.** Segeln mit Wind, in drei Häfen handeln, mit Breitseiten kämpfen, das Schiff ausbauen, Crew anheuern, die eigene Bucht ausbauen und gemeinsam die Pirateninsel verstärken. Auf dem Meer fahren Handelsschiffe, Piraten und Patrouillen. Der Server speichert den Spielstand. Gemeinsame Aufgaben, der böse Pirat und Ton kommen in späteren Etappen.
+**Stand: Etappe 5.** Segeln mit Wind, in drei Häfen handeln, mit Breitseiten kämpfen, das Schiff ausbauen, Crew anheuern, die eigene Bucht ausbauen und gemeinsam die Pirateninsel verstärken. Dazu die gemeinsamen Aufgaben: eine Schatzkarte in drei Teilen, die Schatzflotte und Gerüchte in den Tavernen. Auf dem Meer fahren Handelsschiffe, Piraten und Patrouillen. Der Server speichert den Spielstand. Der böse Pirat und Ton kommen in späteren Etappen.
 
 Die Karte zeigt einen echten Ausschnitt der Karibik um das Jahr 1700: Jamaika, den Osten Kubas und Hispaniola.
 
@@ -60,8 +60,10 @@ PORT=8080 npm start
 | `Q` | Breitseite nach links (Backbord) feuern |
 | `E` | Breitseite nach rechts (Steuerbord) feuern |
 | Leertaste | Beide Breitseiten feuern |
-| `H` | Im Hafenbecken an Land gehen und wieder ablegen |
-| `Esc` | An Land einen Schritt zurück: Tafel zuklappen, zurück zur Stadt, aufs Schiff |
+| `H` | Im Hafenbecken oder in der eigenen Bucht an Land gehen und wieder ablegen. Vor einem Schatzort: graben |
+| `K` | Schatzkarte öffnen und schließen |
+| `Esc` | An Land einen Schritt zurück: Tafel zuklappen, zurück zur Stadt, aufs Schiff. Schließt auch Schatzkarte und Szenenbild |
+| `Enter` | Szenenbild schließen |
 
 Ein Schiff dreht sich auch im Stand ein wenig. So kommt man von einer Küste wieder weg.
 
@@ -86,8 +88,9 @@ Der Pfeil unter der Seekarte zeigt, wohin der Wind weht. Mit dem Wind im Rücken
 Vor jedem Hafen liegt ein heller Kreis im Wasser, das Hafenbecken. Wer hineinfährt, kann mit `H` oder einem Klick auf den Hinweis an Land gehen. Die Segel werden dabei eingeholt. Man sieht zuerst das Bild der Stadt. Darin sitzen runde Schilder auf den passenden Stellen. Ein Klick führt weiter:
 
 - **Hafen:** Ein Klick auf das Schild am großen Schiff klappt die Werft auf (Schiffe kaufen und ausbauen), ein Klick auf das Schild am Handelsposten das Kaufen und Verkaufen.
-- **Taverne:** Schild „Crew anheuern“. Später gibt es hier auch Gerüchte und Aufträge.
-- **Gouverneur:** vorerst nur zum Anschauen. Später gibt es hier Aufträge. Tortuga ist ein Piratennest und hat keinen Gouverneur.
+- **Taverne:** Schild „Crew anheuern“ und Schild „Gerüchte“: was man sich erzählt, dazu Kartenteile kaufen und verkaufen.
+- **Gouverneur:** Er lässt ausrichten, wenn seine Stadt eine Ware dringend sucht. Aufträge gibt es hier später.
+- **Piratenkönig** (nur auf Tortuga, dort gibt es keinen Gouverneur): die Aufgaben der Bande auf einen Blick.
 - **Festung der Piratenbande** (nur auf Tortuga): die gemeinsame Pirateninsel, siehe unten.
 
 Die Tafeln klappen erst nach dem Klick auf. So bleibt das Bild frei, und man öffnet nur, was man gerade braucht. Das Kreuz oben rechts an einer Tafel oder `Esc` klappt sie wieder zu. In der eigenen Bucht geht es genauso: Schild „Gebäude bauen“ bei den Hütten, Schild „Lager“ am Steg.
@@ -101,6 +104,27 @@ Neue Kapitäne starten im Hafenbecken von Port Royal.
 | Tortuga | Frankreich | Insel vor der Nordküste von Hispaniola |
 
 Jeder Hafen hat eigene Preise. Billig einkaufen, woanders teurer verkaufen: Welche Fahrt sich lohnt, findet man selbst heraus. Jeder Kapitän beginnt mit 100 Gold, der Laderaum fasst 20 Einheiten. Gold und Ladung sieht nur man selbst.
+
+## Gemeinsame Aufgaben
+
+**Gerüchte und gesuchte Waren.** Immer wieder sucht ein Hafen dringend eine Ware und zahlt dafür fast das Doppelte. Wo und was, erfährt man in jeder Taverne unter „Gerüchte“. Im Handelsposten steht dann „gesucht!“ an der Ware. Wer sie rechtzeitig hinbringt, macht ein gutes Geschäft, ganz ohne Kampf.
+
+**Die Schatzkarte.** Eine Karte ist in drei Teile zerrissen:
+
+| Teil | Wie man es bekommt |
+|---|---|
+| Flaschenpost | Treibt glitzernd im Meer. Einfach hinfahren. In der Taverne hört man, in welcher Richtung von welchem Hafen. Auf der Seekarte erscheint sie als grüner Punkt, sobald man nah genug ist. |
+| Taverne | Ein Wirt bietet es an (Schild „Gerüchte“), für 60 Gold. |
+| Pirat | Hat einer der Piraten an Bord. Wer ihn versenkt, bekommt es. |
+
+- Mit `K` oder dem Knopf unten rechts öffnet man die Schatzkarte. Dort steht, wo jedes Teil gerade ist und wer es hat. Auf den eigenen Teilen steht je ein Hinweis: die Insel, die Küste, ein Rätselspruch zum Ort.
+- **Weitergeben:** Liegen zwei Schiffe nah beieinander, kann man dem anderen Kapitän ein Teil geben. **Verkaufen:** in jeder Taverne für 30 Gold, der Wirt bietet es dann anderen an.
+- Wer alle drei Teile hat, sieht ein rotes Kreuz auf der Seekarte. Dort liegt ein Schatzort an der Küste (Schädelfels, Schiffswrack, Totempfahl ...). Mit dem Schiff davor anhalten und mit `H` graben.
+- **Piratenehre:** Jeder, der ein Teil gefunden, gekauft oder weitergegeben hat, bekommt gleich viel Gold. Wer teilt, verliert also nichts. Nur wer sein Teil verkauft hat, geht leer aus.
+- Manchmal ist die Karte ein Hilferuf: Dann wartet am Ort ein verschollener Verwandter, und zum Dank gibt es Gold für alle Helfer.
+- Nach einer Pause kommt die nächste Karte, mit einem neuen Ort.
+
+**Die Schatzflotte.** Ab und zu zieht eine spanische Schatzgaleone mit Geleit über die Karte. Alle bekommen eine Meldung, auf der Seekarte ist die Galeone ein goldener Punkt. Sie kommt von Osten, liegt vor Santiago de Cuba eine Weile vor Anker und segelt dann durch die Windward-Passage nach Norden davon. Je mehr Kapitäne mitspielen, desto stärker ist sie: ein Geleitschiff je Kapitän und ein dickerer Rumpf. Allein ist sie ein harter Brocken. Die Beute teilen sich alle, die getroffen haben, und sie wächst mit der Zahl der Kapitäne.
 
 ## Schiff, Crew und eigene Bucht
 
@@ -151,6 +175,7 @@ Die Buchten liegen an echten Orten: Bluefields Bay (Jamaika), Bucht von Guantán
 - Neues Spiel beginnen: Server beenden, die Datei löschen, Server starten.
 - Ist die Datei beschädigt, legt der Server sie unter einem Namen mit `kaputt` zur Seite und beginnt ein neues Spiel.
 - Anderer Speicherort: `SAVE_FILE=/pfad/spielstand.json npm start`
+- Im Spielstand stehen die Kapitäne mit Schiff, Gold, Ladung und Bucht, die Pirateninsel und die laufende Schatzkarte. Gesuchte Waren und die Schatzflotte beginnen nach einem Neustart von vorn.
 
 ## Einstellen
 
@@ -161,12 +186,13 @@ Spielwerte stehen in `data/` und nicht im Code. Nach einer Änderung den Server 
 | `data/game.json` | Port, Höchstzahl der Spieler (`maxPlayers`, zurzeit 3), Startgold, Reichweite zum Handeln, Abstand der Speicherungen, Kampf unter Spielern (`pvp`), Kampfwerte (`combat`), Wind (`wind`), Crew (`crew`), Wirkung der Gebäude (`bay`) |
 | `data/ships.json` | Geschwindigkeit, Wendigkeit, Größe, Laderaum, Rumpf, Kanonen, Nachladezeit und Crew der Schiffe. Schiffe mit `price` gibt es in der Werft zu kaufen. |
 | `data/npcs.json` | Computerschiffe: Art, Schiffstyp, Anzahl, Sichtweite, Beute. Mehr Patrouillen (`count`, je Hafen) machen das Kapern schwerer. |
+| `data/events.json` | Gemeinsame Aufgaben: wie oft und wie stark eine Ware gesucht wird, Preise und Reichweiten rund um die Schatzkarte, Gold im Schatz, Weg, Stärke und Beute der Schatzflotte |
 | `data/upgrades.json` | Ausbau fürs Schiff: Wirkung und Kosten je Stufe |
 | `data/buildings.json` | Gebäude der Bucht: Kosten je Stufe |
 | `data/island.json` | Die Pirateninsel: Hafen, Stufen und was sie kosten |
 | `data/goods.json` | Die Waren |
 | `data/ports.json` | Häfen: Name, Nation, Flagge der Patrouillen (`flag`), ein Satz Geschichte, Stadtbild (`view`), Gouverneur ja oder nein, Lage und Preise je Ware (`buy` zahlt der Spieler, `sell` bekommt er) |
-| `data/world.json` | Die Karte, Startplätze, Buchten, Beschriftungen und die Landschaft (`landscape`: D Dschungel, S Savanne, U Sumpf, T Teich; `features`: Berge) |
+| `data/world.json` | Die Karte, Startplätze, Buchten, Beschriftungen, die Schatzorte mit ihren Hinweisen (`landmarks`) und die Landschaft (`landscape`: D Dschungel, S Savanne, U Sumpf, T Teich; `features`: Berge) |
 
 Bei einem Fehler in den Dateien sagt der Server beim Start, was nicht stimmt.
 

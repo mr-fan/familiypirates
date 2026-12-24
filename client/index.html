@@ -28,6 +28,16 @@
     <div id="bay-hint" class="hint" hidden>
       <button id="bay-hint-button" type="button"></button>
     </div>
+    <div id="dig-hint" class="hint" hidden>
+      <button id="dig-hint-button" type="button"></button>
+    </div>
+
+    <!-- Knopf am Bildrand: öffnet die Schatzkarte -->
+    <button id="map-button" type="button" hidden>
+      <img src="assets/piratenspiel/einzeln/PNG/symbole/symbol_karte.png" alt="" />
+      <span id="map-button-label">Schatzkarte</span>
+      <kbd>K</kbd>
+    </button>
 
     <!-- Hafenansicht: Überblick über die Stadt, von dort in Hafen, Taverne und zum Gouverneur -->
     <div id="port" class="overlay" hidden>
@@ -73,6 +83,18 @@
           </table>
         </div>
 
+        <div id="port-rumours" class="parchment port-text" hidden>
+          <button class="panel-close" type="button" data-close="rumours" aria-label="Schließen">×</button>
+          <h3>Gerüchte</h3>
+          <div id="rumour-list"></div>
+        </div>
+
+        <div id="port-tasks" class="parchment port-text" hidden>
+          <button class="panel-close" type="button" data-close="tasks" aria-label="Schließen">×</button>
+          <h3>Aufgaben der Bande</h3>
+          <div id="task-list"></div>
+        </div>
+
         <div id="port-tavern" class="parchment port-text" hidden>
           <button class="panel-close" type="button" data-close="crew" aria-label="Schließen">×</button>
           <h3>Crew anheuern</h3>
@@ -88,7 +110,7 @@
         <div id="port-governor" class="parchment port-text" hidden>
           <button class="panel-close" type="button" data-close="audience" aria-label="Schließen">×</button>
           <h3>Empfang beim Gouverneur</h3>
-          <p>Der Gouverneur begrüßt gerade seine Gäste und hat noch keine Zeit für dich.</p>
+          <p id="governor-text"></p>
           <p class="later">Später bekommst du hier Aufträge und erfährst, wie du bei dieser Nation angesehen bist.</p>
         </div>
       </div>
@@ -111,6 +133,29 @@
           <button class="panel-close" type="button" data-close="buildings" aria-label="Schließen">×</button>
           <h3>Gebäude</h3>
           <div id="bay-buildings"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Die Schatzkarte in drei Teilen -->
+    <div id="map" class="overlay" hidden>
+      <div id="map-card" class="parchment">
+        <button id="map-close" class="panel-close" type="button" aria-label="Schließen">×</button>
+        <h2 id="map-title"></h2>
+        <p id="map-intro"></p>
+        <p id="map-message" class="error" role="alert" hidden></p>
+        <div id="map-pieces"></div>
+        <p id="map-goal"></p>
+      </div>
+    </div>
+
+    <!-- Szenenbild bei besonderen Ereignissen -->
+    <div id="scene" class="overlay" hidden>
+      <div id="scene-card">
+        <h2 id="scene-title" class="parchment"></h2>
+        <div id="scene-foot" class="parchment">
+          <p id="scene-text"></p>
+          <button id="scene-next" type="button">Weiter</button>
         </div>
       </div>
     </div>

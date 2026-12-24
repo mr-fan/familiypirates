@@ -6,7 +6,7 @@ import { buildingPicture, shipPicture } from '../client/src/ui.ts';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Game } from '../server/src/game.ts';
-import { NATIONS, type ShipInfo } from '../shared/protocol.ts';
+import { MAP_PIECES, NATIONS, SCENE_PICTURES, type ShipInfo } from '../shared/protocol.ts';
 import { projectRoot, realConfig, seededRandom } from './helpers.ts';
 
 const game = new Game(realConfig(), seededRandom(1));
@@ -112,6 +112,20 @@ describe('Berge, Bäume und Städte', () => {
     }
   });
 
+  it('lässt die Schatzorte frei und hat für jeden ein Bild', () => {
+    expect(world.landmarks.length).toBeGreaterThan(5);
+    for (const landmark of world.landmarks) {
+      expect(objekte.has(landmark.id), landmark.id).toBe(true);
+      expect(game.world.isLandAt(landmark.x * 64, landmark.y * 64), landmark.id).toBe(true);
+      for (const prop of props) {
+        if (prop.frame.startsWith('steg_') || prop.frame.startsWith('kai_')) continue;
+        expect(Math.hypot(prop.x - landmark.x * 64, prop.y - landmark.y * 64), `${prop.frame} bei ${landmark.id}`).toBeGreaterThan(48);
+      }
+      // Die Hinweise bleiben auf dem Server.
+      expect(Object.keys(landmark).sort()).toEqual(['id', 'name', 'x', 'y']);
+    }
+  });
+
   it('sieht bei jedem Aufruf gleich aus', () => {
     expect(buildScenery(world, game.ports, bays, land, 'tortuga')).toEqual(props);
   });
@@ -210,8 +224,16 @@ describe('Bilder', () => {
     for (const good of game.goods) {
       expect(existsSync(join(assets, 'piratenspiel', 'einzeln', 'PNG', 'symbole', `symbol_${good.symbol}.png`)), good.id).toBe(true);
     }
-    for (const scene of ['titel', 'bucht', 'hafen', 'taverne', 'gouverneur', 'stadt_england', 'stadt_spanien', 'stadt_piratennest']) {
+    for (const scene of ['titel', 'bucht', 'hafen', 'taverne', 'gouverneur', 'piratenkoenig', 'stadt_england', 'stadt_spanien', 'stadt_piratennest', ...SCENE_PICTURES]) {
       expect(existsSync(join(assets, 'szenen', `${scene}.jpg`)), scene).toBe(true);
+    }
+    // Schatzkarte: Bilder der drei Teile und alles, was die Szene dazu zeigt.
+    for (let piece = 1; piece <= MAP_PIECES; piece++) {
+      expect(existsSync(join(assets, 'piratenspiel', 'einzeln', 'PNG', 'schatz', `kartenteil_${piece}.png`))).toBe(true);
+    }
+    for (const frame of ['flaschenpost', 'schatzkreuz', 'truhe_offen']) expect(atlas('objekte').has(frame), frame).toBe(true);
+    for (const symbol of ['karte', 'fernrohr', 'piratenkoenig']) {
+      expect(existsSync(join(assets, 'piratenspiel', 'einzeln', 'PNG', 'symbole', `symbol_${symbol}.png`)), symbol).toBe(true);
     }
   });
 });

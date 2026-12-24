@@ -12,7 +12,10 @@ import {
   type GoodInfo,
   type IslandInfo,
   type PortInfo,
+  type PortPrice,
+  type QuestsInfo,
   type Rudder,
+  type SceneMsg,
   type Sails,
   type ServerMsg,
   type ShipInfo,
@@ -89,7 +92,21 @@ export class Session {
     buildings: {},
     storage: {},
     storageCapacity: 0,
+    map: { hints: [], target: null },
   };
+  /** Die gemeinsamen Aufgaben: Schatzkarte, gesuchte Ware, Schatzflotte, Gerüchte. */
+  quests: QuestsInfo = {
+    hunt: null,
+    piecePrice: 0,
+    pieceSellPrice: 0,
+    giveRange: 0,
+    digRange: 0,
+    demand: null,
+    fleet: null,
+    rumours: [],
+  };
+  /** Zählt hoch, wenn sich bei den Aufgaben etwas ändert. */
+  questsVersion = 0;
   /** Was man am Schiff und in der Bucht bauen kann, mit Kosten je Stufe. */
   upgrades: BuildOption[] = [];
   buildings: BuildOption[] = [];
@@ -102,11 +119,14 @@ export class Session {
   hirePrice = 0;
   /** Die gemeinsame Pirateninsel. */
   island: IslandInfo | null = null;
-  private readonly listeners: { you: (() => void)[]; island: (() => void)[]; failed: ((text: string) => void)[] } = {
-    you: [],
-    island: [],
-    failed: [],
-  };
+  private readonly listeners: {
+    you: (() => void)[];
+    island: (() => void)[];
+    quests: (() => void)[];
+    failed: ((text: string) => void)[];
+  } = { you: [], island: [], quests: [], failed: [] };
+  /** Wird aufgerufen, wenn der Server ein Szenenbild zeigen lässt (z. B. Schatz gefunden). */
+  onScene: (scene: SceneMsg) => void = () => {};
   /** Bis wann (eigene Uhr) die linke und rechte Breitseite nachladen, und wie lange das dauert. */
   reload = { left: 0, right: 0, durationMs: 1 };
   /** Wird aufgerufen, wenn es etwas zu zeigen gibt: Treffer, Einschlag, versenktes Schiff. */
@@ -131,6 +151,34 @@ export class Session {
   /** Meldet sich, wenn sich auf der Pirateninsel etwas getan hat. */
   onIsland(listener: () => void): void {
     this.listeners.island.push(listener);
+  }
+
+  /** Meldet sich, wenn sich bei Schatzkarte, Gerüchten oder Schatzflotte etwas getan hat. */
+  onQuests(listener: () => void): void {
+    this.listeners.quests.push(listener);
+  }
+
+  /** Der Preis, der in diesem Hafen gerade gilt: Eine gesuchte Ware bringt mehr. */
+  priceAt(port: PortInfo, goodId: string): PortPrice | undefined {
+    const demand = this.quests.demand;
+    if (demand && demand.portId === port.id && demand.goodId === goodId) return { buy: demand.buy, sell: demand.sell };
+    return Object.hasOwn(port.prices, goodId) ? port.prices[goodId] : undefined;
+  }
+
+  buyPiece(): void {
+    if (this.phase === 'playing') this.send({ type: 'buyPiece' });
+  }
+
+  sellPiece(piece: number): void {
+    if (this.phase === 'playing') this.send({ type: 'sellPiece', piece });
+  }
+
+  givePiece(piece: number, to: number): void {
+    if (this.phase === 'playing') this.send({ type: 'givePiece', piece, to });
+  }
+
+  dig(): void {
+    if (this.phase === 'playing') this.send({ type: 'dig' });
   }
 
   /** Meldet sich, wenn der Server einen Handel, Ausbau oder eine Einzahlung abgelehnt hat. */
@@ -273,6 +321,8 @@ export class Session {
         this.bays = msg.bays;
         this.baysVersion++;
         this.island = msg.island;
+        this.quests = msg.quests;
+        this.questsVersion++;
         this.you = msg.you;
         this.setShips(msg.ships);
         const stepMs = 1000 / msg.tickRate;
@@ -291,8 +341,17 @@ export class Session {
         }
         this.events.onNotice(null, false);
         for (const listener of this.listeners.you) listener();
+        for (const listener of this.listeners.quests) listener();
         break;
       }
+      case 'quests':
+        this.quests = msg.quests;
+        this.questsVersion++;
+        for (const listener of this.listeners.quests) listener();
+        break;
+      case 'scene':
+        this.onScene(msg);
+        break;
       case 'you':
         this.you = msg.you;
         for (const listener of this.listeners.you) listener();

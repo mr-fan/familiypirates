@@ -6,7 +6,7 @@ Piratenbande der Karibik: ein Piratenspiel fürs Heim-LAN. Die Idee, die Etappen
 
 - Es wird Etappe für Etappe gebaut. Die nächste Etappe beginnt erst, wenn der Nutzer die vorige selbst getestet hat. Nichts aus späteren Etappen vorziehen.
 - Punkte mit **[Vorschlag]** in `KONZEPT.md` sind nicht entschieden. Vor dem Umsetzen nachfragen oder die Annahme klar benennen.
-- Stand: Etappe 1 (segeln, sich sehen, Wiedereinstieg), Etappe 2 (Häfen, Handel, Gold, Speicherstand), Etappe 3 (Breitseiten, Schaden, Computerschiffe, Beute, Wind) und Etappe 4 (Schiffsausbau, Crew, eigene Bucht, Pirateninsel) sind umgesetzt. Dazu Startbild und Hafenansicht mit Hafen, Taverne und Gouverneur. Ein Zwischenschritt vor Etappe 5 hat die Grafiken aus dem Paket Piratenspiel-Assets eingebaut: Schiffsklassen, Gebäudebilder, Landschaft, Städte und Effekte.
+- Stand: Etappe 1 (segeln, sich sehen, Wiedereinstieg), Etappe 2 (Häfen, Handel, Gold, Speicherstand), Etappe 3 (Breitseiten, Schaden, Computerschiffe, Beute, Wind) und Etappe 4 (Schiffsausbau, Crew, eigene Bucht, Pirateninsel) sind umgesetzt. Dazu Startbild und Hafenansicht mit Hafen, Taverne und Gouverneur. Ein Zwischenschritt vor Etappe 5 hat die Grafiken aus dem Paket Piratenspiel-Assets eingebaut: Schiffsklassen, Gebäudebilder, Landschaft, Städte und Effekte. Etappe 5 (Schatzkarte in drei Teilen, Schatzflotte, Gerüchte und gesuchte Waren, Szenenbilder) ist umgesetzt. Auf Etappe 6 verschoben: Kaperbriefe, Ansehen, Aufträge vom Gouverneur.
 - Welcher Bereich der Hafenansicht in welcher Etappe Inhalt bekommt, steht in `KONZEPT.md` unter „Hafenansicht“.
 
 ## Befehle
@@ -85,6 +85,18 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 - Ein Schiff, das in einem Schritt schon gesunken ist, darf nicht noch einmal getroffen werden (`canDamage`). Sonst gibt es Beute und Verluste mehrfach.
 - Neue Werte am Spieler gehören in `exportState`, `importState` und `youState`. Ältere Spielstände ohne das Feld müssen weiter laden.
 
+## Gemeinsame Aufgaben (Etappe 5)
+
+- Alles dazu steht in `server/src/quests.ts`, die Werte in `data/events.json`, die Schatzorte mit ihren Hinweisen in `data/world.json` unter `landmarks`.
+- Geheim bleibt, wo der Schatz liegt. `quests.info()` ist für alle (wo die Teile sind, Gerüchte, gesuchte Ware, Schatzflotte). Hinweise und Ziel stehen nur in `youState().map` des Besitzers, das Ziel erst mit allen drei Teilen. Die Hinweistexte der Schatzorte gehen nie an Clients (`World.info` lässt sie weg). `tests/quests.test.ts` prüft das.
+- Wer ein Kartenteil gefunden, gekauft oder weitergegeben hat, steht in dessen `contributors` und bekommt beim Graben denselben Anteil wie alle anderen. Verkaufen streicht ihn dort.
+- Der Preis, der in einem Hafen gerade gilt, kommt immer aus `quests.priceAt` (Server) und `session.priceAt` (Client), nie direkt aus `port.prices`. Die festen Preise in `PortInfo` ändern sich nicht.
+- Schiffe der Schatzflotte sind `Npc` mit `fleet`. Sie werden mit `npcs.addFleetShip` eingesetzt, kommen nach dem Versenken nicht wieder und werden mit `npcs.removeFleetShips` vom Meer genommen. Die Galeone zählt als Handelsschiff (wehrt sich nur), das Geleit als Patrouille.
+- Meldungen an alle: Ereignis `toastAll`. Szenenbilder: Ereignis `scene` an jeden Beteiligten. Neue Bilder in `SCENE_PICTURES` (`shared/protocol.ts`) eintragen und nach `client/public/assets/szenen/` legen.
+- Texte baut der Server zusammen (Gerüchte, Szenen). Auf Mehrzahl achten: „Tortuga sucht dringend Kanonen“ statt „wird gesucht“.
+- Die laufende Suche steht im Spielstand (`quests.exportState`). Gesuchte Ware und Schatzflotte nicht.
+- Zum Ausprobieren mit kurzen Wartezeiten: `data/` kopieren, in der Kopie `events.json` ändern und mit `DATA_DIR=/pfad npm start` starten.
+
 ## Grafiken aus dem Paket Piratenspiel-Assets
 
 - Das Paket liegt entpackt in `client/public/assets/piratenspiel/`. Seine `LIESMICH.md` erklärt die Atlanten, `ausbau.json` ordnet Bilder den Ausbaustufen zu, `uebersichten/` zeigt alle Teile mit Namen.
@@ -98,8 +110,8 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 
 ## Hafenansicht und Szenenbilder
 
-- Die Bilder liegen in `client/public/assets/szenen/`: `titel.jpg`, `stadt_<view>.jpg` je Stadtbild, dazu `hafen.jpg`, `taverne.jpg`, `gouverneur.jpg` und `bucht.jpg` (Fenster der eigenen Bucht). Noch nicht eingebaut, für Etappe 5 vorgesehen: `piratenkoenig.jpg` (Empfang im Piratennest), `schatzsuche.jpg`, `verwandte_frau.jpg` und `verwandter_mann.jpg` (Ereignisse). Die erlaubten Werte für `view` stehen als `PORT_VIEWS` in `shared/protocol.ts`.
-- `client/src/portPanel.ts` zeigt die Hafenansicht, `client/src/bayPanel.ts` die eigene Bucht, beide als HTML über dem Spiel. Gemeinsame Helfer stehen in `client/src/ui.ts`. Neue Bereiche bekommen dort einen Raum und in `index.html` eine Tafel. Bestehende Formulare (z. B. der Handelsposten) werden weiterverwendet.
+- Die Bilder liegen in `client/public/assets/szenen/`: `titel.jpg`, `stadt_<view>.jpg` je Stadtbild, dazu `hafen.jpg`, `taverne.jpg`, `gouverneur.jpg`, `piratenkoenig.jpg` (Empfang im Piratennest) und `bucht.jpg` (Fenster der eigenen Bucht). Für Ereignisse: `schatzsuche.jpg`, `verwandte_frau.jpg` und `verwandter_mann.jpg` (`client/src/scenePanel.ts`). Die erlaubten Werte für `view` stehen als `PORT_VIEWS` in `shared/protocol.ts`.
+- `client/src/portPanel.ts` zeigt die Hafenansicht, `client/src/bayPanel.ts` die eigene Bucht, `client/src/mapPanel.ts` die Schatzkarte, alle als HTML über dem Spiel. Gemeinsame Helfer stehen in `client/src/ui.ts`. Neue Bereiche bekommen dort einen Raum und in `index.html` eine Tafel. Bestehende Formulare (z. B. der Handelsposten) werden weiterverwendet.
 - Wunsch des Projektinhabers: Die Szenenbilder bleiben frei. Keine Tafel ist von allein offen. Jede klappt erst nach einem Klick auf ihr Schild im Bild auf (`spotButton` in `ui.ts`) und hat ein Kreuz zum Zuklappen. Die Schilder sitzen in Prozent der Bildgröße auf der passenden Stelle: `TOWN_SPOTS` und `ROOM_SPOTS` in `portPanel.ts`, `SPOTS` in `bayPanel.ts`. Kommt ein neues Bild, die Stellen neu setzen.
 
 ## Sprache

@@ -3,7 +3,7 @@
 // Browser- noch Node-Funktionen verwenden.
 
 /** Wird erhöht, sobald sich das Nachrichtenformat ändert. */
-export const PROTOCOL_VERSION = 5;
+export const PROTOCOL_VERSION = 6;
 
 export const NAME_MAX_LENGTH = 16;
 /** Längste Nachricht, die der Server von einem Client annimmt (Zeichen). */
@@ -96,6 +96,33 @@ export interface DonateMsg {
   amount: number;
 }
 
+/** Eine Schatzkarte besteht aus so vielen Teilen. */
+export const MAP_PIECES = 3;
+
+/** Das Kartenteil kaufen, das in der Taverne dieses Hafens angeboten wird. */
+export interface BuyPieceMsg {
+  type: 'buyPiece';
+}
+
+/** Ein eigenes Kartenteil in der Taverne verkaufen (piece: 0 bis 2). */
+export interface SellPieceMsg {
+  type: 'sellPiece';
+  piece: number;
+}
+
+/** Ein eigenes Kartenteil einem Kapitän in der Nähe geben. */
+export interface GivePieceMsg {
+  type: 'givePiece';
+  piece: number;
+  /** Nummer des Kapitäns, der das Teil bekommt. */
+  to: number;
+}
+
+/** Am Schatzort graben. Geht nur mit der ganzen Karte. */
+export interface DigMsg {
+  type: 'dig';
+}
+
 export type ClientMsg =
   | JoinMsg
   | InputMsg
@@ -106,7 +133,11 @@ export type ClientMsg =
   | HireMsg
   | BuildMsg
   | StoreMsg
-  | DonateMsg;
+  | DonateMsg
+  | BuyPieceMsg
+  | SellPieceMsg
+  | GivePieceMsg
+  | DigMsg;
 
 // ---------------------------------------------------------------------------
 // Server -> Client
@@ -124,6 +155,16 @@ export type ZoneKind = (typeof ZONE_KINDS)[number];
 export interface FeatureInfo {
   /** Bildname im Atlas "objekte". */
   sprite: string;
+  /** Mitte in Kacheln. */
+  x: number;
+  y: number;
+}
+
+/** Ein markanter Punkt an Land, an dem ein Schatz liegen kann. */
+export interface LandmarkInfo {
+  /** Kennung und zugleich Bildname im Atlas "objekte", z. B. "schaedelfels". */
+  id: string;
+  name: string;
   /** Mitte in Kacheln. */
   x: number;
   y: number;
@@ -153,6 +194,8 @@ export interface WorldInfo {
    */
   landscape: string[];
   features: FeatureInfo[];
+  /** Schatzorte. Wo gerade ein Schatz liegt, verrät der Server nicht. */
+  landmarks: LandmarkInfo[];
   labels: LabelInfo[];
 }
 
@@ -265,6 +308,50 @@ export interface IslandInfo {
   contributions: { name: string; gold: number; goods: Record<string, number> }[];
 }
 
+/** Wo ein Teil der Schatzkarte gerade ist. Das dürfen alle wissen. */
+export interface PieceInfo {
+  /** Flaschenpost im Meer, an Bord eines Piraten, in einer Taverne oder bei einem Kapitän. */
+  where: 'bottle' | 'pirate' | 'tavern' | 'player';
+  /** Bei 'bottle': Ort in Pixeln. */
+  x?: number;
+  y?: number;
+  /** Bei 'tavern': der Hafen. */
+  portId?: string;
+  /** Bei 'player': der Kapitän. */
+  holderId?: number;
+  holderName?: string;
+}
+
+/** Wonach die Schatzkarte führt: zu einem Schatz oder zu einem verschollenen Verwandten. */
+export type HuntKind = 'treasure' | 'family';
+
+/** Die gemeinsamen Aufgaben: Schatzkarte, gesuchte Ware, Schatzflotte, Gerüchte. */
+export interface QuestsInfo {
+  /** Die laufende Suche. null in der Pause zwischen zwei Suchen. */
+  hunt: { id: number; kind: HuntKind; pieces: PieceInfo[] } | null;
+  /** Preis für ein Kartenteil in der Taverne (kaufen und verkaufen). */
+  piecePrice: number;
+  pieceSellPrice: number;
+  /** So nah (in Pixeln) müssen zwei Schiffe sein, um ein Kartenteil zu übergeben. */
+  giveRange: number;
+  /** So nah muss ein Schiff am Schatzort liegen, um zu graben. */
+  digRange: number;
+  /** Eine Ware, die ein Hafen gerade dringend sucht, mit den Preisen, die dort jetzt gelten. */
+  demand: { portId: string; goodId: string; buy: number; sell: number } | null;
+  /** Die Schatzflotte, solange sie unterwegs ist: Nummer der Galeone. */
+  fleet: { galleonId: number } | null;
+  /** Was man sich in den Tavernen erzählt. */
+  rumours: string[];
+}
+
+/** Die eigenen Kartenteile. Das erfährt nur der Spieler selbst. */
+export interface MapState {
+  /** Hinweis je Kartenteil. Leer, wenn man das Teil nicht hat. */
+  hints: string[];
+  /** Mit der ganzen Karte: der Schatzort in Pixeln. */
+  target: { x: number; y: number; name: string } | null;
+}
+
 /** Was nur der Spieler selbst über sein Schiff und seine Bucht erfährt. */
 export interface YouState {
   gold: number;
@@ -289,6 +376,8 @@ export interface YouState {
   /** Waren im Lager der Bucht und wie viel hineinpasst. */
   storage: Record<string, number>;
   storageCapacity: number;
+  /** Die eigenen Teile der Schatzkarte. */
+  map: MapState;
 }
 
 /** Wer ein Schiff steuert. */
@@ -354,8 +443,27 @@ export interface WelcomeMsg {
   buildings: BuildOption[];
   bays: BayInfo[];
   island: IslandInfo | null;
+  quests: QuestsInfo;
   you: YouState;
   ships: ShipInfo[];
+}
+
+/** Bei den gemeinsamen Aufgaben hat sich etwas getan. */
+export interface QuestsMsg {
+  type: 'quests';
+  quests: QuestsInfo;
+}
+
+/** Bilder für Ereignisse (assets/szenen/<Name>.jpg). */
+export const SCENE_PICTURES = ['schatzsuche', 'verwandte_frau', 'verwandter_mann'] as const;
+export type ScenePicture = (typeof SCENE_PICTURES)[number];
+
+/** Ein großes Bild mit kurzem Text, z. B. "Schatz gefunden". */
+export interface SceneMsg {
+  type: 'scene';
+  picture: ScenePicture;
+  title: string;
+  text: string;
 }
 
 /** Eine Bucht hat einen Besitzer bekommen oder wurde ausgebaut. */
@@ -405,12 +513,13 @@ export interface FiredMsg {
 }
 
 /**
- * Etwas zum Anzeigen: Treffer, Einschlag im Wasser oder an Land, versenktes Schiff.
+ * Etwas zum Anzeigen: Treffer, Einschlag im Wasser oder an Land, versenktes Schiff,
+ * Graben an einem Schatzort.
  * Bei 'sunk' steht in id, welches Schiff es war.
  */
 export interface FxMsg {
   type: 'fx';
-  kind: 'hit' | 'splash' | 'land' | 'sunk';
+  kind: 'hit' | 'splash' | 'land' | 'sunk' | 'dig';
   x: number;
   y: number;
   id?: number;
@@ -438,6 +547,8 @@ export type ServerMsg =
   | FailedMsg
   | BaysMsg
   | IslandMsg
+  | QuestsMsg
+  | SceneMsg
   | FiredMsg
   | FxMsg
   | ToastMsg
@@ -505,6 +616,18 @@ export function parseClientMsg(raw: string): ClientMsg | null {
     const { id } = data;
     if (typeof id !== 'string' || !ID_PATTERN.test(id)) return null;
     return { type: data.type, id };
+  }
+
+  if (data.type === 'buyPiece' || data.type === 'dig') {
+    return { type: data.type };
+  }
+
+  if (data.type === 'sellPiece' || data.type === 'givePiece') {
+    const { piece, to } = data;
+    if (typeof piece !== 'number' || !Number.isInteger(piece) || piece < 0 || piece >= MAP_PIECES) return null;
+    if (data.type === 'sellPiece') return { type: 'sellPiece', piece };
+    if (typeof to !== 'number' || !Number.isInteger(to) || to < 1 || to > 1_000_000) return null;
+    return { type: 'givePiece', piece, to };
   }
 
   if (data.type === 'hire') {

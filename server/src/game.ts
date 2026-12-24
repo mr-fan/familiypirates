@@ -13,6 +13,7 @@ import {
   type PortInfo,
   type Rudder,
   type Sails,
+  type ScenePicture,
   type ShipInfo,
   type ShipKind,
   type ShipState,
@@ -24,6 +25,7 @@ import { Economy, type SavedIsland } from './economy.ts';
 import { Nav } from './nav.ts';
 import { NpcDirector, type Npc } from './npc.ts';
 import { buildPorts } from './ports.ts';
+import { Quests, type SavedQuests } from './quests.ts';
 import { Wind, normalizeAngle } from './wind.ts';
 import { World } from './world.ts';
 
@@ -104,8 +106,11 @@ export type GameEvent =
   | { type: 'roster' }
   | { type: 'bays' }
   | { type: 'island' }
+  | { type: 'quests' }
   | { type: 'you'; playerId: number }
   | { type: 'toast'; playerId: number; text: string }
+  | { type: 'toastAll'; text: string }
+  | { type: 'scene'; playerId: number; picture: ScenePicture; title: string; text: string }
   | { type: 'fired'; playerId: number; side: 'left' | 'right'; reloadMs: number }
   | { type: 'fx'; kind: FxMsg['kind']; x: number; y: number; id?: number };
 
@@ -141,6 +146,7 @@ export interface SaveData {
   nextId: number;
   players: SavedPlayer[];
   island: SavedIsland;
+  quests: SavedQuests;
 }
 
 export type JoinResult =
@@ -164,6 +170,7 @@ export class Game {
   readonly random: () => number;
   readonly npcs: NpcDirector;
   readonly economy: Economy;
+  readonly quests: Quests;
   tick = 0;
   /** true, sobald sich etwas geändert hat, das gespeichert werden sollte. */
   dirty = false;
@@ -198,6 +205,7 @@ export class Game {
     this.ports = buildPorts(config.ports, this.world);
     this.npcs = new NpcDirector(this, config.npcs);
     this.economy = new Economy(this, config);
+    this.quests = new Quests(this, config);
   }
 
   getPlayer(id: number): Player | undefined {
@@ -206,6 +214,11 @@ export class Game {
 
   onlinePlayers(): Player[] {
     return [...this.players.values()].filter((p) => p.online);
+  }
+
+  /** Die Werte eines Schiffstyps aus ships.json, ohne Verbesserungen. */
+  shipTypeById(id: string): ShipType | undefined {
+    return Object.hasOwn(this.ships, id) ? this.ships[id] : undefined;
   }
 
   /** Die Werte eines Schiffs. Bei Spielern mit allen Verbesserungen. */
@@ -340,6 +353,7 @@ export class Game {
     this.wind.step(dt);
     this.npcs.step(dt);
     this.economy.step(dt);
+    this.quests.step(dt);
 
     for (const player of this.players.values()) {
       if (!player.online) continue;
@@ -560,11 +574,13 @@ export class Game {
     const sharers = [...npc.lootShares]
       .map((id) => this.players.get(id))
       .filter((p): p is Player => p !== undefined && p.online);
+    let lastHit: Player | undefined;
     if (sharers.length > 0) {
       // Piratenehre: Die Beute wird gleichmäßig unter allen geteilt, die
       // getroffen haben. Was nicht aufgeht, kommt in die Kasse der Pirateninsel.
       // Braucht die Insel nichts mehr, bekommt es der letzte Treffer.
       const last = sharers.find((p) => p.id === npc.lastHitBy) ?? sharers[0];
+      lastHit = last;
       const [goldLow, goldHigh] = npc.def.lootGold;
       const gold = goldLow + Math.floor(this.random() * (goldHigh - goldLow + 1));
       const share = Math.floor(gold / sharers.length);
@@ -606,6 +622,7 @@ export class Game {
       this.dirty = true;
     }
     this.npcs.kill(npc);
+    this.quests.onNpcSunk(npc, sharers, lastHit);
   }
 
   private sinkPlayer(player: Player, by: Player | undefined): void {
@@ -702,6 +719,7 @@ export class Game {
       buildings: { ...player.buildings },
       storage: { ...player.storage },
       storageCapacity: this.economy.storageCapacity(player),
+      map: this.quests.mapState(player),
     };
   }
 
@@ -714,8 +732,8 @@ export class Game {
     if (!player || !player.online || player.sunkFor > 0) return { ok: false, problem: 'offline' };
     const port = this.ports.find((p) => p.id === portId);
     if (!port) return { ok: false, problem: 'port' };
-    // Object.hasOwn: Namen wie "constructor" dürfen nicht als Ware durchgehen.
-    const price = Object.hasOwn(port.prices, goodId) ? port.prices[goodId] : undefined;
+    // Der Preis, der gerade gilt: Eine gesuchte Ware bringt mehr.
+    const price = this.quests.priceAt(port, goodId);
     if (!price) return { ok: false, problem: 'good' };
     if (!Number.isInteger(wanted) || wanted < 1) return { ok: false, problem: 'nothing' };
     if (Math.hypot(player.x - port.dock.x, player.y - port.dock.y) > this.tradeRange) {
@@ -757,9 +775,8 @@ export class Game {
     for (const npc of this.npcs.list) {
       if (npc.alive) {
         const type = this.ships[npc.shipType];
-        // Patrouillen fahren unter der Flagge ihres Heimathafens.
-        const nation = npc.kind === 'patrol' ? (npc.home?.flag ?? '') : '';
-        list.push({ id: npc.id, name: npc.name, kind: npc.kind, look: 0, model: type?.model ?? 'brigg', nation, maxHp: type?.hull ?? 1 });
+        // Patrouillen fahren unter der Flagge ihres Heimathafens, die Schatzflotte unter ihrer eigenen.
+        list.push({ id: npc.id, name: npc.name, kind: npc.kind, look: 0, model: type?.model ?? 'brigg', nation: npc.nation, maxHp: npc.maxHp });
       }
     }
     return list;
@@ -812,6 +829,7 @@ export class Game {
         storage: { ...p.storage },
       })),
       island: this.economy.exportIsland(),
+      quests: this.quests.exportState(),
     };
   }
 
@@ -822,7 +840,7 @@ export class Game {
    */
   importState(raw: unknown): number {
     if (typeof raw !== 'object' || raw === null) return 0;
-    const data = raw as { players?: unknown; nextId?: unknown; island?: unknown };
+    const data = raw as { players?: unknown; nextId?: unknown; island?: unknown; quests?: unknown };
     if (!Array.isArray(data.players)) return 0;
     this.economy.importIsland(data.island);
 
@@ -899,6 +917,9 @@ export class Game {
       this.players.set(id, player);
       highestId = Math.max(highestId, id);
     }
+
+    // Erst jetzt: Die Kartenteile gehören Kapitänen, die dafür bekannt sein müssen.
+    this.quests.importState(data.quests);
 
     const savedNext = finite(data.nextId) && Number.isInteger(data.nextId) ? data.nextId : 1;
     this.nextId = Math.max(this.nextId, savedNext, highestId + 1);

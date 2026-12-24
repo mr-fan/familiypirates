@@ -41,28 +41,34 @@ Wer in einem Hafen anlegt, sieht zuerst ein Bild der Stadt, passend zur Nation (
 | Hafen | Werft: Schiff ausbauen | 4 (gebaut) |
 | Taverne | Crew anheuern | 4 (gebaut) |
 | Piratennest | Festung der Piratenbande: gemeinsam einzahlen | 4 (gebaut) |
-| Taverne | Gerüchte und Aufträge | 5 |
-| Empfang beim Gouverneur | Aufträge | 5 |
-| Empfang beim Gouverneur | Statusereignisse, Ansehen bei der Nation | 6 |
-| Piratenkönig und Piratenkönigin | Im Piratennest statt des Gouverneurs: Aufträge und später Statusereignisse | 5 und 6 |
+| Taverne | Gerüchte, Kartenteile kaufen und verkaufen | 5 (gebaut) |
+| Empfang beim Gouverneur | Der Gouverneur lässt ausrichten, welche Ware seine Stadt gerade sucht | 5 (gebaut) |
+| Piratenkönig und Piratenkönigin | Im Piratennest statt des Gouverneurs: die Aufgaben der Bande (Schatzkarte, Schatzflotte, Festung) | 5 (gebaut) |
+| Empfang beim Gouverneur | Aufträge, Kaperbriefe, Ansehen bei der Nation | 6 |
+| Piratenkönig und Piratenkönigin | Statusereignisse | 6 |
 
 In jedem Bild sitzen Schilder auf den passenden Stellen (z. B. Werft am großen Schiff, Handel am Handelsposten). Die Tafeln mit den Formularen klappen erst nach einem Klick auf das Schild auf, damit die Bilder nicht verdeckt sind und man nur öffnet, was man braucht. Das gilt auch für die eigene Bucht (Gebäude bauen, Lager).
 
-Taverne und Gouverneur sind schon zu betreten, zeigen aber vorerst nur ihr Bild und einen Hinweis. Ein Piratennest hat keinen Gouverneur. Dort empfangen später Piratenkönig und Piratenkönigin (Bild liegt bereit: `piratenkoenig.jpg`).
+Ein Piratennest hat keinen Gouverneur. Dort empfangen Piratenkönig und Piratenkönigin.
 
-**Bilder für Ereignisse**, liegen bereit und werden mit Etappe 5 eingebaut:
+**Bilder für Ereignisse**, seit Etappe 5 eingebaut:
 
 | Bild | Ereignis |
 |---|---|
 | `schatzsuche.jpg` | Schatz gefunden |
 | `verwandte_frau.jpg`, `verwandter_mann.jpg` | Verschollene Verwandte gefunden (zwei Fassungen: Frau und Mann) |
 
-### Gerüchte und wechselnde Preise **[Vorschlag, für später]**
+### Gerüchte und wechselnde Preise **[Vorschlag]**
 - Preise bleiben nicht fest, sondern wechseln mit der Zeit.
 - Ab und zu wird in einem Hafen eine bestimmte Ware gerade gesucht. Wer sie hinbringt, verdient gut. So entstehen kleine Handelsaufträge mit Gewinn, ganz ohne Entern.
 - Davon erfährt man passend zur Zeit um 1700: als Gerücht in der Taverne. Jeder Hafen bekommt dafür ein Tavernenbild.
 - Ein Zufallsgenerator bestimmt ganz simpel, ob es gerade ein Gerücht gibt, um welche Ware es geht und in welchem Hafen. Jedes Mal ein wenig anders.
-- Noch keiner Etappe zugeordnet. Dran ist es, wenn die Ereignisse gebaut werden.
+
+So ist es in Etappe 5 gebaut (alles **[Vorschlag]**, die Werte stehen in `data/events.json`):
+
+- Immer wieder sucht ein zufälliger Hafen eine zufällige Ware. Solange das anhält, zahlt er dafür deutlich mehr (Vorgabe: das 1,8-Fache, fünf Minuten lang). Es wird nur ausgewählt, was sich lohnt: Irgendwo anders gibt es die Ware billiger.
+- Davon erfährt man in jeder Taverne unter „Gerüchte“ und beim Gouverneur der Stadt, die sucht. Im Handelsposten steht dann „gesucht!“ an der Ware.
+- Die übrigen Preise bleiben fest. Dass alle Preise mit der Zeit schwanken, ist noch nicht gebaut.
 
 ### Kampf
 - Breitseiten nach links und rechts, mit Nachladezeit.
@@ -72,17 +78,35 @@ Taverne und Gouverneur sind schon zu betreten, zeigen aber vorerst nur ihr Bild 
 - Handelsschiffe greifen nie an. Sie wehren sich nur eine Weile gegen den, der sie beschossen hat. (Erkenntnis aus dem Test von Etappe 3.)
 - Patrouillen jagen einen Spieler nur, wenn sie seinen Angriff auf ein Handelsschiff oder eine Patrouille in ihrer Sichtweite gesehen haben. Ohne Zeugen bleibt ein Angriff ohne Folgen. (Erkenntnis aus dem Test von Etappe 3.)
 - Schwierigkeit: Die Zahl der Patrouillen je Hafen steht in `data/npcs.json` (`count`). Mehr Patrouillen machen das Kapern schwerer.
-- **Kaperbriefe und Ansehen [für später, Etappe 5 und 6]:** Jeder Spieler hat bei jeder Nation ein Ansehen. Ist es im Minus, greifen deren Patrouillen sofort an. Ist es im Plus, lassen sie ihn in Ruhe. Kaperbriefe der Nationen bestimmen, wen man angreifen darf, ohne Ansehen zu verlieren.
+- **Kaperbriefe und Ansehen [für später, Etappe 6]:** Jeder Spieler hat bei jeder Nation ein Ansehen. Ist es im Minus, greifen deren Patrouillen sofort an. Ist es im Plus, lassen sie ihn in Ruhe. Kaperbriefe der Nationen bestimmen, wen man angreifen darf, ohne Ansehen zu verlieren.
 - Beute von einem versenkten Computerschiff wird gleichmäßig unter allen Spielern geteilt, die getroffen haben. Ein Rest kommt in die Kasse der Pirateninsel („Beutekasse“).
 - Wer versenkt wird, verliert die halbe Ladung, behält sein Gold und startet repariert im nächsten Hafen. **[Vorschlag]**
 
 ### Schatzflotte (gemeinsame Aktion)
 - Taucht gelegentlich auf und ist für einen allein zu stark. Stärke abhängig davon, wie viele gerade mitspielen. **[Vorschlag]**
+
+So ist es in Etappe 5 gebaut (alles **[Vorschlag]**, die Werte stehen in `data/events.json`):
+
+- Eine Schatzgaleone mit Geleitschiffen unter spanischer Flagge zieht über die Karte: von Osten durchs Karibische Meer, vor Santiago de Cuba liegt sie eine Weile vor Anker, dann durch die Windward-Passage nach Norden. Alle bekommen eine Meldung, in den Tavernen hört man, wo sie zuletzt gesehen wurde, auf der Seekarte ist sie ein goldener Punkt.
+- Je Kapitän, der gerade mitspielt, fährt ein Geleitschiff mit (höchstens drei), und der Rumpf der Galeone wird stärker. Die Beute wächst mit, damit für jeden gleich viel bleibt.
+- Die Galeone wehrt sich, das Geleit jagt jeden, der sie beschießt. Vor Santiago liegt sie im sicheren Hafenbecken: Dort kann man sich sammeln und ihr danach auflauern.
+- Erreicht sie das Ende ihres Wegs, ist sie entkommen. Nach einer Pause kommt die nächste.
 - **Piratenehre:** Beute aus gemeinsamen Aktionen wird immer gleichmäßig unter allen Beteiligten geteilt. Das macht der Server automatisch. Ein Rest, der nicht aufgeht, kommt in die Kasse der gemeinsamen Pirateninsel. **[Vorschlag nur für den Rest]**
 
 ### Kartenteile und verschollene Familie
 - Hinweise sind auf die Spieler verteilt. Erst alle Teile zusammen zeigen das Ziel.
 - Teile kann man tauschen, verkaufen oder zurückhalten.
+
+So ist es in Etappe 5 gebaut (alles **[Vorschlag]**, die Werte stehen in `data/events.json`):
+
+- Eine Schatzkarte hat drei Teile. Eins treibt als Flaschenpost im Meer, eins bietet der Wirt einer Taverne an, eins hat ein Pirat an Bord und bekommt, wer ihn versenkt. Wo die Teile sind, hört man in den Tavernen.
+- Jedes Teil trägt einen Hinweis, den nur sein Besitzer liest: auf welcher Insel, an welcher Küste, und einen Rätselspruch zum Ort. Wer alle drei hat, sieht den Ort als rotes Kreuz auf der Seekarte.
+- Tauschen: Ein Teil kann man einem Kapitän geben, dessen Schiff in der Nähe liegt. Verkaufen: in jeder Taverne, der Wirt bietet es dann anderen an. Zurückhalten: geht, bringt aber nichts ein.
+- Piratenehre: Jeder, der ein Teil gefunden, gekauft oder weitergegeben hat, bekommt gleich viel vom Schatz. Mehr Helfer heißt nicht weniger für jeden. Wer sein Teil verkauft hat, hat seinen Lohn schon.
+- Gegraben wird vom Schiff aus, vor dem Schatzort, mit der ganzen Karte. Danach sehen alle Helfer das Szenenbild, und nach einer Pause kommt eine neue Karte mit einem neuen Ort.
+- Etwa jede dritte Karte ist ein Hilferuf: Am Ort wartet ein verschollener Verwandter (Tante, Onkel, Großmutter ...) des Kapitäns, der dort ankommt. Zum Dank gibt es Gold für alle Helfer.
+- Ist der Besitzer eines Teils lange nicht im Spiel, treibt es wieder als Flaschenpost im Meer. So bleibt keine Suche stecken. Die laufende Suche steht im Spielstand.
+- Noch nicht gebaut: Dass die Familie über mehrere Karten hinweg nach und nach gefunden wird und dafür etwas Bleibendes bringt.
 
 ### Landschaften und Schatzorte
 - Landschaften: Grasland, Dschungel, Savanne, Sumpf und Vulkaninsel, dazu Teiche, Berge und Wege.
@@ -93,7 +117,8 @@ Taverne und Gouverneur sind schon zu betreten, zeigen aber vorerst nur ihr Bild 
 Stand nach dem Zwischenschritt vor Etappe 5:
 
 - Gebaut: Dschungel, Savanne, Sumpf und ein See als Flächen auf den Inseln, dazu Bäume, Büsche und Felsen. Passend zur echten Karte: die Sierra Maestra auf Kuba, die Blue Mountains auf Jamaika, die Cordillera Central und der Enriquillo-See auf Hispaniola. Die Landschaft steht in `data/world.json` (`landscape`, `features`) und ist nur zum Ansehen da.
-- Noch nicht gebaut: Vulkaninsel (passt erst, wenn die Karte bis zu den Kleinen Antillen reicht), Wege, die Schatzorte und das Graben. Die Schatzorte gehören zu Etappe 5.
+- Gebaut in Etappe 5: elf Schatzorte an den Küsten (Schädelfels, Tempelruine, Alter Anker, Gekreuzte Palmen, Totempfahl, Schiffswrack, Steinkopf, Höhle, Walskelett, Strandhütte, Steinkreis) und das Graben. Die Orte mit ihren Hinweisen stehen in `data/world.json` unter `landmarks`. Der Server wählt den Ort und verrät ihn erst mit der ganzen Karte.
+- Noch nicht gebaut: Vulkaninsel (passt erst, wenn die Karte bis zu den Kleinen Antillen reicht) und Wege.
 
 ### Der böse Pirat (gemeinsamer Gegner)
 - Zieht über die Karte, wird mit der Zeit stärker und greift Häfen und Basen an.
@@ -125,7 +150,8 @@ Stand nach dem Zwischenschritt vor Etappe 5:
 - Gebaut: Die Festung auf Tortuga hat 3 Stufen und wächst auf der Karte mit. Davor steht dort eine Baustelle.
 - Gebaut: Patrouillen fahren unter der Flagge ihres Hafens mit den Segeln ihrer Nation (England, Spanien, Frankreich, Holland; Ergänzungspaket „Schiffe der vier Nationen“). Über den Häfen weht die Flagge.
 - Für später aus dem Ergänzungspaket: Handelsschiffe je Nation (sinnvoll mit den Kaperbriefen, Etappe 5 oder 6), das Linienschiff als größtes Schiff (braucht eine eigene Kollisionsform, z. B. als Geleit der Schatzflotte), Wappen und Kartenpunkte der Nationen.
-- Noch nicht gebaut: Bauzeit mit Baustelle für Gebäude der Bucht (gebaut wird sofort), Trümmer nach Angriffen (Etappe 6), Schatzgaleone (Etappe 5), Schiff des Piratenkönigs (Etappe 6).
+- Gebaut in Etappe 5: die Schatzgaleone als Herz der Schatzflotte.
+- Noch nicht gebaut: Bauzeit mit Baustelle für Gebäude der Bucht (gebaut wird sofort), Trümmer nach Angriffen (Etappe 6), Schiff des Piratenkönigs (Etappe 6).
 
 ### Szenenbilder und Zwischensequenzen **[Vorschlag]**
 - **Szenenbilder:** Bei Ereignissen erscheint ein großes Bild mit kurzem Text, z. B. Schatz gefunden, Schatzflotte gesichtet, Verwandter gerettet, Basis angegriffen. Leichte Bewegung durch verschobene Bildebenen, Zoom und Partikel.
@@ -194,7 +220,7 @@ tests/
 - Das Paket selbst herunterladen und nach `client/public/assets/kenney_pirate_pack/` entpacken.
 - Für 3D-Sequenzen: Kenney Pirate Kit (3D-Modelle, CC0), https://kenney.nl/assets/pirate-kit
 - Eigene Ergänzung `Piratenspiel-Assets` im gleichen Stil: Landschaften, Schatzorte, Schiffe, Gebäude mit Ausbaustufen, Symbole, Oberfläche und animierte Effekte. Liegt entpackt in `client/public/assets/piratenspiel/`, die `LIESMICH.md` darin beachten. Zuordnung der Ausbaustufen in `ausbau.json`, Animationen in `animationen.json`. Getestet mit Phaser 4.3.0.
-- Aus dem Paket werden bisher benutzt: Schiffe, Gebäude, Landschaftsflächen, Bäume und Berge, Stege und Kais, Flaggen, Windrose, Warensymbole und die Animationen für Kielwasser, Mündungsfeuer, Treffer, Einschlag, Explosion, Untergang und Feuer. Noch nicht benutzt: Landmarken und Schatz, Ereignisse auf See (Strudel, Krake, Treibgut), Wege, Tafeln und Knöpfe.
+- Aus dem Paket werden bisher benutzt: Schiffe, Gebäude, Landschaftsflächen, Bäume und Berge, Stege und Kais, Flaggen, Windrose, Warensymbole und die Animationen für Kielwasser, Mündungsfeuer, Treffer, Einschlag, Explosion, Untergang und Feuer. Seit Etappe 5 auch Landmarken, Flaschenpost, Kartenteile, Schatzkreuz und Truhe. Noch nicht benutzt: Ereignisse auf See (Strudel, Krake, Treibgut), Wege, Tafeln und Knöpfe.
 - Szenenbilder: eigene Grafiken im Format 16:9 in `client/public/assets/szenen/`, vom Projektinhaber bereitgestellt. Vorhanden: Startbild, Stadtbilder der Nationen, Piratennest, Hafen, Taverne, Empfang beim Gouverneur, Piratenbucht, Piratenkönig, Schatzsuche, Verwandte gefunden (weiblich und männlich). Schaltflächen und Aktionen legt das Spiel als eigene Ebene über das Bild.
 
 ### Ton **[Vorschlag]**
@@ -228,6 +254,8 @@ Eigene Bucht und gemeinsame Pirateninsel mit Ausbaustufen.
 
 ### Etappe 5: Gemeinsame Aufgaben
 Schatzflotte, Kartenteile, gleichmäßige Beuteteilung, erste Szenenbilder.
+
+Gebaut: Schatzkarte in drei Teilen mit Schatzorten und Graben, Hilferuf verschollener Verwandter, Schatzflotte, Gerüchte und gesuchte Waren, Szenenbilder „Schatz gefunden“ und „Verwandte gefunden“, Piratenkönig im Piratennest. Auf Etappe 6 verschoben: Kaperbriefe und Ansehen bei den Nationen, Aufträge vom Gouverneur.
 
 ### Etappe 6: Der böse Pirat
 Wachsende Bedrohung, Angriffe auf Basen, Endkampf, Rangliste, 3D-Sequenzen.

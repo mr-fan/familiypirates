@@ -1,7 +1,7 @@
 // Die Karte als Kachelraster und die Kollision Schiff gegen Land.
 
 import type { WorldInfo } from '../../shared/protocol.ts';
-import { ConfigError, type WorldData } from './config.ts';
+import { ConfigError, type LandmarkData, type WorldData } from './config.ts';
 
 export interface Resolved {
   x: number;
@@ -32,6 +32,8 @@ export class World {
   readonly pixelWidth: number;
   readonly pixelHeight: number;
   readonly spawns: { x: number; y: number }[];
+  /** Schatzorte mit ihren Hinweisen, Lage in Pixeln. */
+  readonly landmarks: (LandmarkData & { px: number; py: number })[];
   /** Das, was die Clients von der Karte erfahren. */
   readonly info: WorldInfo;
   private readonly shape: Uint8Array;
@@ -82,6 +84,13 @@ export class World {
       return { x: (tx + 0.5) * this.tileSize, y: (ty + 0.5) * this.tileSize };
     });
 
+    this.landmarks = data.landmarks.map((landmark) => {
+      if (!this.isLand(Math.floor(landmark.x), Math.floor(landmark.y))) {
+        throw new ConfigError(`world.json: Der Schatzort "${landmark.id}" muss auf Land liegen.`);
+      }
+      return { ...landmark, px: landmark.x * this.tileSize, py: landmark.y * this.tileSize };
+    });
+
     this.info = {
       tileSize: data.tileSize,
       width: this.width,
@@ -90,6 +99,8 @@ export class World {
       rows: [...data.rows],
       landscape: [...data.landscape],
       features: data.features.map((feature) => ({ ...feature })),
+      // Die Hinweise bleiben auf dem Server.
+      landmarks: data.landmarks.map(({ id, name, x, y }) => ({ id, name, x, y })),
       labels: data.labels.map((label) => ({ ...label })),
     };
   }

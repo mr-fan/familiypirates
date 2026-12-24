@@ -44,6 +44,19 @@
     { "sprite": "berg_gruen", "x": 78.6, "y": 23.1 },
     { "sprite": "berg_gruen", "x": 71.6, "y": 24.2 }
   ],
+  "landmarks": [
+    { "id": "schaedelfels", "name": "Schädelfels", "x": 39, "y": 10.7, "island": "auf Kuba", "coast": "an der Nordküste, nördlich der Sierra Maestra", "hint": "Der Berg, der grinst, bewacht das Gold." },
+    { "id": "tempelruine", "name": "Tempelruine", "x": 19.6, "y": 3, "island": "auf Kuba", "coast": "im Nordwesten, wo die Savanne ans Meer reicht", "hint": "Steigt die alten Stufen hinab." },
+    { "id": "alter_anker", "name": "Alter Anker", "x": 17, "y": 9.2, "island": "auf Kuba", "coast": "an der Südküste, weit im Westen", "hint": "Der Anker hält kein Schiff mehr, er hält ein Geheimnis." },
+    { "id": "gekreuzte_palmen", "name": "Gekreuzte Palmen", "x": 44.6, "y": 14.8, "island": "auf Kuba", "coast": "an der Ostspitze, an der Windward-Passage", "hint": "Zwei Palmen kreuzen sich, das X zeigt den Ort." },
+    { "id": "totempfahl", "name": "Totempfahl", "x": 15.2, "y": 28.9, "island": "auf Jamaika", "coast": "an der Westspitze", "hint": "Wo drei Gesichter übereinander wachen, da fangt zu graben an." },
+    { "id": "schiffswrack", "name": "Schiffswrack", "x": 28.6, "y": 30.9, "island": "auf Jamaika", "coast": "an der Ostküste", "hint": "Das Schiff kam nie wieder fort, seine Ladung auch nicht." },
+    { "id": "steinkopf", "name": "Steinkopf", "x": 56.5, "y": 16.8, "island": "auf Hispaniola", "coast": "im Nordwesten, gegenüber von Tortuga", "hint": "Der steinerne König blickt genau auf die Stelle." },
+    { "id": "hoehle", "name": "Höhle", "x": 77, "y": 18.8, "island": "auf Hispaniola", "coast": "an der Nordküste, bei der Cordillera Central", "hint": "Wo der Fels sein Maul aufreißt, wird es golden." },
+    { "id": "walskelett", "name": "Walskelett", "x": 92.4, "y": 26.9, "island": "auf Hispaniola", "coast": "ganz im Osten, hinter dem Sumpf", "hint": "Beim Riesen, von dem nur Rippen blieben." },
+    { "id": "strandhuette", "name": "Strandhütte", "x": 67.5, "y": 33.1, "island": "auf Hispaniola", "coast": "an der Südküste, an der südlichsten Spitze", "hint": "Hinter der Hütte aus Stroh hat einer etwas vergraben." },
+    { "id": "steinkreis", "name": "Steinkreis", "x": 56, "y": 29.1, "island": "auf Hispaniola", "coast": "auf der langen Halbinsel im Südwesten", "hint": "Acht Wächter stehen im Kreis, in ihrer Mitte liegt der Lohn." }
+  ],
   "rows": [
     "#########.......................................",
     "..#########.....................................",

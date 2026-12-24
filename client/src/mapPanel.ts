@@ -1,0 +1,177 @@
+// Die Schatzkarte: drei Teile, die auf die Kapitäne verteilt sind. Das
+// Fenster zeigt, wo jedes Teil gerade ist, die Hinweise auf den eigenen
+// Teilen und, mit der ganzen Karte, das Ziel. Hier wird auch gegraben.
+// Wie überall zeigt der Client nur an. Wo der Schatz liegt, weiß er erst,
+// wenn der Server es mit der ganzen Karte verrät.
+
+import { MAP_PIECES, type LandmarkInfo, type PieceInfo } from '../../shared/protocol.ts';
+import type { Session } from './session.ts';
+import { button, element, make } from './ui.ts';
+
+const PICTURES = 'assets/piratenspiel/einzeln/PNG/schatz';
+
+export class MapPanel {
+  private readonly session: Session;
+  private readonly panel = element<HTMLDivElement>('map');
+  private readonly title = element<HTMLHeadingElement>('map-title');
+  private readonly intro = element<HTMLParagraphElement>('map-intro');
+  private readonly pieces = element<HTMLDivElement>('map-pieces');
+  private readonly goal = element<HTMLParagraphElement>('map-goal');
+  private readonly message = element<HTMLParagraphElement>('map-message');
+  private readonly openButton = element<HTMLButtonElement>('map-button');
+  private readonly openLabel = element<HTMLSpanElement>('map-button-label');
+  private readonly hint = element<HTMLDivElement>('dig-hint');
+  private readonly hintButton = element<HTMLButtonElement>('dig-hint-button');
+
+  private open = false;
+  /** Schatzort, vor dem das eigene Schiff gerade liegt. */
+  private nearby: LandmarkInfo | null = null;
+
+  constructor(session: Session) {
+    this.session = session;
+    this.openButton.addEventListener('click', () => this.toggle());
+    element<HTMLButtonElement>('map-close').addEventListener('click', () => this.close());
+    this.hintButton.addEventListener('click', () => this.dig());
+    session.onYou(() => this.render());
+    session.onQuests(() => this.render());
+    session.onFailed((text) => {
+      if (this.open) this.showMessage(text);
+    });
+  }
+
+  get isOpen(): boolean {
+    return this.open;
+  }
+
+  /** Erst sichtbar, wenn das Spiel läuft. */
+  start(): void {
+    this.openButton.hidden = false;
+    this.render();
+  }
+
+  /** Taste K oder Klick auf den Knopf am Bildrand. */
+  toggle(): void {
+    if (this.open) {
+      this.close();
+      return;
+    }
+    if (this.session.phase !== 'playing') return;
+    this.open = true;
+    this.panel.hidden = false;
+    this.showMessage('');
+    this.render();
+  }
+
+  close(): void {
+    if (!this.open) return;
+    this.open = false;
+    this.panel.hidden = true;
+  }
+
+  /** Von der Szene in jedem Bild gemeldet: Liegt das Schiff vor einem Schatzort? */
+  setNearby(landmark: LandmarkInfo | null): void {
+    if (landmark?.id === this.nearby?.id) return;
+    this.nearby = landmark;
+    this.renderHint();
+  }
+
+  /** Taste H vor einem Schatzort. Gibt zurück, ob es hier etwas zu graben gab. */
+  dig(): boolean {
+    if (!this.nearby || !this.session.you.map.target) return false;
+    this.session.dig();
+    return true;
+  }
+
+  private showMessage(text: string): void {
+    this.message.textContent = text;
+    this.message.hidden = text === '';
+  }
+
+  private mine(): number {
+    return this.session.you.map.hints.filter((hint) => hint !== '').length;
+  }
+
+  private renderHint(): void {
+    const landmark = this.nearby;
+    this.hint.hidden = landmark === null;
+    if (!landmark) return;
+    const complete = this.session.you.map.target !== null;
+    this.hintButton.disabled = !complete;
+    this.hintButton.textContent = complete
+      ? `${landmark.name}: Graben mit Taste H`
+      : `${landmark.name}: Hier könnte etwas vergraben sein. Zum Graben brauchst du die ganze Karte.`;
+  }
+
+  /** Wo ein Teil gerade ist, in einem Satz. */
+  private whereText(piece: PieceInfo): string {
+    const session = this.session;
+    if (piece.where === 'bottle') return 'Treibt als Flaschenpost im Meer.';
+    if (piece.where === 'pirate') return 'Hat ein Pirat an Bord.';
+    if (piece.where === 'tavern') {
+      const port = session.ports.find((p) => p.id === piece.portId);
+      return `Gibt es in der Taverne von ${port?.name ?? '?'} für ${session.quests.piecePrice} Gold.`;
+    }
+    return piece.holderId === session.selfId ? 'Hast du.' : `Hat ${piece.holderName ?? '?'}.`;
+  }
+
+  private render(): void {
+    const session = this.session;
+    const hunt = session.quests.hunt;
+    const mine = this.mine();
+    this.openLabel.textContent = hunt ? `Schatzkarte: ${mine} von ${MAP_PIECES}` : 'Schatzkarte';
+    this.openButton.classList.toggle('complete', hunt !== null && mine === MAP_PIECES);
+    this.renderHint();
+    if (!this.open) return;
+
+    const family = hunt?.kind === 'family';
+    this.title.textContent = family ? 'Hilferuf in drei Teilen' : 'Schatzkarte in drei Teilen';
+    if (!hunt) {
+      this.intro.textContent = 'Gerade ist keine Karte im Umlauf. Hör dich in den Tavernen um, bald gibt es Neues.';
+      this.pieces.replaceChildren();
+      this.goal.hidden = true;
+      return;
+    }
+    this.intro.textContent = family
+      ? 'Jemand ist gestrandet und hat seinen Hilferuf in drei Teilen losgeschickt. Erst alle drei zusammen zeigen den Ort. Wer ein Teil beisteuert, bekommt seinen Anteil vom Dank.'
+      : 'Die Karte ist in drei Teile zerrissen. Erst alle drei zusammen zeigen den Ort. Piratenehre: Wer ein Teil beisteuert, bekommt seinen Anteil vom Schatz.';
+
+    const you = session.you;
+    const own = session.sampleShips().find((ship) => ship.id === session.selfId);
+    const others = [...session.ships.values()].filter((ship) => ship.kind === 'player' && ship.id !== session.selfId);
+    const cards = hunt.pieces.map((piece, index) => {
+      const card = make('div', '', 'map-piece');
+      card.dataset.piece = String(index);
+      const hasIt = piece.where === 'player' && piece.holderId === session.selfId;
+      const image = make('img', '', hasIt ? '' : 'missing');
+      image.src = `${PICTURES}/kartenteil_${index + 1}.png`;
+      image.alt = '';
+      card.append(image, make('strong', `Teil ${index + 1}`), make('p', this.whereText(piece), 'map-where'));
+      if (!hasIt) return card;
+
+      card.classList.add('mine');
+      card.append(make('p', you.map.hints[index] ?? '', 'map-hint'));
+      // Weitergeben geht nur, wenn der andere Kapitän in der Nähe ist. Der Server prüft das noch einmal.
+      for (const other of others) {
+        const state = session.sampleShips().find((ship) => ship.id === other.id);
+        const near = own && state ? Math.hypot(state.x - own.x, state.y - own.y) <= session.quests.giveRange : false;
+        const give = button(near ? `An ${other.name} geben` : `${other.name} ist zu weit weg`, near, () => {
+          this.showMessage('');
+          session.givePiece(index, other.id);
+        });
+        give.dataset.to = String(other.id);
+        card.append(give);
+      }
+      return card;
+    });
+    this.pieces.replaceChildren(...cards);
+
+    const target = you.map.target;
+    this.goal.hidden = false;
+    this.goal.classList.toggle('complete', target !== null);
+    this.goal.textContent = target
+      ? `Die Karte ist vollständig! Das rote Kreuz auf der Seekarte zeigt den Ort: ${target.name}. Fahr hin und grabe mit Taste H.`
+      : mine > 0
+        ? 'Dir fehlen noch Teile. Triff dich auf See mit den anderen Kapitänen: Liegen eure Schiffe nah beieinander, könnt ihr Teile weitergeben. Verkaufen kannst du ein Teil in jeder Taverne.'
+        : 'Du hast noch kein Teil. In den Tavernen hört man, wo die Teile zu finden sind.';
+  }
+}

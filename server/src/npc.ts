@@ -2,7 +2,7 @@
 // Sie fahren mit denselben Regeln wie die Spieler. Die Steuerung hier
 // entscheidet nur, was ein Kapitän auch könnte: Ruder, Segel, Feuern.
 
-import type { PortInfo } from '../../shared/protocol.ts';
+import type { Nation, PortInfo } from '../../shared/protocol.ts';
 import type { NpcDef } from './config.ts';
 import type { Game, Vessel } from './game.ts';
 import type { Point } from './nav.ts';
@@ -10,6 +10,8 @@ import { normalizeAngle } from './wind.ts';
 
 /** Computerschiffe bekommen Nummern weit über denen der Spieler. */
 const FIRST_NPC_ID = 100_000;
+/** Schiffe der Schatzflotte bekommen Nummern darüber. */
+const FIRST_FLEET_ID = 500_000;
 /** Ein Wegpunkt gilt als erreicht, wenn das Schiff so nah ist (Pixel). */
 const WAYPOINT_REACHED = 80;
 /** Handelsschiffe halten im Hafen schon in diesem Abstand zum Becken-Mittelpunkt. */
@@ -28,6 +30,34 @@ const ESCAPE_SECONDS = 1.6;
 const STUCK_REPLAN = 6;
 /** Ab so vielen Sekunden ohne Vorankommen wird es neu eingesetzt. */
 const STUCK_RESET = 20;
+/** Ein Wegpunkt der Schatzflotte gilt als erreicht, wenn die Galeone so nah ist (Pixel). */
+const ROUTE_REACHED = 170;
+/** Geleitschiffe jagen Angreifer höchstens so weit von der Galeone weg (Pixel). */
+const ESCORT_LEASH = 1000;
+
+/** Ein Schiff der Schatzflotte. Es folgt einem festen Weg und kommt nicht wieder. */
+export interface FleetRole {
+  role: 'galleon' | 'escort';
+  /** Die Galeone, bei der ein Geleitschiff bleibt. */
+  leader: Npc | null;
+  /** Wegpunkte, die noch vor dem Schiff liegen. rest: so viele Sekunden liegt die Flotte dort vor Anker. */
+  route: (Point & { rest: number })[];
+  /** true, sobald das Schiff am Ende des Wegs angekommen ist. */
+  arrived: boolean;
+  /** Platz im Verband: 0 rechts hinter der Galeone, 1 links, 2 weiter rechts ... */
+  slot: number;
+}
+
+export interface FleetShip {
+  def: NpcDef;
+  name: string;
+  nation: Nation | '';
+  /** Rumpf im Vergleich zum normalen Schiff dieses Typs. */
+  hullFactor: number;
+  place: Point;
+  heading: number;
+  fleet: FleetRole;
+}
 
 export interface Npc extends Vessel {
   kind: 'merchant' | 'pirate' | 'patrol';
@@ -37,6 +67,12 @@ export interface Npc extends Vessel {
   respawnIn: number;
   /** Heimathafen einer Patrouille. */
   home: PortInfo | null;
+  /** Flagge, unter der das Schiff fährt. Leer bei Händlern und Piraten. */
+  nation: Nation | '';
+  /** Rumpfpunkte des heilen Schiffs. */
+  maxHp: number;
+  /** Nur bei Schiffen der Schatzflotte. */
+  fleet: FleetRole | null;
   path: Point[];
   /** Sekunden, die das Schiff noch im Hafen liegt. */
   wait: number;
@@ -60,6 +96,8 @@ export interface Npc extends Vessel {
 export class NpcDirector {
   readonly list: Npc[] = [];
   private readonly game: Game;
+  /** Zähler, damit jedes Schiff der Schatzflotte eine neue Nummer bekommt. */
+  private fleetShips = 0;
 
   constructor(game: Game, defs: Record<string, NpcDef>) {
     this.game = game;
@@ -91,6 +129,9 @@ export class NpcDirector {
             // Gestaffelt, damit nicht alle im selben Augenblick erscheinen.
             respawnIn: 0.2 + this.list.length * 0.3,
             home,
+            nation: home ? home.flag : '',
+            maxHp: game.shipTypeById(def.ship)?.hull ?? 1,
+            fleet: null,
             path: [],
             wait: 0,
             grudges: new Map(),
@@ -110,6 +151,8 @@ export class NpcDirector {
   step(dt: number): void {
     for (const npc of this.list) {
       if (!npc.alive) {
+        // Schiffe der Schatzflotte kommen nicht wieder.
+        if (npc.fleet) continue;
         npc.respawnIn -= dt;
         if (npc.respawnIn <= 0) this.spawn(npc);
         continue;
@@ -161,6 +204,62 @@ export class NpcDirector {
     this.game.emit({ type: 'roster' });
   }
 
+  /** Setzt ein Schiff der Schatzflotte aufs Meer. */
+  addFleetShip(ship: FleetShip): Npc {
+    const game = this.game;
+    const id = FIRST_FLEET_ID + this.fleetShips++;
+    const type = game.shipTypeById(ship.def.ship);
+    const resolved = game.world.resolveCircle(ship.place.x, ship.place.y, type?.radius ?? 0);
+    const maxHp = Math.round((type?.hull ?? 1) * ship.hullFactor);
+    const npc: Npc = {
+      id,
+      kind: ship.def.behavior,
+      name: ship.name,
+      look: 0,
+      shipType: ship.def.ship,
+      x: resolved.x,
+      y: resolved.y,
+      heading: ship.heading,
+      speed: 0,
+      rudder: 0,
+      sails: 0,
+      hp: maxHp,
+      reloadLeft: 0,
+      reloadRight: 0,
+      protectedFor: 0,
+      aground: false,
+      def: ship.def,
+      alive: true,
+      respawnIn: 0,
+      home: null,
+      nation: ship.nation,
+      maxHp,
+      fleet: ship.fleet,
+      path: [],
+      wait: 0,
+      grudges: new Map(),
+      lootShares: new Set(),
+      lastHitBy: 0,
+      stuckFor: 0,
+      stuckX: resolved.x,
+      stuckY: resolved.y,
+      escapeFor: 0,
+      escapeHeading: 0,
+    };
+    this.list.push(npc);
+    game.emit({ type: 'roster' });
+    return npc;
+  }
+
+  /** Nimmt Schiffe der Schatzflotte wieder vom Meer. */
+  removeFleetShips(): void {
+    const before = this.list.length;
+    for (let i = this.list.length - 1; i >= 0; i--) {
+      if (this.list[i]?.fleet) this.list.splice(i, 1);
+    }
+    if (this.list.length !== before) this.game.emit({ type: 'roster' });
+  }
+
   private spawn(npc: Npc): void {
     const game = this.game;
     const type = game.shipTypeOf(npc);
@@ -193,7 +292,8 @@ export class NpcDirector {
     npc.speed = 0;
     npc.rudder = 0;
     npc.sails = 0;
-    npc.hp = type?.hull ?? 1;
+    npc.maxHp = type?.hull ?? 1;
+    npc.hp = npc.maxHp;
     npc.reloadLeft = 0;
     npc.reloadRight = 0;
     npc.protectedFor = 0;
@@ -241,6 +341,9 @@ export class NpcDirector {
         const dock = npc.home.dock;
         if (Math.hypot(other.x - dock.x, other.y - dock.y) > PATROL_LEASH) continue;
       }
+      // Geleitschiffe bleiben in der Nähe ihrer Galeone.
+      const leader = npc.fleet?.leader;
+      if (leader?.alive && Math.hypot(other.x - leader.x, other.y - leader.y) > ESCORT_LEASH) continue;
       const distance = Math.hypot(other.x - npc.x, other.y - npc.y);
       if (distance < bestDistance) {
         best = other;
@@ -278,8 +381,68 @@ export class NpcDirector {
     npc.sails = 1;
   }
 
+  /**
+   * Schiffe der Schatzflotte: Die Galeone folgt ihrem Weg, die Geleitschiffe
+   * bleiben schräg hinter ihr. Ist die Galeone versenkt, fahren die
+   * Geleitschiffe den Weg allein zu Ende.
+   */
+  private cruiseFleet(npc: Npc, fleet: FleetRole, dt: number): void {
+    const leader = fleet.leader;
+    if (fleet.role === 'escort' && leader?.alive) {
+      const side = fleet.slot % 2 === 0 ? 1 : -1;
+      const back = leader.heading + side * 2.3;
+      const distance = 150 + 70 * Math.floor(fleet.slot / 2);
+      const tx = leader.x + Math.cos(back) * distance;
+      const ty = leader.y + Math.sin(back) * distance;
+      const away = Math.hypot(tx - npc.x, ty - npc.y);
+      npc.path = [];
+      if (away < 50) {
+        // Am Platz: gleicher Kurs und gleiche Segel wie die Galeone.
+        this.steer(npc, leader.heading);
+        npc.sails = leader.speed > 20 ? 1 : 0;
+      } else {
+        this.steer(npc, Math.atan2(ty - npc.y, tx - npc.x));
+        npc.sails = away > 220 ? 2 : 1;
+      }
+      // Die Galeone hat schon einen Teil des Wegs hinter sich.
+      if (leader.fleet) fleet.route = leader.fleet.route.map((point) => ({ ...point, rest: 0 }));
+      return;
+    }
+
+    if (npc.wait > 0) npc.wait -= dt;
+    if (fleet.arrived || npc.wait > 0) {
+      npc.sails = 0;
+      npc.rudder = 0;
+      return;
+    }
+    const goal = fleet.route[0];
+    if (!goal) {
+      fleet.arrived = true;
+      return;
+    }
+    if (Math.hypot(goal.x - npc.x, goal.y - npc.y) < ROUTE_REACHED) {
+      fleet.route.shift();
+      npc.path = [];
+      npc.wait = goal.rest;
+      return;
+    }
+    if (npc.path.length === 0) npc.path = this.game.nav.findPath(npc, goal) ?? [goal];
+    const next = npc.path[0];
+    if (!next) return;
+    if (npc.path.length > 1 && Math.hypot(next.x - npc.x, next.y - npc.y) < WAYPOINT_REACHED) {
+      npc.path.shift();
+      return;
+    }
+    const diff = this.steer(npc, Math.atan2(next.y - npc.y, next.x - npc.x));
+    npc.sails = Math.abs(diff) > 1.2 ? 1 : 2;
+  }
+
   /** Ohne Gegner: dem Weg folgen oder ein neues Ziel suchen. */
   private cruise(npc: Npc, dt: number): void {
+    if (npc.fleet) {
+      this.cruiseFleet(npc, npc.fleet, dt);
+      return;
+    }
     if (npc.wait > 0) {
       npc.wait -= dt;
       npc.sails = 0;
@@ -408,6 +571,12 @@ export class NpcDirector {
     const before = npc.stuckFor;
     npc.stuckFor += dt;
     if (before < STUCK_REPLAN && npc.stuckFor >= STUCK_REPLAN) npc.path = [];
+    if (npc.fleet) {
+      // Die Schatzflotte wird nicht neu eingesetzt. Hängt die Galeone
+      // hoffnungslos fest, gilt ihre Fahrt als beendet.
+      if (npc.stuckFor >= STUCK_RESET * 2 && npc.fleet.role === 'galleon') npc.fleet.arrived = true;
+      return;
+    }
     if (npc.stuckFor >= STUCK_RESET) {
       // Hoffnungslos festgefahren: Das Schiff wird still neu eingesetzt.
       npc.alive = false;

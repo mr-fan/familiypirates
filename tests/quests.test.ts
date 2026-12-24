@@ -1,0 +1,496 @@
+import { describe, expect, it } from 'vitest';
+import type { Config } from '../server/src/config.ts';
+import { Game, type GameEvent, type Player } from '../server/src/game.ts';
+import { loadSave, writeSave } from '../server/src/save.ts';
+import { realConfig, seededRandom, testConfig } from './helpers.ts';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join as joinPath } from 'node:path';
+
+// Auf der Testkarte liegt die Insel bei 512 bis 768, das Hafenbecken um (224, 672).
+const OPEN = { x: 300, y: 1050 };
+const PORT = { x: 224, y: 672 };
+/** Plätze im Wasser, von denen aus man an den beiden Schatzorten graben kann. */
+const DIG_SPOT: Record<string, { x: number; y: number }> = {
+  Südfels: { x: 640, y: 860 },
+  Westfels: { x: 420, y: 640 },
+};
+
+function join(game: Game, name: string, x = OPEN.x, y = OPEN.y): Player {
+  const result = game.join(name);
+  if (!result.ok) throw new Error(`Anmeldung abgelehnt: ${result.code}`);
+  Object.assign(result.player, { x, y, heading: 0 });
+  return result.player;
+}
+
+function run(game: Game, seconds: number): GameEvent[] {
+  const events: GameEvent[] = [];
+  for (let i = 0; i < Math.round(seconds * game.tickRate); i++) {
+    game.step();
+    events.push(...game.drainEvents());
+  }
+  return events;
+}
+
+function huntConfig(change: (config: Config) => void = () => {}): Config {
+  const config = testConfig();
+  config.events.hunt.pauseSeconds = 1;
+  change(config);
+  return config;
+}
+
+/** Startet ein Spiel, in dem gleich eine Suche läuft. */
+function startHunt(change: (config: Config) => void = () => {}, seed = 7): { game: Game; anna: Player } {
+  const game = new Game(huntConfig(change), seededRandom(seed));
+  const anna = join(game, 'Anna');
+  run(game, 1.5);
+  return { game, anna };
+}
+
+/** Lässt den Kapitän alle Teile einsammeln, die im Meer treiben oder in der Taverne liegen. */
+function collectAll(game: Game, player: Player): void {
+  for (let round = 0; round < 6; round++) {
+    const hunt = game.quests.info().hunt;
+    if (!hunt) return;
+    const piece = hunt.pieces.find((p) => p.where === 'bottle' || p.where === 'tavern');
+    if (!piece) return;
+    if (piece.where === 'bottle') {
+      Object.assign(player, { x: piece.x, y: piece.y });
+      run(game, 0.1);
+    } else {
+      Object.assign(player, PORT);
+      player.gold += 100;
+      expect(game.quests.buyPiece(player)).toEqual({ ok: true });
+    }
+  }
+}
+
+describe('Schatzkarte', () => {
+  it('beginnt nach der Pause mit drei verteilten Teilen und einer Meldung an alle', () => {
+    const game = new Game(huntConfig(), seededRandom(7));
+    join(game, 'Anna');
+    expect(game.quests.info().hunt).toBeNull();
+    const events = run(game, 1.5);
+    const hunt = game.quests.info().hunt;
+    expect(hunt?.pieces).toHaveLength(3);
+    // Ohne Piraten auf der Karte: zwei Flaschen im Meer, ein Teil in der Taverne.
+    expect(hunt?.pieces.map((p) => p.where).sort()).toEqual(['bottle', 'bottle', 'tavern']);
+    for (const piece of hunt?.pieces ?? []) {
+      if (piece.where === 'bottle') expect(game.world.isLandAt(piece.x ?? 0, piece.y ?? 0)).toBe(false);
+    }
+    expect(events.some((e) => e.type === 'toastAll')).toBe(true);
+    expect(events.some((e) => e.type === 'quests')).toBe(true);
+  });
+
+  it('verrät den Schatzort weder in der Liste für alle noch ohne die ganze Karte', () => {
+    const { game, anna } = startHunt();
+    const everything = JSON.stringify([game.quests.info(), game.youState(anna)]);
+    for (const landmark of game.world.landmarks) {
+      expect(everything).not.toContain(landmark.name);
+      expect(everything).not.toContain(landmark.hint);
+    }
+    expect(game.youState(anna).map).toEqual({ hints: ['', '', ''], target: null });
+  });
+
+  it('gibt für jedes Teil einen Hinweis und erst mit allen dreien das Ziel', () => {
+    const { game, anna } = startHunt();
+    const hunt = game.quests.info().hunt;
+    const index = hunt?.pieces.findIndex((p) => p.where === 'bottle') ?? -1;
+    const bottle = hunt?.pieces[index];
+    Object.assign(anna, { x: (bottle?.x ?? 0) + 30, y: bottle?.y ?? 0 });
+    const events = run(game, 0.1);
+    expect(events.some((e) => e.type === 'toastAll' && e.text.includes('Flaschenpost'))).toBe(true);
+    expect(events.some((e) => e.type === 'you' && e.playerId === anna.id)).toBe(true);
+
+    let map = game.youState(anna).map;
+    expect(map.hints.filter((h) => h !== '')).toHaveLength(1);
+    expect(map.hints[index]).not.toBe('');
+    expect(map.target).toBeNull();
+    expect(game.quests.info().hunt?.pieces[index]).toEqual({ where: 'player', holderId: anna.id, holderName: 'Anna' });
+
+    collectAll(game, anna);
+    map = game.youState(anna).map;
+    expect(map.hints.every((h) => h !== '')).toBe(true);
+    expect(map.hints[0]).toContain('auf der Testinsel');
+    expect(Object.keys(DIG_SPOT)).toContain(map.target?.name);
+  });
+
+  it('verkauft ein Teil in der Taverne nur im Hafen und nur gegen genug Gold', () => {
+    const { game, anna } = startHunt();
+    expect(game.quests.buyPiece(anna)).toEqual({ ok: false, problem: 'port' });
+    Object.assign(anna, PORT);
+    anna.gold = 10;
+    expect(game.quests.buyPiece(anna)).toEqual({ ok: false, problem: 'gold' });
+    anna.gold = 100;
+    expect(game.quests.buyPiece(anna)).toEqual({ ok: true });
+    expect(anna.gold).toBe(60);
+    expect(game.quests.buyPiece(anna)).toEqual({ ok: false, problem: 'notForSale' });
+  });
+
+  it('lässt nur mit der ganzen Karte und nur am richtigen Ort graben', () => {
+    const { game, anna } = startHunt();
+    Object.assign(anna, DIG_SPOT['Südfels']);
+    expect(game.quests.dig(anna)).toEqual({ ok: false, problem: 'incomplete' });
+    collectAll(game, anna);
+    const target = game.youState(anna).map.target;
+    if (!target) throw new Error('Ziel fehlt');
+    const wrong = Object.keys(DIG_SPOT).find((name) => name !== target.name) ?? '';
+    Object.assign(anna, DIG_SPOT[wrong]);
+    expect(game.quests.dig(anna)).toEqual({ ok: false, problem: 'wrongPlace' });
+
+    Object.assign(anna, DIG_SPOT[target.name]);
+    const gold = anna.gold;
+    game.drainEvents();
+    expect(game.quests.dig(anna)).toEqual({ ok: true });
+    const events = game.drainEvents();
+    expect(anna.gold).toBe(gold + 100);
+    expect(events.find((e) => e.type === 'scene')).toMatchObject({ playerId: anna.id, picture: 'schatzsuche', title: 'Schatz gefunden!' });
+    expect(events.some((e) => e.type === 'fx' && e.kind === 'dig')).toBe(true);
+    // Die Karte ist verbraucht, nach der Pause beginnt eine neue Suche.
+    expect(game.quests.info().hunt).toBeNull();
+    expect(game.youState(anna).map).toEqual({ hints: ['', '', ''], target: null });
+    run(game, 1.5);
+    expect(game.quests.info().hunt?.id).toBe(2);
+  });
+
+  it('teilt den Schatz gleichmäßig unter allen, die ein Teil beigesteuert haben', () => {
+    const { game, anna } = startHunt();
+    const ben = join(game, 'Ben', OPEN.x + 100, OPEN.y);
+    const carla = join(game, 'Carla', 1100, 200);
+    // Ben fischt eine Flasche und gibt sie Anna. Anna holt den Rest.
+    const bottle = game.quests.info().hunt?.pieces.find((p) => p.where === 'bottle');
+    Object.assign(ben, { x: bottle?.x, y: bottle?.y });
+    run(game, 0.1);
+    const index = game.quests.info().hunt?.pieces.findIndex((p) => p.holderId === ben.id) ?? -1;
+    expect(index).toBeGreaterThanOrEqual(0);
+
+    Object.assign(anna, { x: ben.x + 1000, y: ben.y });
+    expect(game.quests.givePiece(ben, index, anna.id)).toEqual({ ok: false, problem: 'far' });
+    expect(game.quests.givePiece(ben, index, ben.id)).toEqual({ ok: false, problem: 'unknown' });
+    expect(game.quests.givePiece(anna, index, ben.id)).toEqual({ ok: false, problem: 'notYours' });
+    Object.assign(anna, { x: ben.x + 200, y: ben.y });
+    expect(game.quests.givePiece(ben, index, anna.id)).toEqual({ ok: true });
+    expect(game.youState(ben).map.hints.every((h) => h === '')).toBe(true);
+
+    collectAll(game, anna);
+    const target = game.youState(anna).map.target;
+    if (!target) throw new Error('Ziel fehlt');
+    Object.assign(anna, DIG_SPOT[target.name]);
+    const before = [anna.gold, ben.gold, carla.gold];
+    game.drainEvents();
+    expect(game.quests.dig(anna)).toEqual({ ok: true });
+    const events = game.drainEvents();
+    expect([anna.gold, ben.gold, carla.gold]).toEqual([(before[0] ?? 0) + 100, (before[1] ?? 0) + 100, before[2]]);
+    // Beide Helfer sehen das Szenenbild, Carla bekommt nur eine kurze Meldung.
+    expect(events.filter((e) => e.type === 'scene').map((e) => e.playerId).sort()).toEqual([anna.id, ben.id].sort());
+    expect(events.some((e) => e.type === 'toast' && e.playerId === carla.id && e.text.includes('Schatz'))).toBe(true);
+  });
+
+  it('nimmt ein Teil in Zahlung: Wer verkauft, teilt später nicht mit', () => {
+    const { game, anna } = startHunt();
+    const ben = join(game, 'Ben', OPEN.x + 100, OPEN.y);
+    const bottle = game.quests.info().hunt?.pieces.find((p) => p.where === 'bottle');
+    Object.assign(ben, { x: bottle?.x, y: bottle?.y });
+    run(game, 0.1);
+    const index = game.quests.info().hunt?.pieces.findIndex((p) => p.holderId === ben.id) ?? -1;
+    expect(game.quests.sellPiece(ben, index)).toEqual({ ok: false, problem: 'port' });
+    Object.assign(ben, PORT);
+    const gold = ben.gold;
+    expect(game.quests.sellPiece(ben, index)).toEqual({ ok: true });
+    expect(ben.gold).toBe(gold + 20);
+    expect(game.quests.info().hunt?.pieces[index]).toEqual({ where: 'tavern', portId: 'testhafen' });
+    expect(game.quests.sellPiece(ben, index)).toEqual({ ok: false, problem: 'notYours' });
+
+    Object.assign(ben, OPEN);
+    collectAll(game, anna);
+    const target = game.youState(anna).map.target;
+    if (!target) throw new Error('Ziel fehlt');
+    Object.assign(anna, DIG_SPOT[target.name]);
+    const benGold = ben.gold;
+    expect(game.quests.dig(anna)).toEqual({ ok: true });
+    expect(ben.gold).toBe(benGold);
+  });
+
+  it('gibt dem, der einen Piraten versenkt, das Teil von Bord', () => {
+    const { game, anna } = startHunt((config) => {
+      config.npcs.pirat = { name: 'Pirat', behavior: 'pirate', ship: 'test', count: 1, sightRange: 0, respawnSeconds: 5, lootGold: [10, 10], lootCargo: [0, 0] };
+    });
+    expect(game.quests.info().hunt?.pieces.map((p) => p.where).sort()).toEqual(['bottle', 'pirate', 'tavern']);
+    const pirate = game.npcs.list.find((npc) => npc.kind === 'pirate');
+    if (!pirate) throw new Error('Pirat fehlt');
+    // Der Pirat liegt quer vor Annas Kanonen und hat kaum noch Rumpf.
+    Object.assign(pirate, { x: anna.x, y: anna.y - 150, hp: 5, sails: 0, speed: 0 });
+    game.firePlayer(anna.id, 'left');
+    const events = run(game, 1);
+    expect(pirate.alive).toBe(false);
+    expect(game.quests.info().hunt?.pieces.some((p) => p.where === 'player' && p.holderId === anna.id)).toBe(true);
+    expect(events.some((e) => e.type === 'toastAll' && e.text.includes('Piraten'))).toBe(true);
+  });
+
+  it('lässt ein Teil wieder im Meer treiben, wenn sein Besitzer lange fort ist', () => {
+    const { game, anna } = startHunt();
+    const ben = join(game, 'Ben', OPEN.x + 100, OPEN.y);
+    const bottle = game.quests.info().hunt?.pieces.find((p) => p.where === 'bottle');
+    Object.assign(ben, { x: bottle?.x, y: bottle?.y });
+    run(game, 0.1);
+    Object.assign(anna, PORT);
+    game.leave(ben.id);
+    run(game, 20);
+    expect(game.quests.info().hunt?.pieces.some((p) => p.holderId === ben.id)).toBe(true);
+    run(game, 11);
+    expect(game.quests.info().hunt?.pieces.some((p) => p.holderId === ben.id)).toBe(false);
+    expect(game.quests.info().hunt?.pieces.filter((p) => p.where === 'bottle')).toHaveLength(2);
+  });
+
+  it('führt manchmal zu einem verschollenen Verwandten', () => {
+    const { game, anna } = startHunt((config) => {
+      config.events.hunt.familyChance = 1;
+    });
+    expect(game.quests.info().hunt?.kind).toBe('family');
+    collectAll(game, anna);
+    const map = game.youState(anna).map;
+    expect(map.hints[0]).toContain('Rettung');
+    Object.assign(anna, DIG_SPOT[map.target?.name ?? '']);
+    const gold = anna.gold;
+    game.drainEvents();
+    expect(game.quests.dig(anna)).toEqual({ ok: true });
+    expect(anna.gold).toBe(gold + 50);
+    expect(game.drainEvents().find((e) => e.type === 'scene')).toMatchObject({ picture: 'verwandte_frau', title: 'Tante gefunden!' });
+  });
+
+  it('übersteht Speichern und Laden und verkraftet kaputte Angaben', () => {
+    const { game, anna } = startHunt();
+    const bottle = game.quests.info().hunt?.pieces.find((p) => p.where === 'bottle');
+    Object.assign(anna, { x: bottle?.x, y: bottle?.y });
+    run(game, 0.1);
+    const file = joinPath(mkdtempSync(joinPath(tmpdir(), 'piraten-')), 'stand.json');
+    writeSave(file, game.exportState());
+
+    const again = new Game(huntConfig(), seededRandom(99));
+    const loaded = loadSave(file);
+    if (loaded.status !== 'ok') throw new Error('Spielstand nicht geladen');
+    again.importState(loaded.data);
+    const back = join(again, 'Anna');
+    expect(again.quests.info().hunt?.id).toBe(1);
+    expect(again.quests.info().hunt?.pieces).toEqual(game.quests.info().hunt?.pieces);
+    expect(again.youState(back).map).toEqual(game.youState(anna).map);
+
+    for (const broken of [null, 5, { hunt: 'x' }, { hunt: { landmarkId: 'gibt_es_nicht', pieces: [] } }, { hunt: { landmarkId: 'suedfels', pieces: [1, 2, 3] } }]) {
+      const fresh = new Game(huntConfig(), seededRandom(3));
+      const state = game.exportState() as unknown as Record<string, unknown>;
+      state.quests = broken;
+      expect(() => fresh.importState(state)).not.toThrow();
+      expect(fresh.quests.info().hunt).toBeNull();
+      join(fresh, 'Dora');
+      run(fresh, 1.5);
+      expect(fresh.quests.info().hunt).not.toBeNull();
+    }
+    // Ein Teil bei einem Kapitän, den es nicht mehr gibt, treibt wieder im Meer.
+    const state = game.exportState();
+    const piece = state.quests.hunt?.pieces.find((p) => p.where === 'player');
+    if (piece) piece.holderId = 4711;
+    const fresh = new Game(huntConfig(), seededRandom(3));
+    fresh.importState(state);
+    expect(fresh.quests.info().hunt?.pieces.every((p) => p.where !== 'player')).toBe(true);
+  });
+
+  it('liegt auf der echten Karte an Orten, an denen man graben kann', () => {
+    const config = realConfig();
+    const game = new Game(config, seededRandom(1));
+    expect(game.world.landmarks.length).toBeGreaterThanOrEqual(8);
+    const reach = config.events.hunt.digRange * 0.75;
+    for (const landmark of game.world.landmarks) {
+      // Irgendwo im Umkreis muss freies Wasser für ein großes Schiff sein.
+      let found = false;
+      for (let angle = 0; angle < 2 * Math.PI && !found; angle += Math.PI / 16) {
+        const x = landmark.px + Math.cos(angle) * reach;
+        const y = landmark.py + Math.sin(angle) * reach;
+        const resolved = game.world.resolveCircle(x, y, 40);
+        found = !resolved.hit && Math.hypot(resolved.x - landmark.px, resolved.y - landmark.py) <= config.events.hunt.digRange;
+      }
+      expect(found, landmark.name).toBe(true);
+      // Nicht im sicheren Becken eines Hafens oder einer Bucht: Dort stünde schon etwas.
+      for (const port of game.ports) {
+        expect(Math.hypot(landmark.px - (port.fort.x + 1) * 64, landmark.py - (port.fort.y + 1) * 64), landmark.name).toBeGreaterThan(200);
+      }
+    }
+  });
+});
+
+describe('Gesuchte Ware', () => {
+  function demandGame(): Game {
+    const config = realConfig();
+    config.events.demand.pauseSeconds = 1;
+    config.events.demand.seconds = 20;
+    config.npcs = {};
+    return new Game(config, seededRandom(11));
+  }
+
+  it('hebt den Verkaufspreis in einem Hafen und erzählt davon in der Taverne', () => {
+    const game = demandGame();
+    expect(game.quests.info().demand).toBeNull();
+    run(game, 1.5);
+    const demand = game.quests.info().demand;
+    if (!demand) throw new Error('keine Nachfrage');
+    const port = game.ports.find((p) => p.id === demand.portId);
+    const base = port?.prices[demand.goodId];
+    if (!port || !base) throw new Error('Hafen oder Ware fehlt');
+    expect(demand.sell).toBe(Math.round(base.sell * 1.8));
+    expect(demand.sell).toBeLessThanOrEqual(demand.buy);
+    expect(game.quests.priceAt(port, demand.goodId)).toEqual({ buy: demand.buy, sell: demand.sell });
+    expect(game.quests.info().rumours.join(' ')).toContain(port.name);
+    // Die festen Preise des Hafens bleiben unverändert, auch für andere Waren.
+    expect(port.prices[demand.goodId]).toEqual(base);
+
+    const anna = join(game, 'Anna', port.dock.x, port.dock.y);
+    anna.cargo[demand.goodId] = 3;
+    const gold = anna.gold;
+    expect(game.trade(anna.id, port.id, demand.goodId, 'sell', 3)).toMatchObject({ ok: true, gold: 3 * demand.sell });
+    expect(anna.gold).toBe(gold + 3 * demand.sell);
+
+    run(game, 20);
+    expect(game.quests.info().demand).toBeNull();
+    expect(game.quests.priceAt(port, demand.goodId)).toEqual(base);
+  });
+
+  it('lohnt sich immer: Woanders gibt es die Ware billiger', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const config = realConfig();
+      config.events.demand.pauseSeconds = 1;
+      config.npcs = {};
+      const game = new Game(config, seededRandom(seed));
+      run(game, 1.5);
+      const demand = game.quests.info().demand;
+      if (!demand) continue;
+      const cheapest = Math.min(...game.ports.filter((p) => p.id !== demand.portId).map((p) => p.prices[demand.goodId]?.buy ?? Infinity));
+      expect(cheapest).toBeLessThan(demand.sell);
+    }
+  });
+});
+
+describe('Schatzflotte', () => {
+  function fleetConfig(change: (config: Config) => void = () => {}): Config {
+    const config = testConfig();
+    config.events.fleet.firstAfterSeconds = 1;
+    change(config);
+    return config;
+  }
+
+  it('wartet, bis jemand mitspielt, und meldet sich dann bei allen', () => {
+    const game = new Game(fleetConfig(), seededRandom(5));
+    run(game, 3);
+    expect(game.quests.info().fleet).toBeNull();
+    expect(game.npcs.list).toHaveLength(0);
+    join(game, 'Anna', PORT.x, PORT.y);
+    const events = run(game, 31);
+    expect(game.quests.info().fleet).not.toBeNull();
+    expect(events.some((e) => e.type === 'toastAll' && e.text.includes('Schatzflotte gesichtet'))).toBe(true);
+    expect(game.quests.info().rumours.join(' ')).toContain('Schatzflotte');
+  });
+
+  it('ist umso stärker, je mehr Kapitäne mitspielen', () => {
+    for (const [players, escorts, hull] of [
+      [1, 1, 200],
+      [3, 3, 400],
+    ] as const) {
+      const game = new Game(fleetConfig(), seededRandom(5));
+      for (let i = 0; i < players; i++) join(game, `Kapitän ${i + 1}`, PORT.x, PORT.y);
+      run(game, 1.5);
+      const ships = game.npcs.list.filter((npc) => npc.fleet);
+      const galleon = ships.find((npc) => npc.fleet?.role === 'galleon');
+      expect(ships.filter((npc) => npc.fleet?.role === 'escort')).toHaveLength(escorts);
+      expect(galleon?.maxHp).toBe(hull);
+      expect(galleon?.def.lootGold).toEqual([90 * players, 90 * players]);
+      const info = game.shipInfos().find((ship) => ship.id === galleon?.id);
+      expect(info).toMatchObject({ kind: 'merchant', nation: 'spanien', maxHp: hull, name: 'Schatzgaleone' });
+      expect(game.shipInfos().filter((ship) => ship.kind === 'patrol' && ship.nation === 'spanien')).toHaveLength(escorts);
+    }
+  });
+
+  it('fährt ihren Weg zu Ende und verschwindet, wenn niemand sie aufhält', () => {
+    const game = new Game(fleetConfig(), seededRandom(5));
+    join(game, 'Anna', PORT.x, PORT.y);
+    const events = run(game, 40);
+    expect(events.some((e) => e.type === 'toastAll' && e.text.includes('entkommen'))).toBe(true);
+    expect(game.quests.info().fleet).toBeNull();
+    expect(game.npcs.list).toHaveLength(0);
+    expect(game.shipInfos().filter((ship) => ship.kind !== 'player')).toHaveLength(0);
+  });
+
+  it('teilt die Beute der Galeone unter allen, die getroffen haben', () => {
+    const game = new Game(fleetConfig((config) => {
+      config.events.fleet.maxEscorts = 0;
+      config.events.fleet.everySeconds = 5;
+      // Die Galeone kriecht nur, damit sie vor den Kanonen bleibt.
+      if (config.ships.gross) config.ships.gross.maxSpeed = 4;
+    }), seededRandom(5));
+    const anna = join(game, 'Anna', PORT.x, PORT.y);
+    const ben = join(game, 'Ben', PORT.x + 40, PORT.y);
+    run(game, 1.5);
+    const galleon = game.npcs.list.find((npc) => npc.fleet?.role === 'galleon');
+    if (!galleon) throw new Error('Galeone fehlt');
+    // Beide liegen südlich der Galeone, Kurs Osten, und feuern nach links (Norden).
+    Object.assign(galleon, { x: 640, y: 1000, hp: 15, sails: 0, speed: 0 });
+    Object.assign(anna, { x: 600, y: 1150, heading: 0 });
+    Object.assign(ben, { x: 680, y: 1150, heading: 0 });
+    const gold = [anna.gold, ben.gold];
+    game.drainEvents();
+    game.firePlayer(anna.id, 'left');
+    game.firePlayer(ben.id, 'left');
+    const events = run(game, 1);
+    expect(galleon.alive).toBe(false);
+    // 90 Gold je Spieler, zwei Spieler: 180 Gold, also 90 für jeden.
+    expect([anna.gold - (gold[0] ?? 0), ben.gold - (gold[1] ?? 0)]).toEqual([90, 90]);
+    expect(events.some((e) => e.type === 'toastAll' && e.text.includes('Anna') && e.text.includes('Ben') && e.text.includes('teilen'))).toBe(true);
+    // Ohne Geleit ist die Flotte damit vorbei, und nach der Pause kommt die nächste.
+    run(game, 1);
+    expect(game.npcs.list).toHaveLength(0);
+    run(game, 6);
+    expect(game.npcs.list.some((npc) => npc.fleet?.role === 'galleon' && npc.alive)).toBe(true);
+  });
+
+  it('wehrt sich: Das Geleit jagt den, der die Galeone beschießt', () => {
+    const game = new Game(fleetConfig(), seededRandom(5));
+    const anna = join(game, 'Anna', PORT.x, PORT.y);
+    run(game, 1.5);
+    const galleon = game.npcs.list.find((npc) => npc.fleet?.role === 'galleon');
+    const escort = game.npcs.list.find((npc) => npc.fleet?.role === 'escort');
+    if (!galleon || !escort) throw new Error('Flotte fehlt');
+    Object.assign(anna, { x: galleon.x, y: galleon.y - 200, heading: 0 });
+    game.firePlayer(anna.id, 'right');
+    run(game, 0.6);
+    expect(galleon.hp).toBeLessThan(galleon.maxHp);
+    expect(escort.grudges.has(anna.id)).toBe(true);
+    expect(galleon.grudges.has(anna.id)).toBe(true);
+  });
+
+  it('kommt auf der echten Karte bis ans Ziel, das Geleit bleibt dabei', () => {
+    const config = realConfig();
+    config.events.fleet.firstAfterSeconds = 1;
+    config.npcs = {};
+    const game = new Game(config, seededRandom(21));
+    const port = game.ports[0];
+    for (const name of ['Anna', 'Ben', 'Papa']) join(game, name, port?.dock.x, port?.dock.y);
+    run(game, 1.5);
+    const galleon = game.npcs.list.find((npc) => npc.fleet?.role === 'galleon');
+    const escorts = game.npcs.list.filter((npc) => npc.fleet?.role === 'escort');
+    if (!galleon) throw new Error('Galeone fehlt');
+    expect(escorts).toHaveLength(3);
+    let seconds = 0;
+    let far = 0;
+    let samples = 0;
+    while (game.quests.info().fleet && seconds < 900) {
+      run(game, 1);
+      seconds++;
+      for (const escort of escorts) {
+        samples++;
+        if (Math.hypot(escort.x - galleon.x, escort.y - galleon.y) > 500) far++;
+      }
+    }
+    // Lang genug, um sie abzufangen, aber keine Ewigkeit.
+    expect(seconds).toBeGreaterThan(120);
+    expect(seconds).toBeLessThan(600);
+    expect(far / samples).toBeLessThan(0.1);
+    expect(game.npcs.list).toHaveLength(0);
+  }, 60_000);
+});

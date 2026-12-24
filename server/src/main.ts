@@ -26,7 +26,8 @@ function lanAddresses(): string[] {
 }
 
 async function main(): Promise<void> {
-  const config = loadConfig(join(projectRoot, 'data'));
+  // DATA_DIR: ein anderer Ordner mit Spielwerten, z. B. zum Ausprobieren.
+  const config = loadConfig(process.env.DATA_DIR ?? join(projectRoot, 'data'));
 
   // PORT und HOST lassen sich beim Start überschreiben, z. B. PORT=8080 npm start
   const envPort = process.env.PORT;

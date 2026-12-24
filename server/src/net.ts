@@ -12,6 +12,7 @@ import {
 } from '../../shared/protocol.ts';
 import type { EconomyProblem } from './economy.ts';
 import type { Game, TradeProblem } from './game.ts';
+import type { QuestProblem } from './quests.ts';
 
 const ERROR_TEXT: Record<ErrorCode, string> = {
   name: 'Bitte gib einen Namen ein.',
@@ -50,6 +51,19 @@ const ECONOMY_TEXT: Record<EconomyProblem, string> = {
   island: 'Einzahlen kannst du nur auf der Pirateninsel.',
   done: 'Die Pirateninsel ist fertig ausgebaut.',
   notNeeded: 'Das wird gerade nicht gebraucht.',
+};
+
+const QUEST_TEXT: Record<QuestProblem, string> = {
+  offline: 'Du bist gerade nicht auf See.',
+  noHunt: 'Gerade ist keine Schatzkarte im Umlauf.',
+  port: 'Dafür musst du in einem Hafen liegen.',
+  notForSale: 'Hier wird kein Kartenteil angeboten.',
+  gold: 'Dafür reicht dein Gold nicht.',
+  notYours: 'Dieses Kartenteil hast du nicht.',
+  unknown: 'Diesen Kapitän gibt es gerade nicht auf See.',
+  far: 'Ihr seid zu weit auseinander. Fahrt näher zusammen.',
+  incomplete: 'Zum Graben brauchst du alle drei Teile der Karte.',
+  wrongPlace: 'Hier ist nichts vergraben. Sieh noch einmal auf deine Karte.',
 };
 
 /** Mehr Nachrichten pro Sekunde werden verworfen. */
@@ -120,6 +134,7 @@ export function attachNet(httpServer: HttpServer, game: Game, log: (line: string
     let rosterChanged = false;
     let baysChanged = false;
     let islandChanged = false;
+    let questsChanged = false;
     const youChanged = new Set<number>();
     for (const event of game.drainEvents()) {
       switch (event.type) {
@@ -132,11 +147,20 @@ export function attachNet(httpServer: HttpServer, game: Game, log: (line: string
         case 'island':
           islandChanged = true;
           break;
+        case 'quests':
+          questsChanged = true;
+          break;
         case 'you':
           youChanged.add(event.playerId);
           break;
         case 'toast':
           sendTo(event.playerId, { type: 'toast', text: event.text });
+          break;
+        case 'toastAll':
+          broadcast({ type: 'toast', text: event.text });
+          break;
+        case 'scene':
+          sendTo(event.playerId, { type: 'scene', picture: event.picture, title: event.title, text: event.text });
           break;
         case 'fired':
           sendTo(event.playerId, { type: 'fired', side: event.side, reloadMs: event.reloadMs });
@@ -154,6 +178,7 @@ export function attachNet(httpServer: HttpServer, game: Game, log: (line: string
     if (baysChanged) broadcast({ type: 'bays', bays: game.economy.bayInfos() });
     const island = islandChanged ? game.economy.islandInfo() : null;
     if (island) broadcast({ type: 'island', island });
+    if (questsChanged) broadcast({ type: 'quests', quests: game.quests.info() });
     for (const id of youChanged) {
       const player = game.getPlayer(id);
       if (player) sendTo(id, { type: 'you', you: game.youState(player) });
@@ -195,6 +220,26 @@ export function attachNet(httpServer: HttpServer, game: Game, log: (line: string
       const result = game.trade(player.id, msg.port, msg.good, msg.action, msg.amount);
       if (result.ok) send(ws, { type: 'you', you: game.youState(player) });
       else send(ws, { type: 'failed', text: TRADE_TEXT[result.problem] });
+      return;
+    }
+
+    if (msg.type === 'buyPiece' || msg.type === 'sellPiece' || msg.type === 'givePiece' || msg.type === 'dig') {
+      // Schatzkarte: Bei Erfolg meldet das Spiel die Änderung selbst, hier kommt nur die Absage.
+      const player = conn.playerId === null ? undefined : game.getPlayer(conn.playerId);
+      if (!player) {
+        stats.dropped++;
+        return;
+      }
+      const quests = game.quests;
+      const result =
+        msg.type === 'buyPiece'
+          ? quests.buyPiece(player)
+          : msg.type === 'sellPiece'
+            ? quests.sellPiece(player, msg.piece)
+            : msg.type === 'givePiece'
+              ? quests.givePiece(player, msg.piece, msg.to)
+              : quests.dig(player);
+      if (!result.ok) send(ws, { type: 'failed', text: QUEST_TEXT[result.problem] });
       return;
     }
 
@@ -267,6 +312,7 @@ export function attachNet(httpServer: HttpServer, game: Game, log: (line: string
       buildings: game.economy.buildingOptions,
       bays: game.economy.bayInfos(),
       island: game.economy.islandInfo(),
+      quests: game.quests.info(),
       you: game.youState(player),
       ships: game.shipInfos(),
     });

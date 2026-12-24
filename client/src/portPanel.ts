@@ -14,15 +14,16 @@ import { amountOf, buildRow, button, canPay, costText, element, make, shipPictur
 const AMOUNTS = [1, 5, 10];
 const SCENES = 'assets/szenen';
 
-type Room = 'overview' | 'harbor' | 'tavern' | 'governor';
+type Room = 'overview' | 'harbor' | 'tavern' | 'governor' | 'king';
 /** Tafeln, die über dem Bild aufklappen. */
-type Board = 'yard' | 'trade' | 'crew' | 'audience' | 'island';
+type Board = 'yard' | 'trade' | 'crew' | 'rumours' | 'audience' | 'tasks' | 'island';
 
 /** Bild je Raum. Der Überblick nimmt das Stadtbild des Hafens. */
 const ROOM_PICTURE: Partial<Record<Room, string>> = {
   harbor: `${SCENES}/hafen.jpg`,
   tavern: `${SCENES}/taverne.jpg`,
   governor: `${SCENES}/gouverneur.jpg`,
+  king: `${SCENES}/piratenkoenig.jpg`,
 };
 
 /** Ein Schild führt entweder in einen Raum oder klappt eine Tafel auf. */
@@ -46,8 +47,13 @@ const ROOM_SPOTS: Record<Exclude<Room, 'overview'>, PortSpot[]> = {
     { id: 'open-yard', label: 'Werft', symbol: 'reparatur', x: 22, y: 46, board: 'yard' },
     { id: 'open-trade', label: 'Handelsposten', symbol: 'handel', x: 82, y: 36, board: 'trade' },
   ],
-  tavern: [{ id: 'open-crew', label: 'Crew anheuern', symbol: 'crew', x: 38, y: 44, board: 'crew' }],
+  tavern: [
+    { id: 'open-crew', label: 'Crew anheuern', symbol: 'crew', x: 38, y: 44, board: 'crew' },
+    { id: 'open-rumours', label: 'Gerüchte', symbol: 'fernrohr', x: 70, y: 76, board: 'rumours' },
+  ],
   governor: [{ id: 'open-audience', label: 'Gouverneur', symbol: 'ruhm', x: 29, y: 40, board: 'audience' }],
+  // Im Piratennest empfangen Piratenkönig und Piratenkönigin.
+  king: [{ id: 'open-tasks', label: 'Aufgaben der Bande', symbol: 'piratenkoenig', x: 37, y: 44, board: 'tasks' }],
 };
 
 export class PortPanel {
@@ -64,7 +70,9 @@ export class PortPanel {
     yard: element('port-yard'),
     trade: element('port-harbor'),
     crew: element('port-tavern'),
+    rumours: element('port-rumours'),
     audience: element('port-governor'),
+    tasks: element('port-tasks'),
     island: element('port-island'),
   };
   private readonly backButton = element<HTMLButtonElement>('port-back');
@@ -74,6 +82,9 @@ export class PortPanel {
   private readonly rows = element<HTMLTableSectionElement>('trade-rows');
   private readonly yard = element<HTMLDivElement>('yard-rows');
   private readonly crew = element<HTMLDivElement>('tavern-crew');
+  private readonly rumourList = element<HTMLDivElement>('rumour-list');
+  private readonly taskList = element<HTMLDivElement>('task-list');
+  private readonly governorText = element<HTMLParagraphElement>('governor-text');
   private readonly islandBox = element<HTMLDivElement>('island-box');
 
   /** Hafen, in dessen Becken das eigene Schiff gerade liegt. */
@@ -108,6 +119,7 @@ export class PortPanel {
       this.render();
     });
     session.onIsland(() => this.render());
+    session.onQuests(() => this.render());
     session.onFailed((text) => {
       if (this.open) this.showMessage(text);
     });
@@ -198,6 +210,8 @@ export class PortPanel {
     ];
     if (port.governor) {
       spots.push({ id: 'go-governor', label: 'Gouverneur', symbol: 'ruhm', x: at.governor[0], y: at.governor[1], room: 'governor' });
+    } else if (port.view === 'piratennest') {
+      spots.push({ id: 'go-king', label: 'Piratenkönig', symbol: 'piratenkoenig', x: at.governor[0], y: at.governor[1], room: 'king' });
     }
     if (this.session.island?.portId === port.id) {
       spots.push({ id: 'go-island', label: 'Festung der Piratenbande', symbol: 'verteidigung', x: at.island[0], y: at.island[1], board: 'island' });
@@ -239,6 +253,9 @@ export class PortPanel {
     if (this.shown.has('trade')) this.renderTrade(port);
     if (this.shown.has('yard')) this.renderYard();
     if (this.shown.has('crew')) this.renderTavern();
+    if (this.shown.has('rumours')) this.renderRumours(port);
+    if (this.shown.has('audience')) this.renderGovernor(port);
+    if (this.shown.has('tasks')) this.renderTasks();
     if (this.shown.has('island')) this.renderIsland();
   }
 
@@ -262,11 +279,14 @@ export class PortPanel {
 
     const rows: HTMLTableRowElement[] = [];
     for (const good of this.session.goods) {
-      const price = Object.hasOwn(port.prices, good.id) ? port.prices[good.id] : undefined;
+      // Der Preis, der gerade gilt: Eine gesuchte Ware bringt mehr.
+      const price = this.session.priceAt(port, good.id);
       if (!price) continue;
       const owned = amountOf(cargo, good.id);
       const tr = make('tr');
       tr.dataset.good = good.id;
+      const demand = this.session.quests.demand;
+      if (demand && demand.portId === port.id && demand.goodId === good.id) tr.classList.add('wanted');
       const buy = make('td');
       buy.append(button(`Kaufen für ${price.buy}`, gold >= price.buy && used < capacity, () => this.trade(port, good.id, 'buy')));
       const sell = make('td');
@@ -364,6 +384,100 @@ export class PortPanel {
       ),
     );
     this.crew.replaceChildren(status, why, buttons);
+  }
+
+  // -------------------------------------------------------------------------
+  // Gerüchte, Gouverneur und die Aufgaben der Bande
+  // -------------------------------------------------------------------------
+
+  /** Taverne: Was man sich erzählt, und der Handel mit Kartenteilen. */
+  private renderRumours(port: PortInfo): void {
+    const session = this.session;
+    const quests = session.quests;
+    const list = make('ul', '', 'rumours');
+    const rumours = quests.rumours.length > 0 ? quests.rumours : ['Heute gibt es nichts Neues. Komm später wieder.'];
+    for (const rumour of rumours) list.append(make('li', rumour));
+    const nodes: HTMLElement[] = [list];
+
+    const pieces = quests.hunt?.pieces ?? [];
+    if (pieces.some((piece) => piece.where === 'tavern' && piece.portId === port.id)) {
+      const offer = make('div', '', 'piece-offer');
+      offer.dataset.offer = 'buy';
+      offer.append(make('span', 'Der Wirt flüstert: „Ich hätte da ein Stück einer alten Karte …“'));
+      offer.append(
+        button(`Kaufen für ${quests.piecePrice} Gold`, session.you.gold >= quests.piecePrice, () => {
+          this.showMessage('');
+          session.buyPiece();
+        }),
+      );
+      nodes.push(offer);
+    }
+    pieces.forEach((piece, index) => {
+      if (piece.where !== 'player' || piece.holderId !== session.selfId) return;
+      const offer = make('div', '', 'piece-offer');
+      offer.dataset.offer = 'sell';
+      offer.append(make('span', `Dein Kartenteil ${index + 1}: Wer verkauft, teilt später nicht mit.`));
+      offer.append(
+        button(`Verkaufen für ${quests.pieceSellPrice} Gold`, true, () => {
+          this.showMessage('');
+          session.sellPiece(index);
+        }),
+      );
+      nodes.push(offer);
+    });
+    this.rumourList.replaceChildren(...nodes);
+  }
+
+  /** Gouverneur: Er lässt ausrichten, was seine Stadt gerade braucht. */
+  private renderGovernor(port: PortInfo): void {
+    const demand = this.session.quests.demand;
+    const good = this.session.goods.find((g) => g.id === demand?.goodId);
+    this.governorText.textContent =
+      demand && good && demand.portId === port.id
+        ? `Der Gouverneur lässt ausrichten: „${port.name} braucht dringend ${good.name}. Der Handelsposten zahlt dafür jetzt ${demand.sell} Gold je Stück.“`
+        : 'Der Gouverneur begrüßt gerade seine Gäste und hat noch keine Zeit für dich.';
+  }
+
+  /** Piratenkönig und Piratenkönigin: Was die Bande gerade gemeinsam vorhat. */
+  private renderTasks(): void {
+    const session = this.session;
+    const quests = session.quests;
+    const list = make('ul', '', 'rumours');
+    const hunt = quests.hunt;
+    if (hunt) {
+      const holders = hunt.pieces.filter((piece) => piece.where === 'player').map((piece) => piece.holderName ?? '?');
+      const found = holders.length === 0 ? 'Noch hat niemand ein Teil.' : `Gefunden: ${holders.length} von ${hunt.pieces.length} (${[...new Set(holders)].join(', ')}).`;
+      list.append(
+        make(
+          'li',
+          hunt.kind === 'family'
+            ? `„Jemand ist gestrandet. Sein Hilferuf ist in drei Teile zerrissen. Bringt sie zusammen und holt ihn heim!“ ${found}`
+            : `„Eine Schatzkarte ist in drei Teile zerrissen. Legt sie zusammen, dann teilen wir den Schatz!“ ${found}`,
+        ),
+      );
+    } else {
+      list.append(make('li', '„Im Augenblick ist keine Karte im Umlauf. Haltet die Ohren offen.“'));
+    }
+    list.append(
+      make(
+        'li',
+        quests.fleet
+          ? '„Eine Schatzflotte ist unterwegs! Allein ist sie zu stark. Stellt sie gemeinsam, die Beute wird geteilt.“'
+          : '„Die Schatzflotte lässt sich gerade nicht blicken. Rüstet eure Schiffe, sie kommt wieder.“',
+      ),
+    );
+    const island = session.island;
+    if (island) {
+      list.append(
+        make(
+          'li',
+          island.need
+            ? `„Unsere Festung braucht euch: Die nächste Stufe heißt ${island.levelNames[island.level] ?? ''}. Zahlt ein, was ihr entbehren könnt.“`
+            : '„Unsere Festung steht. Gut gemacht, Piratenbande!“',
+        ),
+      );
+    }
+    this.taskList.replaceChildren(list);
   }
 
   // -------------------------------------------------------------------------

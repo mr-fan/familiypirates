@@ -159,6 +159,13 @@ export function buildScenery(
     }
   }
 
+  // Die Schatzorte stehen frei, damit man sie gut erkennt.
+  for (const landmark of world.landmarks) {
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) block(Math.floor(landmark.x) + dx, Math.floor(landmark.y) + dy);
+    }
+  }
+
   // Hafenstädte: Häuser auf freien Kacheln rund um die Festung, dazu ein Kai.
   for (const port of ports) {
     const pirates = port.view === 'piratennest';

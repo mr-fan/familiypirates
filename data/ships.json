@@ -109,5 +109,39 @@
     "cannons": 3,
     "reloadSeconds": 4,
     "crew": 14
+  },
+  "geleitschiff": {
+    "name": "Geleitschiff",
+    "model": "fregatte",
+    "radius": 36,
+    "maxSpeed": 110,
+    "acceleration": 60,
+    "deceleration": 100,
+    "turnRate": 1.2,
+    "minTurnFactor": 0.35,
+    "sailSpeedFactors": [0, 0.42, 1],
+    "groundingDrag": 320,
+    "cargoCapacity": 0,
+    "hull": 120,
+    "cannons": 3,
+    "reloadSeconds": 4,
+    "crew": 14
+  },
+  "schatzgaleone": {
+    "name": "Schatzgaleone",
+    "model": "schatzgaleone",
+    "radius": 40,
+    "maxSpeed": 45,
+    "acceleration": 30,
+    "deceleration": 70,
+    "turnRate": 0.8,
+    "minTurnFactor": 0.35,
+    "sailSpeedFactors": [0, 0.5, 1],
+    "groundingDrag": 320,
+    "cargoCapacity": 0,
+    "hull": 220,
+    "cannons": 5,
+    "reloadSeconds": 4.5,
+    "crew": 30
   }
 }

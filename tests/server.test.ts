@@ -255,6 +255,51 @@ describe('Server', () => {
     expect(anna?.gold).toBe(25);
   });
 
+  it('meldet die Schatzkarte allen und die Hinweise nur dem Besitzer', async () => {
+    // Ein eigener Server, auf dem nach einer Sekunde eine Suche beginnt.
+    await server.stop();
+    const config = testConfig();
+    config.events.hunt.pauseSeconds = 1;
+    server = await startServer({ config, clientDir: join(projectRoot, 'client', 'dist'), host: '127.0.0.1', port: 0 });
+
+    const { client, welcome } = await joinAs('Anna');
+    expect(welcome.quests).toMatchObject({ hunt: null, piecePrice: 40, rumours: [] });
+    expect(welcome.you.map).toEqual({ hints: ['', '', ''], target: null });
+    expect(welcome.world.landmarks.map((l) => l.id)).toEqual(['suedfels', 'westfels']);
+    // Ohne Karte gibt es nichts zu graben.
+    client.send({ type: 'dig' });
+    expect((await client.next('failed')).text).toContain('Schatzkarte');
+
+    const watcher = await joinAs('Ben');
+    const started = await watcher.client.next('quests');
+    expect(started.quests.hunt?.pieces.map((p) => p.where).sort()).toEqual(['bottle', 'bottle', 'tavern']);
+    expect((await watcher.client.next('toast')).text).toContain('Schatzkarte');
+
+    // Anna liegt im Hafen und kauft das Teil aus der Taverne.
+    const seen = watcher.client.messages.length;
+    client.send({ type: 'buyPiece' });
+    const you = await client.next('you');
+    expect(you.you.gold).toBe(60);
+    expect(you.you.map.hints.filter((hint) => hint !== '')).toHaveLength(1);
+    const update = await watcher.client.next('quests', seen);
+    expect(update.quests.hunt?.pieces.find((p) => p.where === 'player')).toMatchObject({ holderName: 'Anna' });
+    // Ben erfährt, wer das Teil hat, aber weder Hinweis noch Ort.
+    const forBen = JSON.stringify(watcher.client.messages);
+    expect(forBen).not.toContain('auf der Testinsel');
+    expect(forBen).not.toContain('"target":{');
+
+    // Weitergeben geht nur, wenn die Schiffe nah beieinander liegen.
+    const piece = you.you.map.hints.findIndex((hint) => hint !== '');
+    client.send({ type: 'givePiece', piece, to: watcher.welcome.id });
+    expect((await client.next('failed', client.messages.length)).text).toContain('zu weit');
+    const anna = server.game.getPlayer(welcome.id);
+    const ben = server.game.getPlayer(watcher.welcome.id);
+    if (anna && ben) Object.assign(ben, { x: anna.x + 80, y: anna.y });
+    client.send({ type: 'givePiece', piece, to: watcher.welcome.id });
+    const got = await watcher.client.next('you', seen);
+    expect(got.you.map.hints[piece]).not.toBe('');
+  });
+
   it('liefert die Webseite aus und nichts außerhalb davon', async () => {
     const base = `http://127.0.0.1:${server.port}`;
     const index = await fetch(`${base}/`);

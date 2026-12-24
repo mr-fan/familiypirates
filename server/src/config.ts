@@ -11,6 +11,7 @@ import {
   SHIP_MODELS,
   type Cost,
   type FeatureInfo,
+  type LandmarkInfo,
   type Nation,
   type PortPrice,
   type PortView,
@@ -207,6 +208,84 @@ export interface PortData {
   prices: Record<string, PortPrice>;
 }
 
+/** Ein Schatzort mit den Hinweisen, die auf den Kartenteilen stehen. */
+export interface LandmarkData extends LandmarkInfo {
+  /** Auf welcher Insel, z. B. "auf Jamaika". */
+  island: string;
+  /** Wo dort, z. B. "an der Westspitze". */
+  coast: string;
+  /** Rätselspruch zum Ort selbst. */
+  hint: string;
+}
+
+/** Eine Ware wird in einem Hafen eine Weile dringend gesucht. */
+export interface DemandConfig {
+  /** So lange hält die Nachfrage an und so lange ist danach Pause. */
+  seconds: number;
+  pauseSeconds: number;
+  /** Der Verkaufspreis steigt in dieser Zeit auf das So-und-so-Fache. */
+  sellFactor: number;
+}
+
+export interface Relative {
+  /** z. B. "Tante". */
+  name: string;
+  female: boolean;
+}
+
+/** Schatzkarte in drei Teilen. */
+export interface HuntConfig {
+  /** Pause zwischen zwei Suchen. */
+  pauseSeconds: number;
+  /** So nah (Pixel) muss ein Schiff an die Flaschenpost, an den Schatzort und an den anderen Kapitän beim Übergeben. */
+  bottleRange: number;
+  digRange: number;
+  giveRange: number;
+  /** Preis eines Kartenteils in der Taverne: kaufen und verkaufen. */
+  piecePrice: number;
+  pieceSellPrice: number;
+  /** Ist der Besitzer eines Teils so lange nicht im Spiel, treibt es als Flaschenpost wieder im Meer. */
+  holderAwaySeconds: number;
+  /** Gold im Schatz und Dank der Familie, jeweils von/bis. */
+  treasureGold: [number, number];
+  familyGold: [number, number];
+  /** Wie oft die Karte zu einem Verwandten statt zu einem Schatz führt (0 bis 1). */
+  familyChance: number;
+  relatives: Relative[];
+}
+
+/** Die Schatzflotte: eine Galeone mit Geleit, die über die Karte zieht. */
+export interface FleetConfig {
+  firstAfterSeconds: number;
+  everySeconds: number;
+  galleonName: string;
+  galleonShip: string;
+  escortName: string;
+  escortShip: string;
+  nation: Nation;
+  /**
+   * Weg in Kacheln: Start, Zwischenpunkte, Ziel. Alle im Wasser. Eine dritte
+   * Zahl heißt: Dort liegt die Flotte so viele Sekunden vor Anker.
+   */
+  route: [number, number, number][];
+  /** Ein Geleitschiff je Spieler, höchstens so viele. */
+  maxEscorts: number;
+  /** Je weiterem Spieler wird der Rumpf der Galeone um diesen Anteil stärker. */
+  hullPerExtraPlayer: number;
+  /** So weit sehen die Geleitschiffe Angreifer. */
+  sightRange: number;
+  /** Beute der Galeone: Gold je Spieler (von/bis) und Waren, Beute eines Geleitschiffs. */
+  lootGoldPerPlayer: [number, number];
+  lootCargo: [number, number];
+  escortLootGold: [number, number];
+}
+
+export interface EventsConfig {
+  demand: DemandConfig;
+  hunt: HuntConfig;
+  fleet: FleetConfig;
+}
+
 export interface LabelData {
   name: string;
   x: number;
@@ -234,6 +313,8 @@ export interface WorldData {
   landscape: string[];
   /** Berge und anderes Große auf dem Land. */
   features: FeatureInfo[];
+  /** Schatzorte. */
+  landmarks: LandmarkData[];
 }
 
 export interface Config {
@@ -246,6 +327,7 @@ export interface Config {
   upgrades: Record<string, UpgradeDef>;
   buildings: Record<BuildingId, BuildingDef>;
   island: IslandData;
+  events: EventsConfig;
 }
 
 export class ConfigError extends Error {}
@@ -607,7 +689,103 @@ function parseWorld(raw: unknown): WorldData {
     return { sprite, x: num(where, entry, 'x', 0, width), y: num(where, entry, 'y', 0, height) };
   });
 
-  return { tileSize, blockTiles, rows: rows as string[], spawns, labels, bays, landscape: rawLandscape as string[], features };
+  const rawLandmarks = raw.landmarks ?? [];
+  if (!Array.isArray(rawLandmarks)) return fail(file, '"landmarks" muss eine Liste sein.');
+  const landmarks = rawLandmarks.map((entry, index): LandmarkData => {
+    const where = `${file} (Schatzort ${index + 1})`;
+    if (!isObject(entry)) return fail(where, 'erwartet ein Objekt.');
+    const id = str(where, entry, 'id');
+    if (!ID_PATTERN.test(id)) return fail(where, '"id" besteht aus Kleinbuchstaben, Ziffern und "_".');
+    return {
+      id,
+      name: str(where, entry, 'name'),
+      x: num(where, entry, 'x', 0, width),
+      y: num(where, entry, 'y', 0, height),
+      island: str(where, entry, 'island'),
+      coast: str(where, entry, 'coast'),
+      hint: str(where, entry, 'hint'),
+    };
+  });
+  if (new Set(landmarks.map((l) => l.id)).size !== landmarks.length) {
+    return fail(file, '"landmarks": Jede Kennung darf nur einmal vorkommen.');
+  }
+
+  return { tileSize, blockTiles, rows: rows as string[], spawns, labels, bays, landscape: rawLandscape as string[], features, landmarks };
+}
+
+function parseEvents(raw: unknown, ships: Record<string, ShipType>): EventsConfig {
+  const file = 'events.json';
+  if (!isObject(raw) || !isObject(raw.demand) || !isObject(raw.hunt) || !isObject(raw.fleet)) {
+    return fail(file, 'erwartet die Abschnitte "demand", "hunt" und "fleet".');
+  }
+  const d = raw.demand;
+  const demandWhere = `${file} ("demand")`;
+  const demand: DemandConfig = {
+    seconds: num(demandWhere, d, 'seconds', 10, 86400),
+    pauseSeconds: num(demandWhere, d, 'pauseSeconds', 1, 86400),
+    sellFactor: num(demandWhere, d, 'sellFactor', 1, 10),
+  };
+
+  const h = raw.hunt;
+  const huntWhere = `${file} ("hunt")`;
+  if (!Array.isArray(h.relatives) || h.relatives.length === 0) return fail(huntWhere, '"relatives" braucht mindestens einen Eintrag.');
+  const relatives = h.relatives.map((entry, index): Relative => {
+    const where = `${huntWhere}, Verwandter ${index + 1}`;
+    if (!isObject(entry)) return fail(where, 'erwartet ein Objekt.');
+    return { name: str(where, entry, 'name'), female: bool(where, entry, 'female') };
+  });
+  const hunt: HuntConfig = {
+    pauseSeconds: num(huntWhere, h, 'pauseSeconds', 1, 86400),
+    bottleRange: num(huntWhere, h, 'bottleRange', 20, 1000),
+    digRange: num(huntWhere, h, 'digRange', 50, 2000),
+    giveRange: num(huntWhere, h, 'giveRange', 50, 5000),
+    piecePrice: int(huntWhere, h, 'piecePrice', 0, 100000),
+    pieceSellPrice: int(huntWhere, h, 'pieceSellPrice', 0, 100000),
+    holderAwaySeconds: num(huntWhere, h, 'holderAwaySeconds', 10, 86400),
+    treasureGold: range(huntWhere, h, 'treasureGold'),
+    familyGold: range(huntWhere, h, 'familyGold'),
+    familyChance: num(huntWhere, h, 'familyChance', 0, 1),
+    relatives,
+  };
+  // Sonst könnte man ein Teil verkaufen und mit Gewinn zurückkaufen lassen.
+  if (hunt.pieceSellPrice > hunt.piecePrice) return fail(huntWhere, '"pieceSellPrice" darf nicht größer sein als "piecePrice".');
+
+  const f = raw.fleet;
+  const fleetWhere = `${file} ("fleet")`;
+  const galleonShip = str(fleetWhere, f, 'galleonShip');
+  const escortShip = str(fleetWhere, f, 'escortShip');
+  for (const ship of [galleonShip, escortShip]) {
+    if (!ships[ship]) return fail(fleetWhere, `Das Schiff "${ship}" gibt es in ships.json nicht.`);
+  }
+  if (!Array.isArray(f.route) || f.route.length < 2 || f.route.length > 20) {
+    return fail(fleetWhere, '"route" braucht mindestens Start und Ziel.');
+  }
+  const route = f.route.map((entry, index): [number, number, number] => {
+    const where = `${fleetWhere}, Wegpunkt ${index + 1}`;
+    if (!Array.isArray(entry) || entry.length < 2 || entry.length > 3 || !entry.every((n) => typeof n === 'number' && Number.isFinite(n))) {
+      return fail(where, 'erwartet [x, y] oder [x, y, Sekunden vor Anker].');
+    }
+    const rest = (entry[2] as number | undefined) ?? 0;
+    if (rest < 0 || rest > 3600) return fail(where, 'Die Zeit vor Anker muss zwischen 0 und 3600 Sekunden liegen.');
+    return [entry[0] as number, entry[1] as number, rest];
+  });
+  const fleet: FleetConfig = {
+    firstAfterSeconds: num(fleetWhere, f, 'firstAfterSeconds', 1, 86400),
+    everySeconds: num(fleetWhere, f, 'everySeconds', 10, 86400),
+    galleonName: str(fleetWhere, f, 'galleonName'),
+    galleonShip,
+    escortName: str(fleetWhere, f, 'escortName'),
+    escortShip,
+    nation: NATIONS.find((n) => n === f.nation) ?? fail(fleetWhere, `"nation" muss eines von ${NATIONS.join(', ')} sein.`),
+    route,
+    maxEscorts: int(fleetWhere, f, 'maxEscorts', 0, 10),
+    hullPerExtraPlayer: num(fleetWhere, f, 'hullPerExtraPlayer', 0, 5),
+    sightRange: num(fleetWhere, f, 'sightRange', 0, 5000),
+    lootGoldPerPlayer: range(fleetWhere, f, 'lootGoldPerPlayer'),
+    lootCargo: range(fleetWhere, f, 'lootCargo'),
+    escortLootGold: range(fleetWhere, f, 'escortLootGold'),
+  };
+  return { demand, hunt, fleet };
 }
 
 function parseGoods(raw: unknown): Record<string, GoodType> {
@@ -704,5 +882,6 @@ export function loadConfig(dataDir: string): Config {
   const upgrades = parseUpgrades(readJson(dataDir, 'upgrades.json'), goods);
   const buildings = parseBuildings(readJson(dataDir, 'buildings.json'), goods);
   const island = parseIsland(readJson(dataDir, 'island.json'), goods, ports);
-  return { game, ships, world, goods, ports, npcs, upgrades, buildings, island };
+  const events = parseEvents(readJson(dataDir, 'events.json'), ships);
+  return { game, ships, world, goods, ports, npcs, upgrades, buildings, island, events };
 }

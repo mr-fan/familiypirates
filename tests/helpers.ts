@@ -107,6 +107,11 @@ export function testConfig(overrides: Partial<Config['game']> = {}): Config {
       labels: [{ name: 'Testinsel', x: 10, y: 10, kind: 'land' }],
       landscape: Array.from({ length: 10 }, () => '..........'),
       features: [],
+      // Zwei Schatzorte: an der Südküste und an der Westküste der Insel.
+      landmarks: [
+        { id: 'suedfels', name: 'Südfels', x: 10, y: 11.5, island: 'auf der Testinsel', coast: 'an der Südküste', hint: 'Im Süden.' },
+        { id: 'westfels', name: 'Westfels', x: 8.5, y: 10, island: 'auf der Testinsel', coast: 'an der Westküste', hint: 'Im Westen.' },
+      ],
       // Zwei Buchten: eine an der Nordküste der Insel (Becken um 640, 416),
       // eine an der Ostküste (Becken um 819, 608).
       bays: [
@@ -145,6 +150,43 @@ export function testConfig(overrides: Partial<Config['game']> = {}): Config {
       taverne: { name: 'Taverne', text: 'Taverne', levels: [{ gold: 10, goods: {} }] },
       tuerme: { name: 'Türme', text: 'Türme', levels: [{ gold: 10, goods: {} }, { gold: 10, goods: {} }] },
       mauer: { name: 'Mauer', text: 'Mauer', levels: [{ gold: 10, goods: {} }] },
+    },
+    // Die gemeinsamen Aufgaben ruhen, damit sie andere Tests nicht stören.
+    // Tests dazu stellen sich ihre Zeiten selbst ein.
+    events: {
+      demand: { seconds: 60, pauseSeconds: 86400, sellFactor: 2 },
+      hunt: {
+        pauseSeconds: 86400,
+        bottleRange: 60,
+        digRange: 200,
+        giveRange: 300,
+        piecePrice: 40,
+        pieceSellPrice: 20,
+        holderAwaySeconds: 30,
+        treasureGold: [100, 100],
+        familyGold: [50, 50],
+        familyChance: 0,
+        relatives: [{ name: 'Tante', female: true }],
+      },
+      fleet: {
+        firstAfterSeconds: 86400,
+        everySeconds: 86400,
+        galleonName: 'Schatzgaleone',
+        galleonShip: 'gross',
+        escortName: 'Geleitschiff',
+        escortShip: 'test',
+        nation: 'spanien',
+        route: [
+          [3, 17, 0],
+          [17, 17, 0],
+        ],
+        maxEscorts: 3,
+        hullPerExtraPlayer: 0.5,
+        sightRange: 600,
+        lootGoldPerPlayer: [90, 90],
+        lootCargo: [0, 0],
+        escortLootGold: [10, 10],
+      },
     },
     island: {
       port: 'testhafen',

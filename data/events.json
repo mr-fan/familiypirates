@@ -1,0 +1,43 @@
+{
+  "demand": {
+    "seconds": 300,
+    "pauseSeconds": 90,
+    "sellFactor": 1.8
+  },
+  "hunt": {
+    "pauseSeconds": 120,
+    "bottleRange": 80,
+    "digRange": 220,
+    "giveRange": 350,
+    "piecePrice": 60,
+    "pieceSellPrice": 30,
+    "holderAwaySeconds": 300,
+    "treasureGold": [300, 500],
+    "familyGold": [150, 250],
+    "familyChance": 0.35,
+    "relatives": [
+      { "name": "Tante", "female": true },
+      { "name": "Onkel", "female": false },
+      { "name": "Großmutter", "female": true },
+      { "name": "Großvater", "female": false },
+      { "name": "Schwester", "female": true },
+      { "name": "Bruder", "female": false }
+    ]
+  },
+  "fleet": {
+    "firstAfterSeconds": 420,
+    "everySeconds": 900,
+    "galleonName": "Schatzgaleone",
+    "galleonShip": "schatzgaleone",
+    "escortName": "Geleitschiff",
+    "escortShip": "geleitschiff",
+    "nation": "spanien",
+    "route": [[92, 39], [40, 38], [32.5, 17.8, 90], [44, 19.5], [48.5, 17], [46, 2]],
+    "maxEscorts": 3,
+    "hullPerExtraPlayer": 0.5,
+    "sightRange": 700,
+    "lootGoldPerPlayer": [220, 320],
+    "lootCargo": [6, 10],
+    "escortLootGold": [40, 70]
+  }
+}

@@ -5,7 +5,9 @@ import { NAME_MAX_LENGTH, sanitizeName } from '../../shared/protocol.ts';
 import { SeaScene } from './scenes/SeaScene.ts';
 import { Session, loadLastName } from './session.ts';
 import { BayPanel } from './bayPanel.ts';
+import { MapPanel } from './mapPanel.ts';
 import { PortPanel } from './portPanel.ts';
+import { ScenePanel } from './scenePanel.ts';
 
 function element<T extends HTMLElement>(id: string): T {
   const found = document.getElementById(id);
@@ -27,6 +29,7 @@ let game: Phaser.Game | null = null;
 const session = new Session({
   onStart() {
     login.hidden = true;
+    map.start();
     game = new Phaser.Game({
       type: Phaser.AUTO,
       parent: 'game',
@@ -40,7 +43,7 @@ const session = new Session({
       audio: { noAudio: true },
       banner: false,
       disableContextMenu: true,
-      scene: [new SeaScene(session, trade, bay)],
+      scene: [new SeaScene(session, trade, bay, map, scene)],
     });
   },
   onLoginError(text) {
@@ -54,6 +57,7 @@ const session = new Session({
     if (text !== null) {
       trade.close();
       bay.close();
+      map.close();
     }
     notice.hidden = text === null;
     noticeText.textContent = text ?? '';
@@ -63,6 +67,8 @@ const session = new Session({
 
 const trade = new PortPanel(session);
 const bay = new BayPanel(session);
+const map = new MapPanel(session);
+const scene = new ScenePanel(session);
 
 // Kurze Meldungen vom Server (Beute, versenkt, gesucht) oben in der Mitte.
 const toasts = element<HTMLDivElement>('toasts');

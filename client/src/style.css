@@ -882,3 +882,328 @@ body {
   right: 1.6%;
   width: min(46%, 600px);
 }
+
+/* Schatzkarte: Knopf am Bildrand */
+#map-button {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 8px;
+  border: 3px solid #8a5a2b;
+  border-radius: 12px;
+  background: rgba(251, 233, 198, 0.95);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  color: #3b2a1a;
+  cursor: pointer;
+}
+
+#map-button[hidden] {
+  display: none;
+}
+
+#map-button:hover {
+  background: #fff3d6;
+}
+
+#map-button.complete {
+  border-color: #b3261e;
+  background: #fff3a6;
+  animation: spot-glow 1.8s ease-in-out infinite;
+}
+
+#map-button img {
+  width: 30px;
+  height: 30px;
+}
+
+#map-button kbd {
+  padding: 1px 7px;
+  border: 2px solid #8a5a2b;
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+}
+
+/* Hinweis vor einem Schatzort: wie die Hinweise vor Hafen und Bucht */
+#dig-hint {
+  position: fixed;
+  bottom: 56px;
+  left: 50%;
+  z-index: 3;
+  transform: translateX(-50%);
+}
+
+#dig-hint[hidden] {
+  display: none;
+}
+
+#dig-hint button {
+  max-width: 90vw;
+  padding: 10px 22px;
+  border: 3px solid #8a5a2b;
+  border-radius: 12px;
+  background: #fbe9c6;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 600;
+  color: #3b2a1a;
+  cursor: pointer;
+}
+
+#dig-hint button:enabled:hover {
+  background: #fff3d6;
+}
+
+#dig-hint button:disabled {
+  opacity: 0.92;
+  cursor: default;
+}
+
+/* Schatzkarte: das Fenster */
+#map {
+  background: rgba(10, 30, 45, 0.82);
+  z-index: 6;
+}
+
+#map-card {
+  position: relative;
+  width: min(94vw, 900px);
+  max-height: calc(100vh - 28px);
+  overflow-y: auto;
+  padding: 18px 22px 20px;
+}
+
+#map-card h2 {
+  margin: 0 0 6px;
+  font-size: 26px;
+}
+
+#map-intro {
+  margin: 0 auto 12px;
+  max-width: 700px;
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+#map-message {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #a12514;
+}
+
+#map-pieces {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.map-piece {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 10px;
+  border: 2px dashed #b89868;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.map-piece.mine {
+  border: 3px solid #8a5a2b;
+  background: #fff8e3;
+}
+
+.map-piece img {
+  height: 86px;
+}
+
+.map-piece img.missing {
+  opacity: 0.3;
+  filter: grayscale(1);
+}
+
+.map-piece strong {
+  font-size: 18px;
+}
+
+.map-piece p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+.map-piece .map-hint {
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: #f3deb0;
+  font-size: 16px;
+  font-style: italic;
+  font-weight: 600;
+}
+
+.map-piece button {
+  padding: 6px 12px;
+  border: 2px solid #1f5e3a;
+  border-radius: 8px;
+  background: #2f7d4f;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+}
+
+.map-piece button:disabled {
+  border-color: #b9ab94;
+  background: #cfc4b0;
+  cursor: default;
+}
+
+#map-goal {
+  margin: 14px 0 0;
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+#map-goal.complete {
+  padding: 10px 14px;
+  border: 3px solid #b3261e;
+  border-radius: 10px;
+  background: #fff3a6;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+/* Szenenbild */
+#scene {
+  background: rgba(10, 30, 45, 0.9);
+  z-index: 8;
+}
+
+#scene-card {
+  position: relative;
+  width: min(96vw, calc((100vh - 28px) * 16 / 9), 1344px);
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 4px solid #8a5a2b;
+  border-radius: 14px;
+  background: #24170d center / cover no-repeat;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
+}
+
+#scene-title {
+  position: absolute;
+  top: 3%;
+  left: 50%;
+  margin: 0;
+  padding: 8px 28px;
+  transform: translateX(-50%);
+  font-size: clamp(22px, 3vw, 36px);
+  white-space: nowrap;
+}
+
+#scene-foot {
+  position: absolute;
+  right: 12%;
+  bottom: 4%;
+  left: 12%;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 18px;
+  text-align: left;
+}
+
+#scene-text {
+  flex: 1;
+  margin: 0;
+  font-size: clamp(15px, 1.5vw, 19px);
+  line-height: 1.4;
+}
+
+#scene-next {
+  flex: none;
+  padding: 10px 22px;
+  border: 3px solid #1f5e3a;
+  border-radius: 10px;
+  background: #2f7d4f;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  color: #fff;
+  cursor: pointer;
+}
+
+#scene-next:hover {
+  background: #25653f;
+}
+
+/* Gerüchte und Aufgaben */
+.rumours {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.rumours li {
+  margin: 0 0 8px;
+  padding: 6px 10px;
+  border-left: 4px solid #8a5a2b;
+  background: rgba(255, 255, 255, 0.4);
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+.piece-offer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #e2c99a;
+  font-size: 16px;
+  text-align: left;
+}
+
+.piece-offer button {
+  flex: none;
+  padding: 7px 14px;
+  border: 2px solid #1f5e3a;
+  border-radius: 8px;
+  background: #2f7d4f;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+}
+
+.piece-offer button:disabled {
+  border-color: #b9ab94;
+  background: #cfc4b0;
+  cursor: default;
+}
+
+/* Gesuchte Ware im Handelsposten */
+tr.wanted td.good::after {
+  content: 'gesucht!';
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 8px;
+  background: #b3261e;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+}
