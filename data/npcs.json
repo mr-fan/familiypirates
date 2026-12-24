@@ -1,0 +1,32 @@
+{
+  "handelsschiff": {
+    "name": "Handelsschiff",
+    "behavior": "merchant",
+    "ship": "handelsschiff",
+    "count": 4,
+    "sightRange": 0,
+    "respawnSeconds": 40,
+    "lootGold": [25, 50],
+    "lootCargo": [3, 6]
+  },
+  "pirat": {
+    "name": "Pirat",
+    "behavior": "pirate",
+    "ship": "piratenschiff",
+    "count": 2,
+    "sightRange": 620,
+    "respawnSeconds": 60,
+    "lootGold": [50, 90],
+    "lootCargo": [0, 2]
+  },
+  "patrouille": {
+    "name": "Patrouille",
+    "behavior": "patrol",
+    "ship": "kriegsschiff",
+    "count": 1,
+    "sightRange": 700,
+    "respawnSeconds": 90,
+    "lootGold": [30, 60],
+    "lootCargo": [0, 0]
+  }
+}

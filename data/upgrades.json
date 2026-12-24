@@ -1,0 +1,41 @@
+{
+  "rumpf": {
+    "name": "Rumpf verstärken",
+    "text": "+25 Rumpf je Stufe",
+    "hull": 25,
+    "levels": [
+      { "gold": 80, "goods": { "holz": 6 } },
+      { "gold": 170, "goods": { "holz": 12 } },
+      { "gold": 300, "goods": { "holz": 18 } }
+    ]
+  },
+  "kanonen": {
+    "name": "Mehr Kanonen",
+    "text": "+1 Kanone auf jeder Seite je Stufe",
+    "cannons": 1,
+    "levels": [
+      { "gold": 120, "goods": { "kanonen": 4 } },
+      { "gold": 260, "goods": { "kanonen": 8 } }
+    ]
+  },
+  "segel": {
+    "name": "Bessere Segel",
+    "text": "+8 % Fahrt je Stufe",
+    "speedPercent": 8,
+    "levels": [
+      { "gold": 70, "goods": { "tuch": 6 } },
+      { "gold": 150, "goods": { "tuch": 12 } },
+      { "gold": 280, "goods": { "tuch": 18 } }
+    ]
+  },
+  "laderaum": {
+    "name": "Größerer Laderaum",
+    "text": "+10 Plätze je Stufe",
+    "cargo": 10,
+    "levels": [
+      { "gold": 70, "goods": { "holz": 8 } },
+      { "gold": 150, "goods": { "holz": 14 } },
+      { "gold": 280, "goods": { "holz": 20 } }
+    ]
+  }
+}

@@ -1,12 +1,13 @@
 # Projektregeln
 
-Piratenspiel fürs Heim-LAN. Die Idee, die Etappen und offene Fragen stehen in `KONZEPT.md`. Diese Datei hält fest, was beim Weiterbauen immer gilt.
+Piratenbande der Karibik: ein Piratenspiel fürs Heim-LAN. Die Idee, die Etappen und offene Fragen stehen in `KONZEPT.md`. Diese Datei hält fest, was beim Weiterbauen immer gilt.
 
 ## Arbeitsweise
 
 - Es wird Etappe für Etappe gebaut. Die nächste Etappe beginnt erst, wenn der Nutzer die vorige selbst getestet hat. Nichts aus späteren Etappen vorziehen.
 - Punkte mit **[Vorschlag]** in `KONZEPT.md` sind nicht entschieden. Vor dem Umsetzen nachfragen oder die Annahme klar benennen.
-- Stand: Etappe 1 (segeln, sich sehen, Inseln als Hindernisse, Wiedereinstieg) und Etappe 2 (Häfen, Handel, Gold, Speicherstand) sind umgesetzt.
+- Stand: Etappe 1 (segeln, sich sehen, Wiedereinstieg), Etappe 2 (Häfen, Handel, Gold, Speicherstand), Etappe 3 (Breitseiten, Schaden, Computerschiffe, Beute, Wind) und Etappe 4 (Schiffsausbau, Crew, eigene Bucht, Pirateninsel) sind umgesetzt. Dazu Startbild und Hafenansicht mit Hafen, Taverne und Gouverneur.
+- Welcher Bereich der Hafenansicht in welcher Etappe Inhalt bekommt, steht in `KONZEPT.md` unter „Hafenansicht“.
 
 ## Befehle
 
@@ -59,6 +60,33 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 - Gehandelt wird nur im Hafenbecken (`tradeRange` um `dock`). Der Server prüft Abstand, Gold, Laderaum und Ladung selbst. Gold und Ladung erfährt nur der Spieler selbst (Nachricht `you`).
 - Der Spielstand liegt in `save/spielstand.json` (nicht in Git). Gespeichert wird alle `saveIntervalSeconds` und beim Beenden. Neue Werte am Spieler gehören in `exportState` und `importState` (`server/src/game.ts`) und bekommen einen Test in `tests/save.test.ts`.
 - `importState` muss alte und beschädigte Spielstände verkraften: fehlende Felder bekommen Vorgabewerte, Unbrauchbares wird übersprungen.
+
+## Kampf, Wind und Computerschiffe
+
+- Alle Schiffe (Spieler und Computer) sind ein `Vessel` und fahren mit denselben Regeln (`server/src/game.ts`). Die Steuerung der Computerschiffe (`server/src/npc.ts`) setzt nur Ruder, Segel und Feuer, wie ein Spieler auch.
+- Kugeln fliegen und treffen nur auf dem Server. Clients bekommen sie in der Zustandsmeldung und glätten sie wie Schiffe.
+- Hafenbecken sind sichere Zonen (`inBasin`): kein Feuern, kein Schaden, Reparatur nur für Spieler.
+- Wer wen treffen darf, steht an einer Stelle: `canDamage`. Spieler gegen Spieler nur mit `pvp: true`.
+- Was im Spiel passiert (Treffer, Beute, Meldungen), sammelt `Game` als Ereignisse. `server/src/net.ts` verteilt sie nach jedem Schritt.
+- Zufall kommt immer aus `game.random`, nie direkt aus `Math.random`. So bleiben Tests mit `seededRandom` wiederholbar.
+- Wegsuche auf dem groben Kartenraster in `server/src/nav.ts`. Neue Karten oder Häfen mit `tests/npc.test.ts` prüfen: Die Computerschiffe müssen zehn Minuten fahren, ohne festzustecken. Enge Durchfahrten (schmaler als zwei Blöcke) vermeiden.
+- Kindgerecht: Versenkt werden kostet nur einen Teil der Ladung, nie Gold. Neue Kapitäne starten im sicheren Hafenbecken.
+
+## Ausbau, Buchten und Pirateninsel
+
+- Alles dazu steht in `server/src/economy.ts`: Schiff ausbauen, Crew anheuern, Gebäude bauen, Lager, Einzahlen auf der Pirateninsel, Türme.
+- Die Werte eines Spielerschiffs stehen in `player.stats`. Sie werden aus Schiffstyp, Ausbau und Bucht berechnet (`economy.refresh`). Nie `ships[player.shipType]` direkt benutzen, sondern `game.shipTypeOf(vessel)`.
+- Kosten sind immer ein `Cost` (Gold plus Waren aus dem Laderaum). Welche Gebäude es gibt, steht fest im Code (`BUILDING_IDS`), was sie kosten in `data/buildings.json`, wie stark sie wirken in `data/game.json` unter `bay`.
+- Jede Aktion prüft zuerst den Ort: Werft und Taverne nur im Hafenbecken, Bauen und Lager nur im Becken der eigenen Bucht, Einzahlen nur im Hafen der Pirateninsel.
+- Bei Erfolg meldet das Spiel die Änderung als Ereignis (`you`, `bays`, `island`, `roster`). Bei Misserfolg schickt `net.ts` einen kurzen Satz (`failed`).
+- Die Becken vor Buchten sind sichere Zonen wie Hafenbecken (`inBasin`).
+- Ein Schiff, das in einem Schritt schon gesunken ist, darf nicht noch einmal getroffen werden (`canDamage`). Sonst gibt es Beute und Verluste mehrfach.
+- Neue Werte am Spieler gehören in `exportState`, `importState` und `youState`. Ältere Spielstände ohne das Feld müssen weiter laden.
+
+## Hafenansicht und Szenenbilder
+
+- Die Bilder liegen in `client/public/assets/szenen/`: `titel.jpg`, `stadt_<view>.jpg` je Stadtbild, dazu `hafen.jpg`, `taverne.jpg`, `gouverneur.jpg`. Noch nicht eingebaut, für Etappe 5 vorgesehen: `piratenkoenig.jpg` (Empfang im Piratennest), `schatzsuche.jpg`, `verwandte_frau.jpg` und `verwandter_mann.jpg` (Ereignisse). Die erlaubten Werte für `view` stehen als `PORT_VIEWS` in `shared/protocol.ts`.
+- `client/src/portPanel.ts` zeigt die Hafenansicht, `client/src/bayPanel.ts` die eigene Bucht, beide als HTML über dem Spiel. Gemeinsame Helfer stehen in `client/src/ui.ts`. Neue Bereiche bekommen dort einen Raum und in `index.html` eine Tafel. Bestehende Formulare (z. B. der Handelsposten) werden weiterverwendet.
 
 ## Sprache
 

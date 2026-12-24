@@ -78,7 +78,7 @@ describe('Server', () => {
     const ben = await joinAs('Ben');
     const papa = await joinAs('Papa');
     expect(anna.welcome.world.rows).toHaveLength(10);
-    expect(papa.welcome.players.map((p) => p.name)).toEqual(['Anna', 'Ben', 'Papa']);
+    expect(papa.welcome.ships.map((p) => p.name)).toEqual(['Anna', 'Ben', 'Papa']);
 
     for (const { client } of [anna, ben, papa]) {
       // Die erste Meldung nach Papas Anmeldung enthält alle drei Schiffe.
@@ -152,8 +152,8 @@ describe('Server', () => {
     await gone;
     await new Promise((r) => setTimeout(r, 150));
     expect(server.game.onlinePlayers().map((p) => p.name)).toEqual(['Anna']);
-    const afterLeave = anna.client.messages.filter((m) => m.type === 'players').at(-1);
-    expect(afterLeave?.type === 'players' && afterLeave.players.map((p) => p.name)).toEqual(['Anna']);
+    const afterLeave = anna.client.messages.filter((m) => m.type === 'roster').at(-1);
+    expect(afterLeave?.type === 'roster' && afterLeave.ships.map((p) => p.name)).toEqual(['Anna']);
 
     const back = await joinAs('Ben', ben.welcome.token);
     expect(back.welcome.id).toBe(ben.welcome.id);
@@ -195,17 +195,17 @@ describe('Server', () => {
     // Anna bekommt Startplatz 1 und liegt damit im Becken des Testhafens.
     const anna = await joinAs('Anna');
     const ben = await joinAs('Ben');
-    expect(anna.welcome.you).toEqual({ gold: 100, cargo: {}, capacity: 10 });
+    expect(anna.welcome.you).toMatchObject({ gold: 100, cargo: {}, capacity: 10, wanted: false, crew: 10, bayId: 1 });
     expect(anna.welcome.ports.map((p) => p.id)).toEqual(['testhafen']);
     expect(anna.welcome.goods.map((g) => g.id)).toEqual(['holz', 'zucker']);
 
     anna.client.send({ type: 'trade', port: 'testhafen', good: 'holz', action: 'buy', amount: 4 });
     const you = await anna.client.next('you');
-    expect(you.you).toEqual({ gold: 60, cargo: { holz: 4 }, capacity: 10 });
+    expect(you.you).toMatchObject({ gold: 60, cargo: { holz: 4 }, capacity: 10 });
 
     // Ben liegt woanders: abgelehnt, sein Gold bleibt.
     ben.client.send({ type: 'trade', port: 'testhafen', good: 'holz', action: 'buy', amount: 1 });
-    const failed = await ben.client.next('tradeFailed');
+    const failed = await ben.client.next('failed');
     expect(failed.text).toContain('zu weit');
     expect(server.game.getPlayer(ben.welcome.id)?.gold).toBe(100);
     expect(ben.client.messages.some((m) => m.type === 'you')).toBe(false);
@@ -214,6 +214,43 @@ describe('Server', () => {
     anna.client.send({ type: 'trade', port: 'testhafen', good: 'holz', action: 'sell', amount: 1, price: 9999, gold: 9999 });
     const after = await anna.client.next('you', anna.client.messages.indexOf(you) + 1);
     expect(after.you.gold).toBe(68);
+  });
+
+  it('baut, heuert an und zahlt ein, aber nur am richtigen Ort', async () => {
+    // Anna startet im Hafenbecken des Testhafens. Dort liegt auch die Pirateninsel.
+    const { client, welcome } = await joinAs('Anna');
+    expect(welcome.bays.map((b) => [b.name, b.ownerName])).toEqual([
+      ['Nordbucht', 'Anna'],
+      ['Ostbucht', ''],
+    ]);
+    expect(welcome.upgrades.map((u) => u.id)).toContain('rumpf');
+    expect(welcome.buildings.map((b) => b.id)).toEqual(['steg', 'lager', 'werft', 'taverne', 'tuerme', 'mauer']);
+    expect(welcome.island).toMatchObject({ portId: 'testhafen', level: 0 });
+    expect(welcome.hirePrice).toBe(10);
+
+    // Bauen geht nur in der eigenen Bucht.
+    client.send({ type: 'build', id: 'steg' });
+    expect((await client.next('failed')).text).toContain('Bucht');
+
+    // Schiff ausbauen im Hafen: Der Server meldet den neuen Stand und die neue Schiffsliste.
+    client.send({ type: 'upgrade', id: 'kanonen' });
+    const you = await client.next('you');
+    expect(you.you).toMatchObject({ gold: 60, upgrades: { kanonen: 1 } });
+
+    // Einzahlen: alle erfahren davon.
+    const watcher = await joinAs('Ben');
+    client.send({ type: 'donate', what: 'gold', amount: 25 });
+    const island = await watcher.client.next('island');
+    expect(island.island).toMatchObject({ have: { gold: 25 }, contributions: [{ name: 'Anna', gold: 25 }] });
+    expect(server.game.getPlayer(welcome.id)?.gold).toBe(35);
+
+    // In der Bucht: Steg bauen, alle sehen ihn auf der Karte.
+    const anna = server.game.getPlayer(welcome.id);
+    if (anna) Object.assign(anna, { x: 640, y: 416, cargo: { holz: 2 } });
+    client.send({ type: 'build', id: 'steg', level: 3, gold: 0 });
+    const bays = await watcher.client.next('bays', watcher.client.messages.length);
+    expect(bays.bays[0]).toMatchObject({ ownerName: 'Anna', steg: 1 });
+    expect(anna?.gold).toBe(25);
   });
 
   it('liefert die Webseite aus und nichts außerhalb davon', async () => {

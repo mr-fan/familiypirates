@@ -28,9 +28,9 @@ describe('parseClientMsg', () => {
   });
 
   it('nimmt eine Anmeldung an und bereinigt den Namen', () => {
-    expect(parseClientMsg(JSON.stringify({ type: 'join', protocol: 2, name: ' Anna ' }))).toEqual({
+    expect(parseClientMsg(JSON.stringify({ type: 'join', protocol: 3, name: ' Anna ' }))).toEqual({
       type: 'join',
-      protocol: 2,
+      protocol: 3,
       name: 'Anna',
     });
     const token = 'a'.repeat(32);
@@ -45,6 +45,15 @@ describe('parseClientMsg', () => {
   it('übernimmt keine zusätzlichen Felder', () => {
     const msg = parseClientMsg('{"type":"input","rudder":0,"sails":1,"x":5000,"gold":99}');
     expect(msg).toEqual({ type: 'input', rudder: 0, sails: 1 });
+  });
+
+  it('nimmt Feuerbefehle für links, rechts und beide Seiten an', () => {
+    for (const side of ['left', 'right', 'both']) {
+      expect(parseClientMsg(JSON.stringify({ type: 'fire', side, damage: 999 }))).toEqual({ type: 'fire', side });
+    }
+    expect(parseClientMsg('{"type":"fire"}')).toBeNull();
+    expect(parseClientMsg('{"type":"fire","side":"up"}')).toBeNull();
+    expect(parseClientMsg('{"type":"fire","side":1}')).toBeNull();
   });
 
   it('nimmt einen Handel an', () => {

@@ -4,7 +4,8 @@ import * as Phaser from 'phaser';
 import { NAME_MAX_LENGTH, sanitizeName } from '../../shared/protocol.ts';
 import { SeaScene } from './scenes/SeaScene.ts';
 import { Session, loadLastName } from './session.ts';
-import { TradePanel } from './tradePanel.ts';
+import { BayPanel } from './bayPanel.ts';
+import { PortPanel } from './portPanel.ts';
 
 function element<T extends HTMLElement>(id: string): T {
   const found = document.getElementById(id);
@@ -39,7 +40,7 @@ const session = new Session({
       audio: { noAudio: true },
       banner: false,
       disableContextMenu: true,
-      scene: [new SeaScene(session, trade)],
+      scene: [new SeaScene(session, trade, bay)],
     });
   },
   onLoginError(text) {
@@ -49,15 +50,31 @@ const session = new Session({
     nameInput.focus();
   },
   onNotice(text, offerReload) {
-    // Ohne Verbindung gibt es nichts zu handeln.
-    if (text !== null) trade.close();
+    // Ohne Verbindung geht es zurück aufs Schiff.
+    if (text !== null) {
+      trade.close();
+      bay.close();
+    }
     notice.hidden = text === null;
     noticeText.textContent = text ?? '';
     noticeReload.hidden = !offerReload;
   },
 });
 
-const trade = new TradePanel(session);
+const trade = new PortPanel(session);
+const bay = new BayPanel(session);
+
+// Kurze Meldungen vom Server (Beute, versenkt, gesucht) oben in der Mitte.
+const toasts = element<HTMLDivElement>('toasts');
+const TOAST_MS = 7000;
+session.onToast = (text) => {
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.textContent = text;
+  toasts.append(toast);
+  while (toasts.children.length > 4) toasts.firstElementChild?.remove();
+  window.setTimeout(() => toast.remove(), TOAST_MS);
+};
 
 nameInput.maxLength = NAME_MAX_LENGTH;
 nameInput.value = loadLastName();

@@ -31,8 +31,26 @@ body {
   display: none;
 }
 
+/* Startbild: Das Titelbild füllt den Schirm, die Namenseingabe sitzt unten. */
 #login {
-  background: linear-gradient(#9bdcf5, #5fb8e0);
+  align-items: flex-end;
+  padding-bottom: 4vh;
+  background: #24170d url('/assets/szenen/titel.jpg') center / contain no-repeat;
+}
+
+#login .panel {
+  width: min(92vw, 360px);
+  padding: 16px 22px 12px;
+  background: rgba(251, 233, 198, 0.94);
+}
+
+/* Der Titel steht schon im Bild. Für Vorleseprogramme bleibt er im Text. */
+#login h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .panel {
@@ -101,7 +119,8 @@ body {
 }
 
 /* Hinweis, wenn ein Hafen in Reichweite ist */
-#port-hint {
+#port-hint,
+#bay-hint {
   position: fixed;
   left: 0;
   right: 0;
@@ -113,11 +132,12 @@ body {
 }
 
 #port-hint[hidden],
-#trade[hidden] {
+#bay-hint[hidden] {
   display: none;
 }
 
-#port-hint button {
+#port-hint button,
+#bay-hint button {
   pointer-events: auto;
   padding: 10px 20px;
   border: 3px solid #8a5a2b;
@@ -131,50 +151,178 @@ body {
   cursor: pointer;
 }
 
-#port-hint button:hover {
+#port-hint button:hover,
+#bay-hint button:enabled:hover {
   background: #fff3d6;
 }
 
-/* Handelsfenster: Das Spiel dahinter bleibt sichtbar. */
-#trade {
-  position: fixed;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  /* Rechts, damit das eigene Schiff in der Bildmitte zu sehen bleibt. */
-  justify-content: flex-end;
-  padding: 0 20px;
-  pointer-events: none;
+/* Hafenansicht: ein großes Bild der Stadt oder des Raums, darauf Pergament-Tafeln. */
+#port {
+  background: rgba(10, 30, 45, 0.82);
   z-index: 6;
 }
 
-.trade-panel {
-  width: min(94vw, 500px);
-  padding: 20px 22px 18px;
-  pointer-events: auto;
+#port-card {
+  position: relative;
+  width: min(96vw, calc((100vh - 28px) * 16 / 9), 1344px);
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 4px solid #8a5a2b;
+  border-radius: 14px;
+  background: #24170d center / cover no-repeat;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
 }
 
-.trade-panel h2 {
-  margin: 0 0 2px;
-  font-size: 26px;
+.parchment {
+  box-sizing: border-box;
+  border: 3px solid #8a5a2b;
+  border-radius: 12px;
+  background: rgba(251, 233, 198, 0.95);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  text-align: center;
 }
 
-.trade-panel #trade-nation {
-  margin: 0 0 6px;
-  font-size: 15px;
+.parchment[hidden] {
+  display: none;
+}
+
+#port-head {
+  position: absolute;
+  top: 2.2%;
+  left: 1.6%;
+  max-width: 30%;
+  padding: 8px 16px;
+}
+
+#port-head h2 {
+  margin: 0;
+  font-size: clamp(18px, 2.2vw, 26px);
+}
+
+#port-head p {
+  margin: 2px 0 0;
+  font-size: 14px;
   font-weight: 600;
   color: #8a5a2b;
 }
 
-.trade-panel #trade-info {
-  margin: 0 0 12px;
-  font-size: 15px;
+#port-foot {
+  position: absolute;
+  top: 2.2%;
+  right: 1.6%;
+  display: flex;
+  gap: 8px;
+}
+
+#port-foot button,
+.port-choices button {
+  border: 3px solid #8a5a2b;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#port-foot button {
+  padding: 8px 16px;
+  background: #fbe9c6;
+  font-size: 16px;
+  color: #3b2a1a;
+}
+
+#port-foot button:hover {
+  background: #fff3d6;
+}
+
+#port-foot #port-leave {
+  border-color: #7d2417;
+  background: #c8442f;
+  color: #fff;
+}
+
+#port-foot #port-leave:hover {
+  background: #a93725;
+}
+
+#port-overview {
+  position: absolute;
+  right: 1.6%;
+  bottom: 2.6%;
+  left: 1.6%;
+  padding: 12px 16px 14px;
+}
+
+#port-info {
+  margin: 0 0 10px;
+  font-size: 16px;
   font-style: italic;
   line-height: 1.35;
 }
 
+.port-choices {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+}
+
+.port-choices button {
+  min-width: 170px;
+  padding: 9px 18px;
+  background: #2f7d4f;
+  font-size: 20px;
+  color: #fff;
+}
+
+.port-choices button:hover {
+  background: #25653f;
+}
+
+.port-choices button[hidden] {
+  display: none;
+}
+
+.port-choices small {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0.9;
+}
+
+/* Handelsposten: rechts im Hafenbild. */
+#port-harbor {
+  right: 1.6%;
+  width: min(46%, 500px);
+}
+
+.parchment h3 {
+  margin: 0 0 6px;
+  font-size: 22px;
+}
+
+.parchment .later {
+  margin: 10px 0 0;
+  font-size: 14px;
+  font-style: italic;
+  color: #6d5a43;
+}
+
+.port-text {
+  position: absolute;
+  right: 20%;
+  bottom: 6%;
+  left: 20%;
+  padding: 14px 22px 16px;
+}
+
+.port-text p {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.4;
+}
+
 .trade-panel #trade-status {
   margin: 0 0 8px;
+  font-size: 17px;
   font-weight: 600;
 }
 
@@ -252,4 +400,336 @@ body {
 .trade-panel td button:disabled,
 .trade-panel td:last-child button:disabled {
   background: #cdbfa8;
+}
+
+/* Kurze Meldungen: Beute, versenkt, gesucht */
+#toasts {
+  position: fixed;
+  top: 14px;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 7;
+}
+
+.toast {
+  max-width: min(80vw, 560px);
+  padding: 9px 18px;
+  border: 3px solid #8a5a2b;
+  border-radius: 10px;
+  background: #fbe9c6;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  font-size: 17px;
+  font-weight: 600;
+  text-align: center;
+  animation: toast-in 0.25s ease-out;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+/* Knöpfe im Handelsposten */
+.trade-panel td button,
+.trade-panel .amounts button {
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.trade-panel td button {
+  border: 0;
+  font-size: 15px;
+  color: #fff;
+}
+
+.trade-panel td button:disabled,
+.trade-panel .amounts button:disabled {
+  cursor: default;
+}
+
+#bay-hint button:disabled {
+  opacity: 0.92;
+  cursor: default;
+}
+
+/* Meldung, wenn etwas nicht geklappt hat */
+#port-message {
+  position: absolute;
+  top: 2.2%;
+  left: 50%;
+  z-index: 2;
+  max-width: 36%;
+  margin: 0;
+  padding: 8px 16px;
+  transform: translateX(-50%);
+  font-size: 16px;
+  font-weight: 600;
+  color: #a12514;
+}
+
+/* Im Hafen: links die Werft, rechts der Handelsposten */
+#port-harbor,
+#port-yard {
+  position: absolute;
+  top: 15%;
+  max-height: 82%;
+  overflow-y: auto;
+  padding: 12px 16px;
+}
+
+#port-yard {
+  left: 1.6%;
+  width: min(42%, 470px);
+}
+
+
+/* Zeilen für Schiffsausbau und Gebäude */
+.build-row {
+  padding: 7px 0;
+  border-bottom: 1px solid #e2c99a;
+  text-align: left;
+}
+
+.build-row:last-child {
+  border-bottom: 0;
+}
+
+.build-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 17px;
+}
+
+.build-level {
+  font-size: 14px;
+  color: #8a5a2b;
+  white-space: nowrap;
+}
+
+.build-text {
+  margin: 1px 0 4px;
+  font-size: 14px;
+  line-height: 1.3;
+  color: #5a4630;
+}
+
+.build-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.build-cost {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.build-cost.missing {
+  color: #a12514;
+}
+
+.build-done {
+  font-size: 15px;
+  font-weight: 600;
+  color: #2f7d4f;
+}
+
+.build-foot button,
+.crew-buttons button,
+.island-buttons button {
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: #2f7d4f;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.build-foot button:hover,
+.crew-buttons button:hover,
+.island-buttons button:hover {
+  background: #25653f;
+}
+
+.build-foot button:disabled,
+.crew-buttons button:disabled,
+.island-buttons button:disabled {
+  background: #cdbfa8;
+  cursor: default;
+}
+
+/* Taverne: Crew */
+.crew-status {
+  font-weight: 600;
+}
+
+.crew-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+/* Festung der Piratenbande */
+#port-island {
+  position: absolute;
+  right: 14%;
+  bottom: 5%;
+  left: 14%;
+  max-height: 78%;
+  overflow-y: auto;
+  padding: 14px 22px 16px;
+}
+
+#port-island p {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+.island-steps {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.island-steps span {
+  padding: 3px 12px;
+  border: 2px solid #c9b48c;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #8f7d62;
+}
+
+.island-steps span.done {
+  border-color: #2f7d4f;
+  background: #2f7d4f;
+  color: #fff;
+}
+
+.island-steps span.next {
+  border-color: #8a5a2b;
+  color: #3b2a1a;
+}
+
+.island-row {
+  display: grid;
+  grid-template-columns: 110px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid #e2c99a;
+  font-size: 17px;
+  text-align: left;
+}
+
+.island-row .full {
+  font-weight: 600;
+  color: #2f7d4f;
+}
+
+.island-buttons {
+  display: flex;
+  gap: 6px;
+}
+
+.island-givers {
+  margin-top: 10px !important;
+  font-size: 14px !important;
+  line-height: 1.4;
+}
+
+/* Die eigene Bucht */
+#bay {
+  background: rgba(10, 30, 45, 0.82);
+  z-index: 6;
+}
+
+#bay-card {
+  box-sizing: border-box;
+  width: min(96vw, 1100px);
+  max-height: calc(100vh - 28px);
+  overflow-y: auto;
+  padding: 16px 18px 18px;
+  border: 4px solid #8a5a2b;
+  border-radius: 14px;
+  background: linear-gradient(#7fcdee 0, #b9e6f7 90px, #f3deb0 91px, #ecd3a0 100%);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
+}
+
+.bay-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.bay-top h2 {
+  margin: 0;
+  padding: 6px 16px;
+  border: 3px solid #8a5a2b;
+  border-radius: 12px;
+  background: #fbe9c6;
+  font-size: 24px;
+}
+
+#bay-leave {
+  padding: 8px 16px;
+  border: 3px solid #7d2417;
+  border-radius: 10px;
+  background: #c8442f;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+}
+
+#bay-leave:hover {
+  background: #a93725;
+}
+
+#bay-message {
+  margin: 0 0 10px;
+  padding: 8px 14px;
+  border: 3px solid #8a5a2b;
+  border-radius: 10px;
+  background: #fbe9c6;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.bay-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  gap: 14px;
+}
+
+.bay-columns .parchment {
+  padding: 12px 16px;
+}
+
+.bay-status {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 600;
 }

@@ -4,19 +4,24 @@
 import {
   PROTOCOL_VERSION,
   nameKey,
+  type BayInfo,
+  type BuildOption,
   type ClientMsg,
+  type FireSide,
+  type FxMsg,
   type GoodInfo,
-  type PlayerInfo,
+  type IslandInfo,
   type PortInfo,
   type Rudder,
   type Sails,
   type ServerMsg,
+  type ShipInfo,
   type ShipState,
   type TradeAction,
   type WorldInfo,
   type YouState,
 } from '../../shared/protocol.ts';
-import { SnapshotBuffer } from './interpolation.ts';
+import { SnapshotBuffer, type View } from './interpolation.ts';
 
 export type Phase = 'login' | 'connecting' | 'playing' | 'reconnecting' | 'stopped';
 
@@ -59,28 +64,74 @@ export class Session {
   name = '';
   selfId = 0;
   world: WorldInfo | null = null;
-  players = new Map<number, PlayerInfo>();
-  /** Zählt hoch, wenn sich die Spielerliste ändert. */
-  playersVersion = 0;
+  /** Alle Schiffe auf See: Spieler und Computerschiffe. */
+  ships = new Map<number, ShipInfo>();
+  /** Zählt hoch, wenn sich die Schiffsliste ändert. */
+  rosterVersion = 0;
   rudder: Rudder = 0;
   sails: Sails = 0;
   goods: GoodInfo[] = [];
   ports: PortInfo[] = [];
   tradeRange = 0;
   /** Gold und Ladung des eigenen Schiffs. */
-  you: YouState = { gold: 0, cargo: {}, capacity: 0 };
-  /** Wird aufgerufen, wenn sich Gold oder Ladung geändert haben. */
-  onYouChanged: () => void = () => {};
-  /** Wird aufgerufen, wenn der Server einen Handel abgelehnt hat. */
-  onTradeFailed: (text: string) => void = () => {};
-
+  you: YouState = {
+    gold: 0,
+    cargo: {},
+    capacity: 0,
+    wanted: false,
+    upgrades: {},
+    maxUpgradeLevel: 1,
+    crew: 0,
+    maxCrew: 0,
+    bayId: 0,
+    buildings: {},
+    storage: {},
+    storageCapacity: 0,
+  };
+  /** Was man am Schiff und in der Bucht bauen kann, mit Kosten je Stufe. */
+  upgrades: BuildOption[] = [];
+  buildings: BuildOption[] = [];
+  /** Alle Buchten auf der Karte. baysVersion zählt hoch, wenn sich etwas ändert. */
+  bays: BayInfo[] = [];
+  baysVersion = 0;
+  bayRange = 0;
+  hirePrice = 0;
+  /** Die gemeinsame Pirateninsel. */
+  island: IslandInfo | null = null;
+  private readonly listeners: { you: (() => void)[]; island: (() => void)[]; failed: ((text: string) => void)[] } = {
+    you: [],
+    island: [],
+    failed: [],
+  };
+  /** Bis wann (eigene Uhr) die linke und rechte Breitseite nachladen, und wie lange das dauert. */
+  reload = { left: 0, right: 0, durationMs: 1 };
+  /** Wird aufgerufen, wenn es etwas zu zeigen gibt: Treffer, Einschlag, versenktes Schiff. */
+  onFx: (fx: FxMsg) => void = () => {};
+  /** Wird aufgerufen, wenn der Server eine kurze Meldung für diesen Spieler hat. */
+  onToast: (text: string) => void = () => {};
   private ws: WebSocket | null = null;
   private buffer: SnapshotBuffer | null = null;
   private started = false;
+  private delayMs = 0;
   private readonly events: SessionEvents;
 
   constructor(events: SessionEvents) {
     this.events = events;
+  }
+
+  /** Meldet sich, wenn sich Gold, Ladung, Schiff oder Bucht geändert haben. */
+  onYou(listener: () => void): void {
+    this.listeners.you.push(listener);
+  }
+
+  /** Meldet sich, wenn sich auf der Pirateninsel etwas getan hat. */
+  onIsland(listener: () => void): void {
+    this.listeners.island.push(listener);
+  }
+
+  /** Meldet sich, wenn der Server einen Handel, Ausbau oder eine Einzahlung abgelehnt hat. */
+  onFailed(listener: (text: string) => void): void {
+    this.listeners.failed.push(listener);
   }
 
   start(name: string): void {
@@ -90,9 +141,18 @@ export class Session {
     this.open();
   }
 
-  /** Geglätteter Zustand aller Schiffe für das aktuelle Bild. */
+  /** Geglätteter Zustand der Welt für das aktuelle Bild. */
+  sampleView(): View {
+    return this.buffer ? this.buffer.sample(performance.now()) : { wind: 0, ships: [], balls: [] };
+  }
+
   sampleShips(): ShipState[] {
-    return this.buffer ? this.buffer.sample(performance.now()) : [];
+    return this.sampleView().ships;
+  }
+
+  /** Bittet den Server zu feuern. Ob geladen ist, entscheidet der Server. */
+  fire(side: FireSide): void {
+    if (this.phase === 'playing') this.send({ type: 'fire', side });
   }
 
   setRudder(rudder: Rudder): void {
@@ -118,6 +178,27 @@ export class Session {
   /** Bittet den Server um einen Handel. Das Ergebnis kommt als Nachricht zurück. */
   trade(port: string, good: string, action: TradeAction, amount: number): void {
     if (this.phase === 'playing') this.send({ type: 'trade', port, good, action, amount });
+  }
+
+  /** Wünsche an den Server. Ob sie gehen, entscheidet er und meldet den neuen Stand. */
+  upgradeShip(id: string): void {
+    if (this.phase === 'playing') this.send({ type: 'upgrade', id });
+  }
+
+  hire(amount: number): void {
+    if (this.phase === 'playing') this.send({ type: 'hire', amount });
+  }
+
+  build(id: string): void {
+    if (this.phase === 'playing') this.send({ type: 'build', id });
+  }
+
+  store(good: string, action: 'in' | 'out', amount: number): void {
+    if (this.phase === 'playing') this.send({ type: 'store', good, action, amount });
+  }
+
+  donate(what: string, amount: number): void {
+    if (this.phase === 'playing') this.send({ type: 'donate', what, amount });
   }
 
   private sendInput(): void {
@@ -164,8 +245,8 @@ export class Session {
     switch (msg.type) {
       case 'welcome': {
         // Hat der Server inzwischen eine andere Karte oder andere Häfen, fängt die Seite neu an.
-        const before = JSON.stringify([this.world, this.ports, this.goods]);
-        if (this.world && before !== JSON.stringify([msg.world, msg.ports, msg.goods])) {
+        const before = JSON.stringify([this.world, this.ports, this.goods, this.upgrades, this.buildings]);
+        if (this.world && before !== JSON.stringify([msg.world, msg.ports, msg.goods, msg.upgrades, msg.buildings])) {
           window.location.reload();
           return;
         }
@@ -175,10 +256,19 @@ export class Session {
         this.goods = msg.goods;
         this.ports = msg.ports;
         this.tradeRange = msg.tradeRange;
+        this.bayRange = msg.bayRange;
+        this.hirePrice = msg.hirePrice;
+        this.upgrades = msg.upgrades;
+        this.buildings = msg.buildings;
+        this.bays = msg.bays;
+        this.baysVersion++;
+        this.island = msg.island;
         this.you = msg.you;
-        this.setPlayers(msg.players);
+        this.setShips(msg.ships);
         const stepMs = 1000 / msg.tickRate;
-        this.buffer = new SnapshotBuffer(stepMs, stepMs * DELAY_TICKS);
+        this.delayMs = stepMs * DELAY_TICKS;
+        this.buffer = new SnapshotBuffer(stepMs, this.delayMs);
+        this.reload = { left: 0, right: 0, durationMs: 1 };
         storageSet('piraten.name', msg.name);
         storageSet(`piraten.token.${nameKey(msg.name)}`, msg.token);
         // Der Server legt das Schiff nach jedem Einstieg still.
@@ -190,21 +280,40 @@ export class Session {
           this.events.onStart();
         }
         this.events.onNotice(null, false);
-        this.onYouChanged();
+        for (const listener of this.listeners.you) listener();
         break;
       }
       case 'you':
         this.you = msg.you;
-        this.onYouChanged();
+        for (const listener of this.listeners.you) listener();
         break;
-      case 'tradeFailed':
-        this.onTradeFailed(msg.text);
+      case 'failed':
+        for (const listener of this.listeners.failed) listener(msg.text);
         break;
-      case 'players':
-        this.setPlayers(msg.players);
+      case 'bays':
+        this.bays = msg.bays;
+        this.baysVersion++;
+        break;
+      case 'island':
+        this.island = msg.island;
+        for (const listener of this.listeners.island) listener();
+        break;
+      case 'roster':
+        this.setShips(msg.ships);
         break;
       case 'state':
-        this.buffer?.push(msg.tick, msg.ships, performance.now());
+        this.buffer?.push(msg.tick, msg.ships, performance.now(), msg.balls, msg.wind);
+        break;
+      case 'fired':
+        this.reload[msg.side] = performance.now() + msg.reloadMs;
+        this.reload.durationMs = msg.reloadMs;
+        break;
+      case 'fx':
+        // Die Anzeige läuft ein Stück hinterher, also auch der Knall dazu.
+        window.setTimeout(() => this.onFx(msg), this.delayMs);
+        break;
+      case 'toast':
+        this.onToast(msg.text);
         break;
       case 'error':
         if (this.started || msg.code === 'version') {
@@ -233,8 +342,8 @@ export class Session {
     }, RECONNECT_MS);
   }
 
-  private setPlayers(players: PlayerInfo[]): void {
-    this.players = new Map(players.map((p) => [p.id, p]));
-    this.playersVersion++;
+  private setShips(ships: ShipInfo[]): void {
+    this.ships = new Map(ships.map((s) => [s.id, s]));
+    this.rosterVersion++;
   }
 }

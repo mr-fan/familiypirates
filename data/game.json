@@ -5,5 +5,37 @@
   "startShip": "schaluppe",
   "startGold": 100,
   "tradeRange": 170,
-  "saveIntervalSeconds": 30
+  "saveIntervalSeconds": 30,
+  "pvp": false,
+  "bayRange": 140,
+  "crew": {
+    "hirePrice": 12,
+    "sinkLoss": 0.3,
+    "slowestReloadFactor": 2
+  },
+  "bay": {
+    "repairPerSecond": 6,
+    "storagePerLevel": 20,
+    "crewPerLevel": 2,
+    "towerRange": 420,
+    "towerReloadSeconds": 4
+  },
+  "combat": {
+    "ballSpeed": 520,
+    "ballRange": 430,
+    "ballDamage": 8,
+    "spreadDegrees": 5,
+    "respawnSeconds": 5,
+    "protectSeconds": 10,
+    "sinkCargoLoss": 0.5,
+    "repairPerSecond": 6,
+    "wantedSeconds": 90,
+    "defendSeconds": 30
+  },
+  "wind": {
+    "blowsTowardDegrees": 135,
+    "swingDegrees": 50,
+    "changeSeconds": 80,
+    "headwindFactor": 0.55
+  }
 }

@@ -1,4 +1,6 @@
-# Piratenspiel fürs Heim-LAN (Arbeitstitel)
+# Piratenbande der Karibik
+
+Piratenspiel fürs Heim-LAN. Der Titel stammt vom Startbild.
 
 Grundlage für die Entwicklung mit Claude Code. Punkte mit **[Vorschlag]** sind noch nicht entschieden und dürfen sich beim Ausprobieren ändern.
 
@@ -28,10 +30,49 @@ Ein Multiplayer-Piratenspiel für die Familie im Heimnetz, im Geist von Sid Meie
 - Rohstoffe: Gold, Holz, Kanonen. **[Vorschlag]**
 - Handelswaren in Etappe 2: Zucker, Tabak, Tuch, Holz, Kanonen. Gold ist das Zahlungsmittel. **[Vorschlag]**
 
+### Hafenansicht
+Wer in einem Hafen anlegt, sieht zuerst ein Bild der Stadt, passend zur Nation (englisch, spanisch, französisch, holländisch) oder ein Piratennest wie Tortuga. Von dort geht es in drei Bereiche. Was wann Inhalt bekommt:
+
+| Bereich | Inhalt | Etappe |
+|---|---|---|
+| Startbild | Titelbild bei der Namenseingabe | 3 (gebaut) |
+| Stadtbild je Nation | Überblick beim Anlegen, mit Nation und einem Satz Geschichte | 3 (gebaut) |
+| Hafen | Handelsposten: Waren kaufen und verkaufen | 2 und 3 (gebaut) |
+| Hafen | Werft: Schiff ausbauen | 4 (gebaut) |
+| Taverne | Crew anheuern | 4 (gebaut) |
+| Piratennest | Festung der Piratenbande: gemeinsam einzahlen | 4 (gebaut) |
+| Taverne | Gerüchte und Aufträge | 5 |
+| Empfang beim Gouverneur | Aufträge | 5 |
+| Empfang beim Gouverneur | Statusereignisse, Ansehen bei der Nation | 6 |
+| Piratenkönig und Piratenkönigin | Im Piratennest statt des Gouverneurs: Aufträge und später Statusereignisse | 5 und 6 |
+
+Taverne und Gouverneur sind schon zu betreten, zeigen aber vorerst nur ihr Bild und einen Hinweis. Ein Piratennest hat keinen Gouverneur. Dort empfangen später Piratenkönig und Piratenkönigin (Bild liegt bereit: `piratenkoenig.jpg`).
+
+**Bilder für Ereignisse**, liegen bereit und werden mit Etappe 5 eingebaut:
+
+| Bild | Ereignis |
+|---|---|
+| `schatzsuche.jpg` | Schatz gefunden |
+| `verwandte_frau.jpg`, `verwandter_mann.jpg` | Verschollene Verwandte gefunden (zwei Fassungen: Frau und Mann) |
+
+### Gerüchte und wechselnde Preise **[Vorschlag, für später]**
+- Preise bleiben nicht fest, sondern wechseln mit der Zeit.
+- Ab und zu wird in einem Hafen eine bestimmte Ware gerade gesucht. Wer sie hinbringt, verdient gut. So entstehen kleine Handelsaufträge mit Gewinn, ganz ohne Entern.
+- Davon erfährt man passend zur Zeit um 1700: als Gerücht in der Taverne. Jeder Hafen bekommt dafür ein Tavernenbild.
+- Ein Zufallsgenerator bestimmt ganz simpel, ob es gerade ein Gerücht gibt, um welche Ware es geht und in welchem Hafen. Jedes Mal ein wenig anders.
+- Noch keiner Etappe zugeordnet. Dran ist es, wenn die Ereignisse gebaut werden.
+
 ### Kampf
 - Breitseiten nach links und rechts, mit Nachladezeit.
 - Gegner: Handelsschiffe, Patrouillen, Piraten.
-- Kampf zwischen Spielern ist zu Beginn einer Partie ein- oder ausschaltbar. **[Vorschlag]**
+- Kampf zwischen Spielern ist zu Beginn einer Partie ein- oder ausschaltbar. **[Vorschlag]** Umgesetzt als Schalter `pvp` in `data/game.json`, Vorgabe: aus.
+- Hafenbecken sind sichere Zonen: Dort wird weder gefeuert noch getroffen, und das eigene Schiff wird repariert. **[Vorschlag]**
+- Handelsschiffe greifen nie an. Sie wehren sich nur eine Weile gegen den, der sie beschossen hat. (Erkenntnis aus dem Test von Etappe 3.)
+- Patrouillen jagen einen Spieler nur, wenn sie seinen Angriff auf ein Handelsschiff oder eine Patrouille in ihrer Sichtweite gesehen haben. Ohne Zeugen bleibt ein Angriff ohne Folgen. (Erkenntnis aus dem Test von Etappe 3.)
+- Schwierigkeit: Die Zahl der Patrouillen je Hafen steht in `data/npcs.json` (`count`). Mehr Patrouillen machen das Kapern schwerer.
+- **Kaperbriefe und Ansehen [für später, Etappe 5 und 6]:** Jeder Spieler hat bei jeder Nation ein Ansehen. Ist es im Minus, greifen deren Patrouillen sofort an. Ist es im Plus, lassen sie ihn in Ruhe. Kaperbriefe der Nationen bestimmen, wen man angreifen darf, ohne Ansehen zu verlieren.
+- Beute von einem versenkten Computerschiff wird gleichmäßig unter allen Spielern geteilt, die getroffen haben. Ein Rest kommt in die Kasse der Pirateninsel („Beutekasse“).
+- Wer versenkt wird, verliert die halbe Ladung, behält sein Gold und startet repariert im nächsten Hafen. **[Vorschlag]**
 
 ### Schatzflotte (gemeinsame Aktion)
 - Taucht gelegentlich auf und ist für einen allein zu stark. Stärke abhängig davon, wie viele gerade mitspielen. **[Vorschlag]**
@@ -48,6 +89,14 @@ Ein Multiplayer-Piratenspiel für die Familie im Heimnetz, im Geist von Sid Meie
 ### Basen
 - **Eigene Bucht:** Jeder baut seine eigene aus, etwa Steg, Mauer, Türme mit Kanonen, Werft (bessere Schiffe) und Taverne (mehr Crew).
 - **Gemeinsame Pirateninsel:** Alle zahlen Gold, Holz und Kanonen ein. Nur sie schützt gegen den großen Angriff des bösen Piraten. Die Beiträge sind für alle sichtbar. **[Vorschlag]**
+
+So ist es in Etappe 4 gebaut (alles **[Vorschlag]**, die Werte stehen in `data/`):
+
+- **Buchten:** Jeder Kapitän bekommt beim ersten Anmelden eine freie Bucht an einem echten Ort: Bluefields Bay, Bucht von Guantánamo, Île de la Gonâve, Île-à-Vache, Great Inagua, Bucht von Samaná. Das Becken vor einer Bucht ist eine sichere Zone wie ein Hafenbecken.
+- **Gebäude der Bucht:** Steg (Reparatur, muss zuerst stehen), Lager (Waren sicher aufbewahren, auch wenn das Schiff sinkt), Werft (erlaubt höhere Ausbaustufen fürs Schiff), Taverne (Platz für mehr Crew), Türme (schießen auf Piraten in der Nähe, die Beute geht an den Besitzer), Mauer (wirkt erst beim großen Angriff in Etappe 6). Bezahlt wird mit Gold, Holz und Kanonen.
+- **Schiff ausbauen:** in der Werft jedes Hafens: Rumpf, Kanonen, Segel, Laderaum. Die erste Stufe geht immer, höhere Stufen brauchen die Werft in der eigenen Bucht.
+- **Crew:** wird in der Taverne jedes Hafens angeheuert. Mit voller Crew laden die Kanonen am schnellsten nach. Wer versenkt wird, verliert einen Teil der Crew.
+- **Pirateninsel:** Die gemeinsame Insel ist Tortuga. Im Piratennest gibt es die „Festung der Piratenbande“ mit vier Ausbaustufen (Palisade, Wachtürme, Steinmauer, Große Festung). Alle zahlen dort Gold, Holz und Kanonen ein, die Beiträge sieht jeder. Ihre Schutzwirkung kommt mit dem bösen Piraten in Etappe 6.
 
 ### Szenenbilder und Zwischensequenzen **[Vorschlag]**
 - **Szenenbilder:** Bei Ereignissen erscheint ein großes Bild mit kurzem Text, z. B. Schatz gefunden, Schatzflotte gesichtet, Verwandter gerettet, Basis angegriffen. Leichte Bewegung durch verschobene Bildebenen, Zoom und Partikel.
@@ -113,7 +162,7 @@ tests/
 - Lizenz CC0. Namensnennung ist nicht nötig, wir nennen Kenney trotzdem im Abspann.
 - Das Paket selbst herunterladen und nach `client/public/assets/kenney_pirate_pack/` entpacken.
 - Für 3D-Sequenzen: Kenney Pirate Kit (3D-Modelle, CC0), https://kenney.nl/assets/pirate-kit
-- Szenenbilder: Herkunft noch offen, siehe Abschnitt 6. Bis dahin Platzhalter aus dem Pirate Pack.
+- Szenenbilder (Startbild, Stadtbilder der Nationen, Piratennest, Hafen, Taverne, Empfang beim Gouverneur): vom Projektinhaber bereitgestellt, liegen in `client/public/assets/szenen/`.
 
 ### Ton **[Vorschlag]**
 
@@ -153,7 +202,7 @@ Wachsende Bedrohung, Angriffe auf Basen, Endkampf, Rangliste, 3D-Sequenzen.
 ## 6. Offene Fragen
 
 - Wie alt sind die Spieler?
-- Woher kommen die Szenenbilder: selbst gemalt, KI-generiert oder aus freien Paketen?
+- ~~Woher kommen die Szenenbilder?~~ Beantwortet: Der Projektinhaber stellt sie bereit.
 - Wie lang soll eine Partie sein: ein Abend oder eine Kampagne über Wochen?
 - Dürfen Spieler sich gegenseitig angreifen, auch in ihrer Bucht?
 

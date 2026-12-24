@@ -10,6 +10,7 @@ import {
   type ErrorCode,
   type ServerMsg,
 } from '../../shared/protocol.ts';
+import type { EconomyProblem } from './economy.ts';
 import type { Game, TradeProblem } from './game.ts';
 
 const ERROR_TEXT: Record<ErrorCode, string> = {
@@ -30,6 +31,26 @@ const TRADE_TEXT: Record<TradeProblem, string> = {
   nothing: 'Davon hast du nichts an Bord.',
 };
 
+const ECONOMY_TEXT: Record<EconomyProblem, string> = {
+  offline: 'Du bist gerade nicht auf See.',
+  port: 'Dafür musst du in einem Hafen liegen.',
+  bay: 'Dafür musst du in deiner eigenen Bucht liegen.',
+  unknown: 'Das gibt es hier nicht.',
+  max: 'Das ist schon ganz ausgebaut.',
+  werft: 'Dafür ist deine Werft noch zu klein. Baue sie in deiner Bucht aus.',
+  steg: 'Baue zuerst den Steg.',
+  gold: 'Dafür reicht dein Gold nicht.',
+  goods: 'Dir fehlen Waren im Laderaum.',
+  crewFull: 'Deine Crew ist vollzählig.',
+  noStorage: 'Baue zuerst ein Lager.',
+  storageFull: 'Dein Lager ist voll.',
+  space: 'Dein Laderaum ist voll.',
+  nothing: 'Davon hast du nichts.',
+  island: 'Einzahlen kannst du nur auf der Pirateninsel.',
+  done: 'Die Pirateninsel ist fertig ausgebaut.',
+  notNeeded: 'Das wird gerade nicht gebraucht.',
+};
+
 /** Mehr Nachrichten pro Sekunde werden verworfen. */
 const MAX_MESSAGES_PER_SECOND = 40;
 /** Ab so vielen Nachrichten pro Sekunde wird die Verbindung getrennt. */
@@ -46,7 +67,7 @@ interface Connection {
 }
 
 export interface Net {
-  /** Schickt den aktuellen Zustand an alle angemeldeten Spieler. */
+  /** Schickt den aktuellen Zustand und alle angefallenen Meldungen an die Spieler. */
   broadcastState(): void;
   close(): Promise<void>;
   /** Zähler für verworfene Nachrichten, nur zur Kontrolle. */
@@ -60,6 +81,9 @@ export function attachNet(httpServer: HttpServer, game: Game, log: (line: string
     // Bytes; großzügiger als die Zeichenprüfung, damit Umlaute Platz haben.
     maxPayload: MAX_CLIENT_MESSAGE_LENGTH * 4,
   });
+  // Fehler des Webservers (z. B. Port belegt) meldet startServer selbst.
+  // Ohne diese Zeile würde derselbe Fehler hier noch einmal unbehandelt auftauchen.
+  wss.on('error', () => {});
   const connections = new Map<WebSocket, Connection>();
   const socketByPlayer = new Map<number, WebSocket>();
   const stats = { dropped: 0 };
@@ -81,8 +105,58 @@ export function attachNet(httpServer: HttpServer, game: Game, log: (line: string
     }
   };
 
-  const broadcastPlayers = (): void => {
-    broadcast({ type: 'players', players: game.playerInfos() });
+  const broadcastRoster = (): void => {
+    broadcast({ type: 'roster', ships: game.shipInfos() });
+  };
+
+  const sendTo = (playerId: number, msg: ServerMsg): void => {
+    const ws = socketByPlayer.get(playerId);
+    if (ws) send(ws, msg);
+  };
+
+  /** Verteilt, was im Spiel seit dem letzten Mal passiert ist. */
+  const flushEvents = (): void => {
+    let rosterChanged = false;
+    let baysChanged = false;
+    let islandChanged = false;
+    const youChanged = new Set<number>();
+    for (const event of game.drainEvents()) {
+      switch (event.type) {
+        case 'roster':
+          rosterChanged = true;
+          break;
+        case 'bays':
+          baysChanged = true;
+          break;
+        case 'island':
+          islandChanged = true;
+          break;
+        case 'you':
+          youChanged.add(event.playerId);
+          break;
+        case 'toast':
+          sendTo(event.playerId, { type: 'toast', text: event.text });
+          break;
+        case 'fired':
+          sendTo(event.playerId, { type: 'fired', side: event.side, reloadMs: event.reloadMs });
+          break;
+        case 'fx':
+          broadcast(
+            event.id === undefined
+              ? { type: 'fx', kind: event.kind, x: event.x, y: event.y }
+              : { type: 'fx', kind: event.kind, x: event.x, y: event.y, id: event.id },
+          );
+          break;
+      }
+    }
+    if (rosterChanged) broadcastRoster();
+    if (baysChanged) broadcast({ type: 'bays', bays: game.economy.bayInfos() });
+    const island = islandChanged ? game.economy.islandInfo() : null;
+    if (island) broadcast({ type: 'island', island });
+    for (const id of youChanged) {
+      const player = game.getPlayer(id);
+      if (player) sendTo(id, { type: 'you', you: game.youState(player) });
+    }
   };
 
   const handleMessage = (ws: WebSocket, conn: Connection, raw: string): void => {
@@ -101,6 +175,16 @@ export function attachNet(httpServer: HttpServer, game: Game, log: (line: string
       return;
     }
 
+    if (msg.type === 'fire') {
+      if (conn.playerId === null) {
+        stats.dropped++;
+        return;
+      }
+      // Ist nicht geladen, passiert einfach nichts.
+      game.firePlayer(conn.playerId, msg.side);
+      return;
+    }
+
     if (msg.type === 'trade') {
       const player = conn.playerId === null ? undefined : game.getPlayer(conn.playerId);
       if (!player) {
@@ -109,7 +193,30 @@ export function attachNet(httpServer: HttpServer, game: Game, log: (line: string
       }
       const result = game.trade(player.id, msg.port, msg.good, msg.action, msg.amount);
       if (result.ok) send(ws, { type: 'you', you: game.youState(player) });
-      else send(ws, { type: 'tradeFailed', text: TRADE_TEXT[result.problem] });
+      else send(ws, { type: 'failed', text: TRADE_TEXT[result.problem] });
+      return;
+    }
+
+    if (msg.type !== 'join') {
+      // Ausbau, Crew, Bucht und Pirateninsel. Bei Erfolg meldet das Spiel die
+      // Änderung selbst (Ereignis 'you'), hier kommt nur die Absage.
+      const player = conn.playerId === null ? undefined : game.getPlayer(conn.playerId);
+      if (!player) {
+        stats.dropped++;
+        return;
+      }
+      const economy = game.economy;
+      const result =
+        msg.type === 'upgrade'
+          ? economy.upgradeShip(player, msg.id)
+          : msg.type === 'hire'
+            ? economy.hire(player, msg.amount)
+            : msg.type === 'build'
+              ? economy.build(player, msg.id)
+              : msg.type === 'store'
+                ? economy.store(player, msg.good, msg.action, msg.amount)
+                : economy.donate(player, msg.what, msg.amount);
+      if (!result.ok) send(ws, { type: 'failed', text: ECONOMY_TEXT[result.problem] });
       return;
     }
 
@@ -150,10 +257,16 @@ export function attachNet(httpServer: HttpServer, game: Game, log: (line: string
       goods: game.goods,
       ports: game.ports,
       tradeRange: game.tradeRange,
+      bayRange: game.bayRange,
+      hirePrice: game.hirePrice,
+      upgrades: game.economy.upgradeOptions,
+      buildings: game.economy.buildingOptions,
+      bays: game.economy.bayInfos(),
+      island: game.economy.islandInfo(),
       you: game.youState(player),
-      players: game.playerInfos(),
+      ships: game.shipInfos(),
     });
-    broadcastPlayers();
+    broadcastRoster();
     log(`${player.name} ${result.resumed ? 'ist wieder an Bord' : 'sticht in See'} (${game.onlinePlayers().length} auf See)`);
   };
 
@@ -196,7 +309,7 @@ export function attachNet(httpServer: HttpServer, game: Game, log: (line: string
       socketByPlayer.delete(id);
       const name = game.getPlayer(id)?.name ?? '?';
       game.leave(id);
-      broadcastPlayers();
+      broadcastRoster();
       log(`${name} hat die Verbindung verloren (${game.onlinePlayers().length} auf See)`);
     });
 
@@ -220,8 +333,18 @@ export function attachNet(httpServer: HttpServer, game: Game, log: (line: string
   return {
     stats,
     broadcastState(): void {
+      flushEvents();
       if (socketByPlayer.size === 0) return;
-      broadcast({ type: 'state', tick: game.tick, ships: game.shipStates() }, true);
+      broadcast(
+        {
+          type: 'state',
+          tick: game.tick,
+          wind: Math.round(game.wind.toward * 100) / 100,
+          ships: game.shipStates(),
+          balls: game.ballStates(),
+        },
+        true,
+      );
     },
     close(): Promise<void> {
       clearInterval(heartbeat);
