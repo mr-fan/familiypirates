@@ -39,8 +39,10 @@ export interface CombatConfig {
   sinkCargoLoss: number;
   /** Reparatur im Hafenbecken in Rumpfpunkten pro Sekunde. */
   repairPerSecond: number;
-  /** So lange jagen Patrouillen einen Spieler nach einem Angriff auf Handelsschiffe. */
+  /** So lange jagt eine Patrouille einen Spieler, dessen Angriff sie gesehen hat. */
   wantedSeconds: number;
+  /** So lange wehrt sich ein Handelsschiff gegen den, der es beschossen hat. */
+  defendSeconds: number;
 }
 
 export interface WindConfig {
@@ -215,6 +217,7 @@ function parseCombat(raw: unknown): CombatConfig {
     sinkCargoLoss: num(file, raw, 'sinkCargoLoss', 0, 1),
     repairPerSecond: num(file, raw, 'repairPerSecond', 0, 10000),
     wantedSeconds: num(file, raw, 'wantedSeconds', 0, 3600),
+    defendSeconds: num(file, raw, 'defendSeconds', 0, 3600),
   };
 }
 

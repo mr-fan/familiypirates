@@ -257,18 +257,31 @@ describe('Computerschiffe versenken', () => {
     expect(game.shipInfos().some((s) => s.kind === 'merchant')).toBe(false);
   });
 
-  it('macht Angreifer von Handelsschiffen eine Weile zu Gesuchten', () => {
-    const { game, anna, ben } = withMerchant(10);
+  it('bleibt ohne Folgen, wenn keine Patrouille den Angriff sieht', () => {
+    const { game, anna } = withMerchant(10);
     hold(game);
+    game.npcs.list[0]!.hp = 60;
     game.firePlayer(anna.id, 'left');
     const events = run(game, 0.5);
-    expect(game.youState(anna).wanted).toBe(true);
-    expect(game.youState(ben).wanted).toBe(false);
-    expect(events.some((e) => e.type === 'toast' && e.playerId === anna.id && e.text.includes('gesucht'))).toBe(true);
-    // Nach 30 Sekunden (Testwert) ist es vorbei.
-    const later = run(game, 30);
+    expect(game.npcs.list[0]?.hp).toBe(30);
     expect(game.youState(anna).wanted).toBe(false);
-    expect(later).toContainEqual({ type: 'you', playerId: anna.id });
+    expect(events.some((e) => e.type === 'toast')).toBe(false);
+  });
+
+  it('wehrt sich als Handelsschiff nur eine Weile gegen den Angreifer', () => {
+    const { game, anna, ben } = withMerchant(10);
+    const kahn = game.npcs.list[0]!;
+    hold(game);
+    kahn.hp = 60;
+    expect(kahn.grudges.size).toBe(0);
+    game.firePlayer(anna.id, 'left');
+    run(game, 0.5);
+    expect([...kahn.grudges.keys()]).toEqual([anna.id]);
+    expect(kahn.grudges.has(ben.id)).toBe(false);
+    // Nach 20 Sekunden (Testwert) ist der Ärger verflogen.
+    hold(game);
+    run(game, 20);
+    expect(kahn.grudges.size).toBe(0);
   });
 
   it('lässt nach einer Weile ein neues Schiff erscheinen', () => {
@@ -280,6 +293,85 @@ describe('Computerschiffe versenken', () => {
     run(game, 31);
     expect(game.npcs.list[0]?.alive).toBe(true);
     expect(game.npcs.list[0]?.hp).toBe(30);
+  });
+});
+
+describe('Patrouillen und Handelsschiffe', () => {
+  const EAST = 1000;
+
+  /** Ein bewaffnetes Handelsschiff und eine Patrouille, beide vom Test hingestellt. */
+  function scene(): { game: Game; anna: Player; merchant: Game['npcs']['list'][number]; patrol: Game['npcs']['list'][number] } {
+    const config = testConfig();
+    config.ships.wache = { ...config.ships.test!, cannons: 0 };
+    config.npcs = {
+      frachter: { name: 'Frachter', behavior: 'merchant', ship: 'test', count: 1, sightRange: 0, respawnSeconds: 30, lootGold: [0, 0], lootCargo: [0, 0] },
+      wache: { name: 'Wache', behavior: 'patrol', ship: 'wache', count: 1, sightRange: 400, respawnSeconds: 30, lootGold: [0, 0], lootCargo: [0, 0] },
+    };
+    const game = new Game(config, seededRandom(2));
+    run(game, 2);
+    const anna = join(game, 'Anna', EAST, OPEN.y);
+    const merchant = game.npcs.list.find((n) => n.kind === 'merchant');
+    const patrol = game.npcs.list.find((n) => n.kind === 'patrol');
+    if (!merchant || !patrol) throw new Error('Computerschiffe fehlen');
+    return { game, anna, merchant, patrol };
+  }
+
+  /** Das Handelsschiff liegt still nördlich von Anna, seine rechte Breitseite zeigt auf sie. */
+  function park(merchant: Game['npcs']['list'][number], patrol: Game['npcs']['list'][number], patrolX: number): void {
+    Object.assign(merchant, { x: EAST, y: OPEN.y - 150, heading: 0, speed: 0, sails: 0, wait: 99, path: [] });
+    Object.assign(patrol, { x: patrolX, y: 150, heading: 0, speed: 0, sails: 0, wait: 99, path: [] });
+  }
+
+  it('lassen friedliche Kapitäne in Ruhe', () => {
+    const { game, anna, merchant, patrol } = scene();
+    for (let i = 0; i < 10; i++) {
+      park(merchant, patrol, EAST);
+      run(game, 1);
+    }
+    expect(anna.hp).toBe(100);
+    expect(game.ballStates()).toEqual([]);
+    expect(game.youState(anna).wanted).toBe(false);
+  });
+
+  it('schießen als Handelsschiff zurück, wenn sie getroffen werden', () => {
+    const { game, anna, merchant, patrol } = scene();
+    park(merchant, patrol, 200); // die Patrouille ist weit weg
+    game.firePlayer(anna.id, 'left');
+    run(game, 1.5);
+    expect(merchant.hp).toBe(70);
+    expect(anna.hp).toBeLessThan(100);
+    expect(game.youState(anna).wanted).toBe(false);
+  });
+
+  it('machen den Angreifer zum Gesuchten, wenn eine Patrouille zusieht', () => {
+    const { game, anna, merchant, patrol } = scene();
+    // Die Patrouille liegt 350 vom Handelsschiff entfernt, ihre Sichtweite ist 400.
+    Object.assign(patrol, { x: EAST, y: OPEN.y - 500, heading: 0, speed: 0, sails: 0, wait: 99, path: [] });
+    Object.assign(merchant, { x: EAST, y: OPEN.y - 150, heading: 0, speed: 0, sails: 0, wait: 99, path: [] });
+    game.firePlayer(anna.id, 'left');
+    const events = run(game, 0.5);
+    expect(patrol.grudges.has(anna.id)).toBe(true);
+    expect(game.youState(anna).wanted).toBe(true);
+    expect(events.some((e) => e.type === 'toast' && e.playerId === anna.id && e.text.includes('gesucht'))).toBe(true);
+    expect(events).toContainEqual({ type: 'you', playerId: anna.id });
+
+    // Nach 30 Sekunden (Testwert) gibt die Patrouille auf.
+    Object.assign(anna, { x: 100, y: 1200 });
+    const later = run(game, 31);
+    expect(game.youState(anna).wanted).toBe(false);
+    expect(later.some((e) => e.type === 'toast' && e.text.includes('aus den Augen'))).toBe(true);
+  });
+
+  it('vergessen alles, sobald der Gesuchte versenkt wurde', () => {
+    const { game, anna, merchant, patrol } = scene();
+    merchant.grudges.set(anna.id, 99);
+    patrol.grudges.set(anna.id, 99);
+    run(game, 0.1);
+    expect(game.youState(anna).wanted).toBe(true);
+    game.npcs.forgive(anna.id);
+    run(game, 0.1);
+    expect(game.youState(anna).wanted).toBe(false);
+    expect(merchant.grudges.size).toBe(0);
   });
 });
 

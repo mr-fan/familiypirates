@@ -31,6 +31,7 @@ export function testConfig(overrides: Partial<Config['game']> = {}): Config {
         sinkCargoLoss: 0.5,
         repairPerSecond: 20,
         wantedSeconds: 30,
+        defendSeconds: 20,
       },
       // headwindFactor 1 = der Wind bremst nicht. Tests zum Wind stellen ihn selbst ein.
       wind: { blowsTowardDegrees: 0, swingDegrees: 0, changeSeconds: 60, headwindFactor: 1 },

@@ -40,8 +40,12 @@ export interface Npc extends Vessel {
   path: Point[];
   /** Sekunden, die das Schiff noch im Hafen liegt. */
   wait: number;
-  /** Schiffe, die dieses Schiff beschossen haben (für Gegenwehr). */
-  attackers: Set<number>;
+  /**
+   * Schiffe, auf die dieses Schiff gerade böse ist, mit den Sekunden, die das
+   * noch anhält. Handelsschiffe wehren sich so gegen den, der sie beschossen
+   * hat. Patrouillen jagen so den, dessen Angriff sie gesehen haben.
+   */
+  grudges: Map<number, number>;
   /** Spieler, die getroffen haben und sich die Beute teilen. */
   lootShares: Set<number>;
   lastHitBy: number;
@@ -89,7 +93,7 @@ export class NpcDirector {
             home,
             path: [],
             wait: 0,
-            attackers: new Set(),
+            grudges: new Map(),
             lootShares: new Set(),
             lastHitBy: 0,
             stuckFor: 0,
@@ -110,6 +114,10 @@ export class NpcDirector {
         if (npc.respawnIn <= 0) this.spawn(npc);
         continue;
       }
+      for (const [id, left] of npc.grudges) {
+        if (left - dt <= 0) npc.grudges.delete(id);
+        else npc.grudges.set(id, left - dt);
+      }
       if (!this.escapeLand(npc, dt)) {
         const enemy = this.pickEnemy(npc);
         if (enemy) this.engage(npc, enemy);
@@ -119,6 +127,31 @@ export class NpcDirector {
       this.fireWhenBearing(npc);
       this.checkStuck(npc, dt);
     }
+  }
+
+  /**
+   * Ein Spieler hat ein Handelsschiff oder eine Patrouille getroffen. Das
+   * Opfer wehrt sich, und jede Patrouille, die das sehen konnte, jagt ihn.
+   * Ohne Zeugen bleibt der Angriff ohne Folgen.
+   */
+  reportAttack(victim: Npc, attackerId: number): void {
+    const combat = this.game.combat;
+    victim.grudges.set(attackerId, victim.kind === 'patrol' ? combat.wantedSeconds : combat.defendSeconds);
+    for (const patrol of this.list) {
+      if (!patrol.alive || patrol.kind !== 'patrol' || patrol === victim) continue;
+      if (Math.hypot(patrol.x - victim.x, patrol.y - victim.y) > patrol.def.sightRange) continue;
+      patrol.grudges.set(attackerId, combat.wantedSeconds);
+    }
+  }
+
+  /** Jagt gerade eine Patrouille dieses Schiff? */
+  isHunted(vesselId: number): boolean {
+    return this.list.some((npc) => npc.alive && npc.kind === 'patrol' && npc.grudges.has(vesselId));
+  }
+
+  /** Nach dem Versenken ist die Sache erledigt: Niemand trägt dem Schiff mehr etwas nach. */
+  forgive(vesselId: number): void {
+    for (const npc of this.list) npc.grudges.delete(vesselId);
   }
 
   /** Schiff ist versenkt: nach einer Weile kommt ein neues. */
@@ -166,7 +199,7 @@ export class NpcDirector {
     npc.protectedFor = 0;
     npc.alive = true;
     npc.path = [];
-    npc.attackers.clear();
+    npc.grudges.clear();
     npc.lootShares.clear();
     npc.lastHitBy = 0;
     npc.stuckFor = 0;
@@ -186,11 +219,12 @@ export class NpcDirector {
     if (!this.game.canDamage(npc.id, npc.kind, other)) return false;
     if (npc.kind === 'pirate') return other.kind === 'player' || other.kind === 'patrol';
     if (npc.kind === 'patrol') {
-      if (other.kind === 'pirate') return true;
-      return other.kind === 'player' && (this.game.getPlayer(other.id)?.wantedFor ?? 0) > 0;
+      // Piraten immer, Spieler nur, wenn die Patrouille ihren Angriff gesehen hat.
+      return other.kind === 'pirate' || npc.grudges.has(other.id);
     }
-    // Handelsschiffe wehren sich nur gegen den, der sie beschossen hat.
-    return npc.attackers.has(other.id);
+    // Handelsschiffe greifen nie an. Sie wehren sich nur eine Weile gegen den,
+    // der sie beschossen hat.
+    return npc.grudges.has(other.id);
   }
 
   /** Das nächste Schiff, dem dieses nachjagt. Handelsschiffe jagen niemanden. */

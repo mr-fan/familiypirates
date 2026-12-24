@@ -123,7 +123,7 @@ describe('Computerschiffe auf der echten Karte', () => {
     expect(hits).toBeGreaterThan(0);
   });
 
-  it('jagen als Patrouille nur Gesuchte', () => {
+  it('jagen als Patrouille nur den, dessen Angriff sie gesehen haben', () => {
     const game = new Game(realConfig(), seededRandom(9));
     for (let i = 0; i < 2 * game.tickRate * 5; i++) game.step();
     const anna = game.join('Anna');
@@ -143,7 +143,7 @@ describe('Computerschiffe auf der echten Karte', () => {
     const damageInnocent = 100 - player.hp;
 
     place();
-    player.wantedFor = 60;
+    patrol.grudges.set(player.id, 60);
     for (let i = 0; i < 12 * game.tickRate; i++) game.step();
     expect(damageInnocent).toBe(0);
     expect(player.hp < 100 || player.sunkFor > 0).toBe(true);

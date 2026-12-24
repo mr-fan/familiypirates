@@ -16,7 +16,8 @@
     "protectSeconds": 10,
     "sinkCargoLoss": 0.5,
     "repairPerSecond": 6,
-    "wantedSeconds": 90
+    "wantedSeconds": 90,
+    "defendSeconds": 30
   },
   "wind": {
     "blowsTowardDegrees": 135,

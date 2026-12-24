@@ -67,8 +67,8 @@ export interface Player extends Vessel {
   cargo: Record<string, number>;
   /** Sekunden, bis das versenkte Schiff wieder auftaucht. 0 = schwimmt. */
   sunkFor: number;
-  /** Sekunden, die Patrouillen den Spieler noch jagen. */
-  wantedFor: number;
+  /** true, solange mindestens eine Patrouille den Spieler jagt. */
+  wanted: boolean;
   /** Tick, in dem der Spieler zuletzt verbunden war. */
   lastSeen: number;
 }
@@ -263,7 +263,7 @@ export class Game {
       gold: this.startGold,
       cargo: {},
       sunkFor: 0,
-      wantedFor: 0,
+      wanted: false,
       lastSeen: this.tick,
     };
     this.players.set(id, player);
@@ -308,13 +308,14 @@ export class Game {
         if (player.sunkFor <= 0) this.respawn(player);
         continue;
       }
-      if (player.wantedFor > 0) {
-        player.wantedFor -= dt;
-        if (player.wantedFor <= 0) {
-          player.wantedFor = 0;
-          this.emit({ type: 'you', playerId: player.id });
-          this.emit({ type: 'toast', playerId: player.id, text: 'Die Patrouillen haben dich aus den Augen verloren.' });
-        }
+      const hunted = this.npcs.isHunted(player.id);
+      if (hunted !== player.wanted) {
+        player.wanted = hunted;
+        this.emit({ type: 'you', playerId: player.id });
+        const text = hunted
+          ? 'Eine Patrouille hat deinen Angriff gesehen. Du wirst gesucht!'
+          : 'Die Patrouillen haben dich aus den Augen verloren.';
+        this.emit({ type: 'toast', playerId: player.id, text });
       }
     }
 
@@ -471,19 +472,13 @@ export class Game {
 
     if (target.kind !== 'player') {
       const npc = target as Npc;
-      npc.attackers.add(ball.ownerId);
       if (shooter) {
         npc.lootShares.add(shooter.id);
         npc.lastHitBy = shooter.id;
-        // Wer Handelsschiffe oder Patrouillen angreift, wird eine Weile gejagt.
-        if (npc.kind !== 'pirate' && this.combat.wantedSeconds > 0) {
-          if (shooter.wantedFor <= 0) {
-            this.emit({ type: 'you', playerId: shooter.id });
-            this.emit({ type: 'toast', playerId: shooter.id, text: 'Du wirst jetzt von Patrouillen gesucht!' });
-          }
-          shooter.wantedFor = this.combat.wantedSeconds;
-        }
       }
+      // Handelsschiffe und Patrouillen wehren sich, und Patrouillen in
+      // Sichtweite jagen den Angreifer. Piraten kämpfen ohnehin.
+      if (npc.kind !== 'pirate') this.npcs.reportAttack(npc, ball.ownerId);
       if (npc.hp <= 0) this.sinkNpc(npc);
       return;
     }
@@ -565,7 +560,8 @@ export class Game {
     player.hp = 0;
     player.speed = 0;
     player.sunkFor = Math.max(1 / this.tickRate, this.combat.respawnSeconds);
-    player.wantedFor = 0;
+    this.npcs.forgive(player.id);
+    player.wanted = false;
     const lostText = lost.length > 0 ? ` Verloren: ${lost.join(', ')}.` : '';
     this.emit({ type: 'toast', playerId: player.id, text: `Dein Schiff wurde versenkt!${lostText} Dein Gold behältst du.` });
     this.emit({ type: 'you', playerId: player.id });
@@ -621,7 +617,7 @@ export class Game {
       gold: player.gold,
       cargo: { ...player.cargo },
       capacity: this.cargoCapacity(player),
-      wanted: player.wantedFor > 0,
+      wanted: player.wanted,
     };
   }
 
@@ -792,7 +788,7 @@ export class Game {
         gold: finite(entry.gold) ? Math.max(0, Math.floor(entry.gold)) : this.startGold,
         cargo,
         sunkFor: 0,
-        wantedFor: 0,
+        wanted: false,
         lastSeen: 0,
       });
       highestId = Math.max(highestId, id);
