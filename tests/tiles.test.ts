@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Grid, LAND_TILES, dilate, landGrid, pickTile, sheetPosition } from '../client/src/tiles.ts';
+import { FORT_TILES, Grid, LAND_TILES, buildMapTiles, dilate, landGrid, pickTile, sheetPosition } from '../client/src/tiles.ts';
+import { Game } from '../server/src/game.ts';
 import { World } from '../server/src/world.ts';
 import { realConfig } from './helpers.ts';
 
@@ -45,6 +46,38 @@ describe('Kachelauswahl', () => {
       for (let x = 0; x < world.width; x++) {
         expect(grid2.has(x, y)).toBe(world.isLand(x, y));
       }
+    }
+  });
+
+  it('malt am Kartenrand keine Küste, wo das Land weitergeht', () => {
+    const edge = new Grid(6, 6);
+    for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) edge.set(x, y);
+    expect(LAND_TILES.center).toContain(pickTile(edge, 0, 0, LAND_TILES));
+    expect(LAND_TILES.e).toContain(pickTile(edge, 3, 0, LAND_TILES));
+    expect(pickTile(edge, 3, 3, LAND_TILES)).toBe(LAND_TILES.se);
+  });
+
+  it('baut die drei Lagen der echten Karte', () => {
+    const game = new Game(realConfig());
+    const world = game.world.info;
+    const tiles = buildMapTiles(world, game.ports);
+    expect(tiles.land).toHaveLength(world.height);
+    expect(tiles.land[0]).toHaveLength(world.width);
+    let landTiles = 0;
+    for (let y = 0; y < world.height; y++) {
+      for (let x = 0; x < world.width; x++) {
+        const isLand = game.world.isLand(x, y);
+        expect((tiles.land[y]?.[x] ?? 0) !== 0).toBe(isLand);
+        // Flachwasser liegt unter allem Land, Pflanzen und Festungen nur auf Land.
+        if (isLand) expect(tiles.shallow[y]?.[x]).not.toBe(0);
+        else expect(tiles.top[y]?.[x]).toBe(0);
+        if (isLand) landTiles++;
+      }
+    }
+    expect(landTiles).toBeGreaterThan(500);
+    for (const port of game.ports) {
+      expect(tiles.top[port.fort.y]?.[port.fort.x]).toBe(FORT_TILES[0]?.[0]);
+      expect(tiles.top[port.fort.y + 1]?.[port.fort.x + 1]).toBe(FORT_TILES[1]?.[1]);
     }
   });
 });

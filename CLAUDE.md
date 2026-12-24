@@ -6,7 +6,7 @@ Piratenspiel fürs Heim-LAN. Die Idee, die Etappen und offene Fragen stehen in `
 
 - Es wird Etappe für Etappe gebaut. Die nächste Etappe beginnt erst, wenn der Nutzer die vorige selbst getestet hat. Nichts aus späteren Etappen vorziehen.
 - Punkte mit **[Vorschlag]** in `KONZEPT.md` sind nicht entschieden. Vor dem Umsetzen nachfragen oder die Annahme klar benennen.
-- Stand: Etappe 1 ist umgesetzt (segeln, sich sehen, Inseln als Hindernisse, Wiedereinstieg).
+- Stand: Etappe 1 (segeln, sich sehen, Inseln als Hindernisse, Wiedereinstieg) und Etappe 2 (Häfen, Handel, Gold, Speicherstand) sind umgesetzt.
 
 ## Befehle
 
@@ -42,11 +42,23 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 
 ## Karte und Grafik
 
-- Grafiken: Kenney Pirate Pack (CC0) in `client/public/assets/kenney_pirate_pack/`. Keine Grafiken, Namen oder Daten aus Sid Meier's Pirates! oder anderen Spielen.
-- Die Karte ist ein Raster aus 64-Pixel-Kacheln. In `data/world.json` steht ein Zeichen in `rows` für einen Block aus `blockTiles` × `blockTiles` Kacheln (mindestens 2), weil die Küstenkacheln nur für mindestens zwei Kacheln breites Land passen. Inseln dürfen sich nicht berühren.
-- Welche Kachel wohin gehört, steht in `client/src/tiles.ts` (Nummern wie in `tile_01.png` bis `tile_96.png`).
-- Äußere Inselecken sind in der Grafik rund. `server/src/world.ts` rechnet sie deshalb als Viertelkreis.
+- Die Karte zeigt die echte Karibik um 1700 mit echten Insel- und Hafennamen, keine Fantasienamen. Zurzeit der Ausschnitt Jamaika, Ostkuba, Hispaniola.
+- Geschichtliche Angaben (Nation, Gründungsjahr, Ereignisse) in `data/ports.json` müssen stimmen. Nur schreiben, was sicher belegt ist, lieber einen Satz weniger.
+- Grafiken: Kenney Pirate Pack (CC0) in `client/public/assets/kenney_pirate_pack/`. Keine Grafiken, Figuren oder Texte aus Sid Meier's Pirates! oder anderen Spielen.
+- Die Karte ist ein Raster aus 64-Pixel-Kacheln. In `data/world.json` steht ein Zeichen in `rows` für einen Block aus `blockTiles` × `blockTiles` Kacheln (mindestens 2), weil die Küstenkacheln nur für mindestens zwei Kacheln breites Land passen.
+- `rows` wird mit `tools/karte_erzeugen.py` aus Natural-Earth-Daten erzeugt. Nachbesserungen gehören in `tools/karte_korrekturen.json` (mit Längen- und Breitengrad), nicht von Hand in `rows`, sonst gehen sie beim nächsten Erzeugen verloren.
+- Ändert sich der Ausschnitt, verschieben sich alle Kacheln: Startplätze, Beschriftungen und Häfen neu setzen, und alte Spielstände passen nicht mehr zur Karte.
+- Land am Kartenrand geht gedanklich außerhalb weiter (Kuba endet nicht am Rand). Server und Client rechnen das gleich.
+- Welche Kachel wohin gehört, steht in `client/src/tiles.ts` (Nummern wie in `tile_01.png` bis `tile_96.png`). Gezeichnet wird mit Phasers normaler Kachellage, nicht mit `TilemapGPULayer`: Die war ohne Grafikkarte fünfmal langsamer.
+- Äußere Ecken des Landes sind in der Grafik rund. `server/src/world.ts` rechnet sie deshalb als Viertelkreis.
 - Die Schiffsbilder zeigen mit dem Bug nach unten. Kurs 0 heißt nach Osten, Winkel im Uhrzeigersinn, y wächst nach unten.
+
+## Handel und Spielstand
+
+- Häfen stehen in `data/ports.json`, Waren in `data/goods.json`. Im selben Hafen darf der Verkaufspreis nie über dem Kaufpreis liegen (wird beim Start geprüft).
+- Gehandelt wird nur im Hafenbecken (`tradeRange` um `dock`). Der Server prüft Abstand, Gold, Laderaum und Ladung selbst. Gold und Ladung erfährt nur der Spieler selbst (Nachricht `you`).
+- Der Spielstand liegt in `save/spielstand.json` (nicht in Git). Gespeichert wird alle `saveIntervalSeconds` und beim Beenden. Neue Werte am Spieler gehören in `exportState` und `importState` (`server/src/game.ts`) und bekommen einen Test in `tests/save.test.ts`.
+- `importState` muss alte und beschädigte Spielstände verkraften: fehlende Felder bekommen Vorgabewerte, Unbrauchbares wird übersprungen.
 
 ## Sprache
 

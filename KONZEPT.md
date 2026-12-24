@@ -16,10 +16,17 @@ Ein Multiplayer-Piratenspiel für die Familie im Heimnetz, im Geist von Sid Meie
 
 ## 2. Spielelemente
 
+### Karte
+- Die Karte zeigt die echte Karibik um das Jahr 1700: echte Inseln, echte Hafenstädte, echte Namen. Keine Fantasienamen. So lernt man beim Spielen etwas.
+- Jeder Hafen nennt die Nation, zu der er um 1700 gehört, und einen kurzen Satz Geschichte.
+- Begonnen wird mit einem kleinen Ausschnitt: Jamaika, Ostkuba und Hispaniola mit Port Royal (England), Santiago de Cuba (Spanien) und Tortuga (Frankreich). Der Ausschnitt wird später erweitert, wenn es passt.
+- Die Küsten stammen aus den gemeinfreien Daten von Natural Earth und werden mit `tools/karte_erzeugen.py` ins Raster des Spiels übertragen.
+
 ### Segeln und Handeln
 - Jeder hat ein eigenes Schiff. Der Wind beeinflusst die Geschwindigkeit.
 - Häfen kaufen und verkaufen Waren zu unterschiedlichen Preisen.
 - Rohstoffe: Gold, Holz, Kanonen. **[Vorschlag]**
+- Handelswaren in Etappe 2: Zucker, Tabak, Tuch, Holz, Kanonen. Gold ist das Zahlungsmittel. **[Vorschlag]**
 
 ### Kampf
 - Breitseiten nach links und rechts, mit Nachladezeit.

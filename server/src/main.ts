@@ -37,7 +37,10 @@ async function main(): Promise<void> {
   // 0.0.0.0 = auf allen Netzwerkkarten erreichbar, also auch von anderen PCs im LAN.
   const host = process.env.HOST ?? '0.0.0.0';
 
-  const server = await startServer({ config, clientDir, host, port, log });
+  // Der Spielstand liegt außerhalb der Versionsverwaltung in save/.
+  const saveFile = process.env.SAVE_FILE ?? join(projectRoot, 'save', 'spielstand.json');
+
+  const server = await startServer({ config, clientDir, host, port, saveFile, log });
 
   console.log('');
   console.log('  Piratenspiel läuft.');
@@ -52,6 +55,7 @@ async function main(): Promise<void> {
   }
   console.log('');
   console.log(`  Bis zu ${config.game.maxPlayers} Kapitäne gleichzeitig. Beenden mit Strg+C.`);
+  console.log(`  Spielstand: ${saveFile}`);
   console.log('');
   if (!existsSync(join(clientDir, 'index.html'))) {
     console.log('  ACHTUNG: Die Webseite ist noch nicht gebaut. Bitte zuerst "npm run build" ausführen.');

@@ -8,6 +8,7 @@
     "turnRate": 1.5,
     "minTurnFactor": 0.35,
     "sailSpeedFactors": [0, 0.5, 1],
-    "groundingDrag": 320
+    "groundingDrag": 320,
+    "cargoCapacity": 20
   }
 }

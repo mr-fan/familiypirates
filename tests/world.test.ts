@@ -7,7 +7,8 @@ describe('World', () => {
   const world = new World(testConfig().world);
 
   it('macht aus einem Zeichen einen Block aus 2 x 2 Kacheln', () => {
-    expect(world.info.islands[0]?.rows).toEqual(['####', '####', '####', '####']);
+    expect(world.width).toBe(20);
+    expect(world.height).toBe(20);
     expect(world.isLand(8, 8)).toBe(true);
     expect(world.isLand(11, 11)).toBe(true);
     expect(world.isLand(12, 11)).toBe(false);
@@ -47,10 +48,15 @@ describe('World', () => {
     expect(r).toEqual({ x: 30, y: 20 * 64 - 30, hit: true });
   });
 
-  it('lehnt Inseln ab, die sich berühren', () => {
+  it('rundet Land am Kartenrand nicht ab', () => {
     const data = testConfig().world;
-    data.islands.push({ name: 'Nachbar', x: 12, y: 8, rows: ['#'] });
-    expect(() => new World(data)).toThrow(ConfigError);
+    // Ein Landblock in der linken oberen Ecke: Das Land geht außerhalb weiter.
+    data.rows[0] = '#.........';
+    const edge = new World(data);
+    // Wäre die Ecke rund, läge dieser Punkt schon im Wasser.
+    expect(edge.resolveCircle(40, 10, 5).hit).toBe(true);
+    // Die Ecke zum offenen Wasser hin (Südosten) ist dagegen rund.
+    expect(edge.resolveCircle(128 + 8, 128 + 8, 15).hit).toBe(false);
   });
 
   it('lehnt Startplätze an Land ab', () => {
@@ -61,7 +67,8 @@ describe('World', () => {
 
   it('lädt die echte Karte aus data/', () => {
     const real = new World(realConfig().world);
-    expect(real.info.islands.length).toBeGreaterThanOrEqual(3);
+    expect(real.width).toBeGreaterThanOrEqual(40);
+    expect(real.info.labels.map((l) => l.name)).toContain('Jamaika');
     expect(real.spawns.length).toBeGreaterThanOrEqual(3);
   });
 });

@@ -1,6 +1,6 @@
 // Die Karte als Kachelraster und die Kollision Schiff gegen Land.
 
-import type { IslandInfo, WorldInfo } from '../../shared/protocol.ts';
+import type { WorldInfo } from '../../shared/protocol.ts';
 import { ConfigError, type WorldData } from './config.ts';
 
 export interface Resolved {
@@ -30,60 +30,27 @@ export class World {
   readonly pixelWidth: number;
   readonly pixelHeight: number;
   readonly spawns: { x: number; y: number }[];
-  /** Das, was die Clients von der Karte erfahren (Inseln in Kachelauflösung). */
+  /** Das, was die Clients von der Karte erfahren. */
   readonly info: WorldInfo;
   private readonly shape: Uint8Array;
 
   constructor(data: WorldData) {
+    const block = data.blockTiles;
     this.tileSize = data.tileSize;
-    this.width = data.width;
-    this.height = data.height;
-    this.pixelWidth = data.width * data.tileSize;
-    this.pixelHeight = data.height * data.tileSize;
+    this.width = (data.rows[0]?.length ?? 0) * block;
+    this.height = data.rows.length * block;
+    this.pixelWidth = this.width * data.tileSize;
+    this.pixelHeight = this.height * data.tileSize;
 
-    // Welche Insel liegt auf welcher Kachel (0 = Wasser)?
-    const owner = new Int16Array(data.width * data.height);
-    const islands: IslandInfo[] = [];
-    data.islands.forEach((island, index) => {
-      const widest = Math.max(...island.rows.map((r) => r.length));
-      const rows: string[] = [];
-      for (const row of island.rows) {
-        let wide = '';
-        for (let i = 0; i < widest; i++) wide += (row[i] === '#' ? '#' : '.').repeat(data.blockTiles);
-        for (let i = 0; i < data.blockTiles; i++) rows.push(wide);
-      }
-      islands.push({ name: island.name, x: island.x, y: island.y, rows });
-      rows.forEach((row, dy) => {
-        for (let dx = 0; dx < row.length; dx++) {
-          if (row[dx] === '#') owner[(island.y + dy) * this.width + island.x + dx] = index + 1;
-        }
-      });
-    });
+    // Land außerhalb der Karte: Dort geht es so weiter wie am Rand. Eine
+    // Küste, die am Kartenrand endet (z. B. Kuba), bekommt so keine falsche Ecke.
+    const land = (tx: number, ty: number): boolean => {
+      const cx = Math.min(Math.max(tx, 0), this.width - 1);
+      const cy = Math.min(Math.max(ty, 0), this.height - 1);
+      return data.rows[Math.floor(cy / block)]?.[Math.floor(cx / block)] === '#';
+    };
 
-    // Inseln dürfen sich nicht berühren, sonst passen die Küstenkacheln nicht.
-    for (let ty = 0; ty < this.height; ty++) {
-      for (let tx = 0; tx < this.width; tx++) {
-        const mine = owner[ty * this.width + tx];
-        if (!mine) continue;
-        for (let dy = -1; dy <= 1; dy++) {
-          for (let dx = -1; dx <= 1; dx++) {
-            const nx = tx + dx;
-            const ny = ty + dy;
-            if (nx < 0 || ny < 0 || nx >= this.width || ny >= this.height) continue;
-            const other = owner[ny * this.width + nx];
-            if (other && other !== mine) {
-              const a = data.islands[mine - 1]?.name;
-              const b = data.islands[other - 1]?.name;
-              throw new ConfigError(`world.json: Die Inseln "${a}" und "${b}" berühren sich.`);
-            }
-          }
-        }
-      }
-    }
-
-    const land = (tx: number, ty: number): boolean =>
-      tx >= 0 && ty >= 0 && tx < this.width && ty < this.height && owner[ty * this.width + tx] !== 0;
-    this.shape = new Uint8Array(data.width * data.height);
+    this.shape = new Uint8Array(this.width * this.height);
     for (let ty = 0; ty < this.height; ty++) {
       for (let tx = 0; tx < this.width; tx++) {
         if (!land(tx, ty)) continue;
@@ -112,7 +79,14 @@ export class World {
       return { x: (tx + 0.5) * this.tileSize, y: (ty + 0.5) * this.tileSize };
     });
 
-    this.info = { tileSize: data.tileSize, width: data.width, height: data.height, islands };
+    this.info = {
+      tileSize: data.tileSize,
+      width: this.width,
+      height: this.height,
+      blockTiles: block,
+      rows: [...data.rows],
+      labels: data.labels.map((label) => ({ ...label })),
+    };
   }
 
   isLand(tx: number, ty: number): boolean {

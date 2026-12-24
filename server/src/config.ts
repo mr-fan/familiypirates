@@ -3,13 +3,19 @@
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { SAIL_LEVELS } from '../../shared/protocol.ts';
+import { ID_PATTERN, SAIL_LEVELS, type PortPrice } from '../../shared/protocol.ts';
 
 export interface GameConfig {
   port: number;
   maxPlayers: number;
   tickRate: number;
   startShip: string;
+  /** Gold, mit dem ein neuer Kapitän beginnt. */
+  startGold: number;
+  /** So nah (in Pixeln) muss ein Schiff am Hafenbecken sein, um zu handeln. */
+  tradeRange: number;
+  /** Abstand zwischen zwei automatischen Speicherungen. */
+  saveIntervalSeconds: number;
 }
 
 export interface ShipType {
@@ -28,34 +34,54 @@ export interface ShipType {
   sailSpeedFactors: number[];
   /** Zusätzliches Abbremsen, solange das Schiff an Land oder Kartenrand schrammt. */
   groundingDrag: number;
+  /** Platz im Laderaum in Einheiten. */
+  cargoCapacity: number;
 }
 
-export interface IslandData {
+export interface GoodType {
+  name: string;
+}
+
+export interface PortData {
+  name: string;
+  nation: string;
+  info: string;
+  /** Linke obere Ecke der Festung (2 x 2 Kacheln, muss auf Land stehen). */
+  fort: [number, number];
+  /** Mitte des Hafenbeckens in Kacheln, Kommazahlen erlaubt (muss im Wasser liegen). */
+  dock: [number, number];
+  prices: Record<string, PortPrice>;
+}
+
+export interface LabelData {
   name: string;
   x: number;
   y: number;
-  rows: string[];
+  kind: 'land' | 'sea';
 }
 
 export interface WorldData {
   tileSize: number;
-  /** Kartengröße in Kacheln. */
-  width: number;
-  height: number;
   /**
-   * Ein Zeichen in den "rows" einer Insel steht für blockTiles x blockTiles
-   * Kacheln. Mindestens 2, weil die Küstenkacheln aus dem Kenney-Paket nur
-   * für Land passen, das überall wenigstens zwei Kacheln breit ist.
+   * Ein Zeichen in "rows" steht für blockTiles x blockTiles Kacheln.
+   * Mindestens 2, weil die Küstenkacheln aus dem Kenney-Paket nur für Land
+   * passen, das überall wenigstens zwei Kacheln breit ist.
    */
   blockTiles: number;
+  /** Die Karte von Nord nach Süd: '#' = Land, '.' = Wasser. Alle Zeilen gleich lang. */
+  rows: string[];
+  /** Startplätze in Kacheln. */
   spawns: [number, number][];
-  islands: IslandData[];
+  /** Beschriftungen, Position in Kacheln. */
+  labels: LabelData[];
 }
 
 export interface Config {
   game: GameConfig;
   ships: Record<string, ShipType>;
   world: WorldData;
+  goods: Record<string, GoodType>;
+  ports: Record<string, PortData>;
 }
 
 export class ConfigError extends Error {}
@@ -112,6 +138,9 @@ function parseGame(raw: unknown): GameConfig {
     maxPlayers: int(file, raw, 'maxPlayers', 1, 32),
     tickRate: int(file, raw, 'tickRate', 5, 60),
     startShip: str(file, raw, 'startShip'),
+    startGold: int(file, raw, 'startGold', 0, 1_000_000),
+    tradeRange: num(file, raw, 'tradeRange', 32, 2000),
+    saveIntervalSeconds: num(file, raw, 'saveIntervalSeconds', 1, 3600),
   };
 }
 
@@ -140,6 +169,7 @@ function parseShips(raw: unknown): Record<string, ShipType> {
       minTurnFactor: num(where, value, 'minTurnFactor', 0, 1),
       sailSpeedFactors: factors as number[],
       groundingDrag: num(where, value, 'groundingDrag', 0, 100000),
+      cargoCapacity: int(where, value, 'cargoCapacity', 0, 10000),
     };
   }
   if (Object.keys(ships).length === 0) return fail(file, 'enthält kein Schiff.');
@@ -150,47 +180,111 @@ function parseWorld(raw: unknown): WorldData {
   const file = 'world.json';
   if (!isObject(raw)) return fail(file, 'erwartet ein Objekt.');
   const tileSize = int(file, raw, 'tileSize', 8, 512);
-  const width = int(file, raw, 'width', 10, 400);
-  const height = int(file, raw, 'height', 10, 400);
   const blockTiles = int(file, raw, 'blockTiles', 2, 8);
 
-  if (!Array.isArray(raw.islands)) return fail(file, '"islands" muss eine Liste sein.');
-  const islands: IslandData[] = raw.islands.map((entry, index) => {
-    const where = `${file} (Insel ${index + 1})`;
-    if (!isObject(entry)) return fail(where, 'erwartet ein Objekt.');
-    const name = str(where, entry, 'name');
-    const x = int(where, entry, 'x', 0, width - 1);
-    const y = int(where, entry, 'y', 0, height - 1);
-    const rows = entry.rows;
-    if (!Array.isArray(rows) || rows.length === 0 || !rows.every((r) => typeof r === 'string' && r.length > 0)) {
-      return fail(where, '"rows" muss eine Liste aus Textzeilen sein.');
+  const rows = raw.rows;
+  if (!Array.isArray(rows) || rows.length < 5 || !rows.every((r) => typeof r === 'string')) {
+    return fail(file, '"rows" muss eine Liste aus mindestens 5 Textzeilen sein.');
+  }
+  const first = (rows as string[])[0] ?? '';
+  if (first.length < 5 || first.length > 1000 || rows.length > 1000) {
+    return fail(file, '"rows": Die Karte muss zwischen 5 und 1000 Zeichen breit und hoch sein.');
+  }
+  (rows as string[]).forEach((row, index) => {
+    if (row.length !== first.length) {
+      fail(file, `"rows": Zeile ${index + 1} ist ${row.length} Zeichen lang, die erste aber ${first.length}.`);
     }
-    const widest = Math.max(...(rows as string[]).map((r) => r.length));
-    if (x + widest * blockTiles > width || y + rows.length * blockTiles > height) {
-      return fail(where, `"${name}" ragt über den Kartenrand.`);
+    if (!/^[#.]+$/.test(row)) {
+      fail(file, `"rows": Zeile ${index + 1} darf nur "#" (Land) und "." (Wasser) enthalten.`);
     }
-    return { name, x, y, rows: rows as string[] };
   });
+  const width = first.length * blockTiles;
+  const height = rows.length * blockTiles;
 
   if (!Array.isArray(raw.spawns) || raw.spawns.length === 0) {
     return fail(file, '"spawns" muss mindestens einen Startplatz enthalten.');
   }
   const spawns = raw.spawns.map((entry, index): [number, number] => {
-    if (
-      !Array.isArray(entry) ||
-      entry.length !== 2 ||
-      !entry.every((n) => typeof n === 'number' && Number.isInteger(n))
-    ) {
-      return fail(file, `Startplatz ${index + 1} muss die Form [x, y] haben.`);
-    }
-    const [sx, sy] = entry as [number, number];
+    const [sx, sy] = pair(`${file} (Startplatz ${index + 1})`, { entry }, 'entry', true);
     if (sx < 1 || sy < 1 || sx > width - 2 || sy > height - 2) {
-      return fail(file, `Startplatz ${index + 1} liegt zu nah am Kartenrand.`);
+      return fail(file, `Startplatz ${index + 1} liegt außerhalb der Karte oder zu nah am Rand.`);
     }
     return [sx, sy];
   });
 
-  return { tileSize, width, height, blockTiles, spawns, islands };
+  const rawLabels = raw.labels ?? [];
+  if (!Array.isArray(rawLabels)) return fail(file, '"labels" muss eine Liste sein.');
+  const labels = rawLabels.map((entry, index): LabelData => {
+    const where = `${file} (Beschriftung ${index + 1})`;
+    if (!isObject(entry)) return fail(where, 'erwartet ein Objekt.');
+    if (entry.kind !== 'land' && entry.kind !== 'sea') return fail(where, '"kind" muss "land" oder "sea" sein.');
+    return {
+      name: str(where, entry, 'name'),
+      x: num(where, entry, 'x', 0, width),
+      y: num(where, entry, 'y', 0, height),
+      kind: entry.kind,
+    };
+  });
+
+  return { tileSize, blockTiles, rows: rows as string[], spawns, labels };
+}
+
+function parseGoods(raw: unknown): Record<string, GoodType> {
+  const file = 'goods.json';
+  if (!isObject(raw)) return fail(file, 'erwartet ein Objekt.');
+  const goods: Record<string, GoodType> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    const where = `${file} ("${key}")`;
+    if (!ID_PATTERN.test(key)) return fail(where, 'Kennungen bestehen aus Kleinbuchstaben, Ziffern und "_".');
+    if (!isObject(value)) return fail(where, 'erwartet ein Objekt.');
+    goods[key] = { name: str(where, value, 'name') };
+  }
+  if (Object.keys(goods).length === 0) return fail(file, 'enthält keine Ware.');
+  return goods;
+}
+
+function pair(where: string, obj: Record<string, unknown>, key: string, whole: boolean): [number, number] {
+  const value = obj[key];
+  if (
+    !Array.isArray(value) ||
+    value.length !== 2 ||
+    !value.every((n) => typeof n === 'number' && Number.isFinite(n) && (!whole || Number.isInteger(n)))
+  ) {
+    return fail(where, `"${key}" muss die Form [x, y] haben.`);
+  }
+  return [value[0] as number, value[1] as number];
+}
+
+function parsePorts(raw: unknown, goods: Record<string, GoodType>): Record<string, PortData> {
+  const file = 'ports.json';
+  if (!isObject(raw)) return fail(file, 'erwartet ein Objekt.');
+  const ports: Record<string, PortData> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    const where = `${file} ("${key}")`;
+    if (!ID_PATTERN.test(key)) return fail(where, 'Kennungen bestehen aus Kleinbuchstaben, Ziffern und "_".');
+    if (!isObject(value)) return fail(where, 'erwartet ein Objekt.');
+    if (!isObject(value.prices)) return fail(where, '"prices" muss ein Objekt sein.');
+    const prices: Record<string, PortPrice> = {};
+    for (const [good, price] of Object.entries(value.prices)) {
+      const at = `${where}, Ware "${good}"`;
+      if (!goods[good]) return fail(at, 'Diese Ware gibt es in goods.json nicht.');
+      if (!isObject(price)) return fail(at, 'erwartet { "buy": ..., "sell": ... }.');
+      const buy = int(at, price, 'buy', 1, 1_000_000);
+      const sell = int(at, price, 'sell', 0, 1_000_000);
+      // Sonst könnte man im selben Hafen kaufen und teurer wieder verkaufen.
+      if (sell > buy) return fail(at, '"sell" darf nicht größer sein als "buy".');
+      prices[good] = { buy, sell };
+    }
+    ports[key] = {
+      name: str(where, value, 'name'),
+      nation: str(where, value, 'nation'),
+      info: str(where, value, 'info'),
+      fort: pair(where, value, 'fort', true),
+      dock: pair(where, value, 'dock', false),
+      prices,
+    };
+  }
+  return ports;
 }
 
 /** Lädt alle Datendateien. Wirft ConfigError mit einer verständlichen Meldung. */
@@ -201,5 +295,7 @@ export function loadConfig(dataDir: string): Config {
   if (!ships[game.startShip]) {
     fail('game.json', `"startShip": Das Schiff "${game.startShip}" gibt es in ships.json nicht.`);
   }
-  return { game, ships, world };
+  const goods = parseGoods(readJson(dataDir, 'goods.json'));
+  const ports = parsePorts(readJson(dataDir, 'ports.json'), goods);
+  return { game, ships, world, goods, ports };
 }

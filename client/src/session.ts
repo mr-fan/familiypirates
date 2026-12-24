@@ -5,12 +5,16 @@ import {
   PROTOCOL_VERSION,
   nameKey,
   type ClientMsg,
+  type GoodInfo,
   type PlayerInfo,
+  type PortInfo,
   type Rudder,
   type Sails,
   type ServerMsg,
   type ShipState,
+  type TradeAction,
   type WorldInfo,
+  type YouState,
 } from '../../shared/protocol.ts';
 import { SnapshotBuffer } from './interpolation.ts';
 
@@ -60,6 +64,15 @@ export class Session {
   playersVersion = 0;
   rudder: Rudder = 0;
   sails: Sails = 0;
+  goods: GoodInfo[] = [];
+  ports: PortInfo[] = [];
+  tradeRange = 0;
+  /** Gold und Ladung des eigenen Schiffs. */
+  you: YouState = { gold: 0, cargo: {}, capacity: 0 };
+  /** Wird aufgerufen, wenn sich Gold oder Ladung geändert haben. */
+  onYouChanged: () => void = () => {};
+  /** Wird aufgerufen, wenn der Server einen Handel abgelehnt hat. */
+  onTradeFailed: (text: string) => void = () => {};
 
   private ws: WebSocket | null = null;
   private buffer: SnapshotBuffer | null = null;
@@ -93,6 +106,18 @@ export class Session {
     if (next === this.sails) return;
     this.sails = next;
     this.sendInput();
+  }
+
+  /** Segel ganz einholen, z. B. beim Anlegen im Hafen. */
+  dropSails(): void {
+    if (this.sails === 0) return;
+    this.sails = 0;
+    this.sendInput();
+  }
+
+  /** Bittet den Server um einen Handel. Das Ergebnis kommt als Nachricht zurück. */
+  trade(port: string, good: string, action: TradeAction, amount: number): void {
+    if (this.phase === 'playing') this.send({ type: 'trade', port, good, action, amount });
   }
 
   private sendInput(): void {
@@ -138,14 +163,19 @@ export class Session {
   private handle(msg: ServerMsg): void {
     switch (msg.type) {
       case 'welcome': {
-        // Hat der Server inzwischen eine andere Karte, fängt die Seite neu an.
-        if (this.world && JSON.stringify(this.world) !== JSON.stringify(msg.world)) {
+        // Hat der Server inzwischen eine andere Karte oder andere Häfen, fängt die Seite neu an.
+        const before = JSON.stringify([this.world, this.ports, this.goods]);
+        if (this.world && before !== JSON.stringify([msg.world, msg.ports, msg.goods])) {
           window.location.reload();
           return;
         }
         this.selfId = msg.id;
         this.name = msg.name;
         this.world = msg.world;
+        this.goods = msg.goods;
+        this.ports = msg.ports;
+        this.tradeRange = msg.tradeRange;
+        this.you = msg.you;
         this.setPlayers(msg.players);
         const stepMs = 1000 / msg.tickRate;
         this.buffer = new SnapshotBuffer(stepMs, stepMs * DELAY_TICKS);
@@ -160,8 +190,16 @@ export class Session {
           this.events.onStart();
         }
         this.events.onNotice(null, false);
+        this.onYouChanged();
         break;
       }
+      case 'you':
+        this.you = msg.you;
+        this.onYouChanged();
+        break;
+      case 'tradeFailed':
+        this.onTradeFailed(msg.text);
+        break;
       case 'players':
         this.setPlayers(msg.players);
         break;

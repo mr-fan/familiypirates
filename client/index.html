@@ -19,6 +19,35 @@
       </form>
     </div>
 
+    <div id="port-hint" hidden>
+      <button id="port-hint-button" type="button"></button>
+    </div>
+
+    <div id="trade" hidden>
+      <div class="panel trade-panel">
+        <h2 id="trade-title"></h2>
+        <p id="trade-nation"></p>
+        <p id="trade-info"></p>
+        <p id="trade-status"></p>
+        <div class="amounts">
+          <span>Menge je Klick:</span>
+          <span id="trade-amounts"></span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Ware</th>
+              <th>An Bord</th>
+              <th colspan="2">Preis je Stück in Gold</th>
+            </tr>
+          </thead>
+          <tbody id="trade-rows"></tbody>
+        </table>
+        <p id="trade-message" class="error" role="alert"></p>
+        <button id="trade-close" type="button">Ablegen (Esc)</button>
+      </div>
+    </div>
+
     <div id="notice" class="overlay" hidden>
       <div class="panel">
         <p id="notice-text"></p>

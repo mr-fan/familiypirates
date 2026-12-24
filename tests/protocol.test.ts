@@ -28,9 +28,9 @@ describe('parseClientMsg', () => {
   });
 
   it('nimmt eine Anmeldung an und bereinigt den Namen', () => {
-    expect(parseClientMsg(JSON.stringify({ type: 'join', protocol: 1, name: ' Anna ' }))).toEqual({
+    expect(parseClientMsg(JSON.stringify({ type: 'join', protocol: 2, name: ' Anna ' }))).toEqual({
       type: 'join',
-      protocol: 1,
+      protocol: 2,
       name: 'Anna',
     });
     const token = 'a'.repeat(32);
@@ -47,7 +47,21 @@ describe('parseClientMsg', () => {
     expect(msg).toEqual({ type: 'input', rudder: 0, sails: 1 });
   });
 
+  it('nimmt einen Handel an', () => {
+    const raw = '{"type":"trade","port":"scherenhafen","good":"holz","action":"buy","amount":5,"gold":999}';
+    expect(parseClientMsg(raw)).toEqual({ type: 'trade', port: 'scherenhafen', good: 'holz', action: 'buy', amount: 5 });
+  });
+
   it.each([
+    ['Handel ohne Menge', '{"type":"trade","port":"a","good":"holz","action":"buy"}'],
+    ['Handel mit Menge 0', '{"type":"trade","port":"a","good":"holz","action":"buy","amount":0}'],
+    ['Handel mit negativer Menge', '{"type":"trade","port":"a","good":"holz","action":"sell","amount":-3}'],
+    ['Handel mit Kommazahl', '{"type":"trade","port":"a","good":"holz","action":"buy","amount":1.5}'],
+    ['Handel mit riesiger Menge', '{"type":"trade","port":"a","good":"holz","action":"buy","amount":100000}'],
+    ['Handel mit Menge als Text', '{"type":"trade","port":"a","good":"holz","action":"buy","amount":"5"}'],
+    ['Handel mit unbekannter Aktion', '{"type":"trade","port":"a","good":"holz","action":"steal","amount":1}'],
+    ['Handel mit seltsamer Ware', '{"type":"trade","port":"a","good":"__proto__","action":"buy","amount":1}'],
+    ['Handel mit seltsamem Hafen', '{"type":"trade","port":"../x","good":"holz","action":"buy","amount":1}'],
     ['kein JSON', 'hallo'],
     ['leer', ''],
     ['Liste', '[1,2,3]'],

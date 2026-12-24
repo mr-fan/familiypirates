@@ -2,12 +2,18 @@
 // (Tilesheet/tiles_sheet.png, 16 Kacheln pro Reihe, Nummern ab 1 wie in den
 // Dateinamen tile_01.png bis tile_96.png).
 
-import type { WorldInfo } from '../../shared/protocol.ts';
+import type { PortInfo, WorldInfo } from '../../shared/protocol.ts';
 
 export const SHEET_COLUMNS = 16;
 export const WATER_TILE = 73;
 /** Palmen und Büsche, werden über Graskacheln gelegt. */
 export const PLANT_TILES = [71, 70, 72, 71, 88];
+
+/** Festung eines Hafens: vier Türme mit Mauern, 2 x 2 Kacheln. */
+export const FORT_TILES = [
+  [77, 78],
+  [93, 94],
+];
 
 export interface TileSet {
   // Äußere Ecken: Wasser liegt in der genannten Richtung.
@@ -73,9 +79,14 @@ export class Grid {
     this.cells = new Uint8Array(width * height);
   }
 
+  /**
+   * Außerhalb der Karte geht es so weiter wie am Rand. Land, das am
+   * Kartenrand endet (z. B. Kuba), bekommt so dort keine Küste gemalt.
+   */
   has(x: number, y: number): boolean {
-    if (x < 0 || y < 0 || x >= this.width || y >= this.height) return false;
-    return this.cells[y * this.width + x] === 1;
+    const cx = Math.min(Math.max(x, 0), this.width - 1);
+    const cy = Math.min(Math.max(y, 0), this.height - 1);
+    return this.cells[cy * this.width + cx] === 1;
   }
 
   set(x: number, y: number): void {
@@ -84,15 +95,18 @@ export class Grid {
   }
 }
 
+/** Das Land in Kachelauflösung, wie es auch der Server berechnet. */
 export function landGrid(world: WorldInfo): Grid {
   const grid = new Grid(world.width, world.height);
-  for (const island of world.islands) {
-    island.rows.forEach((row, dy) => {
-      for (let dx = 0; dx < row.length; dx++) {
-        if (row[dx] === '#') grid.set(island.x + dx, island.y + dy);
+  const block = world.blockTiles;
+  world.rows.forEach((row, by) => {
+    for (let bx = 0; bx < row.length; bx++) {
+      if (row[bx] !== '#') continue;
+      for (let dy = 0; dy < block; dy++) {
+        for (let dx = 0; dx < block; dx++) grid.set(bx * block + dx, by * block + dy);
       }
-    });
-  }
+    }
+  });
   return grid;
 }
 
@@ -147,4 +161,54 @@ export function pickTile(grid: Grid, x: number, y: number, set: TileSet): number
 export function sheetPosition(tile: number, tileSize: number): { sx: number; sy: number } {
   const index = tile - 1;
   return { sx: (index % SHEET_COLUMNS) * tileSize, sy: Math.floor(index / SHEET_COLUMNS) * tileSize };
+}
+
+/** Drei Lagen der Karte als Kachelnummern, 0 = leer. Zeilen von Nord nach Süd. */
+export interface MapTiles {
+  /** Helles Flachwasser rund um das Land. */
+  shallow: number[][];
+  /** Strand und Gras. */
+  land: number[][];
+  /** Was auf dem Land steht: Palmen, Büsche und die Festungen der Häfen. */
+  top: number[][];
+}
+
+/** Auf so vielen von 100 Graskacheln wächst etwas. */
+const PLANT_PERCENT = 22;
+
+export function buildMapTiles(world: WorldInfo, ports: PortInfo[], land: Grid = landGrid(world)): MapTiles {
+  const shallowGrid = dilate(land);
+  const fortAt = new Map<number, number>();
+  for (const port of ports) {
+    FORT_TILES.forEach((row, dy) => {
+      row.forEach((tile, dx) => fortAt.set((port.fort.y + dy) * world.width + port.fort.x + dx, tile));
+    });
+  }
+
+  const shallow: number[][] = [];
+  const landRows: number[][] = [];
+  const top: number[][] = [];
+  for (let y = 0; y < world.height; y++) {
+    const shallowRow: number[] = [];
+    const landRow: number[] = [];
+    const topRow: number[] = [];
+    for (let x = 0; x < world.width; x++) {
+      shallowRow.push(pickTile(shallowGrid, x, y, SHALLOW_TILES));
+      const tile = pickTile(land, x, y, LAND_TILES);
+      landRow.push(tile);
+      const fort = fortAt.get(y * world.width + x);
+      let above = 0;
+      if (fort !== undefined) {
+        above = fort;
+      } else if (LAND_TILES.center.includes(tile)) {
+        const roll = tileHash(x + 101, y + 57);
+        if (roll % 100 < PLANT_PERCENT) above = PLANT_TILES[(roll >>> 8) % PLANT_TILES.length] ?? 0;
+      }
+      topRow.push(above);
+    }
+    shallow.push(shallowRow);
+    landRows.push(landRow);
+    top.push(topRow);
+  }
+  return { shallow, land: landRows, top };
 }

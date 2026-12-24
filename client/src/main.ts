@@ -4,6 +4,7 @@ import * as Phaser from 'phaser';
 import { NAME_MAX_LENGTH, sanitizeName } from '../../shared/protocol.ts';
 import { SeaScene } from './scenes/SeaScene.ts';
 import { Session, loadLastName } from './session.ts';
+import { TradePanel } from './tradePanel.ts';
 
 function element<T extends HTMLElement>(id: string): T {
   const found = document.getElementById(id);
@@ -38,7 +39,7 @@ const session = new Session({
       audio: { noAudio: true },
       banner: false,
       disableContextMenu: true,
-      scene: [new SeaScene(session)],
+      scene: [new SeaScene(session, trade)],
     });
   },
   onLoginError(text) {
@@ -48,11 +49,15 @@ const session = new Session({
     nameInput.focus();
   },
   onNotice(text, offerReload) {
+    // Ohne Verbindung gibt es nichts zu handeln.
+    if (text !== null) trade.close();
     notice.hidden = text === null;
     noticeText.textContent = text ?? '';
     noticeReload.hidden = !offerReload;
   },
 });
+
+const trade = new TradePanel(session);
 
 nameInput.maxLength = NAME_MAX_LENGTH;
 nameInput.value = loadLastName();

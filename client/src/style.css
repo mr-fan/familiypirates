@@ -99,3 +99,157 @@ body {
   font-size: 16px;
   color: #a12514;
 }
+
+/* Hinweis, wenn ein Hafen in Reichweite ist */
+#port-hint {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 56px;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 5;
+}
+
+#port-hint[hidden],
+#trade[hidden] {
+  display: none;
+}
+
+#port-hint button {
+  pointer-events: auto;
+  padding: 10px 20px;
+  border: 3px solid #8a5a2b;
+  border-radius: 10px;
+  background: #fbe9c6;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 600;
+  color: #3b2a1a;
+  cursor: pointer;
+}
+
+#port-hint button:hover {
+  background: #fff3d6;
+}
+
+/* Handelsfenster: Das Spiel dahinter bleibt sichtbar. */
+#trade {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  /* Rechts, damit das eigene Schiff in der Bildmitte zu sehen bleibt. */
+  justify-content: flex-end;
+  padding: 0 20px;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.trade-panel {
+  width: min(94vw, 500px);
+  padding: 20px 22px 18px;
+  pointer-events: auto;
+}
+
+.trade-panel h2 {
+  margin: 0 0 2px;
+  font-size: 26px;
+}
+
+.trade-panel #trade-nation {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #8a5a2b;
+}
+
+.trade-panel #trade-info {
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-style: italic;
+  line-height: 1.35;
+}
+
+.trade-panel #trade-status {
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+
+.trade-panel .amounts {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 16px;
+}
+
+.trade-panel .amounts button {
+  margin: 0 2px;
+  padding: 4px 12px;
+  border: 2px solid #8a5a2b;
+  background: #fffaf0;
+  font-size: 16px;
+  color: #3b2a1a;
+}
+
+.trade-panel .amounts button:hover {
+  background: #fff;
+}
+
+.trade-panel .amounts button.active {
+  background: #8a5a2b;
+  color: #fff;
+}
+
+.trade-panel table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 17px;
+}
+
+.trade-panel th {
+  padding: 4px 6px;
+  border-bottom: 2px solid #8a5a2b;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.trade-panel td {
+  padding: 5px 6px;
+  border-bottom: 1px solid #e2c99a;
+}
+
+.trade-panel td.good {
+  font-weight: 600;
+  text-align: left;
+}
+
+.trade-panel td button {
+  width: 100%;
+  margin: 0;
+  padding: 6px 8px;
+  background: #2f7d4f;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.trade-panel td button:hover {
+  background: #25653f;
+}
+
+.trade-panel td:last-child button {
+  background: #b0762a;
+}
+
+.trade-panel td:last-child button:hover {
+  background: #8f5f20;
+}
+
+.trade-panel td button:disabled,
+.trade-panel td:last-child button:disabled {
+  background: #cdbfa8;
+}

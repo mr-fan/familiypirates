@@ -10,7 +10,7 @@ import {
   type ErrorCode,
   type ServerMsg,
 } from '../../shared/protocol.ts';
-import type { Game } from './game.ts';
+import type { Game, TradeProblem } from './game.ts';
 
 const ERROR_TEXT: Record<ErrorCode, string> = {
   name: 'Bitte gib einen Namen ein.',
@@ -18,6 +18,16 @@ const ERROR_TEXT: Record<ErrorCode, string> = {
   full: 'Das Meer ist voll. Mehr Kapitäne passen gerade nicht ins Spiel.',
   version: 'Das Spiel wurde aktualisiert. Bitte lade die Seite neu.',
   replaced: 'Dein Schiff wird jetzt in einem anderen Fenster gesteuert.',
+};
+
+const TRADE_TEXT: Record<TradeProblem, string> = {
+  offline: 'Du bist gerade nicht auf See.',
+  port: 'Diesen Hafen gibt es nicht.',
+  good: 'Diese Ware wird hier nicht gehandelt.',
+  range: 'Du bist zu weit vom Hafen weg.',
+  gold: 'Dafür reicht dein Gold nicht.',
+  space: 'Dein Laderaum ist voll.',
+  nothing: 'Davon hast du nichts an Bord.',
 };
 
 /** Mehr Nachrichten pro Sekunde werden verworfen. */
@@ -91,6 +101,18 @@ export function attachNet(httpServer: HttpServer, game: Game, log: (line: string
       return;
     }
 
+    if (msg.type === 'trade') {
+      const player = conn.playerId === null ? undefined : game.getPlayer(conn.playerId);
+      if (!player) {
+        stats.dropped++;
+        return;
+      }
+      const result = game.trade(player.id, msg.port, msg.good, msg.action, msg.amount);
+      if (result.ok) send(ws, { type: 'you', you: game.youState(player) });
+      else send(ws, { type: 'tradeFailed', text: TRADE_TEXT[result.problem] });
+      return;
+    }
+
     // msg.type === 'join'
     if (conn.playerId !== null) {
       stats.dropped++;
@@ -125,6 +147,10 @@ export function attachNet(httpServer: HttpServer, game: Game, log: (line: string
       token: player.token,
       tickRate: game.tickRate,
       world: game.world.info,
+      goods: game.goods,
+      ports: game.ports,
+      tradeRange: game.tradeRange,
+      you: game.youState(player),
       players: game.playerInfos(),
     });
     broadcastPlayers();

@@ -1,0 +1,7 @@
+{
+  "zucker": { "name": "Zucker" },
+  "tabak": { "name": "Tabak" },
+  "tuch": { "name": "Tuch" },
+  "holz": { "name": "Holz" },
+  "kanonen": { "name": "Kanonen" }
+}
