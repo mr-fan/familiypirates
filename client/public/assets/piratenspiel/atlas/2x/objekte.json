@@ -1,0 +1,1453 @@
+{
+ "frames": {
+  "werft": {
+   "frame": {
+    "x": 2,
+    "y": 2,
+    "w": 240,
+    "h": 320
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 320
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 320
+   }
+  },
+  "dschungel_gruppe": {
+   "frame": {
+    "x": 246,
+    "y": 2,
+    "w": 272,
+    "h": 272
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 272,
+    "h": 272
+   },
+   "sourceSize": {
+    "w": 272,
+    "h": 272
+   }
+  },
+  "berg_grau": {
+   "frame": {
+    "x": 522,
+    "y": 2,
+    "w": 288,
+    "h": 272
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 288,
+    "h": 272
+   },
+   "sourceSize": {
+    "w": 288,
+    "h": 272
+   }
+  },
+  "berg_gruen": {
+   "frame": {
+    "x": 814,
+    "y": 2,
+    "w": 288,
+    "h": 272
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 288,
+    "h": 272
+   },
+   "sourceSize": {
+    "w": 288,
+    "h": 272
+   }
+  },
+  "vulkan": {
+   "frame": {
+    "x": 1106,
+    "y": 2,
+    "w": 288,
+    "h": 272
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 288,
+    "h": 272
+   },
+   "sourceSize": {
+    "w": 288,
+    "h": 272
+   }
+  },
+  "tempelruine": {
+   "frame": {
+    "x": 1398,
+    "y": 2,
+    "w": 256,
+    "h": 256
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 256,
+    "h": 256
+   },
+   "sourceSize": {
+    "w": 256,
+    "h": 256
+   }
+  },
+  "strudel": {
+   "frame": {
+    "x": 1658,
+    "y": 2,
+    "w": 256,
+    "h": 256
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 256,
+    "h": 256
+   },
+   "sourceSize": {
+    "w": 256,
+    "h": 256
+   }
+  },
+  "steinkreis": {
+   "frame": {
+    "x": 2,
+    "y": 326,
+    "w": 224,
+    "h": 224
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 224,
+    "h": 224
+   },
+   "sourceSize": {
+    "w": 224,
+    "h": 224
+   }
+  },
+  "totempfahl": {
+   "frame": {
+    "x": 230,
+    "y": 326,
+    "w": 128,
+    "h": 216
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 216
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 216
+   }
+  },
+  "taverne": {
+   "frame": {
+    "x": 362,
+    "y": 326,
+    "w": 248,
+    "h": 216
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 248,
+    "h": 216
+   },
+   "sourceSize": {
+    "w": 248,
+    "h": 216
+   }
+  },
+  "krakenarme": {
+   "frame": {
+    "x": 614,
+    "y": 326,
+    "w": 240,
+    "h": 208
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 208
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 208
+   }
+  },
+  "signalfeuer": {
+   "frame": {
+    "x": 858,
+    "y": 326,
+    "w": 112,
+    "h": 200
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 200
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 200
+   }
+  },
+  "hoehle": {
+   "frame": {
+    "x": 974,
+    "y": 326,
+    "w": 208,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 192
+   }
+  },
+  "strandhuette": {
+   "frame": {
+    "x": 1186,
+    "y": 326,
+    "w": 192,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 192,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 192
+   }
+  },
+  "gekreuzte_palmen": {
+   "frame": {
+    "x": 1382,
+    "y": 326,
+    "w": 192,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 192,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 192
+   }
+  },
+  "lagerhaus": {
+   "frame": {
+    "x": 1578,
+    "y": 326,
+    "w": 240,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 192
+   }
+  },
+  "schaedelfels": {
+   "frame": {
+    "x": 1822,
+    "y": 326,
+    "w": 192,
+    "h": 184
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 192,
+    "h": 184
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 184
+   }
+  },
+  "schiffswrack": {
+   "frame": {
+    "x": 2,
+    "y": 554,
+    "w": 272,
+    "h": 184
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 272,
+    "h": 184
+   },
+   "sourceSize": {
+    "w": 272,
+    "h": 184
+   }
+  },
+  "palme_kokos": {
+   "frame": {
+    "x": 278,
+    "y": 554,
+    "w": 160,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 160
+   }
+  },
+  "palme_schraeg": {
+   "frame": {
+    "x": 442,
+    "y": 554,
+    "w": 192,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 192,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 160
+   }
+  },
+  "dschungelbaum_1": {
+   "frame": {
+    "x": 638,
+    "y": 554,
+    "w": 160,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 160
+   }
+  },
+  "klippe_im_wasser": {
+   "frame": {
+    "x": 802,
+    "y": 554,
+    "w": 176,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 160
+   }
+  },
+  "runenstein": {
+   "frame": {
+    "x": 982,
+    "y": 554,
+    "w": 112,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 160
+   }
+  },
+  "walskelett": {
+   "frame": {
+    "x": 1098,
+    "y": 554,
+    "w": 256,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 256,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 256,
+    "h": 160
+   }
+  },
+  "holzhuette": {
+   "frame": {
+    "x": 1358,
+    "y": 554,
+    "w": 160,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 160
+   }
+  },
+  "steinkopf": {
+   "frame": {
+    "x": 1522,
+    "y": 554,
+    "w": 128,
+    "h": 156
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 156
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 156
+   }
+  },
+  "toter_baum": {
+   "frame": {
+    "x": 1654,
+    "y": 554,
+    "w": 144,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 144,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 144,
+    "h": 144
+   }
+  },
+  "graeber": {
+   "frame": {
+    "x": 1802,
+    "y": 554,
+    "w": 144,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 144,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 144,
+    "h": 144
+   }
+  },
+  "haus_ziegeldach": {
+   "frame": {
+    "x": 2,
+    "y": 742,
+    "w": 176,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 144
+   }
+  },
+  "schaufel": {
+   "frame": {
+    "x": 182,
+    "y": 742,
+    "w": 88,
+    "h": 136
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 136
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 136
+   }
+  },
+  "dschungelbaum_2": {
+   "frame": {
+    "x": 274,
+    "y": 742,
+    "w": 128,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 128
+   }
+  },
+  "laubbaum": {
+   "frame": {
+    "x": 406,
+    "y": 742,
+    "w": 128,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 128
+   }
+  },
+  "fels_braun_gross": {
+   "frame": {
+    "x": 538,
+    "y": 742,
+    "w": 144,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 144,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 144,
+    "h": 128
+   }
+  },
+  "fels_schwarz_gross": {
+   "frame": {
+    "x": 686,
+    "y": 742,
+    "w": 144,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 144,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 144,
+    "h": 128
+   }
+  },
+  "korallenriff": {
+   "frame": {
+    "x": 834,
+    "y": 742,
+    "w": 144,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 144,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 144,
+    "h": 128
+   }
+  },
+  "alter_anker": {
+   "frame": {
+    "x": 982,
+    "y": 742,
+    "w": 112,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 128
+   }
+  },
+  "kartenteil_1": {
+   "frame": {
+    "x": 1098,
+    "y": 742,
+    "w": 92,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 92,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 92,
+    "h": 128
+   }
+  },
+  "kartenteil_2": {
+   "frame": {
+    "x": 1194,
+    "y": 742,
+    "w": 100,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 100,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 100,
+    "h": 128
+   }
+  },
+  "kartenteil_3": {
+   "frame": {
+    "x": 1298,
+    "y": 742,
+    "w": 90,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 90,
+    "h": 128
+   }
+  },
+  "schatzkarte_komplett": {
+   "frame": {
+    "x": 1392,
+    "y": 742,
+    "w": 216,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 216,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 216,
+    "h": 128
+   }
+  },
+  "steg_senkrecht": {
+   "frame": {
+    "x": 1612,
+    "y": 742,
+    "w": 128,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 128
+   }
+  },
+  "steg_ende": {
+   "frame": {
+    "x": 1744,
+    "y": 742,
+    "w": 128,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 128
+   }
+  },
+  "steg_waagrecht": {
+   "frame": {
+    "x": 1876,
+    "y": 742,
+    "w": 128,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 128
+   }
+  },
+  "steg_kreuzung": {
+   "frame": {
+    "x": 2,
+    "y": 890,
+    "w": 128,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 128
+   }
+  },
+  "weg_gerade": {
+   "frame": {
+    "x": 134,
+    "y": 890,
+    "w": 128,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 128
+   }
+  },
+  "weg_kurve": {
+   "frame": {
+    "x": 266,
+    "y": 890,
+    "w": 128,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 128
+   }
+  },
+  "weg_abzweig": {
+   "frame": {
+    "x": 398,
+    "y": 890,
+    "w": 128,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 128
+   }
+  },
+  "weg_kreuzung": {
+   "frame": {
+    "x": 530,
+    "y": 890,
+    "w": 128,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 128
+   }
+  },
+  "weg_ende": {
+   "frame": {
+    "x": 662,
+    "y": 890,
+    "w": 128,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 128
+   }
+  },
+  "grabungsloch": {
+   "frame": {
+    "x": 794,
+    "y": 890,
+    "w": 144,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 144,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 144,
+    "h": 112
+   }
+  },
+  "truhe_vergraben": {
+   "frame": {
+    "x": 942,
+    "y": 890,
+    "w": 144,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 144,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 144,
+    "h": 112
+   }
+  },
+  "marktstand": {
+   "frame": {
+    "x": 1090,
+    "y": 890,
+    "w": 160,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 112
+   }
+  },
+  "truhe_offen": {
+   "frame": {
+    "x": 1254,
+    "y": 890,
+    "w": 96,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 104
+   }
+  },
+  "farn": {
+   "frame": {
+    "x": 1354,
+    "y": 890,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   }
+  },
+  "kaktus": {
+   "frame": {
+    "x": 1454,
+    "y": 890,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   }
+  },
+  "schilf": {
+   "frame": {
+    "x": 1554,
+    "y": 890,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   }
+  },
+  "seerosen": {
+   "frame": {
+    "x": 1654,
+    "y": 890,
+    "w": 112,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 96
+   }
+  },
+  "schatzkreuz": {
+   "frame": {
+    "x": 1770,
+    "y": 890,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   }
+  },
+  "busch_blueten_rot": {
+   "frame": {
+    "x": 1870,
+    "y": 890,
+    "w": 88,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 88
+   }
+  },
+  "busch_blueten_weiss": {
+   "frame": {
+    "x": 2,
+    "y": 1022,
+    "w": 88,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 88
+   }
+  },
+  "lagerfeuer": {
+   "frame": {
+    "x": 94,
+    "y": 1022,
+    "w": 88,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 88
+   }
+  },
+  "treibgut_kiste": {
+   "frame": {
+    "x": 186,
+    "y": 1022,
+    "w": 88,
+    "h": 88
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 88
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 88
+   }
+  },
+  "goldhaufen": {
+   "frame": {
+    "x": 278,
+    "y": 1022,
+    "w": 100,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 100,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 100,
+    "h": 84
+   }
+  },
+  "busch": {
+   "frame": {
+    "x": 382,
+    "y": 1022,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   }
+  },
+  "fels_braun_klein": {
+   "frame": {
+    "x": 466,
+    "y": 1022,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   }
+  },
+  "fels_schwarz_klein": {
+   "frame": {
+    "x": 550,
+    "y": 1022,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   }
+  },
+  "truhe_zu": {
+   "frame": {
+    "x": 634,
+    "y": 1022,
+    "w": 96,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 80
+   }
+  },
+  "treibgut_fass": {
+   "frame": {
+    "x": 734,
+    "y": 1022,
+    "w": 88,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 80
+   }
+  },
+  "baumstumpf": {
+   "frame": {
+    "x": 826,
+    "y": 1022,
+    "w": 72,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 72
+   }
+  },
+  "haiflosse": {
+   "frame": {
+    "x": 902,
+    "y": 1022,
+    "w": 96,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 72
+   }
+  },
+  "baumstamm": {
+   "frame": {
+    "x": 1002,
+    "y": 1022,
+    "w": 144,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 144,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 144,
+    "h": 64
+   }
+  },
+  "flaschenpost": {
+   "frame": {
+    "x": 1150,
+    "y": 1022,
+    "w": 96,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 56
+   }
+  }
+ },
+ "meta": {
+  "image": "objekte.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 2048,
+   "h": 1112
+  },
+  "scale": "2"
+ }
+}

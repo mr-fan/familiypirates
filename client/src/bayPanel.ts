@@ -1,12 +1,21 @@
 // Die eigene Bucht: Wer im Becken seiner Bucht liegt, kann an Land gehen,
-// Gebäude bauen und Waren ins Lager legen.
+// Gebäude bauen und Waren ins Lager legen. Zuerst sieht man nur das Bild der
+// Bucht. Ein Klick auf ein Schild klappt die passende Tafel auf.
 // Das Fenster zeigt nur an und schickt Wünsche an den Server.
 
 import type { BayInfo } from '../../shared/protocol.ts';
 import type { Session } from './session.ts';
-import { amountOf, buildRow, button, element, make } from './ui.ts';
+import { amountOf, buildRow, buildingPicture, button, element, make, spotButton, symbol, type Spot } from './ui.ts';
 
 const AMOUNTS = [1, 5, 10];
+
+type Board = 'buildings' | 'storage';
+
+/** Schilder im Bild der Bucht: bei den Hütten wird gebaut, am Steg liegt das Lager. */
+const SPOTS: (Spot & { board: Board })[] = [
+  { id: 'open-buildings', label: 'Gebäude bauen', symbol: 'ausbau', x: 86, y: 62, board: 'buildings' },
+  { id: 'open-storage', label: 'Lager', symbol: 'holz', x: 14, y: 68, board: 'storage' },
+];
 
 export class BayPanel {
   private readonly session: Session;
@@ -14,6 +23,8 @@ export class BayPanel {
   private readonly hintButton = element<HTMLButtonElement>('bay-hint-button');
   private readonly panel = element<HTMLDivElement>('bay');
   private readonly title = element<HTMLHeadingElement>('bay-title');
+  private readonly spots = element<HTMLDivElement>('bay-spots');
+  private readonly boards: Record<Board, HTMLElement> = { buildings: element('bay-build'), storage: element('bay-store') };
   private readonly buildings = element<HTMLDivElement>('bay-buildings');
   private readonly storage = element<HTMLDivElement>('bay-storage');
   private readonly message = element<HTMLParagraphElement>('bay-message');
@@ -21,12 +32,17 @@ export class BayPanel {
   /** Bucht, in deren Becken das eigene Schiff gerade liegt. */
   private nearby: BayInfo | null = null;
   private open = false;
+  /** Tafeln, die gerade aufgeklappt sind. */
+  private readonly shown = new Set<Board>();
   private amount = 1;
 
   constructor(session: Session) {
     this.session = session;
     this.hintButton.addEventListener('click', () => this.toggle());
     element<HTMLButtonElement>('bay-leave').addEventListener('click', () => this.close());
+    for (const [board, node] of Object.entries(this.boards) as [Board, HTMLElement][]) {
+      node.querySelector('.panel-close')?.addEventListener('click', () => this.setBoard(board, false));
+    }
     session.onYou(() => {
       this.showMessage('');
       this.render();
@@ -60,6 +76,7 @@ export class BayPanel {
     }
     if (this.isOwn(this.nearby) && this.session.phase === 'playing') {
       this.open = true;
+      this.shown.clear();
       // In der Bucht wird angelegt: Segel runter.
       this.session.dropSails();
       this.panel.hidden = false;
@@ -69,6 +86,25 @@ export class BayPanel {
       return true;
     }
     return false;
+  }
+
+  /** Taste Esc: erst die Tafeln zuklappen, dann aufs Schiff. */
+  back(): void {
+    if (!this.open) return;
+    if (this.shown.size === 0) {
+      this.close();
+      return;
+    }
+    this.shown.clear();
+    this.showMessage('');
+    this.render();
+  }
+
+  private setBoard(board: Board, show: boolean): void {
+    if (show) this.shown.add(board);
+    else this.shown.delete(board);
+    this.showMessage('');
+    this.render();
   }
 
   close(): void {
@@ -101,21 +137,39 @@ export class BayPanel {
     if (!this.open || !bay) return;
     const you = this.session.you;
     this.title.textContent = `${bay.name}, deine Bucht`;
+    // Schilder: Ist die Tafel eines Schilds offen, verschwindet es so lange.
+    this.spots.replaceChildren(
+      ...SPOTS.filter((spot) => !this.shown.has(spot.board)).map((spot) => spotButton(spot, () => this.setBoard(spot.board, true))),
+    );
+    for (const [board, node] of Object.entries(this.boards) as [Board, HTMLElement][]) node.hidden = !this.shown.has(board);
+    if (this.shown.has('buildings')) this.renderBuildings();
+    if (this.shown.has('storage')) this.renderStorage();
+  }
 
-    // Gebäude: Zuerst muss der Steg stehen.
-    const noDock = amountOf(you.buildings, 'steg') < 1;
+  private renderBuildings(): void {
+    const you = this.session.you;
+
+    // Gebäude: Keines kann höher ausgebaut sein als das Haupthaus.
+    const main = amountOf(you.buildings, 'haupthaus');
     this.buildings.replaceChildren(
       ...this.session.buildings.map((option) => {
         const level = amountOf(you.buildings, option.id);
-        const blocked = noDock && option.id !== 'steg' ? 'Baue zuerst den Steg' : '';
-        return buildRow(option, level, you, this.session.goods, blocked, () => {
-          this.showMessage('');
-          this.session.build(option.id);
-        });
+        const capped = option.id !== 'haupthaus' && level < option.levels.length && level + 1 > main;
+        const blocked = capped ? (main === 0 ? 'Baue zuerst das Haupthaus' : `Braucht Haupthaus Stufe ${level + 1}`) : '';
+        return buildRow(
+          option,
+          level,
+          you,
+          this.session.goods,
+          blocked,
+          () => {
+            this.showMessage('');
+            this.session.build(option.id);
+          },
+          buildingPicture(option.id, level),
+        );
       }),
     );
-
-    this.renderStorage();
   }
 
   /** Lager: Waren einlagern und herausholen. Was im Lager liegt, geht beim Versenken nicht verloren. */
@@ -168,7 +222,11 @@ export class BayPanel {
           this.session.store(good.id, 'out', this.amount);
         }),
       );
-      row.append(make('td', good.name, 'good'), make('td', String(onBoard)), make('td', String(inStore)), put, take);
+      const name = make('td', '', 'good');
+      const icon = symbol(good.symbol);
+      if (icon) name.append(icon);
+      name.append(good.name);
+      row.append(name, make('td', String(onBoard)), make('td', String(inStore)), put, take);
       table.append(row);
     }
     nodes.push(table);

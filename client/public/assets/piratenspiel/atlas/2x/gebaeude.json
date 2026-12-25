@@ -1,0 +1,913 @@
+{
+ "frames": {
+  "inselfestung_1": {
+   "frame": {
+    "x": 2,
+    "y": 2,
+    "w": 416,
+    "h": 416
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 416,
+    "h": 416
+   },
+   "sourceSize": {
+    "w": 416,
+    "h": 416
+   }
+  },
+  "inselfestung_2": {
+   "frame": {
+    "x": 422,
+    "y": 2,
+    "w": 416,
+    "h": 416
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 416,
+    "h": 416
+   },
+   "sourceSize": {
+    "w": 416,
+    "h": 416
+   }
+  },
+  "inselfestung_3": {
+   "frame": {
+    "x": 842,
+    "y": 2,
+    "w": 416,
+    "h": 416
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 416,
+    "h": 416
+   },
+   "sourceSize": {
+    "w": 416,
+    "h": 416
+   }
+  },
+  "werft_3": {
+   "frame": {
+    "x": 1262,
+    "y": 2,
+    "w": 448,
+    "h": 352
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 448,
+    "h": 352
+   },
+   "sourceSize": {
+    "w": 448,
+    "h": 352
+   }
+  },
+  "werft_2": {
+   "frame": {
+    "x": 1714,
+    "y": 2,
+    "w": 240,
+    "h": 320
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 320
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 320
+   }
+  },
+  "haupthaus_3": {
+   "frame": {
+    "x": 2,
+    "y": 422,
+    "w": 352,
+    "h": 288
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 352,
+    "h": 288
+   },
+   "sourceSize": {
+    "w": 352,
+    "h": 288
+   }
+  },
+  "taverne_3": {
+   "frame": {
+    "x": 358,
+    "y": 422,
+    "w": 336,
+    "h": 272
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 336,
+    "h": 272
+   },
+   "sourceSize": {
+    "w": 336,
+    "h": 272
+   }
+  },
+  "lagerhaus_3": {
+   "frame": {
+    "x": 698,
+    "y": 422,
+    "w": 336,
+    "h": 272
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 336,
+    "h": 272
+   },
+   "sourceSize": {
+    "w": 336,
+    "h": 272
+   }
+  },
+  "kirche": {
+   "frame": {
+    "x": 1038,
+    "y": 422,
+    "w": 224,
+    "h": 272
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 224,
+    "h": 272
+   },
+   "sourceSize": {
+    "w": 224,
+    "h": 272
+   }
+  },
+  "turm_3": {
+   "frame": {
+    "x": 1266,
+    "y": 422,
+    "w": 224,
+    "h": 224
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 224,
+    "h": 224
+   },
+   "sourceSize": {
+    "w": 224,
+    "h": 224
+   }
+  },
+  "taverne_2": {
+   "frame": {
+    "x": 1494,
+    "y": 422,
+    "w": 248,
+    "h": 216
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 248,
+    "h": 216
+   },
+   "sourceSize": {
+    "w": 248,
+    "h": 216
+   }
+  },
+  "werft_1": {
+   "frame": {
+    "x": 1746,
+    "y": 422,
+    "w": 176,
+    "h": 208
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 208
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 208
+   }
+  },
+  "haupthaus_2": {
+   "frame": {
+    "x": 2,
+    "y": 714,
+    "w": 224,
+    "h": 208
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 224,
+    "h": 208
+   },
+   "sourceSize": {
+    "w": 224,
+    "h": 208
+   }
+  },
+  "baustelle_gross": {
+   "frame": {
+    "x": 230,
+    "y": 714,
+    "w": 256,
+    "h": 208
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 256,
+    "h": 208
+   },
+   "sourceSize": {
+    "w": 256,
+    "h": 208
+   }
+  },
+  "truemmer_gross": {
+   "frame": {
+    "x": 490,
+    "y": 714,
+    "w": 256,
+    "h": 208
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 256,
+    "h": 208
+   },
+   "sourceSize": {
+    "w": 256,
+    "h": 208
+   }
+  },
+  "lagerhaus_2": {
+   "frame": {
+    "x": 750,
+    "y": 714,
+    "w": 240,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 192
+   }
+  },
+  "haupthaus_1": {
+   "frame": {
+    "x": 994,
+    "y": 714,
+    "w": 160,
+    "h": 168
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 168
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 168
+   }
+  },
+  "taverne_1": {
+   "frame": {
+    "x": 1158,
+    "y": 714,
+    "w": 160,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 160
+   }
+  },
+  "lagerhaus_1": {
+   "frame": {
+    "x": 1322,
+    "y": 714,
+    "w": 176,
+    "h": 152
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 152
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 152
+   }
+  },
+  "turm_1": {
+   "frame": {
+    "x": 1502,
+    "y": 714,
+    "w": 128,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 144
+   }
+  },
+  "haus_dach_gelb": {
+   "frame": {
+    "x": 1634,
+    "y": 714,
+    "w": 176,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 144
+   }
+  },
+  "haus_dach_blau": {
+   "frame": {
+    "x": 1814,
+    "y": 714,
+    "w": 176,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 144
+   }
+  },
+  "baustelle_klein": {
+   "frame": {
+    "x": 2,
+    "y": 926,
+    "w": 160,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 144
+   }
+  },
+  "truemmer_klein": {
+   "frame": {
+    "x": 166,
+    "y": 926,
+    "w": 160,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 144
+   }
+  },
+  "turm_2": {
+   "frame": {
+    "x": 330,
+    "y": 926,
+    "w": 144,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 144,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 144,
+    "h": 128
+   }
+  },
+  "mauer_holz_gerade": {
+   "frame": {
+    "x": 478,
+    "y": 926,
+    "w": 128,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 128
+   }
+  },
+  "mauer_holz_ecke": {
+   "frame": {
+    "x": 610,
+    "y": 926,
+    "w": 128,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 128
+   }
+  },
+  "mauer_holz_abzweig": {
+   "frame": {
+    "x": 742,
+    "y": 926,
+    "w": 128,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 128
+   }
+  },
+  "mauer_holz_kreuzung": {
+   "frame": {
+    "x": 874,
+    "y": 926,
+    "w": 128,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 128
+   }
+  },
+  "mauer_holz_ende": {
+   "frame": {
+    "x": 1006,
+    "y": 926,
+    "w": 128,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 128
+   }
+  },
+  "mauer_holz_tor": {
+   "frame": {
+    "x": 1138,
+    "y": 926,
+    "w": 128,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 128
+   }
+  },
+  "mauer_holz_kaputt": {
+   "frame": {
+    "x": 1270,
+    "y": 926,
+    "w": 128,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 128
+   }
+  },
+  "mauer_eisen_gerade": {
+   "frame": {
+    "x": 1402,
+    "y": 926,
+    "w": 128,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 128
+   }
+  },
+  "mauer_eisen_ecke": {
+   "frame": {
+    "x": 1534,
+    "y": 926,
+    "w": 128,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 128
+   }
+  },
+  "mauer_eisen_abzweig": {
+   "frame": {
+    "x": 1666,
+    "y": 926,
+    "w": 128,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 128
+   }
+  },
+  "mauer_eisen_kreuzung": {
+   "frame": {
+    "x": 1798,
+    "y": 926,
+    "w": 128,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 128
+   }
+  },
+  "mauer_eisen_ende": {
+   "frame": {
+    "x": 2,
+    "y": 1074,
+    "w": 128,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 128
+   }
+  },
+  "mauer_eisen_tor": {
+   "frame": {
+    "x": 134,
+    "y": 1074,
+    "w": 128,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 128
+   }
+  },
+  "mauer_eisen_kaputt": {
+   "frame": {
+    "x": 266,
+    "y": 1074,
+    "w": 128,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 128
+   }
+  },
+  "kai_senkrecht": {
+   "frame": {
+    "x": 398,
+    "y": 1074,
+    "w": 128,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 128
+   }
+  },
+  "kai_ende": {
+   "frame": {
+    "x": 530,
+    "y": 1074,
+    "w": 128,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 128
+   }
+  },
+  "kai_waagrecht": {
+   "frame": {
+    "x": 662,
+    "y": 1074,
+    "w": 128,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 128
+   }
+  },
+  "kai_kreuzung": {
+   "frame": {
+    "x": 794,
+    "y": 1074,
+    "w": 128,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 128
+   }
+  },
+  "marktstand_2": {
+   "frame": {
+    "x": 926,
+    "y": 1074,
+    "w": 304,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 304,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 304,
+    "h": 128
+   }
+  },
+  "brunnen": {
+   "frame": {
+    "x": 1234,
+    "y": 1074,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   }
+  }
+ },
+ "meta": {
+  "image": "gebaeude.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 2048,
+   "h": 1204
+  },
+  "scale": "2"
+ }
+}

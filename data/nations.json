@@ -1,0 +1,20 @@
+{
+  "nations": {
+    "england": { "name": "England", "enemies": ["spanien", "frankreich"] },
+    "spanien": { "name": "Spanien", "enemies": ["england", "holland"] },
+    "frankreich": { "name": "Frankreich", "enemies": ["england", "holland"] },
+    "holland": { "name": "Holland", "enemies": ["spanien", "frankreich"] }
+  },
+  "letterPrice": 150,
+  "pardonGoldPerPoint": 4,
+  "bounty": 25,
+  "reputation": {
+    "sinkMerchant": -12,
+    "sinkPatrol": -20,
+    "sinkGalleon": -30,
+    "privateer": 6,
+    "sinkPirate": 3,
+    "sinkBoss": 15,
+    "unitsPerPoint": 2
+  }
+}

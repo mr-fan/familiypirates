@@ -1,0 +1,51 @@
+{
+  "atlas": "nationen",
+  "schiffsbild": "{klasse}_{nation}{zustand}",
+  "klassen": [
+    "schaluppe",
+    "brigg",
+    "fregatte",
+    "handelsschiff",
+    "linienschiff"
+  ],
+  "zustaende": [
+    "",
+    "_beschaedigt",
+    "_stark_beschaedigt",
+    "_wrack"
+  ],
+  "nationen": [
+    {
+      "id": "england",
+      "name": "England",
+      "farbe": "#d8483f",
+      "wappen": "wappen_england",
+      "kartenpunkt": "kartenpunkt_england",
+      "flagge": "flagge_england"
+    },
+    {
+      "id": "spanien",
+      "name": "Spanien",
+      "farbe": "#ffc72e",
+      "wappen": "wappen_spanien",
+      "kartenpunkt": "kartenpunkt_spanien",
+      "flagge": "flagge_spanien"
+    },
+    {
+      "id": "frankreich",
+      "name": "Frankreich",
+      "farbe": "#3f6fc0",
+      "wappen": "wappen_frankreich",
+      "kartenpunkt": "kartenpunkt_frankreich",
+      "flagge": "flagge_frankreich"
+    },
+    {
+      "id": "holland",
+      "name": "Holland",
+      "farbe": "#f58a2c",
+      "wappen": "wappen_holland",
+      "kartenpunkt": "kartenpunkt_holland",
+      "flagge": "flagge_holland"
+    }
+  ]
+}

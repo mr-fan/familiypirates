@@ -61,7 +61,22 @@ describe('parseClientMsg', () => {
     expect(parseClientMsg(raw)).toEqual({ type: 'trade', port: 'scherenhafen', good: 'holz', action: 'buy', amount: 5 });
   });
 
+  it('nimmt die Nachrichten zur Schatzkarte an und übernimmt nichts Zusätzliches', () => {
+    expect(parseClientMsg('{"type":"buyPiece","gold":0}')).toEqual({ type: 'buyPiece' });
+    expect(parseClientMsg('{"type":"dig","x":5,"y":7}')).toEqual({ type: 'dig' });
+    expect(parseClientMsg('{"type":"buyLetter","nation":"spanien"}')).toEqual({ type: 'buyLetter' });
+    expect(parseClientMsg('{"type":"pardon","gold":0}')).toEqual({ type: 'pardon' });
+    expect(parseClientMsg('{"type":"sellPiece","piece":2,"to":4}')).toEqual({ type: 'sellPiece', piece: 2 });
+    expect(parseClientMsg('{"type":"givePiece","piece":0,"to":3}')).toEqual({ type: 'givePiece', piece: 0, to: 3 });
+  });
+
   it.each([
+    ['Kartenteil mit falscher Nummer', '{"type":"sellPiece","piece":3}'],
+    ['Kartenteil mit negativer Nummer', '{"type":"givePiece","piece":-1,"to":2}'],
+    ['Kartenteil als Text', '{"type":"sellPiece","piece":"1"}'],
+    ['Kartenteil ohne Empfänger', '{"type":"givePiece","piece":1}'],
+    ['Kartenteil an Kommazahl', '{"type":"givePiece","piece":1,"to":1.5}'],
+    ['Kartenteil an Nummer 0', '{"type":"givePiece","piece":1,"to":0}'],
     ['Handel ohne Menge', '{"type":"trade","port":"a","good":"holz","action":"buy"}'],
     ['Handel mit Menge 0', '{"type":"trade","port":"a","good":"holz","action":"buy","amount":0}'],
     ['Handel mit negativer Menge', '{"type":"trade","port":"a","good":"holz","action":"sell","amount":-3}'],

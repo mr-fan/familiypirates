@@ -6,7 +6,7 @@ Piratenbande der Karibik: ein Piratenspiel fürs Heim-LAN. Die Idee, die Etappen
 
 - Es wird Etappe für Etappe gebaut. Die nächste Etappe beginnt erst, wenn der Nutzer die vorige selbst getestet hat. Nichts aus späteren Etappen vorziehen.
 - Punkte mit **[Vorschlag]** in `KONZEPT.md` sind nicht entschieden. Vor dem Umsetzen nachfragen oder die Annahme klar benennen.
-- Stand: Etappe 1 (segeln, sich sehen, Wiedereinstieg), Etappe 2 (Häfen, Handel, Gold, Speicherstand), Etappe 3 (Breitseiten, Schaden, Computerschiffe, Beute, Wind) und Etappe 4 (Schiffsausbau, Crew, eigene Bucht, Pirateninsel) sind umgesetzt. Dazu Startbild und Hafenansicht mit Hafen, Taverne und Gouverneur.
+- Stand: Etappe 1 (segeln, sich sehen, Wiedereinstieg), Etappe 2 (Häfen, Handel, Gold, Speicherstand), Etappe 3 (Breitseiten, Schaden, Computerschiffe, Beute, Wind) und Etappe 4 (Schiffsausbau, Crew, eigene Bucht, Pirateninsel) sind umgesetzt. Dazu Startbild und Hafenansicht mit Hafen, Taverne und Gouverneur. Ein Zwischenschritt vor Etappe 5 hat die Grafiken aus dem Paket Piratenspiel-Assets eingebaut: Schiffsklassen, Gebäudebilder, Landschaft, Städte und Effekte. Etappe 5 (Schatzkarte in drei Teilen, Schatzflotte, Gerüchte und gesuchte Waren, Szenenbilder) und Etappe 6 (Ansehen und Kaperbriefe, der böse Pirat mit Überfällen und Endkampf, Rangliste) sind umgesetzt. Was als Nächstes kommt und was dazu entschieden ist, steht in `NAECHSTE_SCHRITTE.md`.
 - Welcher Bereich der Hafenansicht in welcher Etappe Inhalt bekommt, steht in `KONZEPT.md` unter „Hafenansicht“.
 
 ## Befehle
@@ -19,6 +19,8 @@ npm run typecheck  # tsc --noEmit
 ```
 
 Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchlaufen.
+
+`npm run test:browser` spielt das Spiel zusätzlich im Browser durch (`tests/browser/`, etwa eine Viertelstunde, braucht Playwright mit Chromium). Vor dem Abschluss einer Etappe laufen lassen. Neue Abläufe bekommen dort einen eigenen Durchlauf und einen Eintrag in `alle.mjs`.
 
 ## Netzwerkregeln (nicht verhandelbar)
 
@@ -43,7 +45,7 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 
 ## Karte und Grafik
 
-- Die Karte zeigt die echte Karibik um 1700 mit echten Insel- und Hafennamen, keine Fantasienamen. Zurzeit der Ausschnitt Jamaika, Ostkuba, Hispaniola.
+- Die Karte zeigt die echte Karibik am Anfang des 18. Jahrhunderts mit echten Insel- und Hafennamen, keine Fantasienamen. Zurzeit der Ausschnitt Jamaika, Ostkuba, Hispaniola.
 - Geschichtliche Angaben (Nation, Gründungsjahr, Ereignisse) in `data/ports.json` müssen stimmen. Nur schreiben, was sicher belegt ist, lieber einen Satz weniger.
 - Grafiken: Kenney Pirate Pack (CC0) in `client/public/assets/kenney_pirate_pack/`. Keine Grafiken, Figuren oder Texte aus Sid Meier's Pirates! oder anderen Spielen.
 - Die Karte ist ein Raster aus 64-Pixel-Kacheln. In `data/world.json` steht ein Zeichen in `rows` für einen Block aus `blockTiles` × `blockTiles` Kacheln (mindestens 2), weil die Küstenkacheln nur für mindestens zwei Kacheln breites Land passen.
@@ -75,6 +77,8 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 ## Ausbau, Buchten und Pirateninsel
 
 - Alles dazu steht in `server/src/economy.ts`: Schiff ausbauen, Crew anheuern, Gebäude bauen, Lager, Einzahlen auf der Pirateninsel, Türme.
+- Schiffe zum Kaufen sind die Einträge in `data/ships.json` mit `price`. `needsYard` ist die nötige Stufe der Werft in der eigenen Bucht. Welches Bild ein Schiff hat, sagt `model` (erlaubte Werte: `SHIP_MODELS` in `shared/protocol.ts`).
+- Kein Gebäude kann höher ausgebaut sein als das Haupthaus.
 - Die Werte eines Spielerschiffs stehen in `player.stats`. Sie werden aus Schiffstyp, Ausbau und Bucht berechnet (`economy.refresh`). Nie `ships[player.shipType]` direkt benutzen, sondern `game.shipTypeOf(vessel)`.
 - Kosten sind immer ein `Cost` (Gold plus Waren aus dem Laderaum). Welche Gebäude es gibt, steht fest im Code (`BUILDING_IDS`), was sie kosten in `data/buildings.json`, wie stark sie wirken in `data/game.json` unter `bay`.
 - Jede Aktion prüft zuerst den Ort: Werft und Taverne nur im Hafenbecken, Bauen und Lager nur im Becken der eigenen Bucht, Einzahlen nur im Hafen der Pirateninsel.
@@ -83,13 +87,60 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 - Ein Schiff, das in einem Schritt schon gesunken ist, darf nicht noch einmal getroffen werden (`canDamage`). Sonst gibt es Beute und Verluste mehrfach.
 - Neue Werte am Spieler gehören in `exportState`, `importState` und `youState`. Ältere Spielstände ohne das Feld müssen weiter laden.
 
+## Gemeinsame Aufgaben (Etappe 5)
+
+- Alles dazu steht in `server/src/quests.ts`, die Werte in `data/events.json`, die Schatzorte mit ihren Hinweisen in `data/world.json` unter `landmarks`.
+- Geheim bleibt, wo der Schatz liegt. `quests.info()` ist für alle (wo die Teile sind, Gerüchte, gesuchte Ware, Schatzflotte). Hinweise und Ziel stehen nur in `youState().map` des Besitzers, das Ziel erst mit allen drei Teilen. Die Hinweistexte der Schatzorte gehen nie an Clients (`World.info` lässt sie weg). `tests/quests.test.ts` prüft das.
+- Wer ein Kartenteil gefunden, gekauft oder weitergegeben hat, steht in dessen `contributors` und bekommt beim Graben denselben Anteil wie alle anderen. Verkaufen streicht ihn dort.
+- Der Preis, der in einem Hafen gerade gilt, kommt immer aus `quests.priceAt` (Server) und `session.priceAt` (Client), nie direkt aus `port.prices`. Die festen Preise in `PortInfo` ändern sich nicht.
+- Schiffe der Schatzflotte sind `Npc` mit `fleet`. Sie werden mit `npcs.addFleetShip` eingesetzt, kommen nach dem Versenken nicht wieder und werden mit `npcs.removeFleetShips` vom Meer genommen. Die Galeone zählt als Handelsschiff (wehrt sich nur), das Geleit als Patrouille.
+- Meldungen an alle: Ereignis `toastAll`. Szenenbilder: Ereignis `scene` an jeden Beteiligten. Neue Bilder in `SCENE_PICTURES` (`shared/protocol.ts`) eintragen und nach `client/public/assets/szenen/` legen.
+- Texte baut der Server zusammen (Gerüchte, Szenen). Auf Mehrzahl achten: „Tortuga sucht dringend Kanonen“ statt „wird gesucht“.
+- Die laufende Suche steht im Spielstand (`quests.exportState`). Gesuchte Ware und Schatzflotte nicht.
+- Zum Ausprobieren mit kurzen Wartezeiten: `data/` kopieren, in der Kopie `events.json` ändern und mit `DATA_DIR=/pfad npm start` starten.
+
+## Ansehen, Kaperbriefe und der böse Pirat (Etappe 6)
+
+- Ansehen und Kaperbriefe stehen in `server/src/diplomacy.ts`, die Werte in `data/nations.json`. Jedes Ansehen ändert sich nur über `diplomacy.change`: Dort werden Meldungen verschickt und Kaperbriefe eingezogen.
+- Ob eine Patrouille sofort angreift, entscheidet `diplomacy.hostile` (Ansehen im Minus). Die Zeugenregel aus Etappe 3 (`grudges`) gilt daneben weiter.
+- Handelsschiffe und Patrouillen haben eine `nation` (Flagge des Hafens). Piraten haben keine.
+- Geschichtliches muss stimmen: Die Bündnisse in `nations.json` folgen dem Spanischen Erbfolgekrieg (1701 bis 1714).
+- Der böse Pirat steht in `server/src/boss.ts`, die Werte in `data/campaign.json`. Er und seine Begleiter sind `Npc` mit `fleet.group === 'boss'` und nutzen dieselbe Steuerung wie die Schatzflotte (`group === 'fleet'`).
+- Kindgerecht bleibt es auch hier: Ein Überfall kostet Waren aus dem Lager, nie Gold und nie Gebäude. Wer nicht im Spiel ist, verliert nichts. Fällt die Festung, bleiben fertige Stufen stehen.
+- Er muss vor dem sicheren Becken liegen bleiben, sonst kann ihn niemand treffen (`raidPoint` in `boss.ts`). `tests/campaign.test.ts` prüft auf der echten Karte, dass er jedes Ziel erreicht.
+- Ruhm für die Rangliste rechnet `game.ranking()` aus den Taten (`player.deeds`), der Bucht und den Beiträgen zur Insel. Neue Taten dort und in `emptyDeeds` eintragen.
+- Der böse Pirat ist Blackbeard (Entscheidung des Projektinhabers). Er ist eine geschichtliche Figur, keine aus einem anderen Spiel: Edward Teach, aktiv 1716 bis 1718. Angaben zu ihm müssen stimmen.
+- Entscheidung des Projektinhabers: Er kommt erst, wenn die Festung der Pirateninsel steht (`fortress.minLevel` in `data/campaign.json`). Bis dahin läuft seine Zeit nicht, und `BossInfo.waitsFor` ist `fortress`. Welche Buchten er überfällt, regeln `raid.minWall` und `raid.minTowers` (Vorgabe 0: jede Bucht mit Haupthaus, deren Kapitän spielt).
+- Szenenbilder: beim ersten Auftritt der Steckbrief (`blackbeard.jpg`, hochkant), danach `piratenangriff.jpg`, und `sieg.jpg`, wenn er versenkt ist. Abschalten mit `"scene": false` in `data/campaign.json`.
+
+## Grafiken aus dem Paket Piratenspiel-Assets
+
+- Das Paket liegt entpackt in `client/public/assets/piratenspiel/`. Seine `LIESMICH.md` erklärt die Atlanten, `ausbau.json` ordnet Bilder den Ausbaustufen zu, `uebersichten/` zeigt alle Teile mit Namen.
+- Im Spiel (Phaser) die Atlanten aus `atlas/1x` benutzen: `schiffe`, `gebaeude`, `objekte`, `symbole`, `effekte`. In den Fenstern (HTML) die Einzelbilder aus `einzeln/PNG`.
+- Welches Schiffsbild wohin gehört, steht in `client/src/shipArt.ts`. Die Brigg ist das Schiff aus dem Kenney-Paket.
+- Schiffe der Nationen liegen in `client/public/assets/piratenspiel/nationen/` (Atlas `nationen`, siehe dessen `LIESMICH.md`). Jeder Hafen hat in `data/ports.json` ein Feld `flag` (erlaubte Werte: `NATIONS` in `shared/protocol.ts`). Patrouillen bekommen die Flagge ihres Heimathafens als `ShipInfo.nation`. Bei Spielern, Händlern und Piraten ist `nation` leer.
+- Landschaft: `landscape` in `data/world.json` hat dieselbe Größe wie `rows` (D Dschungel, S Savanne, U Sumpf, T Teich). `client/src/tiles.ts` macht daraus Flächen, die nur im Inselinneren liegen und mindestens zwei Kacheln breit sind. Berge stehen unter `features`.
+- Bäume, Häuser und Kais berechnet `client/src/scenery.ts` aus der Karte, ohne Zufall zur Laufzeit. So sieht die Welt bei allen gleich aus. Landschaft und Städte sind nur zum Ansehen: Der Server kennt sie nicht, Kollision gibt es nur mit der Küste.
+- Animationen kommen aus `animationen.json` und heißen dort z. B. `kielwasser`, `holzsplitter`, `wassertreffer`, `explosion`, `untergang`. Der Atlas muss in Phaser den Schlüssel `effekte` haben.
+- Der Client wird nicht verkleinert gebaut (`minify: false` in `vite.config.ts`): Der Verkleinerer von Vite 8.4 hat beim Zusammenziehen von Funktionen fehlerhaften Code erzeugt.
+
+## Ton
+
+- Alles dazu steht in `client/src/sound.ts`. Welches Geräusch aus welchen Dateien besteht, steht dort in der Tabelle `EFFECTS`. Welche Musik zu welchem Anlass passt, rechnet `client/src/musicChoice.ts`.
+- Die Musik darf nicht ins Repository: Die Lizenz von AlkaKrab verbietet die Weitergabe der Dateien und verlangt für quelloffene Spiele seine Erlaubnis. Sie liegt im Ordner `musik/` (von Git ausgelassen), der Server liefert sie unter `/musik/` aus und meldet den Clients nur Stücke, die wirklich da sind. Nie Musikdateien einchecken, auch nicht in Tests.
+- Die Geräusche (Kenney, CC0) liegen in `client/public/assets/ton/kenney/`. Nur Dateien ablegen, die benutzt werden.
+- Ton ist immer freiwillig: Fehlt die Musik oder kann der Browser keinen Ton, läuft das Spiel ohne. Ton beginnt erst nach einem Klick des Spielers (Anmeldung), sonst sperren ihn die Browser.
+- Phasers eigener Ton bleibt abgeschaltet (`noAudio`). In einer Phaser-Szene heißt das Feld deshalb `sounds`, weil `sound` schon vergeben ist.
+
 ## Hafenansicht und Szenenbilder
 
-- Die Bilder liegen in `client/public/assets/szenen/`: `titel.jpg`, `stadt_<view>.jpg` je Stadtbild, dazu `hafen.jpg`, `taverne.jpg`, `gouverneur.jpg`. Noch nicht eingebaut, für Etappe 5 vorgesehen: `piratenkoenig.jpg` (Empfang im Piratennest), `schatzsuche.jpg`, `verwandte_frau.jpg` und `verwandter_mann.jpg` (Ereignisse). Die erlaubten Werte für `view` stehen als `PORT_VIEWS` in `shared/protocol.ts`.
-- `client/src/portPanel.ts` zeigt die Hafenansicht, `client/src/bayPanel.ts` die eigene Bucht, beide als HTML über dem Spiel. Gemeinsame Helfer stehen in `client/src/ui.ts`. Neue Bereiche bekommen dort einen Raum und in `index.html` eine Tafel. Bestehende Formulare (z. B. der Handelsposten) werden weiterverwendet.
+- Die Bilder liegen in `client/public/assets/szenen/`: `titel.jpg`, `stadt_<view>.jpg` je Stadtbild, dazu `hafen.jpg`, `taverne.jpg`, `gouverneur.jpg`, `piratenkoenig.jpg` (Empfang im Piratennest) und `bucht.jpg` (Fenster der eigenen Bucht). Für Ereignisse: `schatzsuche.jpg`, `verwandte_frau.jpg`, `verwandter_mann.jpg`, `schatzflotte.jpg`, `piratenangriff.jpg` und hochkant `blackbeard.jpg` und `kaperbrief_<nation>.jpg` (`client/src/scenePanel.ts`). Eigene Symbole des Projektinhabers liegen in `client/public/assets/symbole/` (`schatzkarte.webp` für den Knopf der Schatzkarte, `einstellungen.webp` für das spätere Einstellungsmenü). Die erlaubten Werte für `view` stehen als `PORT_VIEWS` in `shared/protocol.ts`.
+- `client/src/portPanel.ts` zeigt die Hafenansicht, `client/src/bayPanel.ts` die eigene Bucht, `client/src/mapPanel.ts` die Schatzkarte, `client/src/rankPanel.ts` die Rangliste und den Warnstreifen zum bösen Piraten, alle als HTML über dem Spiel. Gemeinsame Helfer stehen in `client/src/ui.ts`. Neue Bereiche bekommen dort einen Raum und in `index.html` eine Tafel. Bestehende Formulare (z. B. der Handelsposten) werden weiterverwendet.
+- Wunsch des Projektinhabers: Die Szenenbilder bleiben frei. Keine Tafel ist von allein offen. Jede klappt erst nach einem Klick auf ihr Schild im Bild auf (`spotButton` in `ui.ts`) und hat ein Kreuz zum Zuklappen. Die Schilder sitzen in Prozent der Bildgröße auf der passenden Stelle: `TOWN_SPOTS` und `ROOM_SPOTS` in `portPanel.ts`, `SPOTS` in `bayPanel.ts`. Kommt ein neues Bild, die Stellen neu setzen.
 
 ## Sprache
 
 - Texte im Spiel, Kommentare, Dokumentation und Testnamen auf Deutsch. Bezeichner im Code auf Englisch.
-- Das Spiel ist für Kinder: kurze, freundliche Texte, keine Fachbegriffe in Meldungen an die Spieler.
+- Zielgruppe: 8 bis 99 Jahre. Texte müssen für Achtjährige lesbar sein: kurze, freundliche Sätze, das Wichtigste zuerst, keine Fachbegriffe in Meldungen an die Spieler. Erwachsene sollen sich trotzdem nicht langweilen.
+- In `NAECHSTE_SCHRITTE.md` stehen die Entscheidungen des Projektinhabers zu den offenen Fragen, die Ideen für Verbesserungen und der Entwurf fürs Einstellungsmenü. Was dort als entschieden steht, gilt. Der Rest ist Vorschlag.
 - Kindgerecht bleibt auch die Spielregel: Wer verliert, verliert etwas, aber nie den ganzen Fortschritt.

@@ -1,0 +1,9 @@
+{
+  "sea": ["Pirate_5.mp3", "Pirate_1.mp3"],
+  "port": ["Pirate_7.mp3"],
+  "tavern": ["Pirate_3.mp3"],
+  "bay": ["Pirate_4.mp3"],
+  "battle": ["Pirate_8.mp3"],
+  "boss": ["Pirate_2.mp3"],
+  "raid": ["Pirate_6.mp3"]
+}

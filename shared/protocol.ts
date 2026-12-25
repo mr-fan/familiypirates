@@ -3,7 +3,7 @@
 // Browser- noch Node-Funktionen verwenden.
 
 /** Wird erhöht, sobald sich das Nachrichtenformat ändert. */
-export const PROTOCOL_VERSION = 4;
+export const PROTOCOL_VERSION = 8;
 
 export const NAME_MAX_LENGTH = 16;
 /** Längste Nachricht, die der Server von einem Client annimmt (Zeichen). */
@@ -69,6 +69,12 @@ export interface HireMsg {
   amount: number;
 }
 
+/** In der Werft eines Hafens ein anderes Schiff kaufen (z. B. id "brigg"). */
+export interface BuyShipMsg {
+  type: 'buyShip';
+  id: string;
+}
+
 /** Ein Gebäude in der eigenen Bucht bauen oder ausbauen (z. B. id "steg"). */
 export interface BuildMsg {
   type: 'build';
@@ -90,20 +96,91 @@ export interface DonateMsg {
   amount: number;
 }
 
+/** Eine Schatzkarte besteht aus so vielen Teilen. */
+export const MAP_PIECES = 3;
+
+/** Das Kartenteil kaufen, das in der Taverne dieses Hafens angeboten wird. */
+export interface BuyPieceMsg {
+  type: 'buyPiece';
+}
+
+/** Ein eigenes Kartenteil in der Taverne verkaufen (piece: 0 bis 2). */
+export interface SellPieceMsg {
+  type: 'sellPiece';
+  piece: number;
+}
+
+/** Ein eigenes Kartenteil einem Kapitän in der Nähe geben. */
+export interface GivePieceMsg {
+  type: 'givePiece';
+  piece: number;
+  /** Nummer des Kapitäns, der das Teil bekommt. */
+  to: number;
+}
+
+/** Am Schatzort graben. Geht nur mit der ganzen Karte. */
+export interface DigMsg {
+  type: 'dig';
+}
+
+/** Beim Gouverneur dieses Hafens einen Kaperbrief kaufen. */
+export interface BuyLetterMsg {
+  type: 'buyLetter';
+}
+
+/** Sich beim Gouverneur dieses Hafens gegen Gold begnadigen lassen. */
+export interface PardonMsg {
+  type: 'pardon';
+}
+
 export type ClientMsg =
   | JoinMsg
   | InputMsg
   | TradeMsg
   | FireMsg
   | UpgradeMsg
+  | BuyShipMsg
   | HireMsg
   | BuildMsg
   | StoreMsg
-  | DonateMsg;
+  | DonateMsg
+  | BuyPieceMsg
+  | SellPieceMsg
+  | GivePieceMsg
+  | DigMsg
+  | BuyLetterMsg
+  | PardonMsg;
 
 // ---------------------------------------------------------------------------
 // Server -> Client
 // ---------------------------------------------------------------------------
+
+/** Schiffsbilder, die es gibt. Die Brigg ist das Schiff aus dem Kenney-Paket. */
+export const SHIP_MODELS = ['schaluppe', 'brigg', 'fregatte', 'handelsschiff', 'schatzgaleone', 'piratenkoenig'] as const;
+export type ShipModel = (typeof SHIP_MODELS)[number];
+
+/** Landschaften, die als Fläche auf dem Land liegen. Buchstabe in world.json: D, S, U, T. */
+export const ZONE_KINDS = ['dschungel', 'savanne', 'sumpf', 'teich'] as const;
+export type ZoneKind = (typeof ZONE_KINDS)[number];
+
+/** Etwas Großes auf dem Land, z. B. ein Berg. Nur zum Ansehen. */
+export interface FeatureInfo {
+  /** Bildname im Atlas "objekte". */
+  sprite: string;
+  /** Mitte in Kacheln. */
+  x: number;
+  y: number;
+}
+
+/** Ein markanter Punkt an Land, an dem ein Schatz liegen kann. */
+export interface LandmarkInfo {
+  /** Kennung und zugleich Bildname im Atlas "objekte", z. B. "schaedelfels". */
+  id: string;
+  name: string;
+  /** Mitte in Kacheln. */
+  x: number;
+  y: number;
+}
 
 /** Beschriftung auf der Karte, z. B. "Jamaika" oder "Karibisches Meer". */
 export interface LabelInfo {
@@ -123,12 +200,22 @@ export interface WorldInfo {
   blockTiles: number;
   /** Die Karte von Nord nach Süd: '#' = Land, '.' = Wasser. */
   rows: string[];
+  /**
+   * Landschaft, gleiche Größe wie rows: 'D' Dschungel, 'S' Savanne, 'U' Sumpf,
+   * 'T' Teich, '.' nichts Besonderes. Nur zum Ansehen.
+   */
+  landscape: string[];
+  features: FeatureInfo[];
+  /** Schatzorte. Wo gerade ein Schatz liegt, verrät der Server nicht. */
+  landmarks: LandmarkInfo[];
   labels: LabelInfo[];
 }
 
 export interface GoodInfo {
   id: string;
   name: string;
+  /** Name des Symbols im Paket Piratenspiel-Assets, z. B. "zucker" für symbol_zucker. Leer = keins. */
+  symbol: string;
 }
 
 export interface PortPrice {
@@ -142,17 +229,25 @@ export interface PortPrice {
 export const PORT_VIEWS = ['england', 'spanien', 'frankreich', 'holland', 'piratennest'] as const;
 export type PortView = (typeof PORT_VIEWS)[number];
 
+/** Nationen mit eigenen Schiffen und Flaggen (Bilder im Atlas "nationen"). */
+export const NATIONS = ['england', 'spanien', 'frankreich', 'holland'] as const;
+export type Nation = (typeof NATIONS)[number];
+
 export interface PortInfo {
   id: string;
   name: string;
-  /** Wem der Hafen um 1700 gehört, z. B. "Spanien". */
+  /** Wem der Hafen Anfang des 18. Jahrhunderts gehört, z. B. "Spanien". */
   nation: string;
+  /** Unter welcher Flagge die Patrouillen des Hafens fahren. */
+  flag: Nation;
   /** Ein Satz Geschichte zum Hafen. */
   info: string;
   /** Welches Stadtbild beim Anlegen gezeigt wird. */
   view: PortView;
   /** Gibt es hier einen Gouverneur? In einem Piratennest nicht. */
   governor: boolean;
+  /** Bekommt man hier Kaperbriefe der Nation, unter deren Flagge der Hafen steht? */
+  letters: boolean;
   /** Linke obere Ecke der Festung (2 x 2 Kacheln) in Kacheln. */
   fort: { x: number; y: number };
   /** Mitte des Hafenbeckens in Pixeln. Nur hier in der Nähe kann man handeln. */
@@ -160,6 +255,78 @@ export interface PortInfo {
   /** Preise je Ware. Fehlt eine Ware, wird sie hier nicht gehandelt. */
   prices: Record<string, PortPrice>;
 }
+
+/** Eine Nation und ihre Feinde. */
+export interface NationInfo {
+  id: Nation;
+  name: string;
+  enemies: Nation[];
+}
+
+/** Was alle über Ansehen und Kaperbriefe wissen müssen. */
+export interface DiplomacyInfo {
+  nations: NationInfo[];
+  letterPrice: number;
+  /** Eine Begnadigung kostet so viel Gold je Punkt im Minus. */
+  pardonGoldPerPoint: number;
+  /** Prisengeld je versenktem Feind des Ausstellers. */
+  bounty: number;
+}
+
+/** Der böse Pirat. Das dürfen alle wissen. */
+export interface BossInfo {
+  name: string;
+  /** Wie oft er schon zugeschlagen hat und nach wie vielen Überfällen der große Angriff kommt. */
+  level: number;
+  maxLevel: number;
+  /**
+   * quiet: Er ist nicht zu sehen. sailing: Er segelt auf sein Ziel zu.
+   * raiding: Er beschießt sein Ziel. leaving: Er zieht ab. defeated: Er ist endgültig besiegt.
+   */
+  state: 'quiet' | 'sailing' | 'raiding' | 'leaving' | 'defeated';
+  /** true beim großen Angriff auf die Pirateninsel. */
+  final: boolean;
+  /** Nummer seines Schiffs, 0 = nicht auf See. */
+  shipId: number;
+  /** Sein Ziel: eine Bucht, ein Hafen oder die Pirateninsel. Ort in Pixeln. */
+  target: { kind: 'bay' | 'port' | 'island'; name: string; x: number; y: number } | null;
+  /** Beim Beschuss: so viele Sekunden bleiben, bis er plündert oder die Festung fällt. */
+  secondsLeft: number;
+  /** Häfen, deren Handelsposten geplündert und noch geschlossen ist. */
+  closedPorts: string[];
+  /** Buchten, die gerade in Trümmern liegen. */
+  ruinedBays: number[];
+  /** fortress = Er kommt erst, wenn die Festung der Pirateninsel steht. */
+  waitsFor: 'fortress' | null;
+}
+
+/** Ein Platz in der Rangliste. */
+export interface RankEntry {
+  id: number;
+  name: string;
+  look: number;
+  online: boolean;
+  /** Ruhm insgesamt. */
+  fame: number;
+  /** Woraus er sich zusammensetzt: Beute, Taten, Bucht, Pirateninsel. */
+  loot: number;
+  deeds: number;
+  base: number;
+  island: number;
+  /** Zum Nachlesen: versenkte Piraten, Schätze, gerettete Verwandte, Schatzgaleonen, Siege über den bösen Piraten. */
+  pirates: number;
+  treasures: number;
+  relatives: number;
+  galleons: number;
+  boss: number;
+}
+
+/** Anlässe, zu denen Musik spielt. */
+export const MUSIC_OCCASIONS = ['sea', 'port', 'tavern', 'bay', 'battle', 'boss', 'raid'] as const;
+export type MusicOccasion = (typeof MUSIC_OCCASIONS)[number];
+
+/** Dateinamen der Musikstücke je Anlass. Nur Stücke, die auf dem Server wirklich vorhanden sind. */
+export type MusicList = Record<MusicOccasion, string[]>;
 
 /** Was etwas kostet: Gold und Waren aus dem Laderaum. */
 export interface Cost {
@@ -175,6 +342,23 @@ export interface BuildOption {
   levels: Cost[];
 }
 
+/** Ein Schiff, das man in der Werft kaufen kann. */
+export interface ShipOffer {
+  id: string;
+  name: string;
+  text: string;
+  model: ShipModel;
+  price: Cost;
+  /** So hoch muss die Werft in der eigenen Bucht sein. */
+  needsYard: number;
+  hull: number;
+  cannons: number;
+  cargo: number;
+  crew: number;
+  /** Höchstgeschwindigkeit in Pixeln pro Sekunde. */
+  speed: number;
+}
+
 /** Eine Bucht auf der Karte. Was alle sehen dürfen. */
 export interface BayInfo {
   id: number;
@@ -186,10 +370,15 @@ export interface BayInfo {
   /** Nummer des Besitzers, 0 = noch frei. */
   ownerId: number;
   ownerName: string;
+  /** Farbe des Besitzers (wie bei seinem Schiff). */
+  ownerLook: number;
   /** Ausbaustufen, die man von See aus sieht. */
+  haupthaus: number;
   steg: number;
   tuerme: number;
   mauer: number;
+  /** true, solange die Bucht nach einem Überfall in Trümmern liegt. */
+  ruins: boolean;
 }
 
 /** Die gemeinsame Pirateninsel. Die Beiträge sind für alle sichtbar. */
@@ -207,6 +396,50 @@ export interface IslandInfo {
   contributions: { name: string; gold: number; goods: Record<string, number> }[];
 }
 
+/** Wo ein Teil der Schatzkarte gerade ist. Das dürfen alle wissen. */
+export interface PieceInfo {
+  /** Flaschenpost im Meer, an Bord eines Piraten, in einer Taverne oder bei einem Kapitän. */
+  where: 'bottle' | 'pirate' | 'tavern' | 'player';
+  /** Bei 'bottle': Ort in Pixeln. */
+  x?: number;
+  y?: number;
+  /** Bei 'tavern': der Hafen. */
+  portId?: string;
+  /** Bei 'player': der Kapitän. */
+  holderId?: number;
+  holderName?: string;
+}
+
+/** Wonach die Schatzkarte führt: zu einem Schatz oder zu einem verschollenen Verwandten. */
+export type HuntKind = 'treasure' | 'family';
+
+/** Die gemeinsamen Aufgaben: Schatzkarte, gesuchte Ware, Schatzflotte, Gerüchte. */
+export interface QuestsInfo {
+  /** Die laufende Suche. null in der Pause zwischen zwei Suchen. */
+  hunt: { id: number; kind: HuntKind; pieces: PieceInfo[] } | null;
+  /** Preis für ein Kartenteil in der Taverne (kaufen und verkaufen). */
+  piecePrice: number;
+  pieceSellPrice: number;
+  /** So nah (in Pixeln) müssen zwei Schiffe sein, um ein Kartenteil zu übergeben. */
+  giveRange: number;
+  /** So nah muss ein Schiff am Schatzort liegen, um zu graben. */
+  digRange: number;
+  /** Eine Ware, die ein Hafen gerade dringend sucht, mit den Preisen, die dort jetzt gelten. */
+  demand: { portId: string; goodId: string; buy: number; sell: number } | null;
+  /** Die Schatzflotte, solange sie unterwegs ist: Nummer der Galeone. */
+  fleet: { galleonId: number } | null;
+  /** Was man sich in den Tavernen erzählt. */
+  rumours: string[];
+}
+
+/** Die eigenen Kartenteile. Das erfährt nur der Spieler selbst. */
+export interface MapState {
+  /** Hinweis je Kartenteil. Leer, wenn man das Teil nicht hat. */
+  hints: string[];
+  /** Mit der ganzen Karte: der Schatzort in Pixeln. */
+  target: { x: number; y: number; name: string } | null;
+}
+
 /** Was nur der Spieler selbst über sein Schiff und seine Bucht erfährt. */
 export interface YouState {
   gold: number;
@@ -216,6 +449,8 @@ export interface YouState {
   capacity: number;
   /** true, solange Patrouillen den Spieler jagen. */
   wanted: boolean;
+  /** Das eigene Schiff (Kennung aus ships.json). */
+  shipType: string;
   /** Ausbaustufen des Schiffs je Ausbau. */
   upgrades: Record<string, number>;
   /** Höchste Stufe, die die Werften zurzeit bauen (hängt an der eigenen Werft). */
@@ -229,6 +464,12 @@ export interface YouState {
   /** Waren im Lager der Bucht und wie viel hineinpasst. */
   storage: Record<string, number>;
   storageCapacity: number;
+  /** Die eigenen Teile der Schatzkarte. */
+  map: MapState;
+  /** Ansehen je Nation, von -100 bis 100. Im Minus greifen ihre Patrouillen sofort an. */
+  reputation: Record<Nation, number>;
+  /** Nationen, deren Kaperbrief man hat. */
+  letters: Nation[];
 }
 
 /** Wer ein Schiff steuert. */
@@ -241,6 +482,10 @@ export interface ShipInfo {
   kind: ShipKind;
   /** Farbe des Schiffs bei Spielern, vom Server vergeben. */
   look: number;
+  /** Welches Schiffsbild gezeigt wird. */
+  model: ShipModel;
+  /** Unter welcher Flagge das Schiff fährt. Leer bei Spielern, Händlern und Piraten. */
+  nation: Nation | '';
   /** Rumpfpunkte eines heilen Schiffs. */
   maxHp: number;
 }
@@ -285,11 +530,61 @@ export interface WelcomeMsg {
   /** Preis für einen Matrosen in der Taverne. */
   hirePrice: number;
   upgrades: BuildOption[];
+  /** Schiffe, die es in der Werft zu kaufen gibt. */
+  shipyard: ShipOffer[];
   buildings: BuildOption[];
   bays: BayInfo[];
   island: IslandInfo | null;
+  quests: QuestsInfo;
+  diplomacy: DiplomacyInfo;
+  boss: BossInfo;
+  ranking: RankEntry[];
+  /** Musik, die der Server unter /musik/<Datei> ausliefert. */
+  music: MusicList;
   you: YouState;
   ships: ShipInfo[];
+}
+
+/** Beim bösen Piraten hat sich etwas getan. */
+export interface BossMsg {
+  type: 'boss';
+  boss: BossInfo;
+}
+
+/** Die Rangliste hat sich geändert. */
+export interface RankingMsg {
+  type: 'ranking';
+  ranking: RankEntry[];
+}
+
+/** Bei den gemeinsamen Aufgaben hat sich etwas getan. */
+export interface QuestsMsg {
+  type: 'quests';
+  quests: QuestsInfo;
+}
+
+/** Bilder für Ereignisse (assets/szenen/<Name>.jpg). */
+export const SCENE_PICTURES = [
+  'schatzsuche',
+  'verwandte_frau',
+  'verwandter_mann',
+  'schatzflotte',
+  'piratenangriff',
+  'blackbeard',
+  'sieg',
+  'kaperbrief_england',
+  'kaperbrief_spanien',
+  'kaperbrief_frankreich',
+  'kaperbrief_holland',
+] as const;
+export type ScenePicture = (typeof SCENE_PICTURES)[number];
+
+/** Ein großes Bild mit kurzem Text, z. B. "Schatz gefunden". */
+export interface SceneMsg {
+  type: 'scene';
+  picture: ScenePicture;
+  title: string;
+  text: string;
 }
 
 /** Eine Bucht hat einen Besitzer bekommen oder wurde ausgebaut. */
@@ -339,12 +634,13 @@ export interface FiredMsg {
 }
 
 /**
- * Etwas zum Anzeigen: Treffer, Einschlag im Wasser oder an Land, versenktes Schiff.
+ * Etwas zum Anzeigen: Treffer, Einschlag im Wasser oder an Land, versenktes Schiff,
+ * Graben an einem Schatzort.
  * Bei 'sunk' steht in id, welches Schiff es war.
  */
 export interface FxMsg {
   type: 'fx';
-  kind: 'hit' | 'splash' | 'land' | 'sunk';
+  kind: 'hit' | 'splash' | 'land' | 'sunk' | 'dig';
   x: number;
   y: number;
   id?: number;
@@ -372,6 +668,10 @@ export type ServerMsg =
   | FailedMsg
   | BaysMsg
   | IslandMsg
+  | QuestsMsg
+  | BossMsg
+  | RankingMsg
+  | SceneMsg
   | FiredMsg
   | FxMsg
   | ToastMsg
@@ -435,10 +735,22 @@ export function parseClientMsg(raw: string): ClientMsg | null {
     return { type: 'fire', side };
   }
 
-  if (data.type === 'upgrade' || data.type === 'build') {
+  if (data.type === 'upgrade' || data.type === 'build' || data.type === 'buyShip') {
     const { id } = data;
     if (typeof id !== 'string' || !ID_PATTERN.test(id)) return null;
     return { type: data.type, id };
+  }
+
+  if (data.type === 'buyPiece' || data.type === 'dig' || data.type === 'buyLetter' || data.type === 'pardon') {
+    return { type: data.type };
+  }
+
+  if (data.type === 'sellPiece' || data.type === 'givePiece') {
+    const { piece, to } = data;
+    if (typeof piece !== 'number' || !Number.isInteger(piece) || piece < 0 || piece >= MAP_PIECES) return null;
+    if (data.type === 'sellPiece') return { type: 'sellPiece', piece };
+    if (typeof to !== 'number' || !Number.isInteger(to) || to < 1 || to > 1_000_000) return null;
+    return { type: 'givePiece', piece, to };
   }
 
   if (data.type === 'hire') {

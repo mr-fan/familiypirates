@@ -4,8 +4,12 @@ import * as Phaser from 'phaser';
 import { NAME_MAX_LENGTH, sanitizeName } from '../../shared/protocol.ts';
 import { SeaScene } from './scenes/SeaScene.ts';
 import { Session, loadLastName } from './session.ts';
+import { Sound } from './sound.ts';
 import { BayPanel } from './bayPanel.ts';
+import { MapPanel } from './mapPanel.ts';
 import { PortPanel } from './portPanel.ts';
+import { RankPanel } from './rankPanel.ts';
+import { ScenePanel } from './scenePanel.ts';
 
 function element<T extends HTMLElement>(id: string): T {
   const found = document.getElementById(id);
@@ -27,6 +31,12 @@ let game: Phaser.Game | null = null;
 const session = new Session({
   onStart() {
     login.hidden = true;
+    map.start();
+    rank.start();
+    // Das Spiel beginnt nach einem Klick auf "In See stechen": Jetzt darf der Browser Ton abspielen.
+    sound.start(session.music);
+    soundButton.hidden = false;
+    showSound();
     game = new Phaser.Game({
       type: Phaser.AUTO,
       parent: 'game',
@@ -40,7 +50,7 @@ const session = new Session({
       audio: { noAudio: true },
       banner: false,
       disableContextMenu: true,
-      scene: [new SeaScene(session, trade, bay)],
+      scene: [new SeaScene(session, trade, bay, map, scene, rank, sound)],
     });
   },
   onLoginError(text) {
@@ -54,6 +64,8 @@ const session = new Session({
     if (text !== null) {
       trade.close();
       bay.close();
+      map.close();
+      rank.close();
     }
     notice.hidden = text === null;
     noticeText.textContent = text ?? '';
@@ -61,18 +73,53 @@ const session = new Session({
   },
 });
 
-const trade = new PortPanel(session);
+const scene = new ScenePanel(session);
+const trade = new PortPanel(session, scene);
 const bay = new BayPanel(session);
+const map = new MapPanel(session);
+const rank = new RankPanel(session);
+
+// Ton: Musik je nach Anlass und Geräusche. Der Knopf schaltet alles stumm.
+const sound = new Sound();
+const soundButton = element<HTMLButtonElement>('sound-button');
+const soundLabel = element<HTMLSpanElement>('sound-label');
+function showSound(): void {
+  soundLabel.textContent = sound.prefs.on ? 'Ton an' : 'Ton aus';
+  soundButton.classList.toggle('off', !sound.prefs.on);
+}
+sound.onChange = showSound;
+// Szenenbilder: Gefahr läutet die Glocke, alles andere bekommt einen Tusch.
+scene.onShow = (shown) => sound.play(shown.picture === 'piratenangriff' || shown.picture === 'blackbeard' || shown.picture === 'schatzflotte' ? 'bell' : 'success');
+soundButton.addEventListener('click', () => sound.toggle());
+// Jeder Klick auf einen Knopf klickt auch hörbar.
+document.addEventListener('click', (event) => {
+  const target = event.target instanceof Element ? event.target.closest('button') : null;
+  if (target && !target.disabled) sound.play(target.classList.contains('panel-close') ? 'close' : 'click');
+});
+session.onFailed(() => sound.play('error'));
+// Münzen klingeln, wenn Gold dazukommt.
+let lastGold: number | null = null;
+session.onYou(() => {
+  if (lastGold !== null && session.you.gold > lastGold) sound.play('coin');
+  lastGold = session.you.gold;
+});
+// Die Schiffsglocke läutet, wenn der böse Pirat Kurs auf ein Ziel nimmt.
+let lastBoss = session.boss.state;
+session.onBoss(() => {
+  if (session.boss.state === 'sailing' && lastBoss !== 'sailing') sound.play('bell');
+  lastBoss = session.boss.state;
+});
 
 // Kurze Meldungen vom Server (Beute, versenkt, gesucht) oben in der Mitte.
 const toasts = element<HTMLDivElement>('toasts');
 const TOAST_MS = 7000;
 session.onToast = (text) => {
+  sound.play('notice');
   const toast = document.createElement('div');
   toast.className = 'toast';
   toast.textContent = text;
   toasts.append(toast);
-  while (toasts.children.length > 4) toasts.firstElementChild?.remove();
+  while (toasts.querySelectorAll('.toast').length > 4) toasts.querySelector('.toast')?.remove();
   window.setTimeout(() => toast.remove(), TOAST_MS);
 };
 
@@ -96,4 +143,4 @@ form.addEventListener('submit', (event) => {
 noticeReload.addEventListener('click', () => window.location.reload());
 
 // Zum Nachsehen in der Browser-Konsole und für automatische Tests.
-Object.assign(window, { piraten: { session, game: () => game } });
+Object.assign(window, { piraten: { session, sound, game: () => game } });

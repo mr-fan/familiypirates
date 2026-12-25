@@ -1,0 +1,438 @@
+{
+ "anims": [
+  {
+   "key": "kielwasser",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "effekte",
+     "frame": "kielwasser_1"
+    },
+    {
+     "key": "effekte",
+     "frame": "kielwasser_2"
+    },
+    {
+     "key": "effekte",
+     "frame": "kielwasser_3"
+    },
+    {
+     "key": "effekte",
+     "frame": "kielwasser_4"
+    }
+   ],
+   "frameRate": 8,
+   "repeat": -1,
+   "hideOnComplete": false
+  },
+  {
+   "key": "muendungsfeuer",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "effekte",
+     "frame": "muendungsfeuer_1"
+    },
+    {
+     "key": "effekte",
+     "frame": "muendungsfeuer_2"
+    },
+    {
+     "key": "effekte",
+     "frame": "muendungsfeuer_3"
+    },
+    {
+     "key": "effekte",
+     "frame": "muendungsfeuer_4"
+    },
+    {
+     "key": "effekte",
+     "frame": "muendungsfeuer_5"
+    }
+   ],
+   "frameRate": 16,
+   "repeat": 0,
+   "hideOnComplete": true
+  },
+  {
+   "key": "wassertreffer",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "effekte",
+     "frame": "wassertreffer_1"
+    },
+    {
+     "key": "effekte",
+     "frame": "wassertreffer_2"
+    },
+    {
+     "key": "effekte",
+     "frame": "wassertreffer_3"
+    },
+    {
+     "key": "effekte",
+     "frame": "wassertreffer_4"
+    },
+    {
+     "key": "effekte",
+     "frame": "wassertreffer_5"
+    },
+    {
+     "key": "effekte",
+     "frame": "wassertreffer_6"
+    }
+   ],
+   "frameRate": 14,
+   "repeat": 0,
+   "hideOnComplete": true
+  },
+  {
+   "key": "holzsplitter",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "effekte",
+     "frame": "holzsplitter_1"
+    },
+    {
+     "key": "effekte",
+     "frame": "holzsplitter_2"
+    },
+    {
+     "key": "effekte",
+     "frame": "holzsplitter_3"
+    },
+    {
+     "key": "effekte",
+     "frame": "holzsplitter_4"
+    },
+    {
+     "key": "effekte",
+     "frame": "holzsplitter_5"
+    }
+   ],
+   "frameRate": 14,
+   "repeat": 0,
+   "hideOnComplete": true
+  },
+  {
+   "key": "explosion",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "effekte",
+     "frame": "explosion_1"
+    },
+    {
+     "key": "effekte",
+     "frame": "explosion_2"
+    },
+    {
+     "key": "effekte",
+     "frame": "explosion_3"
+    },
+    {
+     "key": "effekte",
+     "frame": "explosion_4"
+    },
+    {
+     "key": "effekte",
+     "frame": "explosion_5"
+    },
+    {
+     "key": "effekte",
+     "frame": "explosion_6"
+    }
+   ],
+   "frameRate": 14,
+   "repeat": 0,
+   "hideOnComplete": true
+  },
+  {
+   "key": "feuer",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "effekte",
+     "frame": "feuer_1"
+    },
+    {
+     "key": "effekte",
+     "frame": "feuer_2"
+    },
+    {
+     "key": "effekte",
+     "frame": "feuer_3"
+    },
+    {
+     "key": "effekte",
+     "frame": "feuer_4"
+    },
+    {
+     "key": "effekte",
+     "frame": "feuer_5"
+    },
+    {
+     "key": "effekte",
+     "frame": "feuer_6"
+    }
+   ],
+   "frameRate": 10,
+   "repeat": -1,
+   "hideOnComplete": false
+  },
+  {
+   "key": "rauch",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "effekte",
+     "frame": "rauch_1"
+    },
+    {
+     "key": "effekte",
+     "frame": "rauch_2"
+    },
+    {
+     "key": "effekte",
+     "frame": "rauch_3"
+    },
+    {
+     "key": "effekte",
+     "frame": "rauch_4"
+    },
+    {
+     "key": "effekte",
+     "frame": "rauch_5"
+    },
+    {
+     "key": "effekte",
+     "frame": "rauch_6"
+    }
+   ],
+   "frameRate": 8,
+   "repeat": -1,
+   "hideOnComplete": false
+  },
+  {
+   "key": "funkeln",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "effekte",
+     "frame": "funkeln_1"
+    },
+    {
+     "key": "effekte",
+     "frame": "funkeln_2"
+    },
+    {
+     "key": "effekte",
+     "frame": "funkeln_3"
+    },
+    {
+     "key": "effekte",
+     "frame": "funkeln_4"
+    },
+    {
+     "key": "effekte",
+     "frame": "funkeln_5"
+    }
+   ],
+   "frameRate": 10,
+   "repeat": -1,
+   "hideOnComplete": false
+  },
+  {
+   "key": "untergang",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "effekte",
+     "frame": "untergang_1"
+    },
+    {
+     "key": "effekte",
+     "frame": "untergang_2"
+    },
+    {
+     "key": "effekte",
+     "frame": "untergang_3"
+    },
+    {
+     "key": "effekte",
+     "frame": "untergang_4"
+    },
+    {
+     "key": "effekte",
+     "frame": "untergang_5"
+    },
+    {
+     "key": "effekte",
+     "frame": "untergang_6"
+    }
+   ],
+   "frameRate": 8,
+   "repeat": 0,
+   "hideOnComplete": true
+  },
+  {
+   "key": "graben",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "effekte",
+     "frame": "graben_1"
+    },
+    {
+     "key": "effekte",
+     "frame": "graben_2"
+    },
+    {
+     "key": "effekte",
+     "frame": "graben_3"
+    },
+    {
+     "key": "effekte",
+     "frame": "graben_4"
+    },
+    {
+     "key": "effekte",
+     "frame": "graben_5"
+    }
+   ],
+   "frameRate": 12,
+   "repeat": 0,
+   "hideOnComplete": true
+  },
+  {
+   "key": "baustaub",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "effekte",
+     "frame": "baustaub_1"
+    },
+    {
+     "key": "effekte",
+     "frame": "baustaub_2"
+    },
+    {
+     "key": "effekte",
+     "frame": "baustaub_3"
+    },
+    {
+     "key": "effekte",
+     "frame": "baustaub_4"
+    },
+    {
+     "key": "effekte",
+     "frame": "baustaub_5"
+    }
+   ],
+   "frameRate": 10,
+   "repeat": 0,
+   "hideOnComplete": true
+  },
+  {
+   "key": "aufgewertet",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "effekte",
+     "frame": "aufgewertet_1"
+    },
+    {
+     "key": "effekte",
+     "frame": "aufgewertet_2"
+    },
+    {
+     "key": "effekte",
+     "frame": "aufgewertet_3"
+    },
+    {
+     "key": "effekte",
+     "frame": "aufgewertet_4"
+    },
+    {
+     "key": "effekte",
+     "frame": "aufgewertet_5"
+    },
+    {
+     "key": "effekte",
+     "frame": "aufgewertet_6"
+    }
+   ],
+   "frameRate": 10,
+   "repeat": 0,
+   "hideOnComplete": true
+  },
+  {
+   "key": "muenze",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "effekte",
+     "frame": "muenze_1"
+    },
+    {
+     "key": "effekte",
+     "frame": "muenze_2"
+    },
+    {
+     "key": "effekte",
+     "frame": "muenze_3"
+    },
+    {
+     "key": "effekte",
+     "frame": "muenze_4"
+    },
+    {
+     "key": "effekte",
+     "frame": "muenze_5"
+    },
+    {
+     "key": "effekte",
+     "frame": "muenze_6"
+    },
+    {
+     "key": "effekte",
+     "frame": "muenze_7"
+    },
+    {
+     "key": "effekte",
+     "frame": "muenze_8"
+    }
+   ],
+   "frameRate": 12,
+   "repeat": -1,
+   "hideOnComplete": false
+  },
+  {
+   "key": "flagge_piraten",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "effekte",
+     "frame": "flagge_piraten_1"
+    },
+    {
+     "key": "effekte",
+     "frame": "flagge_piraten_2"
+    },
+    {
+     "key": "effekte",
+     "frame": "flagge_piraten_3"
+    },
+    {
+     "key": "effekte",
+     "frame": "flagge_piraten_4"
+    }
+   ],
+   "frameRate": 7,
+   "repeat": -1,
+   "hideOnComplete": false
+  }
+ ]
+}

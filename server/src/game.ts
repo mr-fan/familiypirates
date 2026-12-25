@@ -10,29 +10,51 @@ import {
   type FireSide,
   type FxMsg,
   type GoodInfo,
+  type Nation,
   type PortInfo,
+  type RankEntry,
   type Rudder,
   type Sails,
+  type ScenePicture,
   type ShipInfo,
   type ShipKind,
   type ShipState,
   type TradeAction,
   type YouState,
 } from '../../shared/protocol.ts';
-import type { CombatConfig, Config, ShipType } from './config.ts';
+import { Boss, type SavedBoss } from './boss.ts';
+import type { CombatConfig, Config, FameConfig, ShipType } from './config.ts';
+import { Diplomacy, emptyReputation } from './diplomacy.ts';
 import { Economy, type SavedIsland } from './economy.ts';
 import { Nav } from './nav.ts';
 import { NpcDirector, type Npc } from './npc.ts';
 import { buildPorts } from './ports.ts';
+import { Quests, type SavedQuests } from './quests.ts';
 import { Wind, normalizeAngle } from './wind.ts';
 import { World } from './world.ts';
 
-/** Anzahl der Schiffsfarben für Spieler (Rot, Blau, Gelb). */
-const PLAYER_LOOKS = 3;
+/** Anzahl der Schiffsfarben für Spieler (Rot, Blau, Gelb, Grün). */
+const PLAYER_LOOKS = 4;
 /** So viele abgemeldete Kapitäne merkt sich der Server höchstens. */
 const MAX_REMEMBERED_PLAYERS = 64;
 /** Abstand der Kanonen einer Breitseite entlang des Rumpfs (Pixel). */
 const CANNON_SPACING = 16;
+
+/** Taten eines Kapitäns, aus denen sich sein Ruhm ergibt. */
+export interface Deeds {
+  /** Gold aus Beute: versenkte Schiffe und gehobene Schätze. */
+  loot: number;
+  pirates: number;
+  treasures: number;
+  relatives: number;
+  galleons: number;
+  /** Wie oft der Kapitän geholfen hat, den bösen Piraten zu versenken. */
+  boss: number;
+}
+
+export function emptyDeeds(): Deeds {
+  return { loot: 0, pirates: 0, treasures: 0, relatives: 0, galleons: 0, boss: 0 };
+}
 
 /** Alles, was ein Schiff zum Fahren und Kämpfen braucht: Spieler wie Computerschiffe. */
 export interface Vessel {
@@ -80,6 +102,10 @@ export interface Player extends Vessel {
   /** Ausbaustufen der Gebäude in der Bucht und die Waren im Lager. */
   buildings: Record<string, number>;
   storage: Record<string, number>;
+  /** Ansehen je Nation (-100 bis 100) und die Nationen, deren Kaperbrief der Kapitän hat. */
+  reputation: Record<Nation, number>;
+  letters: Nation[];
+  deeds: Deeds;
   /** Tick, in dem der Spieler zuletzt verbunden war. */
   lastSeen: number;
 }
@@ -104,13 +130,18 @@ export type GameEvent =
   | { type: 'roster' }
   | { type: 'bays' }
   | { type: 'island' }
+  | { type: 'quests' }
+  | { type: 'boss' }
+  | { type: 'ranking' }
   | { type: 'you'; playerId: number }
   | { type: 'toast'; playerId: number; text: string }
+  | { type: 'toastAll'; text: string }
+  | { type: 'scene'; playerId: number; picture: ScenePicture; title: string; text: string }
   | { type: 'fired'; playerId: number; side: 'left' | 'right'; reloadMs: number }
   | { type: 'fx'; kind: FxMsg['kind']; x: number; y: number; id?: number };
 
 /** Warum ein Handel nicht geklappt hat. */
-export type TradeProblem = 'offline' | 'port' | 'good' | 'range' | 'gold' | 'space' | 'nothing';
+export type TradeProblem = 'offline' | 'port' | 'good' | 'range' | 'gold' | 'space' | 'nothing' | 'closed';
 
 export type TradeResult =
   | { ok: true; amount: number; gold: number }
@@ -134,6 +165,9 @@ export interface SavedPlayer {
   bayId: number;
   buildings: Record<string, number>;
   storage: Record<string, number>;
+  reputation: Record<Nation, number>;
+  letters: Nation[];
+  deeds: Deeds;
 }
 
 export interface SaveData {
@@ -141,6 +175,8 @@ export interface SaveData {
   nextId: number;
   players: SavedPlayer[];
   island: SavedIsland;
+  quests: SavedQuests;
+  boss: SavedBoss;
 }
 
 export type JoinResult =
@@ -164,6 +200,9 @@ export class Game {
   readonly random: () => number;
   readonly npcs: NpcDirector;
   readonly economy: Economy;
+  readonly quests: Quests;
+  readonly diplomacy: Diplomacy;
+  readonly boss: Boss;
   tick = 0;
   /** true, sobald sich etwas geändert hat, das gespeichert werden sollte. */
   dirty = false;
@@ -172,6 +211,7 @@ export class Game {
   private readonly startShip: string;
   private readonly startGold: number;
   private readonly sinkCrewLoss: number;
+  private readonly fame: FameConfig;
   private readonly players = new Map<number, Player>();
   private nextId = 1;
   private balls: Ball[] = [];
@@ -194,10 +234,14 @@ export class Game {
     this.tradeRange = config.game.tradeRange;
     this.bayRange = config.game.bayRange;
     this.hirePrice = config.game.crew.hirePrice;
-    this.goods = Object.entries(config.goods).map(([id, good]) => ({ id, name: good.name }));
+    this.goods = Object.entries(config.goods).map(([id, good]) => ({ id, name: good.name, symbol: good.symbol }));
     this.ports = buildPorts(config.ports, this.world);
+    this.fame = config.fame;
+    this.diplomacy = new Diplomacy(this, config);
     this.npcs = new NpcDirector(this, config.npcs);
     this.economy = new Economy(this, config);
+    this.quests = new Quests(this, config);
+    this.boss = new Boss(this, config);
   }
 
   getPlayer(id: number): Player | undefined {
@@ -206,6 +250,11 @@ export class Game {
 
   onlinePlayers(): Player[] {
     return [...this.players.values()].filter((p) => p.online);
+  }
+
+  /** Die Werte eines Schiffstyps aus ships.json, ohne Verbesserungen. */
+  shipTypeById(id: string): ShipType | undefined {
+    return Object.hasOwn(this.ships, id) ? this.ships[id] : undefined;
   }
 
   /** Die Werte eines Schiffs. Bei Spielern mit allen Verbesserungen. */
@@ -301,6 +350,9 @@ export class Game {
       bayId: 0,
       buildings: {},
       storage: {},
+      reputation: emptyReputation(),
+      letters: [],
+      deeds: emptyDeeds(),
       lastSeen: this.tick,
     };
     this.players.set(id, player);
@@ -340,6 +392,8 @@ export class Game {
     this.wind.step(dt);
     this.npcs.step(dt);
     this.economy.step(dt);
+    this.quests.step(dt);
+    this.boss.step(dt);
 
     for (const player of this.players.values()) {
       if (!player.online) continue;
@@ -560,11 +614,13 @@ export class Game {
     const sharers = [...npc.lootShares]
       .map((id) => this.players.get(id))
       .filter((p): p is Player => p !== undefined && p.online);
+    let lastHit: Player | undefined;
     if (sharers.length > 0) {
       // Piratenehre: Die Beute wird gleichmäßig unter allen geteilt, die
       // getroffen haben. Was nicht aufgeht, kommt in die Kasse der Pirateninsel.
       // Braucht die Insel nichts mehr, bekommt es der letzte Treffer.
       const last = sharers.find((p) => p.id === npc.lastHitBy) ?? sharers[0];
+      lastHit = last;
       const [goldLow, goldHigh] = npc.def.lootGold;
       const gold = goldLow + Math.floor(this.random() * (goldHigh - goldLow + 1));
       const share = Math.floor(gold / sharers.length);
@@ -596,6 +652,9 @@ export class Game {
       for (const p of sharers) {
         const myGold = share + (p === last ? rest : 0);
         p.gold += myGold;
+        p.deeds.loot += myGold;
+        if (npc.kind === 'pirate') p.deeds.pirates++;
+        else if (npc.fleet?.group === 'fleet' && npc.fleet.role === 'leader') p.deeds.galleons++;
         const myCargo = gotCargo.get(p.id) ?? 0;
         const parts = [`${myGold} Gold`];
         if (myCargo > 0 && good) parts.push(`${myCargo} ${good.name}`);
@@ -604,8 +663,12 @@ export class Game {
         this.emit({ type: 'you', playerId: p.id });
       }
       this.dirty = true;
+      this.emit({ type: 'ranking' });
     }
     this.npcs.kill(npc);
+    this.diplomacy.onNpcSunk(npc, sharers);
+    this.quests.onNpcSunk(npc, sharers, lastHit);
+    this.boss.onNpcSunk(npc, sharers);
   }
 
   private sinkPlayer(player: Player, by: Player | undefined): void {
@@ -693,6 +756,7 @@ export class Game {
       cargo: { ...player.cargo },
       capacity: this.cargoCapacity(player),
       wanted: player.wanted,
+      shipType: player.shipType,
       upgrades: { ...player.upgrades },
       maxUpgradeLevel: this.economy.maxUpgradeLevel(player),
       crew: player.crew,
@@ -701,6 +765,9 @@ export class Game {
       buildings: { ...player.buildings },
       storage: { ...player.storage },
       storageCapacity: this.economy.storageCapacity(player),
+      map: this.quests.mapState(player),
+      reputation: { ...player.reputation },
+      letters: [...player.letters],
     };
   }
 
@@ -713,8 +780,10 @@ export class Game {
     if (!player || !player.online || player.sunkFor > 0) return { ok: false, problem: 'offline' };
     const port = this.ports.find((p) => p.id === portId);
     if (!port) return { ok: false, problem: 'port' };
-    // Object.hasOwn: Namen wie "constructor" dürfen nicht als Ware durchgehen.
-    const price = Object.hasOwn(port.prices, goodId) ? port.prices[goodId] : undefined;
+    // Hat der böse Pirat den Hafen geplündert, ist der Handelsposten eine Weile zu.
+    if (this.boss.portClosed(port.id)) return { ok: false, problem: 'closed' };
+    // Der Preis, der gerade gilt: Eine gesuchte Ware bringt mehr.
+    const price = this.quests.priceAt(port, goodId);
     if (!price) return { ok: false, problem: 'good' };
     if (!Number.isInteger(wanted) || wanted < 1) return { ok: false, problem: 'nothing' };
     if (Math.hypot(player.x - port.dock.x, player.y - port.dock.y) > this.tradeRange) {
@@ -740,6 +809,8 @@ export class Game {
     if (owned - amount > 0) player.cargo[goodId] = owned - amount;
     else delete player.cargo[goodId];
     this.dirty = true;
+    // Wer bringt, was eine Stadt dringend sucht, macht sich bei ihrer Nation beliebt.
+    if (this.quests.isDemanded(port, goodId)) this.diplomacy.onDelivery(player, port.flag, amount);
     return { ok: true, amount, gold: amount * price.sell };
   }
 
@@ -751,12 +822,48 @@ export class Game {
   shipInfos(): ShipInfo[] {
     const list: ShipInfo[] = [];
     for (const p of this.players.values()) {
-      if (p.online) list.push({ id: p.id, name: p.name, kind: p.kind, look: p.look, maxHp: p.stats.hull });
+      if (p.online) list.push({ id: p.id, name: p.name, kind: p.kind, look: p.look, model: p.stats.model, nation: '', maxHp: p.stats.hull });
     }
     for (const npc of this.npcs.list) {
-      if (npc.alive) list.push({ id: npc.id, name: npc.name, kind: npc.kind, look: 0, maxHp: this.ships[npc.shipType]?.hull ?? 1 });
+      if (npc.alive) {
+        const type = this.ships[npc.shipType];
+        // Patrouillen fahren unter der Flagge ihres Heimathafens, die Schatzflotte unter ihrer eigenen.
+        list.push({ id: npc.id, name: npc.name, kind: npc.kind, look: 0, model: type?.model ?? 'brigg', nation: npc.nation, maxHp: npc.maxHp });
+      }
     }
     return list;
+  }
+
+  /** Die Rangliste nach Ruhm: Beute, Taten, Bucht und Beiträge zur Pirateninsel. */
+  ranking(): RankEntry[] {
+    const fame = this.fame;
+    const victory = this.boss.defeated ? fame.victory : 0;
+    const list = [...this.players.values()].map((p): RankEntry => {
+      const d = p.deeds;
+      const loot = Math.round(d.loot * fame.lootPerGold);
+      const deeds =
+        d.pirates * fame.pirate + d.treasures * fame.treasure + d.relatives * fame.relative + d.galleons * fame.galleon + d.boss * fame.boss + (d.boss > 0 ? victory : 0);
+      const base = Object.values(p.buildings).reduce((sum, level) => sum + level, 0) * fame.buildingLevel;
+      const given = this.economy.contributionOf(p.name);
+      const island = Math.round(given.gold * fame.islandGold + Object.values(given.goods).reduce((sum, n) => sum + n, 0) * fame.islandGood);
+      return {
+        id: p.id,
+        name: p.name,
+        look: p.look,
+        online: p.online,
+        fame: Math.round(loot + deeds + base + island),
+        loot,
+        deeds: Math.round(deeds),
+        base,
+        island,
+        pirates: d.pirates,
+        treasures: d.treasures,
+        relatives: d.relatives,
+        galleons: d.galleons,
+        boss: d.boss,
+      };
+    });
+    return list.sort((a, b) => b.fame - a.fame || a.id - b.id).slice(0, 12);
   }
 
   shipStates(): ShipState[] {
@@ -804,8 +911,13 @@ export class Game {
         bayId: p.bayId,
         buildings: { ...p.buildings },
         storage: { ...p.storage },
+        reputation: { ...p.reputation },
+        letters: [...p.letters],
+        deeds: { ...p.deeds },
       })),
       island: this.economy.exportIsland(),
+      quests: this.quests.exportState(),
+      boss: this.boss.exportState(),
     };
   }
 
@@ -816,7 +928,7 @@ export class Game {
    */
   importState(raw: unknown): number {
     if (typeof raw !== 'object' || raw === null) return 0;
-    const data = raw as { players?: unknown; nextId?: unknown; island?: unknown };
+    const data = raw as { players?: unknown; nextId?: unknown; island?: unknown; quests?: unknown; boss?: unknown };
     if (!Array.isArray(data.players)) return 0;
     this.economy.importIsland(data.island);
 
@@ -886,13 +998,29 @@ export class Game {
         bayId: finite(entry.bayId) && Number.isInteger(entry.bayId) ? entry.bayId : 0,
         buildings: this.economy.cleanLevels(entry.buildings, 'buildings'),
         storage: this.economy.cleanGoods(entry.storage),
+        reputation: emptyReputation(),
+        letters: [],
+        deeds: emptyDeeds(),
         lastSeen: 0,
       };
+      // Ältere Spielstände kennen weder Ansehen noch Taten: Dann beginnt beides bei null.
+      player.reputation = this.diplomacy.cleanReputation(entry.reputation);
+      player.letters = this.diplomacy.cleanLetters(entry.letters, player.reputation);
+      if (typeof entry.deeds === 'object' && entry.deeds !== null) {
+        for (const key of Object.keys(player.deeds) as (keyof Deeds)[]) {
+          const value = (entry.deeds as Record<string, unknown>)[key];
+          if (finite(value) && value >= 0) player.deeds[key] = Math.floor(value);
+        }
+      }
       this.economy.refresh(player);
       this.economy.claimBay(player);
       this.players.set(id, player);
       highestId = Math.max(highestId, id);
     }
+
+    // Erst jetzt: Die Kartenteile gehören Kapitänen, die dafür bekannt sein müssen.
+    this.quests.importState(data.quests);
+    this.boss.importState(data.boss);
 
     const savedNext = finite(data.nextId) && Number.isInteger(data.nextId) ? data.nextId : 1;
     this.nextId = Math.max(this.nextId, savedNext, highestId + 1);

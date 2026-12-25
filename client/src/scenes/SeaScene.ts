@@ -1,45 +1,38 @@
-// Die Spielszene: Meer, Inseln, Schiffe, Kugeln, Kamera und Tastatur.
-// Phaser zeigt nur an. Wo die Schiffe sind und wer trifft, bestimmt allein der Server.
+// Die Spielszene: Meer, Inseln, Landschaft, Städte, Buchten, Schiffe, Kugeln,
+// Kamera und Tastatur. Phaser zeigt nur an. Wo die Schiffe sind und wer
+// trifft, bestimmt allein der Server.
 
 import * as Phaser from 'phaser';
-import type { BayInfo, FxMsg, PortInfo, Rudder, ShipInfo, ShipKind, ShipState } from '../../../shared/protocol.ts';
+import {
+  ZONE_KINDS,
+  type BayInfo,
+  type FxMsg,
+  type LandmarkInfo,
+  type PortInfo,
+  type Rudder,
+  type ShipInfo,
+  type ShipState,
+} from '../../../shared/protocol.ts';
 import type { BayPanel } from '../bayPanel.ts';
 import type { View } from '../interpolation.ts';
 import { createMapLayers, createWaterTexture } from '../mapArt.ts';
-import type { Session } from '../session.ts';
-import { FORT_TILES, buildMapTiles, landGrid, sheetPosition, type Grid } from '../tiles.ts';
+import type { MapPanel } from '../mapPanel.ts';
+import type { ScenePanel } from '../scenePanel.ts';
 import type { PortPanel } from '../portPanel.ts';
+import type { RankPanel } from '../rankPanel.ts';
+import { buildScenery, pier, type Prop } from '../scenery.ts';
+import type { Session } from '../session.ts';
+import type { Sound } from '../sound.ts';
+import { chooseOccasion } from '../musicChoice.ts';
+import { EXTRA_SHIPS, KENNEY_SHIPS, NATION_SHIPS, WRECK, colorOf, damageState, playerColorName, shipFrame } from '../shipArt.ts';
+import { FORT_TILES, buildMapTiles, landGrid, sheetPosition, type Grid } from '../tiles.ts';
 
-const PACK = 'assets/kenney_pirate_pack';
-
-// Die Schiffsbilder im Kenney-Paket: Nummer 1 bis 6 sind die Farben (Weiß,
-// Schwarz, Rot, Grün, Blau, Gelb). Plus 6 und plus 12 zeigen dasselbe Schiff
-// beschädigt, plus 18 als Wrack.
-const SHIP_WHITE = 1;
-const SHIP_BLACK = 2;
-const SHIP_RED = 3;
-const SHIP_GREEN = 4;
-const SHIP_BLUE = 5;
-const SHIP_YELLOW = 6;
-
-/** Spieler fahren Rot, Blau oder Gelb (look vom Server). */
-const PLAYER_SHIPS = [
-  { ship: SHIP_RED, color: 0xe2574c },
-  { ship: SHIP_BLUE, color: 0x5d8fc9 },
-  { ship: SHIP_YELLOW, color: 0xf2b81f },
-];
-/** Computerschiffe erkennt man an der Farbe: Händler weiß, Piraten schwarz, Patrouillen grün. */
-const NPC_SHIPS: Record<Exclude<ShipKind, 'player'>, { ship: number; color: number; label: string }> = {
-  merchant: { ship: SHIP_WHITE, color: 0xf7ecd4, label: '#f4ecd8' },
-  pirate: { ship: SHIP_BLACK, color: 0x3a4347, label: '#ffb3a8' },
-  patrol: { ship: SHIP_GREEN, color: 0x6fc144, label: '#c9f5b0' },
-};
+const KENNEY = 'assets/kenney_pirate_pack';
+const EXTRA = 'assets/piratenspiel';
 
 // Die Schiffsbilder zeigen mit dem Bug nach unten, Kurs 0 heißt aber "nach Osten".
 const SPRITE_TURN = -Math.PI / 2;
 const SHIP_SCALE = 0.8;
-const LABEL_OFFSET = 62;
-const BAR_OFFSET = 46;
 const BAR_WIDTH = 46;
 const SAIL_TEXT = ['eingeholt', 'halb gesetzt', 'voll gesetzt'];
 /** Nur für die Anzeige: Pixel pro Sekunde je Knoten. */
@@ -49,23 +42,24 @@ const MAP_WIDTH = 230;
 const MARGIN = 14;
 const RELOAD_WIDTH = 130;
 
-// Kacheln für die Türme und die Mauer einer Bucht (zwei Kacheln nebeneinander).
-const TOWER = 13;
-const TOWER_WALL_RIGHT = 46;
-const TOWER_WALL_LEFT = 30;
-const WALL_END_LEFT = 64;
-const WALL_END_RIGHT = 80;
-const BAY_TILES = [TOWER, TOWER_WALL_RIGHT, TOWER_WALL_LEFT, WALL_END_LEFT, WALL_END_RIGHT];
+/** Mauerstufe 2 ist die Steinmauer aus dem Kenney-Paket: Kachel 76 ist ihr Tor. */
+const STONE_GATE_TILE = 76;
 
 /** Der Hinweis erscheint erst etwas innerhalb der Reichweite, damit der Server sicher zustimmt. */
 const TRADE_RANGE_MARGIN = 12;
+/** Eine Flaschenpost erscheint auf der Seekarte, sobald der Ausguck sie sehen kann (Pixel). */
+const BOTTLE_SIGHT = 1500;
 
 const DEPTH_SEA = 0;
 const DEPTH_DOCK = 1;
 const DEPTH_SHALLOW = 2;
 const DEPTH_LAND = 3;
+const DEPTH_ZONES = 3.5;
 const DEPTH_ON_LAND = 4;
-const DEPTH_MAP_NAME = 5;
+/** Bäume, Häuser und Berge: je weiter unten im Bild, desto weiter vorn. */
+const DEPTH_PROPS = 5;
+const DEPTH_MAP_NAME = 7;
+const DEPTH_WAKE = 8;
 const DEPTH_WRECK = 9;
 const DEPTH_SHIP = 10;
 const DEPTH_LABEL = 12;
@@ -84,37 +78,41 @@ const TEXT_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
 
 interface ShipView {
   sprite: Phaser.GameObjects.Image;
+  wake: Phaser.GameObjects.Sprite;
+  /** Feuer an Deck, solange das Schiff stark beschädigt ist. */
+  fire: Phaser.GameObjects.Sprite | null;
   label: Phaser.GameObjects.Text;
   bar: Phaser.GameObjects.Graphics;
   info: ShipInfo;
   /** Zuletzt gezeigter Schadenszustand und Rumpf, um nur bei Änderung neu zu malen. */
-  level: number;
+  state: number;
   hp: number;
-}
-
-function shipNumber(info: ShipInfo): number {
-  if (info.kind === 'player') return (PLAYER_SHIPS[info.look % PLAYER_SHIPS.length] ?? PLAYER_SHIPS[0])?.ship ?? SHIP_RED;
-  return NPC_SHIPS[info.kind].ship;
-}
-
-function shipColor(info: ShipInfo): number {
-  if (info.kind === 'player') return (PLAYER_SHIPS[info.look % PLAYER_SHIPS.length] ?? PLAYER_SHIPS[0])?.color ?? 0xffffff;
-  return NPC_SHIPS[info.kind].color;
-}
-
-function shipFrame(ship: number, level: number): string {
-  return `ship (${ship + 6 * level}).png`;
 }
 
 export class SeaScene extends Phaser.Scene {
   private readonly session: Session;
   private readonly trade: PortPanel;
   private readonly bay: BayPanel;
+  private readonly map: MapPanel;
+  private readonly scenes: ScenePanel;
+  private readonly rank: RankPanel;
+  private readonly sounds: Sound;
+  /** Wann das eigene Schiff zuletzt getroffen wurde und wie viel Rumpf es da hatte. Für die Kampfmusik. */
+  private hitAt = -Infinity;
+  private lastOwnHp = -1;
+  /** Wo das eigene Schiff zuletzt war: Von dort aus hört man die Geräusche. */
+  private ear = { x: 0, y: 0 };
   private readonly ships = new Map<number, ShipView>();
-  /** Alles, was für die Buchten auf der Karte gemalt wurde. Wird bei Änderungen neu aufgebaut. */
-  private bayObjects: Phaser.GameObjects.GameObject[] = [];
-  private shownBaysVersion = -1;
+  /** Flaschenpost im Meer und das Kreuz am Schatzort. Wird neu aufgebaut, wenn sich etwas ändert. */
+  private questObjects: Phaser.GameObjects.GameObject[] = [];
+  private shownQuestsVersion = -1;
+  private shownTarget = '';
   private readonly balls = new Map<number, Phaser.GameObjects.Image>();
+  /** Alles, was für die Buchten und die Inselfestung gemalt wurde. Wird bei Änderungen neu aufgebaut. */
+  private bayObjects: Phaser.GameObjects.GameObject[] = [];
+  private islandObject: Phaser.GameObjects.Image | null = null;
+  private shownBaysVersion = -1;
+  private shownIslandLevel = -1;
   private land!: Grid;
   private keys!: Record<'left' | 'right' | 'a' | 'd', Phaser.Input.Keyboard.Key>;
 
@@ -125,7 +123,8 @@ export class SeaScene extends Phaser.Scene {
   private playersDots!: Phaser.GameObjects.Graphics;
   private mapBack!: Phaser.GameObjects.Graphics;
   private mapDots!: Phaser.GameObjects.Graphics;
-  private windArrow!: Phaser.GameObjects.Graphics;
+  private windRose!: Phaser.GameObjects.Image;
+  private windArrow!: Phaser.GameObjects.Image;
   private windText!: Phaser.GameObjects.Text;
   private reloadBars!: Phaser.GameObjects.Graphics;
   private reloadLeftText!: Phaser.GameObjects.Text;
@@ -135,33 +134,48 @@ export class SeaScene extends Phaser.Scene {
   private shownRosterVersion = -1;
   private shownStatus = '';
 
-  constructor(session: Session, trade: PortPanel, bay: BayPanel) {
+  constructor(session: Session, trade: PortPanel, bay: BayPanel, map: MapPanel, scenes: ScenePanel, rank: RankPanel, sound: Sound) {
     super('sea');
     this.session = session;
     this.trade = trade;
     this.bay = bay;
+    this.map = map;
+    this.scenes = scenes;
+    this.rank = rank;
+    this.sounds = sound;
   }
 
   preload(): void {
     this.load.atlasXML(
-      'ships',
-      `${PACK}/Spritesheet/shipsMiscellaneous_sheet.png`,
-      `${PACK}/Spritesheet/shipsMiscellaneous_sheet.xml`,
+      KENNEY_SHIPS,
+      `${KENNEY}/Spritesheet/shipsMiscellaneous_sheet.png`,
+      `${KENNEY}/Spritesheet/shipsMiscellaneous_sheet.xml`,
     );
-    this.load.image('tiles', `${PACK}/Tilesheet/tiles_sheet.png`);
+    this.load.image('tiles', `${KENNEY}/Tilesheet/tiles_sheet.png`);
+    // Das Zusatzpaket: Schiffe, Gebäude, Landschaft, Symbole und Effekte.
+    for (const atlas of [EXTRA_SHIPS, 'gebaeude', 'objekte', 'symbole', 'effekte']) {
+      this.load.atlas(atlas, `${EXTRA}/atlas/1x/${atlas}.png`, `${EXTRA}/atlas/1x/${atlas}.json`);
+    }
+    for (const kind of ZONE_KINDS) this.load.image(`auflage_${kind}`, `${EXTRA}/landschaft/1x/auflage_${kind}.png`);
+    this.load.animation('animationen', `${EXTRA}/animationen.json`);
+    // Schiffe und Flaggen der vier Nationen.
+    this.load.atlas(NATION_SHIPS, `${EXTRA}/nationen/1x/nationen.png`, `${EXTRA}/nationen/1x/nationen.json`);
+    this.load.animation('nationen_anim', `${EXTRA}/nationen/animationen.json`);
   }
 
   create(): void {
     const world = this.session.world;
     if (!world) throw new Error('Die Szene braucht die Karte vom Server.');
-    const width = world.width * world.tileSize;
-    const height = world.height * world.tileSize;
+    const ts = world.tileSize;
+    const width = world.width * ts;
+    const height = world.height * ts;
     this.land = landGrid(world);
+    const islandPort = this.session.island?.portId ?? null;
 
-    createWaterTexture(this, 'tiles', 'water', world.tileSize);
+    createWaterTexture(this, 'tiles', 'water', ts);
     this.add.tileSprite(0, 0, width, height, 'water').setOrigin(0).setDepth(DEPTH_SEA);
 
-    // Hafenbecken: Der helle Kreis zeigt, wo man handeln kann und sicher ist.
+    // Hafenbecken: Der helle Kreis zeigt, wo man an Land gehen kann und sicher ist.
     // Er liegt unter dem Land, deshalb ist nur der Teil im Wasser zu sehen.
     const docks = this.add.graphics().setDepth(DEPTH_DOCK);
     for (const port of this.session.ports) {
@@ -169,15 +183,30 @@ export class SeaScene extends Phaser.Scene {
       docks.lineStyle(4, 0xffffff, 0.55).strokeCircle(port.dock.x, port.dock.y, this.session.tradeRange);
     }
 
-    createMapLayers(this, 'tiles', buildMapTiles(world, this.session.ports, this.land), world.tileSize, {
-      shallow: DEPTH_SHALLOW,
-      land: DEPTH_LAND,
-      top: DEPTH_ON_LAND,
-    });
+    const withoutFort = new Set(islandPort ? [islandPort] : []);
+    createMapLayers(
+      this,
+      ['tiles', ...ZONE_KINDS.map((kind) => `auflage_${kind}`)],
+      buildMapTiles(world, this.session.ports, this.land, withoutFort),
+      ts,
+      { shallow: DEPTH_SHALLOW, land: DEPTH_LAND, zones: DEPTH_ZONES, top: DEPTH_ON_LAND },
+    );
+
+    // Berge, Bäume, Städte und Kais.
+    for (const prop of buildScenery(world, this.session.ports, this.session.bays, this.land, islandPort)) this.addProp(prop);
+
+    // Schatzorte: markante Punkte an der Küste. Wo gerade etwas liegt, verrät erst die Karte.
+    for (const landmark of world.landmarks) {
+      this.add
+        .image(landmark.x * ts, landmark.y * ts, 'objekte', landmark.id)
+        .setScale(0.85)
+        .setDepth(DEPTH_PROPS + (landmark.y * ts) / 1_000_000);
+    }
+
     for (const label of world.labels) {
       const sea = label.kind === 'sea';
       this.add
-        .text(label.x * world.tileSize, label.y * world.tileSize, label.name, {
+        .text(label.x * ts, label.y * ts, label.name, {
           ...TEXT_STYLE,
           fontSize: sea ? '26px' : '20px',
           fontStyle: sea ? 'italic' : 'bold',
@@ -188,23 +217,29 @@ export class SeaScene extends Phaser.Scene {
         .setDepth(DEPTH_MAP_NAME);
     }
     for (const port of this.session.ports) {
+      const big = port.id === islandPort;
       this.add
         .text(
-          (port.fort.x + FORT_TILES.length / 2) * world.tileSize,
-          port.fort.y * world.tileSize - 12,
+          (port.fort.x + FORT_TILES.length / 2) * ts,
+          port.fort.y * ts - (big ? 52 : 12),
           port.name,
           { ...TEXT_STYLE, color: '#fff3a6', stroke: '#6b4420' },
         )
         .setOrigin(0.5)
         .setDepth(DEPTH_MAP_NAME);
+      // Über der Festung weht die Flagge der Nation. Auf der Pirateninsel steht die Festung der Bande.
+      if (!big) {
+        const flag = this.add
+          .sprite((port.fort.x + FORT_TILES.length / 2) * ts, (port.fort.y + 0.55) * ts, NATION_SHIPS, `flagge_${port.flag}_1`)
+          .setScale(0.5)
+          .setDepth(DEPTH_PROPS + ((port.fort.y + 2) * ts) / 1_000_000);
+        flag.play(`flagge_${port.flag}`);
+      }
     }
 
-    // Einzelne Kacheln für die Buchten aus dem Kachelbild herauslösen.
-    const tiles = this.textures.get('tiles');
-    for (const tile of BAY_TILES) {
-      const { sx, sy } = sheetPosition(tile, world.tileSize);
-      tiles.add(`tile${tile}`, 0, sx, sy, world.tileSize, world.tileSize);
-    }
+    // Die Steinmauer der Buchten kommt aus dem Kenney-Kachelbild.
+    const { sx, sy } = sheetPosition(STONE_GATE_TILE, ts);
+    this.textures.get('tiles').add('steintor', 0, sx, sy, ts, ts);
 
     this.cameras.main.setBounds(0, 0, width, height);
     this.cameras.main.setBackgroundColor(0x9bdcf5);
@@ -226,6 +261,9 @@ export class SeaScene extends Phaser.Scene {
 
     const own = view.ships.find((s) => s.id === this.session.selfId);
     if (own) {
+      this.ear = { x: own.x, y: own.y };
+      if (this.lastOwnHp >= 0 && own.hp < this.lastOwnHp) this.hitAt = performance.now();
+      this.lastOwnHp = own.hp;
       this.cameras.main.centerOn(own.x, own.y);
       const { gold, cargo, capacity } = this.session.you;
       const used = Object.values(cargo).reduce((sum, n) => sum + n, 0);
@@ -241,11 +279,30 @@ export class SeaScene extends Phaser.Scene {
       }
     }
     this.wantedText.setVisible(this.session.you.wanted);
-    this.trade.setNearby(own ? this.portInRange(own) : null);
     if (this.shownBaysVersion !== this.session.baysVersion) this.drawBays();
-    this.bay.setNearby(own ? this.bayInRange(own) : null);
+    if (this.shownIslandLevel !== (this.session.island?.level ?? -1)) this.drawIsland();
+    const port = own ? this.portInRange(own) : null;
+    this.trade.setNearby(port);
+    const bay = own ? this.bayInRange(own) : null;
+    this.bay.setNearby(bay);
+    // Im Becken eines Hafens oder einer Bucht geht es dort an Land, gegraben wird draußen.
+    this.map.setNearby(own && !port && !bay ? this.landmarkInRange(own) : null);
+    const target = this.session.you.map.target;
+    const targetKey = target ? `${target.x},${target.y}` : '';
+    if (this.shownQuestsVersion !== this.session.questsVersion || this.shownTarget !== targetKey) this.drawQuests(targetKey);
 
-    this.windArrow.setRotation(view.wind);
+    // Musik: Kampf, solange in den letzten Sekunden geschossen oder getroffen wurde.
+    const now = performance.now();
+    this.sounds.setOccasion(
+      chooseOccasion({
+        boss: this.session.boss.state,
+        fighting: now - Math.max(this.session.firedAt, this.hitAt) < 12_000,
+        ashore: this.trade.place ?? (this.bay.isOpen ? 'bay' : null),
+      }),
+    );
+
+    // Der Windpfeil zeigt nach oben, Winkel 0 heißt im Spiel aber "nach Osten".
+    this.windArrow.setRotation(view.wind + Math.PI / 2);
     this.drawReload();
     this.drawMapDots(view.ships);
     if (this.shownRosterVersion !== this.session.rosterVersion) this.drawPlayerList();
@@ -280,18 +337,37 @@ export class SeaScene extends Phaser.Scene {
           this.session.fire('both');
           break;
         case 'KeyH':
-          // Im Hafen oder in der eigenen Bucht an Land gehen.
-          if (!this.trade.toggle()) this.bay.toggle();
+          // Im Hafen oder in der eigenen Bucht an Land gehen, vor einem Schatzort graben.
+          if (!this.trade.toggle() && !this.bay.toggle()) this.map.dig();
+          break;
+        case 'KeyK':
+          this.map.toggle();
+          break;
+        case 'KeyR':
+          this.rank.toggle();
+          break;
+        case 'KeyT':
+          this.sounds.toggle();
+          break;
+        case 'Enter':
+          if (this.scenes.isOpen) this.scenes.next();
           break;
         case 'Escape':
-          this.trade.back();
-          this.bay.close();
+          if (this.scenes.isOpen) this.scenes.next();
+          else if (this.map.isOpen) this.map.close();
+          else if (this.rank.isOpen) this.rank.close();
+          else {
+            this.trade.back();
+            this.bay.back();
+          }
           break;
         case 'ArrowUp':
         case 'KeyW':
           // Wer Segel setzt, legt ab.
           this.trade.close();
           this.bay.close();
+          this.map.close();
+          this.rank.close();
           this.session.changeSails(1);
           break;
         case 'ArrowDown':
@@ -336,11 +412,61 @@ export class SeaScene extends Phaser.Scene {
     return null;
   }
 
+  /** Der Schatzort, vor dem das Schiff liegt, sonst null. */
+  private landmarkInRange(own: ShipState): LandmarkInfo | null {
+    const world = this.session.world;
+    if (!world) return null;
+    const range = this.session.quests.digRange - TRADE_RANGE_MARGIN;
+    for (const landmark of world.landmarks) {
+      if (Math.hypot(own.x - landmark.x * world.tileSize, own.y - landmark.y * world.tileSize) <= range) return landmark;
+    }
+    return null;
+  }
+
   // -------------------------------------------------------------------------
-  // Buchten
+  // Schatzkarte: Flaschenpost im Meer und das Kreuz am Schatzort
   // -------------------------------------------------------------------------
 
-  /** Malt alle Buchten neu: Becken, Steg, Türme, Mauer und wem sie gehört. */
+  private drawQuests(targetKey: string): void {
+    this.shownQuestsVersion = this.session.questsVersion;
+    this.shownTarget = targetKey;
+    this.tweens.killTweensOf(this.questObjects);
+    for (const object of this.questObjects) object.destroy();
+    this.questObjects = [];
+
+    for (const piece of this.session.quests.hunt?.pieces ?? []) {
+      if (piece.where !== 'bottle' || piece.x === undefined || piece.y === undefined) continue;
+      // Die Flasche schaukelt und glitzert, damit man sie auf dem weiten Meer findet.
+      const bottle = this.add.image(piece.x, piece.y, 'objekte', 'flaschenpost').setScale(1.2).setDepth(DEPTH_WRECK);
+      this.tweens.add({ targets: bottle, angle: { from: -14, to: 14 }, y: piece.y + 5, duration: 1300, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      const glitter = this.add.sprite(piece.x + 6, piece.y - 16, 'effekte', 'funkeln_1').setDepth(DEPTH_WRECK);
+      glitter.play({ key: 'funkeln', repeat: -1, repeatDelay: 500 });
+      this.questObjects.push(bottle, glitter);
+    }
+
+    // Mit der ganzen Karte: ein rotes Kreuz am Schatzort.
+    const target = this.session.you.map.target;
+    if (target) {
+      const cross = this.add.image(target.x, target.y + 44, 'objekte', 'schatzkreuz').setDepth(DEPTH_PROPS + 1);
+      this.tweens.add({ targets: cross, scale: { from: 0.9, to: 1.25 }, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      this.questObjects.push(cross);
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Landschaft, Buchten, Inselfestung
+  // -------------------------------------------------------------------------
+
+  private addProp(prop: Prop, depth = DEPTH_PROPS): Phaser.GameObjects.Image {
+    return this.add
+      .image(prop.x, prop.y, prop.atlas, prop.frame)
+      .setScale(prop.scale)
+      .setRotation(prop.rotation)
+      // Was weiter unten steht, verdeckt, was dahinter steht.
+      .setDepth(depth + prop.y / 1_000_000);
+  }
+
+  /** Malt alle Buchten neu: Becken, Steg, Haupthaus, Turm, Mauer und wem sie gehört. */
   private drawBays(): void {
     this.shownBaysVersion = this.session.baysVersion;
     for (const object of this.bayObjects) object.destroy();
@@ -360,34 +486,64 @@ export class SeaScene extends Phaser.Scene {
       basin.lineStyle(4, color, taken ? 0.55 : 0.25).strokeCircle(bay.dock.x, bay.dock.y, this.session.bayRange);
       this.bayObjects.push(basin);
 
-      // Steg: Planken vom Bauplatz ins Becken.
+      // Steg: Stufe 1 aus Holz, Stufe 2 ein steinerner Kai.
       if (bay.steg > 0) {
-        const jetty = this.add.graphics().setDepth(DEPTH_ON_LAND);
-        const angle = Math.atan2(bay.dock.y - plotY, bay.dock.x - plotX);
-        const length = Math.hypot(bay.dock.x - plotX, bay.dock.y - plotY) - 34;
-        jetty.setPosition(plotX, plotY).setRotation(angle);
-        jetty.fillStyle(0x6b4420, 1).fillRect(20, -9, length - 20, 18);
-        jetty.fillStyle(0xb98a4e, 1).fillRect(22, -7, length - 24, 14);
-        jetty.fillStyle(0x6b4420, 0.8);
-        for (let x = 34; x < length - 6; x += 12) jetty.fillRect(x, -7, 2, 14);
-        this.bayObjects.push(jetty);
+        const stone = bay.steg >= 2;
+        const parts = pier(this.land, ts, { x: plotX, y: plotY }, bay.dock, stone ? 'gebaeude' : 'objekte', stone ? 'kai_senkrecht' : 'steg_senkrecht', 3);
+        for (const part of parts) this.bayObjects.push(this.addProp(part, DEPTH_ON_LAND + 0.2));
       }
 
-      // Türme und Mauer auf den zwei Kacheln des Bauplatzes.
-      const wall = bay.mauer > 0;
-      const left = bay.tuerme >= 1 ? (wall ? TOWER_WALL_RIGHT : TOWER) : wall ? WALL_END_LEFT : 0;
-      const right = bay.tuerme >= 2 ? (wall ? TOWER_WALL_LEFT : TOWER) : wall ? WALL_END_RIGHT : 0;
-      [left, right].forEach((tile, index) => {
-        if (!tile) return;
-        const image = this.add
-          .image((bay.plot.x + index + 0.5) * ts, plotY, 'tiles', `tile${tile}`)
-          .setDepth(DEPTH_ON_LAND + 0.5);
-        this.bayObjects.push(image);
-      });
+      // Mauer: ein Tor links, je nach Stufe aus Holz, Stein oder Eisen.
+      if (bay.mauer > 0) {
+        const gate =
+          bay.mauer === 1
+            ? this.add.image(0, 0, 'gebaeude', 'mauer_holz_tor')
+            : bay.mauer === 2
+              ? this.add.image(0, 0, 'tiles', 'steintor')
+              : this.add.image(0, 0, 'gebaeude', 'mauer_eisen_tor');
+        gate.setPosition(plotX - ts * 0.82, plotY + 4).setScale(0.6).setDepth(DEPTH_PROPS + plotY / 1_000_000);
+        this.bayObjects.push(gate);
+      }
+
+      // Haupthaus in der Mitte. Es wächst mit jeder Stufe.
+      if (bay.haupthaus > 0) {
+        const house = this.add.image(plotX, plotY - 6, 'gebaeude', `haupthaus_${Math.min(3, bay.haupthaus)}`);
+        house.setScale(Math.min(0.75, 104 / house.width)).setDepth(DEPTH_PROPS + plotY / 1_000_000);
+        this.bayObjects.push(house);
+      }
+
+      // Turm rechts.
+      if (bay.tuerme > 0) {
+        const tower = this.add
+          .image(plotX + ts * 0.86, plotY + 2, 'gebaeude', `turm_${Math.min(3, bay.tuerme)}`)
+          .setScale(0.58)
+          .setDepth(DEPTH_PROPS + (plotY + 1) / 1_000_000);
+        this.bayObjects.push(tower);
+      }
+
+      // Nach einem Überfall des bösen Piraten: Trümmer und Rauch, bis aufgeräumt ist.
+      if (bay.ruins) {
+        const rubble = this.add
+          .image(plotX + ts * 0.3, plotY + 14, 'gebaeude', 'truemmer_klein')
+          .setScale(0.8)
+          .setDepth(DEPTH_PROPS + (plotY + 3) / 1_000_000);
+        const smoke = this.add.sprite(plotX + ts * 0.3, plotY - 26, 'effekte', 'rauch_1').setDepth(DEPTH_PROPS + 1);
+        smoke.play({ key: 'rauch', repeat: -1 });
+        this.bayObjects.push(rubble, smoke);
+      }
+
+      // Flagge in der Farbe des Besitzers.
+      if (taken) {
+        const flag = this.add
+          .image(plotX - 4, plotY - ts * 0.72, 'symbole', `spielerflagge_${playerColorName(bay.ownerLook)}`)
+          .setScale(0.7)
+          .setDepth(DEPTH_PROPS + (plotY + 2) / 1_000_000);
+        this.bayObjects.push(flag);
+      }
 
       const owner = own ? 'Deine Bucht' : taken ? `Bucht von ${bay.ownerName}` : 'Freie Bucht';
       const label = this.add
-        .text(plotX, bay.plot.y * ts - 10, `${owner}\n${bay.name}`, {
+        .text(plotX, bay.plot.y * ts - (taken ? 40 : 10), `${owner}\n${bay.name}`, {
           ...TEXT_STYLE,
           fontSize: '15px',
           align: 'center',
@@ -399,6 +555,25 @@ export class SeaScene extends Phaser.Scene {
         .setDepth(DEPTH_MAP_NAME);
       this.bayObjects.push(label);
     }
+  }
+
+  /** Die Festung der Piratenbande wächst mit jeder Stufe, die alle gemeinsam bezahlt haben. */
+  private drawIsland(): void {
+    const island = this.session.island;
+    this.shownIslandLevel = island?.level ?? -1;
+    this.islandObject?.destroy();
+    this.islandObject = null;
+    const port = this.session.ports.find((p) => p.id === island?.portId);
+    if (!island || !port) return;
+    const ts = this.session.world?.tileSize ?? 64;
+    const x = (port.fort.x + FORT_TILES.length / 2) * ts;
+    const y = (port.fort.y + FORT_TILES.length / 2) * ts;
+    const frame = island.level > 0 ? `inselfestung_${Math.min(3, island.level)}` : 'baustelle_gross';
+    this.islandObject = this.add
+      .image(x, y, 'gebaeude', frame)
+      .setScale(island.level > 0 ? 0.9 : 1)
+      .setDepth(DEPTH_PROPS + y / 1_000_000);
+    if (island.level > 0) this.playOnce('aufgewertet', x, y - 40, 0, 1.4);
   }
 
   // -------------------------------------------------------------------------
@@ -414,36 +589,50 @@ export class SeaScene extends Phaser.Scene {
       seen.add(state.id);
 
       let view = this.ships.get(state.id);
-      if (view && (view.info.look !== info.look || view.info.name !== info.name || view.info.kind !== info.kind)) {
+      if (
+        view &&
+        (view.info.look !== info.look || view.info.name !== info.name || view.info.kind !== info.kind || view.info.model !== info.model)
+      ) {
         this.removeShip(state.id, view);
         view = undefined;
       }
       if (!view) {
         const own = state.id === this.session.selfId;
+        const art = shipFrame(info, 0);
         const sprite = this.add
-          .image(state.x, state.y, 'ships', shipFrame(shipNumber(info), 0))
+          .image(state.x, state.y, art.key, art.frame)
           .setScale(SHIP_SCALE)
           .setDepth(DEPTH_SHIP + (own ? 1 : 0));
-        const color = own ? '#fff3a6' : info.kind === 'player' ? '#ffffff' : NPC_SHIPS[info.kind].label;
+        const wake = this.add.sprite(state.x, state.y, 'effekte', 'kielwasser_1').setScale(0.6).setDepth(DEPTH_WAKE).setVisible(false);
+        wake.play('kielwasser');
         const label = this.add
           .text(state.x, state.y, info.name, {
             ...TEXT_STYLE,
             fontSize: info.kind === 'player' ? '18px' : '15px',
-            color,
+            color: own ? '#fff3a6' : colorOf(info).label,
           })
           .setOrigin(0.5)
           .setDepth(DEPTH_LABEL);
         const bar = this.add.graphics().setDepth(DEPTH_LABEL);
-        view = { sprite, label, bar, info, level: 0, hp: -1 };
+        view = { sprite, wake, fire: null, label, bar, info, state: 0, hp: -1 };
         this.ships.set(state.id, view);
       }
+      view.info = info;
 
-      // Je kaputter das Schiff, desto zerrissener die Segel.
+      // Je kaputter das Schiff, desto zerrissener die Segel. Ganz am Ende brennt es.
       const part = state.hp / Math.max(1, info.maxHp);
-      const level = part > 0.66 ? 0 : part > 0.33 ? 1 : 2;
-      if (level !== view.level) {
-        view.level = level;
-        view.sprite.setFrame(shipFrame(shipNumber(info), level));
+      const damage = damageState(part);
+      if (damage !== view.state) {
+        view.state = damage;
+        const art = shipFrame(info, damage);
+        view.sprite.setTexture(art.key, art.frame);
+        if (damage === 2 && !view.fire) {
+          view.fire = this.add.sprite(state.x, state.y, 'effekte', 'feuer_1').setScale(0.8).setDepth(DEPTH_SHIP + 2);
+          view.fire.play('feuer');
+        } else if (damage < 2 && view.fire) {
+          view.fire.destroy();
+          view.fire = null;
+        }
       }
       if (state.hp !== view.hp) {
         view.hp = state.hp;
@@ -453,13 +642,23 @@ export class SeaScene extends Phaser.Scene {
         view.bar.fillStyle(color, 1).fillRect(-BAR_WIDTH / 2, 0, BAR_WIDTH * Math.min(1, Math.max(0, part)), 5);
       }
 
+      const rotation = state.h + SPRITE_TURN;
+      const half = view.sprite.displayHeight / 2;
       view.sprite
         .setPosition(state.x, state.y)
-        .setRotation(state.h + SPRITE_TURN)
+        .setRotation(rotation)
         // Durchscheinend, solange das Schiff nach dem Neustart geschützt ist.
         .setAlpha(state.p ? 0.55 : 1);
-      view.label.setPosition(state.x, state.y - LABEL_OFFSET);
-      view.bar.setPosition(state.x, state.y - BAR_OFFSET);
+      // Kielwasser hinter dem Heck, umso deutlicher, je schneller das Schiff fährt.
+      const behind = half + 22;
+      view.wake
+        .setPosition(state.x - Math.cos(state.h) * behind, state.y - Math.sin(state.h) * behind)
+        .setRotation(rotation)
+        .setVisible(state.v > 25)
+        .setAlpha(Math.min(0.9, state.v / 160));
+      view.fire?.setPosition(state.x, state.y - 6);
+      view.bar.setPosition(state.x, state.y - half - 12);
+      view.label.setPosition(state.x, state.y - half - 28);
     }
 
     for (const [id, view] of this.ships) {
@@ -469,6 +668,8 @@ export class SeaScene extends Phaser.Scene {
 
   private removeShip(id: number, view: ShipView): void {
     view.sprite.destroy();
+    view.wake.destroy();
+    view.fire?.destroy();
     view.label.destroy();
     view.bar.destroy();
     this.ships.delete(id);
@@ -480,8 +681,9 @@ export class SeaScene extends Phaser.Scene {
       seen.add(ball.id);
       let image = this.balls.get(ball.id);
       if (!image) {
-        image = this.add.image(ball.x, ball.y, 'ships', 'cannonBall.png').setScale(1.3).setDepth(DEPTH_BALL);
+        image = this.add.image(ball.x, ball.y, KENNEY_SHIPS, 'cannonBall.png').setScale(1.3).setDepth(DEPTH_BALL);
         this.balls.set(ball.id, image);
+        this.muzzleFlash(ball.x, ball.y, view.ships);
       }
       image.setPosition(ball.x, ball.y);
     }
@@ -492,38 +694,85 @@ export class SeaScene extends Phaser.Scene {
     }
   }
 
+  /** Mündungsfeuer am Schiff, das gerade geschossen hat: Es ist das nächste an der neuen Kugel. */
+  private muzzleFlash(x: number, y: number, ships: ShipState[]): void {
+    let nearest: ShipState | null = null;
+    let best = 90;
+    for (const ship of ships) {
+      const distance = Math.hypot(ship.x - x, ship.y - y);
+      if (distance < best) {
+        best = distance;
+        nearest = ship;
+      }
+    }
+    if (!nearest) return;
+    this.sounds.playAt('cannon', x, y, this.ear);
+    // Das Bild zeigt nach rechts und wird in Schussrichtung gedreht.
+    this.playOnce('muendungsfeuer', x, y, Math.atan2(y - nearest.y, x - nearest.x), 0.6);
+  }
+
   // -------------------------------------------------------------------------
   // Treffer, Einschläge, sinkende Schiffe
   // -------------------------------------------------------------------------
 
+  /** Spielt eine Animation aus animationen.json einmal ab und räumt sie danach weg. */
+  private playOnce(animation: string, x: number, y: number, rotation = 0, scale = 1, repeat = 0): void {
+    const sprite = this.add.sprite(x, y, 'effekte').setRotation(rotation).setScale(scale).setDepth(DEPTH_FX);
+    sprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => sprite.destroy());
+    sprite.play({ key: animation, repeat });
+  }
+
   private showFx(fx: FxMsg): void {
+    // Hören kann man weiter, als man sieht.
+    const noise = fx.kind === 'hit' ? 'hit' : fx.kind === 'splash' ? 'splash' : fx.kind === 'land' ? 'land' : fx.kind === 'dig' ? 'dig' : 'sunk';
+    this.sounds.playAt(noise, fx.x, fx.y, this.ear);
+
     // Nur zeigen, was in der Nähe des Bildausschnitts liegt.
     const cam = this.cameras.main;
     if (Math.abs(fx.x - cam.midPoint.x) > cam.width || Math.abs(fx.y - cam.midPoint.y) > cam.height) return;
 
     if (fx.kind === 'hit') {
-      this.puff(fx.x, fx.y, 'explosion3.png', 0.7, 1.3, 320);
-    } else if (fx.kind === 'sunk') {
+      this.playOnce('holzsplitter', fx.x, fx.y, 0, 0.9);
+    } else if (fx.kind === 'splash') {
+      this.playOnce('wassertreffer', fx.x, fx.y);
+    } else if (fx.kind === 'land') {
+      this.playOnce('baustaub', fx.x, fx.y, 0, 0.45);
+    } else if (fx.kind === 'dig') {
+      // Am Schatzort wird gegraben: erst die Schaufel, dann steht die offene Truhe da.
+      const y = fx.y + 44;
+      this.playOnce('graben', fx.x, y, 0, 1.2, 2);
+      this.time.delayedCall(1200, () => {
+        const chest = this.add.image(fx.x, y, 'objekte', 'truhe_offen').setDepth(DEPTH_PROPS + 1);
+        const glitter = this.add.sprite(fx.x, y - 20, 'effekte', 'funkeln_1').setScale(1.4).setDepth(DEPTH_PROPS + 2);
+        glitter.play('funkeln');
+        this.tweens.add({
+          targets: [chest, glitter],
+          alpha: 0,
+          delay: 9000,
+          duration: 1500,
+          onComplete: () => {
+            chest.destroy();
+            glitter.destroy();
+          },
+        });
+      });
+    } else {
+      // Versenkt: Explosion, dann geht das Wrack unter.
       const info = fx.id === undefined ? undefined : this.session.ships.get(fx.id);
       const view = fx.id === undefined ? undefined : this.ships.get(fx.id);
-      const number = view ? shipNumber(view.info) : info ? shipNumber(info) : SHIP_WHITE;
-      const wreck = this.add
-        .image(fx.x, fx.y, 'ships', `ship (${18 + number}).png`)
-        .setScale(SHIP_SCALE)
-        .setRotation(view ? view.sprite.rotation : 0)
-        .setDepth(DEPTH_WRECK);
-      this.tweens.add({ targets: wreck, alpha: 0, scale: SHIP_SCALE * 0.8, duration: 2600, onComplete: () => wreck.destroy() });
-      this.puff(fx.x, fx.y, 'explosion1.png', 0.6, 1.5, 650);
-    } else {
-      // Einschlag im Wasser (weiß) oder an Land (sandfarben).
-      const ring = this.add.circle(fx.x, fx.y, 5, fx.kind === 'splash' ? 0xffffff : 0xd9c9a0, 0.85).setDepth(DEPTH_FX);
-      this.tweens.add({ targets: ring, scale: 3.2, alpha: 0, duration: 420, onComplete: () => ring.destroy() });
+      const shown = view?.info ?? info;
+      if (shown) {
+        const art = shipFrame(shown, WRECK);
+        const wreck = this.add
+          .image(fx.x, fx.y, art.key, art.frame)
+          .setScale(SHIP_SCALE)
+          .setRotation(view ? view.sprite.rotation : 0)
+          .setDepth(DEPTH_WRECK);
+        this.tweens.add({ targets: wreck, alpha: 0, scale: SHIP_SCALE * 0.8, duration: 2600, onComplete: () => wreck.destroy() });
+      }
+      this.playOnce('explosion', fx.x, fx.y, 0, 1.2);
+      this.time.delayedCall(700, () => this.playOnce('untergang', fx.x, fx.y, 0, 1.1));
     }
-  }
-
-  private puff(x: number, y: number, frame: string, from: number, to: number, duration: number): void {
-    const image = this.add.image(x, y, 'ships', frame).setScale(from).setDepth(DEPTH_FX);
-    this.tweens.add({ targets: image, scale: to, alpha: 0, duration, onComplete: () => image.destroy() });
   }
 
   // -------------------------------------------------------------------------
@@ -551,7 +800,7 @@ export class SeaScene extends Phaser.Scene {
       this.add.text(
         0,
         0,
-        'Ruder: ← → oder A D     Segel: ↑ ↓ oder W S     Feuern: Q links, E rechts, Leertaste beide     An Land gehen: H',
+        'Ruder: ← → oder A D     Segel: ↑ ↓ oder W S     Feuern: Q links, E rechts, Leertaste beide     An Land gehen: H     Schatzkarte: K     Rangliste: R     Ton: T',
         { ...TEXT_STYLE, fontSize: '15px', strokeThickness: 3 },
       ),
     ).setOrigin(0.5, 1);
@@ -595,12 +844,9 @@ export class SeaScene extends Phaser.Scene {
     }
     this.mapDots = fixed(this.add.graphics());
 
-    // Windpfeil: zeigt, wohin der Wind weht. Mit dem Wind im Rücken ist man am schnellsten.
-    this.windArrow = fixed(this.add.graphics());
-    this.windArrow.fillStyle(0x1d4f6e, 0.55).fillCircle(0, 0, 24);
-    this.windArrow.fillStyle(0xffffff, 1);
-    this.windArrow.fillRect(-16, -3, 22, 6);
-    this.windArrow.fillTriangle(4, -11, 4, 11, 20, 0);
+    // Windrose mit Pfeil: Er zeigt, wohin der Wind weht. Mit dem Wind im Rücken ist man am schnellsten.
+    this.windRose = fixed(this.add.image(0, 0, 'symbole', 'windrose')).setScale(0.62).setAlpha(0.9);
+    this.windArrow = fixed(this.add.image(0, 0, 'symbole', 'windpfeil')).setScale(0.62);
     this.windText = fixed(this.add.text(0, 0, 'Wind', { ...TEXT_STYLE, fontSize: '15px', strokeThickness: 3 })).setOrigin(1, 0.5);
   }
 
@@ -610,7 +856,7 @@ export class SeaScene extends Phaser.Scene {
     this.playersDots.setPosition(MARGIN, MARGIN);
     this.statusText.setPosition(MARGIN, height - MARGIN);
     this.wantedText.setPosition(MARGIN, height - MARGIN - 190);
-    const showHelp = width >= 1250;
+    const showHelp = width >= 1660;
     this.helpText.setPosition(width / 2, height - MARGIN).setVisible(showHelp);
     const reloadY = height - MARGIN - (showHelp ? 30 : 4);
     this.reloadBars.setPosition(width / 2, reloadY);
@@ -618,8 +864,11 @@ export class SeaScene extends Phaser.Scene {
     this.reloadRightText.setPosition(width / 2 + RELOAD_WIDTH + 22, reloadY + 4);
     this.mapBack.setPosition(width - MAP_WIDTH - MARGIN, MARGIN);
     this.mapDots.setPosition(width - MAP_WIDTH - MARGIN, MARGIN);
-    this.windArrow.setPosition(width - MARGIN - 26, MARGIN + this.mapHeight + 40);
-    this.windText.setPosition(width - MARGIN - 60, MARGIN + this.mapHeight + 40);
+    const windX = width - MARGIN - 40;
+    const windY = MARGIN + this.mapHeight + 50;
+    this.windRose.setPosition(windX, windY);
+    this.windArrow.setPosition(windX, windY);
+    this.windText.setPosition(windX - 44, windY);
   }
 
   /** Zwei Balken: voll und hell heißt geladen, sonst füllt er sich beim Nachladen. */
@@ -649,7 +898,7 @@ export class SeaScene extends Phaser.Scene {
     const lineHeight = players.length > 0 ? this.playersText.height / players.length : 0;
     players.forEach((p, index) => {
       this.playersDots.fillStyle(0x1d4f6e, 1).fillCircle(8, lineHeight * (index + 0.5) - 2, 8);
-      this.playersDots.fillStyle(shipColor(p), 1).fillCircle(8, lineHeight * (index + 0.5) - 2, 6);
+      this.playersDots.fillStyle(colorOf(p).color, 1).fillCircle(8, lineHeight * (index + 0.5) - 2, 6);
     });
   }
 
@@ -663,20 +912,56 @@ export class SeaScene extends Phaser.Scene {
       this.mapDots.fillStyle(0x6b4420, 1).fillRect(x - 4, y - 4, 8, 8);
       this.mapDots.fillStyle(0xfff3a6, 1).fillRect(x - 2.5, y - 2.5, 5, 5);
     }
+    // Flaschenpost: erst zu sehen, wenn sie in Sichtweite des eigenen Schiffs treibt.
+    const self = states.find((state) => state.id === this.session.selfId);
+    for (const piece of this.session.quests.hunt?.pieces ?? []) {
+      if (piece.where !== 'bottle' || piece.x === undefined || piece.y === undefined || !self) continue;
+      if (Math.hypot(piece.x - self.x, piece.y - self.y) > BOTTLE_SIGHT) continue;
+      this.mapDots.fillStyle(0x1d4f6e, 1).fillCircle(piece.x * this.mapScale, piece.y * this.mapScale, 3.2);
+      this.mapDots.fillStyle(0x9be36b, 1).fillCircle(piece.x * this.mapScale, piece.y * this.mapScale, 2.2);
+    }
+    // Mit der ganzen Karte: ein rotes Kreuz am Schatzort.
+    const target = this.session.you.map.target;
+    if (target) {
+      const x = target.x * this.mapScale;
+      const y = target.y * this.mapScale;
+      this.mapDots.lineStyle(4, 0xffffff, 1).lineBetween(x - 5, y - 5, x + 5, y + 5).lineBetween(x - 5, y + 5, x + 5, y - 5);
+      this.mapDots.lineStyle(2.4, 0xd0261e, 1).lineBetween(x - 5, y - 5, x + 5, y + 5).lineBetween(x - 5, y + 5, x + 5, y - 5);
+    }
+    // Der böse Pirat: sein Ziel blinkt rot, er selbst ist ein schwarzer Punkt mit rotem Rand.
+    const boss = this.session.boss;
+    if (boss.target && (boss.state === 'sailing' || boss.state === 'raiding')) {
+      const x = boss.target.x * this.mapScale;
+      const y = boss.target.y * this.mapScale;
+      const pulse = 0.5 + 0.5 * Math.sin(this.time.now / 180);
+      this.mapDots.lineStyle(2.5, 0xd0261e, 0.4 + 0.6 * pulse).strokeCircle(x, y, 6 + 3 * pulse);
+    }
+    const galleonId = this.session.quests.fleet?.galleonId ?? -1;
     for (const state of states) {
       const info = this.session.ships.get(state.id);
       if (!info) continue;
       const own = state.id === this.session.selfId;
       const x = state.x * this.mapScale;
       const y = state.y * this.mapScale;
+      if (state.id === boss.shipId) {
+        this.mapDots.fillStyle(0xd0261e, 1).fillCircle(x, y, 5.5);
+        this.mapDots.fillStyle(0x1b1b1b, 1).fillCircle(x, y, 3.8);
+        continue;
+      }
+      if (state.id === galleonId) {
+        // Die Schatzgaleone: ein goldener Punkt, den man nicht übersieht.
+        this.mapDots.fillStyle(0x6b4420, 1).fillCircle(x, y, 5.5);
+        this.mapDots.fillStyle(0xffd23f, 1).fillCircle(x, y, 4);
+        continue;
+      }
       if (info.kind !== 'player') {
         // Computerschiffe als kleine Punkte.
         this.mapDots.fillStyle(0x1d4f6e, 1).fillCircle(x, y, 2.6);
-        this.mapDots.fillStyle(shipColor(info), 1).fillCircle(x, y, 1.7);
+        this.mapDots.fillStyle(colorOf(info).color, 1).fillCircle(x, y, 1.7);
         continue;
       }
       this.mapDots.fillStyle(own ? 0xffffff : 0x1d4f6e, 1).fillCircle(x, y, own ? 5 : 4);
-      this.mapDots.fillStyle(shipColor(info), 1).fillCircle(x, y, own ? 3.5 : 3);
+      this.mapDots.fillStyle(colorOf(info).color, 1).fillCircle(x, y, own ? 3.5 : 3);
     }
   }
 }

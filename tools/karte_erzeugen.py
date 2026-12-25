@@ -142,6 +142,16 @@ def main():
         world = json.load(handle)
     world["region"] = {"west": args.west, "north": args.nord, "degreesPerBlock": step}
     world["rows"] = text
+    # Die Landschaft muss so groß sein wie die Karte und darf nur auf Land liegen.
+    # Passt sie nicht mehr, wird sie geleert und muss neu eingetragen werden.
+    landscape = world.get("landscape", [])
+    fits = len(landscape) == rows and all(len(line) == cols for line in landscape)
+    if fits:
+        landscape = ["".join(z if text[r][c] == "#" else "." for c, z in enumerate(line)) for r, line in enumerate(landscape)]
+    else:
+        landscape = ["." * cols for _ in range(rows)]
+        print("Die Landschaft passte nicht mehr zur Karte und wurde geleert.", file=sys.stderr)
+    world["landscape"] = landscape
     out = json.dumps(world, ensure_ascii=False, indent=2)
     # Kurze Einträge wieder in eine Zeile, damit die Datei lesbar bleibt.
     out = re.sub(r"\[\s*(-?[\d.]+),\s*(-?[\d.]+)\s*\]", r"[\1, \2]", out)

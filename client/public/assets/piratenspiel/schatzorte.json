@@ -1,0 +1,72 @@
+[
+  {
+    "id": "totempfahl",
+    "sprite": "totempfahl",
+    "hinweis": "Wo drei Gesichter übereinander wachen, da fangt zu graben an."
+  },
+  {
+    "id": "schaedelfels",
+    "sprite": "schaedelfels",
+    "hinweis": "Der Berg, der grinst, bewacht das Gold."
+  },
+  {
+    "id": "runenstein",
+    "sprite": "runenstein",
+    "hinweis": "Folgt dem Pfeil im alten Stein."
+  },
+  {
+    "id": "steinkreis",
+    "sprite": "steinkreis",
+    "hinweis": "Acht Wächter stehen im Kreis, in ihrer Mitte liegt der Lohn."
+  },
+  {
+    "id": "hoehle",
+    "sprite": "hoehle",
+    "hinweis": "Wo der Fels sein Maul aufreißt, wird es golden."
+  },
+  {
+    "id": "strandhuette",
+    "sprite": "strandhuette",
+    "hinweis": "Hinter der Hütte aus Stroh hat einer etwas vergraben."
+  },
+  {
+    "id": "schiffswrack",
+    "sprite": "schiffswrack",
+    "hinweis": "Das Schiff kam nie wieder fort, seine Ladung auch nicht."
+  },
+  {
+    "id": "alter_anker",
+    "sprite": "alter_anker",
+    "hinweis": "Der Anker hält kein Schiff mehr, er hält ein Geheimnis."
+  },
+  {
+    "id": "tempelruine",
+    "sprite": "tempelruine",
+    "hinweis": "Steigt die alten Stufen hinab."
+  },
+  {
+    "id": "steinkopf",
+    "sprite": "steinkopf",
+    "hinweis": "Der steinerne König blickt genau auf die Stelle."
+  },
+  {
+    "id": "walskelett",
+    "sprite": "walskelett",
+    "hinweis": "Beim Riesen, von dem nur Rippen blieben."
+  },
+  {
+    "id": "graeber",
+    "sprite": "graeber",
+    "hinweis": "Zwei ruhen hier, doch nur einer ist wirklich tot."
+  },
+  {
+    "id": "gekreuzte_palmen",
+    "sprite": "gekreuzte_palmen",
+    "hinweis": "Zwei Palmen kreuzen sich, das X zeigt den Ort."
+  },
+  {
+    "id": "lagerfeuer",
+    "sprite": "lagerfeuer",
+    "hinweis": "Wo die Asche noch warm ist, war jemand vor euch da."
+  }
+]

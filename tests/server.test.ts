@@ -1,6 +1,8 @@
 // Startet den echten Server und spricht über WebSocket mit ihm.
 
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { get } from 'node:http';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
@@ -224,12 +226,14 @@ describe('Server', () => {
       ['Ostbucht', ''],
     ]);
     expect(welcome.upgrades.map((u) => u.id)).toContain('rumpf');
-    expect(welcome.buildings.map((b) => b.id)).toEqual(['steg', 'lager', 'werft', 'taverne', 'tuerme', 'mauer']);
+    expect(welcome.buildings.map((b) => b.id)).toEqual(['haupthaus', 'steg', 'lager', 'werft', 'taverne', 'tuerme', 'mauer']);
+    expect(welcome.shipyard.map((o) => o.id)).toEqual(['test', 'gross']);
+    expect(welcome.ships.find((s) => s.id === welcome.id)?.model).toBe('schaluppe');
     expect(welcome.island).toMatchObject({ portId: 'testhafen', level: 0 });
     expect(welcome.hirePrice).toBe(10);
 
     // Bauen geht nur in der eigenen Bucht.
-    client.send({ type: 'build', id: 'steg' });
+    client.send({ type: 'build', id: 'haupthaus' });
     expect((await client.next('failed')).text).toContain('Bucht');
 
     // Schiff ausbauen im Hafen: Der Server meldet den neuen Stand und die neue Schiffsliste.
@@ -244,13 +248,91 @@ describe('Server', () => {
     expect(island.island).toMatchObject({ have: { gold: 25 }, contributions: [{ name: 'Anna', gold: 25 }] });
     expect(server.game.getPlayer(welcome.id)?.gold).toBe(35);
 
-    // In der Bucht: Steg bauen, alle sehen ihn auf der Karte.
+    // In der Bucht: Haupthaus bauen, alle sehen es auf der Karte.
     const anna = server.game.getPlayer(welcome.id);
     if (anna) Object.assign(anna, { x: 640, y: 416, cargo: { holz: 2 } });
-    client.send({ type: 'build', id: 'steg', level: 3, gold: 0 });
+    client.send({ type: 'build', id: 'haupthaus', level: 3, gold: 0 });
     const bays = await watcher.client.next('bays', watcher.client.messages.length);
-    expect(bays.bays[0]).toMatchObject({ ownerName: 'Anna', steg: 1 });
+    expect(bays.bays[0]).toMatchObject({ ownerName: 'Anna', haupthaus: 1 });
     expect(anna?.gold).toBe(25);
+  });
+
+  it('meldet die Schatzkarte allen und die Hinweise nur dem Besitzer', async () => {
+    // Ein eigener Server, auf dem nach einer Sekunde eine Suche beginnt.
+    await server.stop();
+    const config = testConfig();
+    config.events.hunt.pauseSeconds = 1;
+    server = await startServer({ config, clientDir: join(projectRoot, 'client', 'dist'), host: '127.0.0.1', port: 0 });
+
+    const { client, welcome } = await joinAs('Anna');
+    expect(welcome.quests).toMatchObject({ hunt: null, piecePrice: 40, rumours: [] });
+    expect(welcome.you.map).toEqual({ hints: ['', '', ''], target: null });
+    expect(welcome.world.landmarks.map((l) => l.id)).toEqual(['suedfels', 'westfels']);
+    // Ohne Karte gibt es nichts zu graben.
+    client.send({ type: 'dig' });
+    expect((await client.next('failed')).text).toContain('Schatzkarte');
+
+    const watcher = await joinAs('Ben');
+    const started = await watcher.client.next('quests');
+    expect(started.quests.hunt?.pieces.map((p) => p.where).sort()).toEqual(['bottle', 'bottle', 'tavern']);
+    expect((await watcher.client.next('toast')).text).toContain('Schatzkarte');
+
+    // Anna liegt im Hafen und kauft das Teil aus der Taverne.
+    const seen = watcher.client.messages.length;
+    client.send({ type: 'buyPiece' });
+    const you = await client.next('you');
+    expect(you.you.gold).toBe(60);
+    expect(you.you.map.hints.filter((hint) => hint !== '')).toHaveLength(1);
+    const update = await watcher.client.next('quests', seen);
+    expect(update.quests.hunt?.pieces.find((p) => p.where === 'player')).toMatchObject({ holderName: 'Anna' });
+    // Ben erfährt, wer das Teil hat, aber weder Hinweis noch Ort.
+    const forBen = JSON.stringify(watcher.client.messages);
+    expect(forBen).not.toContain('auf der Testinsel');
+    expect(forBen).not.toContain('"target":{');
+
+    // Weitergeben geht nur, wenn die Schiffe nah beieinander liegen.
+    const piece = you.you.map.hints.findIndex((hint) => hint !== '');
+    client.send({ type: 'givePiece', piece, to: watcher.welcome.id });
+    expect((await client.next('failed', client.messages.length)).text).toContain('zu weit');
+    const anna = server.game.getPlayer(welcome.id);
+    const ben = server.game.getPlayer(watcher.welcome.id);
+    if (anna && ben) Object.assign(ben, { x: anna.x + 80, y: anna.y });
+    client.send({ type: 'givePiece', piece, to: watcher.welcome.id });
+    const got = await watcher.client.next('you', seen);
+    expect(got.you.map.hints[piece]).not.toBe('');
+  });
+
+  it('liefert Musik nur aus dem Musikordner, meldet nur vorhandene Stücke und kann Teilabrufe', async () => {
+    await server.stop();
+    const musicDir = mkdtempSync(join(tmpdir(), 'piraten-musik-'));
+    writeFileSync(join(musicDir, 'meer.mp3'), 'abcdefghij');
+    writeFileSync(join(musicDir, 'geheim.txt'), 'nicht in der Liste');
+    server = await startServer({ config: testConfig(), clientDir: join(projectRoot, 'client', 'dist'), host: '127.0.0.1', port: 0, musicDir });
+
+    // In music.json stehen drei Stücke, nur eines liegt im Ordner.
+    const { welcome } = await joinAs('Anna');
+    expect(welcome.music).toEqual({ sea: ['meer.mp3'], port: [], tavern: [], bay: [], battle: [], boss: [], raid: [] });
+
+    const base = `http://127.0.0.1:${server.port}`;
+    const whole = await fetch(`${base}/musik/meer.mp3`);
+    expect([whole.status, whole.headers.get('content-type'), await whole.text()]).toEqual([200, 'audio/mpeg', 'abcdefghij']);
+    const part = await fetch(`${base}/musik/meer.mp3`, { headers: { Range: 'bytes=2-5' } });
+    expect([part.status, part.headers.get('content-range'), await part.text()]).toEqual([206, 'bytes 2-5/10', 'cdef']);
+    const tail = await fetch(`${base}/musik/meer.mp3`, { headers: { Range: 'bytes=-3' } });
+    expect([tail.status, await tail.text()]).toEqual([206, 'hij']);
+    expect((await fetch(`${base}/musik/meer.mp3`, { headers: { Range: 'bytes=50-60' } })).status).toBe(416);
+    expect((await fetch(`${base}/musik/fehlt.mp3`)).status).toBe(404);
+
+    // Nichts außerhalb des Musikordners, auch nicht mit Tricks in der Adresse.
+    for (const path of ['/musik/../package.json', '/musik/%2e%2e/package.json', '/musik/..%2fpackage.json']) {
+      const status = await new Promise<number>((resolve, reject) => {
+        get({ host: '127.0.0.1', port: server.port, path }, (res) => {
+          res.resume();
+          resolve(res.statusCode ?? 0);
+        }).on('error', reject);
+      });
+      expect([403, 404], path).toContain(status);
+    }
   });
 
   it('liefert die Webseite aus und nichts außerhalb davon', async () => {

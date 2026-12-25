@@ -1,0 +1,56 @@
+import { createRequire } from 'node:module';
+import { spawn } from 'node:child_process';
+import { rmSync } from 'node:fs';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const ROOT = process.argv[2]; const OUT = process.argv[3]; const PORT = '3100'; const URL = `http://localhost:${PORT}`;
+const SAVE = `${OUT}/save-port.json`; rmSync(SAVE, { force: true });
+const log = (...a) => console.log(...a);
+const fail = (m) => { console.error('FEHLER:', m); process.exitCode = 1; };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const server = spawn(process.execPath, ['--import', 'tsx', 'server/src/main.ts'], { cwd: ROOT, env: { ...process.env, PORT, SAVE_FILE: SAVE }, stdio: ['ignore', 'ignore', 'pipe'] });
+server.stderr.on('data', (d) => log('   server!', d.toString().trim()));
+await sleep(2500);
+const browser = await chromium.launch();
+for (const size of [{ width: 1366, height: 768 }, { width: 1920, height: 1080 }]) {
+  const ctx = await browser.newContext({ viewport: size });
+  const page = await ctx.newPage();
+  const errors = []; const failed = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('response', (r) => { if (r.status() >= 400) failed.push(`${r.status()} ${r.url()}`); });
+  const tag = size.width;
+  await page.goto(URL); await sleep(800);
+  await page.screenshot({ path: `${OUT}/e3-start-${tag}.png` });
+  await page.fill('#name', 'Anna' + tag); await page.click('#login-button');
+  await page.waitForFunction(() => window.piraten.session.phase === 'playing' && window.piraten.session.sampleShips().length > 0);
+  await sleep(800);
+  log(tag, 'Hinweis:', await page.textContent('#port-hint-button'));
+  await page.keyboard.press('KeyH');
+  await page.waitForSelector('#port:not([hidden])'); await sleep(700);
+  await page.screenshot({ path: `${OUT}/e3-stadt-${tag}.png` });
+  const governor = await page.isVisible('#go-governor');
+  await page.click('#go-harbor'); await sleep(600);
+  await page.screenshot({ path: `${OUT}/e3-hafen-frei-${tag}.png` });
+  await page.click('#open-trade'); await sleep(300);
+  await page.click('#trade-amounts button:nth-child(2)');
+  await page.click('tr[data-good="zucker"] td:nth-child(3) button');
+  await page.waitForFunction(() => window.piraten.session.you.cargo.zucker === 5);
+  await page.screenshot({ path: `${OUT}/e3-hafen-${tag}.png` });
+  await page.keyboard.press('Escape'); // Tafel zu
+  if (await page.isVisible('#port-harbor')) fail('Esc klappt den Handelsposten nicht zu');
+  await page.keyboard.press('Escape'); // zurück zur Stadt
+  if (!(await page.isVisible('#go-tavern'))) fail('Esc führt nicht zur Stadt zurück');
+  await page.click('#go-tavern'); await page.click('#open-crew'); await sleep(500);
+  await page.screenshot({ path: `${OUT}/e3-taverne-${tag}.png` });
+  await page.click('#port-back'); await page.click('#go-governor'); await page.click('#open-audience'); await sleep(500);
+  await page.screenshot({ path: `${OUT}/e3-gouverneur-${tag}.png` });
+  await page.click('#port-leave');
+  if (!(await page.isHidden('#port'))) fail('Ablegen schließt nicht');
+  log(tag, 'Gouverneur in Port Royal:', governor, '| Zucker:', await page.evaluate(() => window.piraten.session.you.cargo.zucker), '| Fehler:', errors.length, failed.length, failed.slice(0, 3));
+  if (errors.length || failed.length) fail('Fehler im Browser');
+  await ctx.close();
+}
+await browser.close();
+const done = new Promise((r) => server.once('exit', r)); server.kill('SIGINT'); await done;
+log(process.exitCode ? 'NICHT BESTANDEN' : 'BESTANDEN');

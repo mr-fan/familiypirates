@@ -5,17 +5,25 @@ import {
   PROTOCOL_VERSION,
   nameKey,
   type BayInfo,
+  type BossInfo,
   type BuildOption,
+  type DiplomacyInfo,
   type ClientMsg,
   type FireSide,
   type FxMsg,
   type GoodInfo,
   type IslandInfo,
+  type MusicList,
   type PortInfo,
+  type PortPrice,
+  type QuestsInfo,
+  type RankEntry,
   type Rudder,
+  type SceneMsg,
   type Sails,
   type ServerMsg,
   type ShipInfo,
+  type ShipOffer,
   type ShipState,
   type TradeAction,
   type WorldInfo,
@@ -79,6 +87,7 @@ export class Session {
     cargo: {},
     capacity: 0,
     wanted: false,
+    shipType: '',
     upgrades: {},
     maxUpgradeLevel: 1,
     crew: 0,
@@ -87,10 +96,50 @@ export class Session {
     buildings: {},
     storage: {},
     storageCapacity: 0,
+    map: { hints: [], target: null },
+    reputation: { england: 0, spanien: 0, frankreich: 0, holland: 0 },
+    letters: [],
   };
+  /** Nationen, ihre Feinde und was Kaperbrief und Begnadigung kosten. */
+  diplomacy: DiplomacyInfo = { nations: [], letterPrice: 0, pardonGoldPerPoint: 0, bounty: 0 };
+  /** Der böse Pirat. bossAt: wann (eigene Uhr) die letzte Meldung über ihn kam. */
+  boss: BossInfo = {
+    name: '',
+    level: 0,
+    maxLevel: 0,
+    state: 'quiet',
+    final: false,
+    shipId: 0,
+    target: null,
+    secondsLeft: 0,
+    closedPorts: [],
+    ruinedBays: [],
+    waitsFor: null,
+  };
+  bossAt = 0;
+  ranking: RankEntry[] = [];
+  /** Musikstücke je Anlass, die der Server bereithält. */
+  music: MusicList = { sea: [], port: [], tavern: [], bay: [], battle: [], boss: [], raid: [] };
+  /** Wann (eigene Uhr) das eigene Schiff zuletzt geschossen hat. Für die Kampfmusik. */
+  firedAt = -Infinity;
+  /** Die gemeinsamen Aufgaben: Schatzkarte, gesuchte Ware, Schatzflotte, Gerüchte. */
+  quests: QuestsInfo = {
+    hunt: null,
+    piecePrice: 0,
+    pieceSellPrice: 0,
+    giveRange: 0,
+    digRange: 0,
+    demand: null,
+    fleet: null,
+    rumours: [],
+  };
+  /** Zählt hoch, wenn sich bei den Aufgaben etwas ändert. */
+  questsVersion = 0;
   /** Was man am Schiff und in der Bucht bauen kann, mit Kosten je Stufe. */
   upgrades: BuildOption[] = [];
   buildings: BuildOption[] = [];
+  /** Schiffe, die es in der Werft zu kaufen gibt. */
+  shipyard: ShipOffer[] = [];
   /** Alle Buchten auf der Karte. baysVersion zählt hoch, wenn sich etwas ändert. */
   bays: BayInfo[] = [];
   baysVersion = 0;
@@ -98,11 +147,16 @@ export class Session {
   hirePrice = 0;
   /** Die gemeinsame Pirateninsel. */
   island: IslandInfo | null = null;
-  private readonly listeners: { you: (() => void)[]; island: (() => void)[]; failed: ((text: string) => void)[] } = {
-    you: [],
-    island: [],
-    failed: [],
-  };
+  private readonly listeners: {
+    you: (() => void)[];
+    island: (() => void)[];
+    quests: (() => void)[];
+    boss: (() => void)[];
+    ranking: (() => void)[];
+    failed: ((text: string) => void)[];
+  } = { you: [], island: [], quests: [], boss: [], ranking: [], failed: [] };
+  /** Wird aufgerufen, wenn der Server ein Szenenbild zeigen lässt (z. B. Schatz gefunden). */
+  onScene: (scene: SceneMsg) => void = () => {};
   /** Bis wann (eigene Uhr) die linke und rechte Breitseite nachladen, und wie lange das dauert. */
   reload = { left: 0, right: 0, durationMs: 1 };
   /** Wird aufgerufen, wenn es etwas zu zeigen gibt: Treffer, Einschlag, versenktes Schiff. */
@@ -127,6 +181,52 @@ export class Session {
   /** Meldet sich, wenn sich auf der Pirateninsel etwas getan hat. */
   onIsland(listener: () => void): void {
     this.listeners.island.push(listener);
+  }
+
+  /** Meldet sich, wenn sich bei Schatzkarte, Gerüchten oder Schatzflotte etwas getan hat. */
+  onQuests(listener: () => void): void {
+    this.listeners.quests.push(listener);
+  }
+
+  /** Meldet sich, wenn sich beim bösen Piraten etwas getan hat. */
+  onBoss(listener: () => void): void {
+    this.listeners.boss.push(listener);
+  }
+
+  /** Meldet sich, wenn sich die Rangliste geändert hat. */
+  onRanking(listener: () => void): void {
+    this.listeners.ranking.push(listener);
+  }
+
+  buyLetter(): void {
+    if (this.phase === 'playing') this.send({ type: 'buyLetter' });
+  }
+
+  pardon(): void {
+    if (this.phase === 'playing') this.send({ type: 'pardon' });
+  }
+
+  /** Der Preis, der in diesem Hafen gerade gilt: Eine gesuchte Ware bringt mehr. */
+  priceAt(port: PortInfo, goodId: string): PortPrice | undefined {
+    const demand = this.quests.demand;
+    if (demand && demand.portId === port.id && demand.goodId === goodId) return { buy: demand.buy, sell: demand.sell };
+    return Object.hasOwn(port.prices, goodId) ? port.prices[goodId] : undefined;
+  }
+
+  buyPiece(): void {
+    if (this.phase === 'playing') this.send({ type: 'buyPiece' });
+  }
+
+  sellPiece(piece: number): void {
+    if (this.phase === 'playing') this.send({ type: 'sellPiece', piece });
+  }
+
+  givePiece(piece: number, to: number): void {
+    if (this.phase === 'playing') this.send({ type: 'givePiece', piece, to });
+  }
+
+  dig(): void {
+    if (this.phase === 'playing') this.send({ type: 'dig' });
   }
 
   /** Meldet sich, wenn der Server einen Handel, Ausbau oder eine Einzahlung abgelehnt hat. */
@@ -183,6 +283,10 @@ export class Session {
   /** Wünsche an den Server. Ob sie gehen, entscheidet er und meldet den neuen Stand. */
   upgradeShip(id: string): void {
     if (this.phase === 'playing') this.send({ type: 'upgrade', id });
+  }
+
+  buyShip(id: string): void {
+    if (this.phase === 'playing') this.send({ type: 'buyShip', id });
   }
 
   hire(amount: number): void {
@@ -245,8 +349,9 @@ export class Session {
     switch (msg.type) {
       case 'welcome': {
         // Hat der Server inzwischen eine andere Karte oder andere Häfen, fängt die Seite neu an.
-        const before = JSON.stringify([this.world, this.ports, this.goods, this.upgrades, this.buildings]);
-        if (this.world && before !== JSON.stringify([msg.world, msg.ports, msg.goods, msg.upgrades, msg.buildings])) {
+        const before = JSON.stringify([this.world, this.ports, this.goods, this.upgrades, this.buildings, this.shipyard]);
+        const now = JSON.stringify([msg.world, msg.ports, msg.goods, msg.upgrades, msg.buildings, msg.shipyard]);
+        if (this.world && before !== now) {
           window.location.reload();
           return;
         }
@@ -259,10 +364,18 @@ export class Session {
         this.bayRange = msg.bayRange;
         this.hirePrice = msg.hirePrice;
         this.upgrades = msg.upgrades;
+        this.shipyard = msg.shipyard;
         this.buildings = msg.buildings;
         this.bays = msg.bays;
         this.baysVersion++;
         this.island = msg.island;
+        this.quests = msg.quests;
+        this.questsVersion++;
+        this.diplomacy = msg.diplomacy;
+        this.boss = msg.boss;
+        this.bossAt = performance.now();
+        this.ranking = msg.ranking;
+        this.music = msg.music;
         this.you = msg.you;
         this.setShips(msg.ships);
         const stepMs = 1000 / msg.tickRate;
@@ -281,8 +394,28 @@ export class Session {
         }
         this.events.onNotice(null, false);
         for (const listener of this.listeners.you) listener();
+        for (const listener of this.listeners.quests) listener();
+        for (const listener of this.listeners.boss) listener();
+        for (const listener of this.listeners.ranking) listener();
         break;
       }
+      case 'boss':
+        this.boss = msg.boss;
+        this.bossAt = performance.now();
+        for (const listener of this.listeners.boss) listener();
+        break;
+      case 'ranking':
+        this.ranking = msg.ranking;
+        for (const listener of this.listeners.ranking) listener();
+        break;
+      case 'quests':
+        this.quests = msg.quests;
+        this.questsVersion++;
+        for (const listener of this.listeners.quests) listener();
+        break;
+      case 'scene':
+        this.onScene(msg);
+        break;
       case 'you':
         this.you = msg.you;
         for (const listener of this.listeners.you) listener();
@@ -305,6 +438,7 @@ export class Session {
         this.buffer?.push(msg.tick, msg.ships, performance.now(), msg.balls, msg.wind);
         break;
       case 'fired':
+        this.firedAt = performance.now();
         this.reload[msg.side] = performance.now() + msg.reloadMs;
         this.reload.durationMs = msg.reloadMs;
         break;

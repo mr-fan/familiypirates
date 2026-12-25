@@ -2,9 +2,9 @@
 
 Ein Multiplayer-Piratenspiel für die Familie im Heimnetz. Jeder steuert im Browser sein eigenes Schiff, der Server läuft auf einem Rechner im Haus. Die ganze Idee steht in [KONZEPT.md](KONZEPT.md).
 
-**Stand: Etappe 4.** Segeln mit Wind, in drei Häfen handeln, mit Breitseiten kämpfen, das Schiff ausbauen, Crew anheuern, die eigene Bucht ausbauen und gemeinsam die Pirateninsel verstärken. Auf dem Meer fahren Handelsschiffe, Piraten und Patrouillen. Der Server speichert den Spielstand. Gemeinsame Aufgaben, der böse Pirat und Ton kommen in späteren Etappen.
+**Stand: Etappe 6.** Segeln mit Wind, in drei Häfen handeln, mit Breitseiten kämpfen, das Schiff ausbauen, Crew anheuern, die eigene Bucht ausbauen und gemeinsam die Pirateninsel verstärken. Dazu die gemeinsamen Aufgaben: eine Schatzkarte in drei Teilen, die Schatzflotte und Gerüchte in den Tavernen. Dazu Ansehen und Kaperbriefe bei den Nationen und der böse Pirat Blackbeard, den man am Ende nur gemeinsam besiegt. Auf dem Meer fahren Handelsschiffe, Piraten und Patrouillen. Der Server speichert den Spielstand. Es gibt Geräusche und Musik (die Musik muss man selbst in den Ordner `musik/` legen, siehe unten). Ein Einstellungsmenü kommt später.
 
-Die Karte zeigt einen echten Ausschnitt der Karibik um das Jahr 1700: Jamaika, den Osten Kubas und Hispaniola.
+Die Karte zeigt einen echten Ausschnitt der Karibik am Anfang des 18. Jahrhunderts: Jamaika, den Osten Kubas und Hispaniola.
 
 ## Starten
 
@@ -60,8 +60,12 @@ PORT=8080 npm start
 | `Q` | Breitseite nach links (Backbord) feuern |
 | `E` | Breitseite nach rechts (Steuerbord) feuern |
 | Leertaste | Beide Breitseiten feuern |
-| `H` | Im Hafenbecken an Land gehen und wieder ablegen |
-| `Esc` | In der Hafenansicht einen Schritt zurück |
+| `H` | Im Hafenbecken oder in der eigenen Bucht an Land gehen und wieder ablegen. Vor einem Schatzort: graben |
+| `K` | Schatzkarte öffnen und schließen |
+| `R` | Rangliste öffnen und schließen |
+| `T` | Ton an oder aus |
+| `Esc` | An Land einen Schritt zurück: Tafel zuklappen, zurück zur Stadt, aufs Schiff. Schließt auch Schatzkarte und Szenenbild |
+| `Enter` | Szenenbild schließen |
 
 Ein Schiff dreht sich auch im Stand ein wenig. So kommt man von einer Küste wieder weg.
 
@@ -75,7 +79,7 @@ Der Pfeil unter der Seekarte zeigt, wohin der Wind weht. Mit dem Wind im Rücken
 - Jedes Schiff hat einen Rumpf (Balken über dem Schiff). Ist er aufgebraucht, sinkt es.
 - **Handelsschiffe** (weiße Segel) pendeln zwischen den Häfen und haben Gold und Waren an Bord. Sie greifen nie an. Wer sie beschießt, bekommt eine halbe Minute lang Gegenwehr.
 - **Piraten** (schwarze Segel) greifen Spieler auf offener See an. Sie zu versenken bringt Gold.
-- **Patrouillen** (grüne Segel) kreuzen vor ihrem Hafen und schießen auf Piraten. Einen Spieler jagen sie nur, wenn sie gesehen haben, wie er ein Handelsschiff oder eine Patrouille beschießt. Dann ist er anderthalb Minuten „gesucht“. Ohne Zeugen passiert nichts.
+- **Patrouillen** (Segel in den Farben ihrer Nation: England rot-weiß, Spanien gelb-rot, Frankreich blau) kreuzen vor ihrem Hafen und schießen auf Piraten. Einen Spieler jagen sie nur, wenn sie gesehen haben, wie er ein Handelsschiff oder eine Patrouille beschießt. Dann ist er anderthalb Minuten „gesucht“. Ohne Zeugen passiert nichts.
 - **Becken sind sicher:** Im hellen Kreis vor einem Hafen oder einer Bucht wird weder gefeuert noch getroffen. Im Hafen wird das eigene Schiff von selbst repariert.
 - **Beute** wird gleichmäßig unter allen Spielern geteilt, die getroffen haben. Ein Rest, der nicht aufgeht, wandert in die Kasse der Pirateninsel.
 - **Wer versenkt wird,** verliert die halbe Ladung und ein paar Matrosen, behält sein Gold und taucht nach ein paar Sekunden repariert im nächsten Hafen auf. Danach ist das Schiff kurz geschützt (es erscheint durchscheinend), bis es selbst schießt.
@@ -83,16 +87,19 @@ Der Pfeil unter der Seekarte zeigt, wohin der Wind weht. Mit dem Wind im Rücken
 
 ## Handeln
 
-Vor jedem Hafen liegt ein heller Kreis im Wasser, das Hafenbecken. Wer hineinfährt, kann mit `H` oder einem Klick auf den Hinweis an Land gehen. Die Segel werden dabei eingeholt. Man sieht zuerst die Stadt und wählt dann:
+Vor jedem Hafen liegt ein heller Kreis im Wasser, das Hafenbecken. Wer hineinfährt, kann mit `H` oder einem Klick auf den Hinweis an Land gehen. Die Segel werden dabei eingeholt. Man sieht zuerst das Bild der Stadt. Darin sitzen runde Schilder auf den passenden Stellen. Ein Klick führt weiter:
 
-- **Hafen:** rechts der Handelsposten zum Kaufen und Verkaufen, links die Werft zum Ausbauen des Schiffs.
-- **Taverne:** Matrosen anheuern. Später gibt es hier auch Gerüchte und Aufträge.
-- **Gouverneur:** vorerst nur zum Anschauen. Später gibt es hier Aufträge. Tortuga ist ein Piratennest und hat keinen Gouverneur.
-- **Festung** (nur auf Tortuga): die gemeinsame Pirateninsel, siehe unten.
+- **Hafen:** Ein Klick auf das Schild am großen Schiff klappt die Werft auf (Schiffe kaufen und ausbauen), ein Klick auf das Schild am Handelsposten das Kaufen und Verkaufen.
+- **Taverne:** Schild „Crew anheuern“ und Schild „Gerüchte“: was man sich erzählt, dazu Kartenteile kaufen und verkaufen.
+- **Gouverneur:** Er lässt ausrichten, wenn seine Stadt eine Ware dringend sucht. Hier sieht man sein Ansehen bei den Nationen, kauft einen Kaperbrief und lässt sich begnadigen.
+- **Piratenkönig** (nur auf Tortuga, dort gibt es keinen Gouverneur): die Aufgaben der Bande auf einen Blick. Ein Gesandter stellt dort Kaperbriefe von Frankreich aus.
+- **Festung der Piratenbande** (nur auf Tortuga): die gemeinsame Pirateninsel, siehe unten.
+
+Die Tafeln klappen erst nach dem Klick auf. So bleibt das Bild frei, und man öffnet nur, was man gerade braucht. Das Kreuz oben rechts an einer Tafel oder `Esc` klappt sie wieder zu. In der eigenen Bucht geht es genauso: Schild „Gebäude bauen“ bei den Hütten, Schild „Lager“ am Steg.
 
 Neue Kapitäne starten im Hafenbecken von Port Royal.
 
-| Hafen | Gehört um 1700 zu | Lage |
+| Hafen | Gehört in dieser Zeit zu | Lage |
 |---|---|---|
 | Port Royal | England | Südküste von Jamaika |
 | Santiago de Cuba | Spanien | Südküste von Kuba |
@@ -100,26 +107,106 @@ Neue Kapitäne starten im Hafenbecken von Port Royal.
 
 Jeder Hafen hat eigene Preise. Billig einkaufen, woanders teurer verkaufen: Welche Fahrt sich lohnt, findet man selbst heraus. Jeder Kapitän beginnt mit 100 Gold, der Laderaum fasst 20 Einheiten. Gold und Ladung sieht nur man selbst.
 
+## Gemeinsame Aufgaben
+
+**Gerüchte und gesuchte Waren.** Immer wieder sucht ein Hafen dringend eine Ware und zahlt dafür fast das Doppelte. Wo und was, erfährt man in jeder Taverne unter „Gerüchte“. Im Handelsposten steht dann „gesucht!“ an der Ware. Wer sie rechtzeitig hinbringt, macht ein gutes Geschäft, ganz ohne Kampf.
+
+**Die Schatzkarte.** Eine Karte ist in drei Teile zerrissen:
+
+| Teil | Wie man es bekommt |
+|---|---|
+| Flaschenpost | Treibt glitzernd im Meer. Einfach hinfahren. In der Taverne hört man, in welcher Richtung von welchem Hafen. Auf der Seekarte erscheint sie als grüner Punkt, sobald man nah genug ist. |
+| Taverne | Ein Wirt bietet es an (Schild „Gerüchte“), für 60 Gold. |
+| Pirat | Hat einer der Piraten an Bord. Wer ihn versenkt, bekommt es. |
+
+- Mit `K` oder dem Knopf unten rechts öffnet man die Schatzkarte. Dort steht, wo jedes Teil gerade ist und wer es hat. Auf den eigenen Teilen steht je ein Hinweis: die Insel, die Küste, ein Rätselspruch zum Ort.
+- **Weitergeben:** Liegen zwei Schiffe nah beieinander, kann man dem anderen Kapitän ein Teil geben. **Verkaufen:** in jeder Taverne für 30 Gold, der Wirt bietet es dann anderen an.
+- Wer alle drei Teile hat, sieht ein rotes Kreuz auf der Seekarte. Dort liegt ein Schatzort an der Küste (Schädelfels, Schiffswrack, Totempfahl ...). Mit dem Schiff davor anhalten und mit `H` graben.
+- **Piratenehre:** Jeder, der ein Teil gefunden, gekauft oder weitergegeben hat, bekommt gleich viel Gold. Wer teilt, verliert also nichts. Nur wer sein Teil verkauft hat, geht leer aus.
+- Manchmal ist die Karte ein Hilferuf: Dann wartet am Ort ein verschollener Verwandter, und zum Dank gibt es Gold für alle Helfer.
+- Nach einer Pause kommt die nächste Karte, mit einem neuen Ort.
+
+**Die Schatzflotte.** Ab und zu zieht eine spanische Schatzgaleone mit Geleit über die Karte. Alle bekommen eine Meldung, auf der Seekarte ist die Galeone ein goldener Punkt. Sie kommt von Osten, liegt vor Santiago de Cuba eine Weile vor Anker und segelt dann durch die Windward-Passage nach Norden davon. Je mehr Kapitäne mitspielen, desto stärker ist sie: ein Geleitschiff je Kapitän und ein dickerer Rumpf. Allein ist sie ein harter Brocken. Die Beute teilen sich alle, die getroffen haben, und sie wächst mit der Zahl der Kapitäne.
+
+## Ansehen und Kaperbriefe
+
+Bei jeder Nation hat man ein Ansehen von -100 bis 100. Man sieht es beim Gouverneur.
+
+- **Im Minus** greifen die Patrouillen dieser Nation sofort an. Ins Minus kommt, wer ihre Schiffe versenkt: Handelsschiffe fahren unter der Flagge des Hafens, aus dem sie auslaufen.
+- **Ansehen gewinnt,** wer Piraten versenkt (bei allen Nationen) oder einer Stadt die Ware bringt, die sie dringend sucht.
+- **Begnadigung:** Beim Gouverneur der Nation, gegen Gold. Danach steht das Ansehen wieder auf 0. Im Hafenbecken ist man auch mit schlechtem Ansehen sicher.
+- **Kaperbrief:** Für 150 Gold beim Gouverneur. Dann zahlt die Nation 25 Gold Prisengeld für jedes versenkte Schiff ihrer Feinde, und das Ansehen bei ihr steigt. Wer Schiffe des Ausstellers angreift, verliert den Brief.
+
+| Kaperbrief von | Gibt es in | Feinde |
+|---|---|---|
+| England | Port Royal | Spanien und Frankreich |
+| Spanien | Santiago de Cuba | England und Holland |
+| Frankreich | Tortuga (beim Piratenkönig) | England und Holland |
+
+Die Bündnisse folgen dem Spanischen Erbfolgekrieg (1701 bis 1714). Wer für eine Seite fährt, bekommt keinen Brief der anderen.
+
+## Der böse Pirat
+
+Blackbeard macht die See unsicher. (Den gab es wirklich: Edward Teach, genannt Blackbeard, war von 1716 bis 1718 der gefürchtetste Pirat der Karibik.)
+
+- **Er kommt erst, wenn eure Festung steht:** Solange die Festung der Piratenbande auf Tortuga noch nicht Stufe 1 hat, lässt er sich nicht blicken. Zehn Minuten danach taucht er zum ersten Mal auf.
+
+- **Überfall:** Er nimmt Kurs auf die Bucht eines Kapitäns, der gerade spielt, oder auf einen Hafen. Alle sehen sein Bild und danach oben einen roten Streifen, auf der Seekarte blinkt das Ziel rot, er selbst ist der schwarze Punkt.
+- **Abwehren:** Vor dem Ziel schießt er 60 Sekunden lang. Wer ihn in dieser Zeit versenkt, bekommt Beute und Ruhm, und alle sehen das Siegerbild. Die Türme der Bucht schießen mit, die Patrouille eines Hafens auch.
+- **Wenn es nicht klappt:** In einer Bucht nimmt er die Hälfte der Waren aus dem Lager, in einem Hafen bleibt der Handelsposten vier Minuten zu. Gold und Gebäude verliert man nie.
+- **Die Mauer hilft:** Jede Stufe gibt 15 Sekunden mehr Zeit und senkt den Verlust deutlich.
+- **Er wird stärker:** mit jedem Auftritt und mit jedem weiteren Kapitän im Spiel.
+- **Der große Angriff:** Nach drei Überfällen greift er die Pirateninsel an. Die Festung auf Tortuga hält je Ausbaustufe eine Minute länger und schießt zurück. Versenkt ihr ihn dort, habt ihr gewonnen. Fällt die Festung, geht ein Teil des Eingezahlten verloren, und er kommt wieder.
+
+Die **Rangliste** (Taste `R`) zeigt, wer wie viel Ruhm gesammelt hat: Beute, versenkte Piraten, Schätze, gerettete Verwandte, die Schatzgaleone, Siege über Blackbeard, der Ausbau der Bucht und Beiträge zur Pirateninsel.
+
+Nach dem Sieg läuft das Spiel als freies Spiel weiter. Für ein neues Spiel den Spielstand löschen (siehe unten).
+
 ## Schiff, Crew und eigene Bucht
 
 **Schiff ausbauen** geht in der Werft jedes Hafens: stärkerer Rumpf, mehr Kanonen, bessere Segel, größerer Laderaum. Bezahlt wird mit Gold und Waren aus dem Laderaum (Holz, Tuch, Kanonen). Die erste Stufe baut jede Werft. Für höhere Stufen braucht man eine eigene Werft in seiner Bucht.
+
+**Größere Schiffe** gibt es ebenfalls in der Werft. Ausbau, Crew und Ladung ziehen aufs neue Schiff um.
+
+| Schiff | Rumpf | Kanonen je Seite | Laderaum | Crew | Braucht |
+|---|---|---|---|---|---|
+| Schaluppe | 100 | 3 | 20 | 10 | nichts, damit fängt jeder an |
+| Brigg | 150 | 4 | 30 | 14 | Werft Stufe 2 in der eigenen Bucht |
+| Fregatte | 220 | 5 | 40 | 20 | Werft Stufe 3 in der eigenen Bucht |
+
+Größere Schiffe sind etwas langsamer und wenden träger.
 
 **Crew** heuert man in der Taverne jedes Hafens an. Mit voller Crew laden die Kanonen am schnellsten nach, mit halber Crew dauert es anderthalbmal so lange.
 
 **Die eigene Bucht:** Jeder Kapitän bekommt beim ersten Anmelden eine Bucht. Auf der Seekarte ist sie ein gelbes Viereck, im Meer ein gelber Kreis. Dort geht man mit `H` an Land und baut:
 
-| Gebäude | Wirkung |
-|---|---|
-| Steg | Repariert das Schiff in der Bucht. Muss als Erstes stehen. |
-| Lager | Bewahrt Waren sicher auf. Was im Lager liegt, geht beim Versenken nicht verloren. |
-| Werft | Erlaubt in den Häfen höhere Ausbaustufen fürs Schiff. |
-| Taverne | Platz für mehr Crew. |
-| Türme | Schießen auf Piraten in der Nähe. Die Beute bekommt der Besitzer der Bucht. |
-| Mauer | Schützt die Bucht beim großen Angriff. Der kommt erst später im Spiel. |
+| Gebäude | Stufen | Wirkung |
+|---|---|---|
+| Haupthaus | 3 | Muss als Erstes stehen. Kein anderes Gebäude kann höher ausgebaut sein als das Haupthaus. |
+| Steg | 2 | Repariert das Schiff in der Bucht. Der steinerne Kai der zweiten Stufe repariert doppelt so schnell. |
+| Lagerhaus | 3 | Bewahrt Waren sicher auf. Was im Lager liegt, geht beim Versenken nicht verloren. |
+| Werft | 3 | Stufe 1: Schiffsausbau bis Stufe 2. Stufe 2: Brigg und Ausbau bis Stufe 3. Stufe 3: Fregatte. |
+| Taverne | 3 | Platz für mehr Crew. |
+| Turm | 3 | Schießt auf Piraten in der Nähe. Die Beute bekommt der Besitzer der Bucht. |
+| Mauer | 3 | Holz, Stein, Eisen. Schützt die Bucht beim großen Angriff. Der kommt erst später im Spiel. |
+
+Was gebaut ist, sieht man auch auf der Seekarte: Haupthaus, Turm, Mauer, Steg und die Flagge des Besitzers.
 
 Die Buchten liegen an echten Orten: Bluefields Bay (Jamaika), Bucht von Guantánamo (Kuba), Île de la Gonâve, Île-à-Vache und Bucht von Samaná (Hispaniola) und Great Inagua (Bahamas).
 
-**Die Pirateninsel** ist Tortuga. In der Festung zahlen alle gemeinsam Gold, Holz und Kanonen ein. Ist genug beisammen, wächst die Festung um eine Stufe: Palisade, Wachtürme, Steinmauer, Große Festung. Jeder sieht, wer wie viel beigetragen hat. Ihre Schutzwirkung kommt später mit dem bösen Piraten.
+**Die Pirateninsel** ist Tortuga. In der Festung zahlen alle gemeinsam Gold, Holz und Kanonen ein. Ist genug beisammen, wächst die Festung um eine Stufe: Palisade, Steinfestung, Große Festung. Auf der Karte wächst sie mit. Jeder sieht, wer wie viel beigetragen hat. Ihre Schutzwirkung kommt später mit dem bösen Piraten.
+
+## Ton und Musik
+
+Geräusche sind immer dabei: Kanonen, Treffer, die Schiffsglocke bei Gefahr, Münzen und Klicks. Was weiter weg passiert, klingt leiser. Mit `T` oder dem Knopf unten rechts schaltet jeder an seinem Rechner den Ton aus und wieder an.
+
+Die Musik wechselt mit dem Anlass: offene See, Hafen, Taverne, eigene Bucht, Kampf, Blackbeard unterwegs, Überfall. Sie stammt von AlkaKrab und liegt nicht im Repository, weil ihre Lizenz die Weitergabe der Dateien nicht erlaubt. So kommt sie ins Spiel:
+
+1. Das [Free Pirate Game Music Pack](https://alkakrab.itch.io/free-pirate-game-music-pack) herunterladen.
+2. Die Dateien `Pirate_1.mp3` bis `Pirate_8.mp3` auf dem Server in den Ordner `musik/` legen.
+3. Den Server neu starten. In der Ausgabe steht dann „Musik: 8 Stücke gefunden."
+
+Ohne die Dateien läuft das Spiel genauso, nur ohne Musik. Welches Stück zu welchem Anlass spielt, steht in `data/music.json`. Anderer Ordner: `MUSIK_DIR=/pfad npm start`.
 
 ## Aussteigen und wieder einsteigen
 
@@ -136,6 +223,7 @@ Die Buchten liegen an echten Orten: Bluefields Bay (Jamaika), Bucht von Guantán
 - Neues Spiel beginnen: Server beenden, die Datei löschen, Server starten.
 - Ist die Datei beschädigt, legt der Server sie unter einem Namen mit `kaputt` zur Seite und beginnt ein neues Spiel.
 - Anderer Speicherort: `SAVE_FILE=/pfad/spielstand.json npm start`
+- Im Spielstand stehen die Kapitäne mit Schiff, Gold, Ladung, Bucht, Ansehen, Kaperbriefen und Taten, die Pirateninsel, die laufende Schatzkarte und wie weit der böse Pirat ist. Gesuchte Waren und die Schatzflotte beginnen nach einem Neustart von vorn.
 
 ## Einstellen
 
@@ -143,15 +231,19 @@ Spielwerte stehen in `data/` und nicht im Code. Nach einer Änderung den Server 
 
 | Datei | Inhalt |
 |---|---|
-| `data/game.json` | Port, Höchstzahl der Spieler (`maxPlayers`, zurzeit 3), Startgold, Reichweite zum Handeln, Abstand der Speicherungen, Kampf unter Spielern (`pvp`), Kampfwerte (`combat`), Wind (`wind`), Crew (`crew`), Wirkung der Gebäude (`bay`) |
-| `data/ships.json` | Geschwindigkeit, Wendigkeit, Größe, Laderaum, Rumpf, Kanonen, Nachladezeit und Crew der Schiffe |
+| `data/game.json` | Port, Höchstzahl der Spieler (`maxPlayers`, zurzeit 4), Startgold, Reichweite zum Handeln, Abstand der Speicherungen, Kampf unter Spielern (`pvp`), Kampfwerte (`combat`), Wind (`wind`), Crew (`crew`), Wirkung der Gebäude (`bay`) |
+| `data/ships.json` | Geschwindigkeit, Wendigkeit, Größe, Laderaum, Rumpf, Kanonen, Nachladezeit und Crew der Schiffe. Schiffe mit `price` gibt es in der Werft zu kaufen. |
 | `data/npcs.json` | Computerschiffe: Art, Schiffstyp, Anzahl, Sichtweite, Beute. Mehr Patrouillen (`count`, je Hafen) machen das Kapern schwerer. |
+| `data/nations.json` | Wer mit wem im Krieg liegt, Preis für Kaperbrief und Begnadigung, Prisengeld, wie stark sich das Ansehen ändert |
+| `data/campaign.json` | Der böse Pirat: Name, ab welcher Stufe der Festung er kommt (`fortress.minLevel`), welche Buchten er überfällt (`minWall`, `minTowers`), wann er kommt, wie stark er je Stufe ist, wie lange er schießt, was er plündert, wie lange die Festung hält. Dazu die Gewichte für den Ruhm in der Rangliste |
+| `data/music.json` | Welche Musikdatei zu welchem Anlass spielt. Mehrere Dateien wechseln sich ab. |
+| `data/events.json` | Gemeinsame Aufgaben: wie oft und wie stark eine Ware gesucht wird, Preise und Reichweiten rund um die Schatzkarte, Gold im Schatz, Weg, Stärke und Beute der Schatzflotte |
 | `data/upgrades.json` | Ausbau fürs Schiff: Wirkung und Kosten je Stufe |
 | `data/buildings.json` | Gebäude der Bucht: Kosten je Stufe |
 | `data/island.json` | Die Pirateninsel: Hafen, Stufen und was sie kosten |
 | `data/goods.json` | Die Waren |
-| `data/ports.json` | Häfen: Name, Nation, ein Satz Geschichte, Stadtbild (`view`), Gouverneur ja oder nein, Lage und Preise je Ware (`buy` zahlt der Spieler, `sell` bekommt er) |
-| `data/world.json` | Die Karte, Startplätze, Buchten und Beschriftungen |
+| `data/ports.json` | Häfen: Name, Nation, Flagge der Patrouillen (`flag`), ein Satz Geschichte, Stadtbild (`view`), Gouverneur ja oder nein, Lage und Preise je Ware (`buy` zahlt der Spieler, `sell` bekommt er) |
+| `data/world.json` | Die Karte, Startplätze, Buchten, Beschriftungen, die Schatzorte mit ihren Hinweisen (`landmarks`) und die Landschaft (`landscape`: D Dschungel, S Savanne, U Sumpf, T Teich; `features`: Berge) |
 
 Bei einem Fehler in den Dateien sagt der Server beim Start, was nicht stimmt.
 
@@ -167,7 +259,9 @@ python3 tools/karte_erzeugen.py --west -80 --nord 22 --spalten 48 --zeilen 22 --
 
 Mit `--nur-zeigen` wird die Karte nur im Terminal ausgegeben. Nach einem neuen Ausschnitt müssen Startplätze, Beschriftungen und Häfen neu gesetzt werden, und ein alter Spielstand passt nicht mehr zur Karte.
 
-Eine Abweichung von der echten Karte: Tortuga liegt weiter nördlich als in Wirklichkeit (gut einen halben Grad), damit zwischen der Insel und Hispaniola eine breite Durchfahrt bleibt. Solche Nachbesserungen stehen in `tools/karte_korrekturen.json`.
+Eine Abweichung von der echten Karte: Tortuga liegt weiter nördlich als in Wirklichkeit und ist deutlich größer, damit zwischen der Insel und Hispaniola eine breite Durchfahrt bleibt und die Festung der Piratenbande Platz hat.
+
+Die Landschaft ist an die echte angelehnt: die Sierra Maestra bei Santiago de Cuba, die Blue Mountains auf Jamaika, die Cordillera Central und der Enriquillo-See auf Hispaniola. Sie ist nur zum Ansehen da und hat keinen Einfluss auf das Spiel. Solche Nachbesserungen stehen in `tools/karte_korrekturen.json`.
 
 ## Entwickeln
 
@@ -175,13 +269,16 @@ Eine Abweichung von der echten Karte: Tortuga liegt weiter nördlich als in Wirk
 npm run dev        # Server und Webseite mit automatischem Neuladen, Seite unter http://localhost:5173
 npm test           # Tests für Spielregeln, Nachrichtenprüfung und Server
 npm run typecheck  # TypeScript prüfen
+npm run test:browser  # spielt das Spiel im Browser durch (siehe unten)
 ```
+
+`npm run test:browser` startet nacheinander eigene Server auf Port 3100 und spielt Handel, Hafen, Kampf, Bucht, Schatzsuche und Blackbeard im Browser durch. Das dauert etwa eine Viertelstunde. Ein einzelner Durchlauf: `npm run test:browser -- handel`. Dafür muss Playwright mit Chromium installiert sein. Zum Spielen braucht man es nicht.
 
 Aufbau:
 
 ```
 client/src/    Phaser-Szene, Eingabe, Anzeige, Verbindung zum Server
-client/public/ Grafiken (Kenney Pirate Pack, Szenenbilder)
+client/public/ Grafiken (Kenney Pirate Pack, Piratenspiel-Assets, Szenenbilder)
 server/src/    Spielregeln, Simulation, Webserver, WebSocket
 shared/        Nachrichten zwischen Client und Server
 data/          Spielwerte: Schiffe, Karte, Häfen, Waren, Einstellungen
@@ -192,10 +289,15 @@ tests/         Automatische Tests
 
 Der Server entscheidet alles (Positionen, Kollisionen, Handel, Treffer, Beute). Die Browser schicken nur Ruder und Segel und zeigen an, was der Server meldet. Die Regeln dazu stehen in [CLAUDE.md](CLAUDE.md).
 
-## Grafik und Lizenzen
+## Grafik, Ton und Lizenzen
+
+- Geräusche: [Interface Sounds](https://kenney.nl/assets/interface-sounds) und [Impact Sounds](https://kenney.nl/assets/impact-sounds) von Kenney, Lizenz CC0, in `client/public/assets/ton/kenney/`.
+- Musik: [AlkaKrab](https://alkakrab.itch.io/free-pirate-game-music-pack). Nicht im Repository, siehe „Ton und Musik".
 
 - Schiffe, Inseln und Festungen: [Kenney Pirate Pack](https://kenney.nl/assets/pirate-pack) von Kenney Vleugels, Lizenz CC0. Danke, Kenney!
 - Küstenlinien: Made with Natural Earth, gemeinfrei.
-- Startbild und Szenenbilder (Städte, Piratennest, Hafen, Taverne, Gouverneur): vom Projektinhaber bereitgestellt, in `client/public/assets/szenen/`.
+- Schaluppe, Fregatte, Handelsschiff, Gebäude, Landschaft, Symbole und Effekte: Paket Piratenspiel-Assets vom Projektinhaber, Lizenz CC0, in `client/public/assets/piratenspiel/`.
+- Schiffe und Flaggen der vier Nationen: Ergänzungspaket vom Projektinhaber, in `client/public/assets/piratenspiel/nationen/`.
+- Startbild und Szenenbilder (Städte, Piratennest, Hafen, Taverne, Gouverneur, Piratenbucht, Piratenkönig, Schatzsuche, Verwandte, Schatzgaleone, Piratenangriff, Steckbrief, Kaperbriefe) und die Symbole in `client/public/assets/symbole/`: vom Projektinhaber bereitgestellt, in `client/public/assets/szenen/`.
 - Engine: [Phaser](https://phaser.io) 4, MIT-Lizenz.
 - Der eigene Code steht unter der Lizenz in [LICENSE](LICENSE).

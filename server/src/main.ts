@@ -26,7 +26,8 @@ function lanAddresses(): string[] {
 }
 
 async function main(): Promise<void> {
-  const config = loadConfig(join(projectRoot, 'data'));
+  // DATA_DIR: ein anderer Ordner mit Spielwerten, z. B. zum Ausprobieren.
+  const config = loadConfig(process.env.DATA_DIR ?? join(projectRoot, 'data'));
 
   // PORT und HOST lassen sich beim Start überschreiben, z. B. PORT=8080 npm start
   const envPort = process.env.PORT;
@@ -40,7 +41,10 @@ async function main(): Promise<void> {
   // Der Spielstand liegt außerhalb der Versionsverwaltung in save/.
   const saveFile = process.env.SAVE_FILE ?? join(projectRoot, 'save', 'spielstand.json');
 
-  const server = await startServer({ config, clientDir, host, port, saveFile, log });
+  // Die Musik liegt in musik/ und ist nicht im Repository (siehe musik/LIESMICH.md).
+  const musicDir = process.env.MUSIK_DIR ?? join(projectRoot, 'musik');
+
+  const server = await startServer({ config, clientDir, host, port, saveFile, musicDir, log });
 
   console.log('');
   console.log('  Piratenspiel läuft.');

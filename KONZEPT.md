@@ -12,15 +12,16 @@ Ein Multiplayer-Piratenspiel für die Familie im Heimnetz, im Geist von Sid Meie
 
 - Eigener Name, eigene Figuren, eigene Texte. Keine Grafiken, Namen oder Daten aus dem Original.
 - 2D, Blick von oben.
-- Zielgröße fürs Erste: 3 Spieler an 3 PCs. Die Spielerzahl ist ein Einstellwert, nicht fest im Code.
+- Zielgröße: bis zu 4 Spieler an 4 PCs (zuerst 3, auf 4 erhöht). Die Spielerzahl ist ein Einstellwert, nicht fest im Code. Die Farben der Kapitäne sind Rot, Blau, Gelb und Grün.
 - Nur LAN: keine Konten, kein Internetzwang.
 - Kindgerecht: Wer versenkt wird, verliert etwas Ladung, aber nie den ganzen Fortschritt.
+- Zielgruppe: 8 bis 99 Jahre. Kinder und Erwachsene spielen im selben Meer.
 
 ## 2. Spielelemente
 
 ### Karte
-- Die Karte zeigt die echte Karibik um das Jahr 1700: echte Inseln, echte Hafenstädte, echte Namen. Keine Fantasienamen. So lernt man beim Spielen etwas.
-- Jeder Hafen nennt die Nation, zu der er um 1700 gehört, und einen kurzen Satz Geschichte.
+- Die Karte zeigt die echte Karibik am Anfang des 18. Jahrhunderts: echte Inseln, echte Hafenstädte, echte Namen. Keine Fantasienamen. So lernt man beim Spielen etwas.
+- Jeder Hafen nennt die Nation, zu der er in dieser Zeit gehört, und einen kurzen Satz Geschichte. Die Zeit heißt im Spiel „Anfang des 18. Jahrhunderts“ (Entscheidung des Projektinhabers): Dazu passen der Krieg ab 1701 und Blackbeard, der 1716 bis 1718 aktiv war.
 - Begonnen wird mit einem kleinen Ausschnitt: Jamaika, Ostkuba und Hispaniola mit Port Royal (England), Santiago de Cuba (Spanien) und Tortuga (Frankreich). Der Ausschnitt wird später erweitert, wenn es passt.
 - Die Küsten stammen aus den gemeinfreien Daten von Natural Earth und werden mit `tools/karte_erzeugen.py` ins Raster des Spiels übertragen.
 
@@ -41,26 +42,35 @@ Wer in einem Hafen anlegt, sieht zuerst ein Bild der Stadt, passend zur Nation (
 | Hafen | Werft: Schiff ausbauen | 4 (gebaut) |
 | Taverne | Crew anheuern | 4 (gebaut) |
 | Piratennest | Festung der Piratenbande: gemeinsam einzahlen | 4 (gebaut) |
-| Taverne | Gerüchte und Aufträge | 5 |
-| Empfang beim Gouverneur | Aufträge | 5 |
-| Empfang beim Gouverneur | Statusereignisse, Ansehen bei der Nation | 6 |
-| Piratenkönig und Piratenkönigin | Im Piratennest statt des Gouverneurs: Aufträge und später Statusereignisse | 5 und 6 |
+| Taverne | Gerüchte, Kartenteile kaufen und verkaufen | 5 (gebaut) |
+| Empfang beim Gouverneur | Der Gouverneur lässt ausrichten, welche Ware seine Stadt gerade sucht | 5 (gebaut) |
+| Piratenkönig und Piratenkönigin | Im Piratennest statt des Gouverneurs: die Aufgaben der Bande (Schatzkarte, Schatzflotte, Festung) | 5 (gebaut) |
+| Empfang beim Gouverneur | Ansehen bei den Nationen, Kaperbrief, Begnadigung | 6 (gebaut) |
+| Piratenkönig und Piratenkönigin | Im Piratennest stellt ein Gesandter Kaperbriefe von Frankreich aus | 6 (gebaut) |
+| Empfang beim Gouverneur | Eigene Aufträge über den Kaperbrief hinaus | offen |
 
-Taverne und Gouverneur sind schon zu betreten, zeigen aber vorerst nur ihr Bild und einen Hinweis. Ein Piratennest hat keinen Gouverneur. Dort empfangen später Piratenkönig und Piratenkönigin (Bild liegt bereit: `piratenkoenig.jpg`).
+In jedem Bild sitzen Schilder auf den passenden Stellen (z. B. Werft am großen Schiff, Handel am Handelsposten). Die Tafeln mit den Formularen klappen erst nach einem Klick auf das Schild auf, damit die Bilder nicht verdeckt sind und man nur öffnet, was man braucht. Das gilt auch für die eigene Bucht (Gebäude bauen, Lager).
 
-**Bilder für Ereignisse**, liegen bereit und werden mit Etappe 5 eingebaut:
+Ein Piratennest hat keinen Gouverneur. Dort empfangen Piratenkönig und Piratenkönigin.
+
+**Bilder für Ereignisse**, seit Etappe 5 eingebaut:
 
 | Bild | Ereignis |
 |---|---|
 | `schatzsuche.jpg` | Schatz gefunden |
 | `verwandte_frau.jpg`, `verwandter_mann.jpg` | Verschollene Verwandte gefunden (zwei Fassungen: Frau und Mann) |
 
-### Gerüchte und wechselnde Preise **[Vorschlag, für später]**
+### Gerüchte und wechselnde Preise **[Vorschlag]**
 - Preise bleiben nicht fest, sondern wechseln mit der Zeit.
 - Ab und zu wird in einem Hafen eine bestimmte Ware gerade gesucht. Wer sie hinbringt, verdient gut. So entstehen kleine Handelsaufträge mit Gewinn, ganz ohne Entern.
-- Davon erfährt man passend zur Zeit um 1700: als Gerücht in der Taverne. Jeder Hafen bekommt dafür ein Tavernenbild.
+- Davon erfährt man passend zur Zeit: als Gerücht in der Taverne. Jeder Hafen bekommt dafür ein Tavernenbild.
 - Ein Zufallsgenerator bestimmt ganz simpel, ob es gerade ein Gerücht gibt, um welche Ware es geht und in welchem Hafen. Jedes Mal ein wenig anders.
-- Noch keiner Etappe zugeordnet. Dran ist es, wenn die Ereignisse gebaut werden.
+
+So ist es in Etappe 5 gebaut (alles **[Vorschlag]**, die Werte stehen in `data/events.json`):
+
+- Immer wieder sucht ein zufälliger Hafen eine zufällige Ware. Solange das anhält, zahlt er dafür deutlich mehr (Vorgabe: das 1,8-Fache, fünf Minuten lang). Es wird nur ausgewählt, was sich lohnt: Irgendwo anders gibt es die Ware billiger.
+- Davon erfährt man in jeder Taverne unter „Gerüchte“ und beim Gouverneur der Stadt, die sucht. Im Handelsposten steht dann „gesucht!“ an der Ware.
+- Die übrigen Preise bleiben fest. Dass alle Preise mit der Zeit schwanken, ist noch nicht gebaut.
 
 ### Kampf
 - Breitseiten nach links und rechts, mit Nachladezeit.
@@ -70,21 +80,76 @@ Taverne und Gouverneur sind schon zu betreten, zeigen aber vorerst nur ihr Bild 
 - Handelsschiffe greifen nie an. Sie wehren sich nur eine Weile gegen den, der sie beschossen hat. (Erkenntnis aus dem Test von Etappe 3.)
 - Patrouillen jagen einen Spieler nur, wenn sie seinen Angriff auf ein Handelsschiff oder eine Patrouille in ihrer Sichtweite gesehen haben. Ohne Zeugen bleibt ein Angriff ohne Folgen. (Erkenntnis aus dem Test von Etappe 3.)
 - Schwierigkeit: Die Zahl der Patrouillen je Hafen steht in `data/npcs.json` (`count`). Mehr Patrouillen machen das Kapern schwerer.
-- **Kaperbriefe und Ansehen [für später, Etappe 5 und 6]:** Jeder Spieler hat bei jeder Nation ein Ansehen. Ist es im Minus, greifen deren Patrouillen sofort an. Ist es im Plus, lassen sie ihn in Ruhe. Kaperbriefe der Nationen bestimmen, wen man angreifen darf, ohne Ansehen zu verlieren.
+- **Kaperbriefe und Ansehen:** Jeder Spieler hat bei jeder Nation ein Ansehen. Ist es im Minus, greifen deren Patrouillen sofort an. Ist es im Plus, lassen sie ihn in Ruhe. Kaperbriefe der Nationen bestimmen, wen man angreifen darf, ohne Ansehen zu verlieren.
+
+So ist es in Etappe 6 gebaut (alles **[Vorschlag]**, die Werte stehen in `data/nations.json`):
+
+- Ansehen von -100 bis 100 bei England, Spanien, Frankreich und Holland, zu Beginn 0. Handelsschiffe fahren jetzt unter der Flagge des Hafens, aus dem sie auslaufen.
+- Wer ein Schiff einer Nation versenkt, verliert dort Ansehen (Handelsschiff 12, Patrouille 20, Schatzgaleone 30). Im Minus greifen die Patrouillen dieser Nation sofort an. Die Regel aus Etappe 3 gilt weiter: Wer bei einem Angriff gesehen wird, ist für eine Weile gesucht.
+- Ansehen gewinnt, wer Piraten versenkt (bei allen Nationen) und wer einer Stadt bringt, was sie dringend sucht. Beim Gouverneur kann man sich gegen Gold begnadigen lassen, dann steht das Ansehen wieder auf 0.
+- Kaperbrief: beim Gouverneur für 150 Gold, wenn das Ansehen dort nicht im Minus ist. Die Nation zahlt dann 25 Gold Prisengeld für jedes versenkte Schiff ihrer Feinde, und das Ansehen bei ihr steigt. Bei der Nation des versenkten Schiffs sinkt es trotzdem. Fällt das Ansehen beim Aussteller ins Minus, ist der Brief weg. Wer für eine Nation fährt, bekommt keinen Brief ihrer Feinde.
+- Wer mit wem im Krieg liegt, folgt dem Spanischen Erbfolgekrieg (1701 bis 1714): England und Holland gegen Frankreich und Spanien.
+- Briefe gibt es in Port Royal (England), Santiago de Cuba (Spanien) und auf Tortuga (Frankreich, dort durch einen Gesandten: Die französischen Gouverneure von Tortuga stellten den Bukanieren im 17. Jahrhundert Kaperbriefe aus). Der holländische Kaperbrief liegt als Bild bereit, bis die Karte einen holländischen Hafen hat.
+- Noch nicht gebaut: Ansehen, das mehr bringt als Ruhe vor den Patrouillen (z. B. bessere Preise), und eigene Aufträge vom Gouverneur.
 - Beute von einem versenkten Computerschiff wird gleichmäßig unter allen Spielern geteilt, die getroffen haben. Ein Rest kommt in die Kasse der Pirateninsel („Beutekasse“).
 - Wer versenkt wird, verliert die halbe Ladung, behält sein Gold und startet repariert im nächsten Hafen. **[Vorschlag]**
 
 ### Schatzflotte (gemeinsame Aktion)
 - Taucht gelegentlich auf und ist für einen allein zu stark. Stärke abhängig davon, wie viele gerade mitspielen. **[Vorschlag]**
+
+So ist es in Etappe 5 gebaut (alles **[Vorschlag]**, die Werte stehen in `data/events.json`):
+
+- Eine Schatzgaleone mit Geleitschiffen unter spanischer Flagge zieht über die Karte: von Osten durchs Karibische Meer, vor Santiago de Cuba liegt sie eine Weile vor Anker, dann durch die Windward-Passage nach Norden. Alle bekommen eine Meldung, in den Tavernen hört man, wo sie zuletzt gesehen wurde, auf der Seekarte ist sie ein goldener Punkt.
+- Je Kapitän, der gerade mitspielt, fährt ein Geleitschiff mit (höchstens drei), und der Rumpf der Galeone wird stärker. Die Beute wächst mit, damit für jeden gleich viel bleibt.
+- Die Galeone wehrt sich, das Geleit jagt jeden, der sie beschießt. Vor Santiago liegt sie im sicheren Hafenbecken: Dort kann man sich sammeln und ihr danach auflauern.
+- Erreicht sie das Ende ihres Wegs, ist sie entkommen. Nach einer Pause kommt die nächste.
 - **Piratenehre:** Beute aus gemeinsamen Aktionen wird immer gleichmäßig unter allen Beteiligten geteilt. Das macht der Server automatisch. Ein Rest, der nicht aufgeht, kommt in die Kasse der gemeinsamen Pirateninsel. **[Vorschlag nur für den Rest]**
 
 ### Kartenteile und verschollene Familie
 - Hinweise sind auf die Spieler verteilt. Erst alle Teile zusammen zeigen das Ziel.
 - Teile kann man tauschen, verkaufen oder zurückhalten.
 
+So ist es in Etappe 5 gebaut (alles **[Vorschlag]**, die Werte stehen in `data/events.json`):
+
+- Eine Schatzkarte hat drei Teile. Eins treibt als Flaschenpost im Meer, eins bietet der Wirt einer Taverne an, eins hat ein Pirat an Bord und bekommt, wer ihn versenkt. Wo die Teile sind, hört man in den Tavernen.
+- Jedes Teil trägt einen Hinweis, den nur sein Besitzer liest: auf welcher Insel, an welcher Küste, und einen Rätselspruch zum Ort. Wer alle drei hat, sieht den Ort als rotes Kreuz auf der Seekarte.
+- Tauschen: Ein Teil kann man einem Kapitän geben, dessen Schiff in der Nähe liegt. Verkaufen: in jeder Taverne, der Wirt bietet es dann anderen an. Zurückhalten: geht, bringt aber nichts ein.
+- Piratenehre: Jeder, der ein Teil gefunden, gekauft oder weitergegeben hat, bekommt gleich viel vom Schatz. Mehr Helfer heißt nicht weniger für jeden. Wer sein Teil verkauft hat, hat seinen Lohn schon.
+- Gegraben wird vom Schiff aus, vor dem Schatzort, mit der ganzen Karte. Danach sehen alle Helfer das Szenenbild, und nach einer Pause kommt eine neue Karte mit einem neuen Ort.
+- Etwa jede dritte Karte ist ein Hilferuf: Am Ort wartet ein verschollener Verwandter (Tante, Onkel, Großmutter ...) des Kapitäns, der dort ankommt. Zum Dank gibt es Gold für alle Helfer.
+- Ist der Besitzer eines Teils lange nicht im Spiel, treibt es wieder als Flaschenpost im Meer. So bleibt keine Suche stecken. Die laufende Suche steht im Spielstand.
+- Noch nicht gebaut: Dass die Familie über mehrere Karten hinweg nach und nach gefunden wird und dafür etwas Bleibendes bringt.
+
+### Landschaften und Schatzorte
+- Landschaften: Grasland, Dschungel, Savanne, Sumpf und Vulkaninsel, dazu Teiche, Berge und Wege.
+- Schätze liegen bei markanten Punkten, z. B. Totempfahl, Schädelfels, Höhle, Runenstein, Strandhütte, Schiffswrack.
+- Jeder Punkt hat einen Hinweistext (`schatzorte.json`). Der Server wählt den Ort zufällig und verrät ihn den Clients nicht vorab. **[Vorschlag]**
+- Ablauf: Hinweis finden, Landmarke suchen, graben, Szenenbild "Schatzsuche". **[Vorschlag]**
+
+Stand nach dem Zwischenschritt vor Etappe 5:
+
+- Gebaut: Dschungel, Savanne, Sumpf und ein See als Flächen auf den Inseln, dazu Bäume, Büsche und Felsen. Passend zur echten Karte: die Sierra Maestra auf Kuba, die Blue Mountains auf Jamaika, die Cordillera Central und der Enriquillo-See auf Hispaniola. Die Landschaft steht in `data/world.json` (`landscape`, `features`) und ist nur zum Ansehen da.
+- Gebaut in Etappe 5: elf Schatzorte an den Küsten (Schädelfels, Tempelruine, Alter Anker, Gekreuzte Palmen, Totempfahl, Schiffswrack, Steinkopf, Höhle, Walskelett, Strandhütte, Steinkreis) und das Graben. Die Orte mit ihren Hinweisen stehen in `data/world.json` unter `landmarks`. Der Server wählt den Ort und verrät ihn erst mit der ganzen Karte.
+- Noch nicht gebaut: Vulkaninsel (passt erst, wenn die Karte bis zu den Kleinen Antillen reicht) und Wege.
+
 ### Der böse Pirat (gemeinsamer Gegner)
 - Zieht über die Karte, wird mit der Zeit stärker und greift Häfen und Basen an.
 - Der Endkampf ist nur gemeinsam zu schaffen.
+
+So ist es in Etappe 6 gebaut (alles **[Vorschlag]**, die Werte stehen in `data/campaign.json`):
+
+- Der böse Pirat ist Blackbeard (Entscheidung des Projektinhabers, der Name steht in der Datei). Geschichtlich: Edward Teach, genannt Blackbeard, machte von 1716 bis 1718 die Karibik und die Küste Nordamerikas unsicher. Er fährt das Schiff mit den schwarzen Segeln aus dem Grafikpaket.
+- Er kommt erst, wenn die Festung der Piratenbande auf Tortuga mindestens Stufe 1 hat (Entscheidung des Projektinhabers). Bis dahin läuft seine Zeit nicht. Wie die Buchten ausgebaut sind, spielt dafür keine Rolle.
+- Ziele sind Buchten mit Haupthaus, deren Kapitän gerade spielt, und Häfen. Ob eine Bucht dafür auch Mauer und Turm braucht, lässt sich einstellen (`minWall`, `minTowers`, Vorgabe: nein).
+- Er taucht immer wieder auf, zum ersten Mal zehn Minuten, nachdem die Festung steht, und nimmt Kurs auf sein Ziel. Alle bekommen eine Meldung, oben steht ein roter Streifen, auf der Seekarte blinkt das Ziel.
+- Vor dem Ziel beschießt er es eine Weile (60 Sekunden). Wer ihn in dieser Zeit versenkt, hat den Überfall abgewehrt und bekommt Beute und Ruhm. Die Türme der Bucht und die Patrouille des Hafens helfen mit.
+- Schafft es niemand, plündert er: In einer Bucht nimmt er die Hälfte der Waren aus dem Lager, in einem Hafen bleibt der Handelsposten vier Minuten geschlossen. Gold und Gebäude sind nie in Gefahr. An der Bucht liegen danach eine Weile Trümmer.
+- Die Mauer bekommt damit ihre Wirkung: Jede Stufe gibt 15 Sekunden mehr Zeit zum Verteidigen und senkt den Verlust (mit Stufe 3 bleibt fast alles im Lager).
+- Mit jedem Auftritt wird er stärker (mehr Rumpf, Begleiter), und mit jedem weiteren Kapitän im Spiel ebenfalls. Nach drei Überfällen kommt der große Angriff auf die Pirateninsel.
+- Endkampf vor Tortuga: Die Festung der Piratenbande hält je Ausbaustufe eine Minute länger stand und schießt mit einer Kanone je Stufe zurück. Sinkt er dort, haben alle gewonnen: Siegerbild für alle, und er kommt nicht wieder. Fällt die Festung, geht die Hälfte dessen verloren, was für die nächste Stufe schon eingezahlt war. Fertige Stufen bleiben. Er versucht es dann nach einer Pause erneut.
+- Wer nicht im Spiel ist, verliert nichts: Seine Bucht ist kein Ziel, und seine Zeit läuft nicht weiter, solange niemand spielt.
+- Szenenbilder: Bei seinem ersten Auftritt sehen alle seinen Steckbrief (`blackbeard.jpg`, hochkant), bei jedem weiteren das Bild „Piratenangriff“ (`piratenangriff.jpg`). Wird er versenkt, sehen alle das Siegerbild (`sieg.jpg`): nach einem abgewehrten Überfall und beim endgültigen Sieg. Der Steckbrief hängt auch über der Rangliste.
+- Fürs Erste ist er bewusst etwas schwächer eingestellt (Entscheidung des Projektinhabers), bis der Schwierigkeitsgrad im Einstellungsmenü wählbar ist.
 
 ### Basen
 - **Eigene Bucht:** Jeder baut seine eigene aus, etwa Steg, Mauer, Türme mit Kanonen, Werft (bessere Schiffe) und Taverne (mehr Crew).
@@ -93,20 +158,42 @@ Taverne und Gouverneur sind schon zu betreten, zeigen aber vorerst nur ihr Bild 
 So ist es in Etappe 4 gebaut (alles **[Vorschlag]**, die Werte stehen in `data/`):
 
 - **Buchten:** Jeder Kapitän bekommt beim ersten Anmelden eine freie Bucht an einem echten Ort: Bluefields Bay, Bucht von Guantánamo, Île de la Gonâve, Île-à-Vache, Great Inagua, Bucht von Samaná. Das Becken vor einer Bucht ist eine sichere Zone wie ein Hafenbecken.
-- **Gebäude der Bucht:** Steg (Reparatur, muss zuerst stehen), Lager (Waren sicher aufbewahren, auch wenn das Schiff sinkt), Werft (erlaubt höhere Ausbaustufen fürs Schiff), Taverne (Platz für mehr Crew), Türme (schießen auf Piraten in der Nähe, die Beute geht an den Besitzer), Mauer (wirkt erst beim großen Angriff in Etappe 6). Bezahlt wird mit Gold, Holz und Kanonen.
-- **Schiff ausbauen:** in der Werft jedes Hafens: Rumpf, Kanonen, Segel, Laderaum. Die erste Stufe geht immer, höhere Stufen brauchen die Werft in der eigenen Bucht.
+- **Gebäude der Bucht:** Haupthaus (muss zuerst stehen und begrenzt die Stufe aller anderen), Steg (Reparatur), Lager (Waren sicher aufbewahren, auch wenn das Schiff sinkt), Werft (erlaubt höhere Ausbaustufen fürs Schiff), Taverne (Platz für mehr Crew), Türme (schießen auf Piraten in der Nähe, die Beute geht an den Besitzer), Mauer (wirkt erst beim großen Angriff in Etappe 6). Bezahlt wird mit Gold, Holz und Kanonen.
+- **Schiff ausbauen:** in der Werft jedes Hafens: Rumpf, Kanonen, Segel, Laderaum. Die erste Stufe geht immer, höhere Stufen brauchen die Werft in der eigenen Bucht. Dort gibt es auch die größeren Schiffe zu kaufen (siehe „Ausbaustufen und Schiffsklassen“).
 - **Crew:** wird in der Taverne jedes Hafens angeheuert. Mit voller Crew laden die Kanonen am schnellsten nach. Wer versenkt wird, verliert einen Teil der Crew.
-- **Pirateninsel:** Die gemeinsame Insel ist Tortuga. Im Piratennest gibt es die „Festung der Piratenbande“ mit vier Ausbaustufen (Palisade, Wachtürme, Steinmauer, Große Festung). Alle zahlen dort Gold, Holz und Kanonen ein, die Beiträge sieht jeder. Ihre Schutzwirkung kommt mit dem bösen Piraten in Etappe 6.
+- **Pirateninsel:** Die gemeinsame Insel ist Tortuga. Im Piratennest gibt es die „Festung der Piratenbande“ mit drei Ausbaustufen (Palisade, Steinfestung, Große Festung). Alle zahlen dort Gold, Holz und Kanonen ein, die Beiträge sieht jeder. Ihre Schutzwirkung kommt mit dem bösen Piraten in Etappe 6.
+
+### Ausbaustufen und Schiffsklassen **[Vorschlag]**
+- Haupthaus, Taverne, Werft, Lagerhaus, Turm und Mauer haben je 3 Stufen, die gemeinsame Inselfestung ebenfalls. Der Steg hat 2 Stufen (Holz, Stein).
+- Während des Ausbaus steht dort eine Baustelle, nach einem Angriff Trümmer.
+- Die Werftstufe bestimmt die Schiffsklasse: Stufe 1 Schaluppe, Stufe 2 Brigg (Kenney-Schiff), Stufe 3 Fregatte.
+- Besondere Schiffe: Handelsschiff, Schatzgaleone, Schiff des Piratenkönigs. Alle Schiffe haben 4 Schadenszustände.
+
+Stand nach dem Zwischenschritt vor Etappe 5:
+
+- Gebaut: alle Gebäude mit ihren Stufen und Bildern, im Fenster der Bucht und auf der Seekarte. Kein Gebäude kann höher ausgebaut sein als das Haupthaus. Der steinerne Kai repariert doppelt so schnell wie der Holzsteg.
+- Gebaut: Schaluppe, Brigg und Fregatte zum Kaufen in der Werft jedes Hafens. Jeder beginnt mit der Schaluppe. Die Brigg braucht die eigene Werft auf Stufe 2, die Fregatte auf Stufe 3. Werft Stufe 1 erlaubt den Schiffsausbau bis Stufe 2. Ausbau, Crew und Ladung ziehen aufs neue Schiff um.
+- Gebaut: Handelsschiffe fahren mit dem Bild des Handelsschiffs, Patrouillen als Fregatte, Piraten als Brigg. Alle Schiffe zeigen ihre Schadenszustände und gehen als Wrack unter.
+- Gebaut: Die Festung auf Tortuga hat 3 Stufen und wächst auf der Karte mit. Davor steht dort eine Baustelle.
+- Gebaut: Patrouillen fahren unter der Flagge ihres Hafens mit den Segeln ihrer Nation (England, Spanien, Frankreich, Holland; Ergänzungspaket „Schiffe der vier Nationen“). Über den Häfen weht die Flagge.
+- Für später aus dem Ergänzungspaket: Handelsschiffe je Nation (sinnvoll mit den Kaperbriefen, Etappe 5 oder 6), das Linienschiff als größtes Schiff (braucht eine eigene Kollisionsform, z. B. als Geleit der Schatzflotte), Wappen und Kartenpunkte der Nationen.
+- Gebaut in Etappe 5: die Schatzgaleone als Herz der Schatzflotte.
+- Noch nicht gebaut: Bauzeit mit Baustelle für Gebäude der Bucht (gebaut wird sofort), Trümmer nach Angriffen (Etappe 6), Schiff des Piratenkönigs (Etappe 6).
 
 ### Szenenbilder und Zwischensequenzen **[Vorschlag]**
 - **Szenenbilder:** Bei Ereignissen erscheint ein großes Bild mit kurzem Text, z. B. Schatz gefunden, Schatzflotte gesichtet, Verwandter gerettet, Basis angegriffen. Leichte Bewegung durch verschobene Bildebenen, Zoom und Partikel.
-- **3D-Sequenzen:** Nur für wenige große Momente, z. B. Auftritt des bösen Piraten, Endkampf, Sieg. Kurz, etwa 5 bis 15 Sekunden.
+- ~~3D-Sequenzen~~ Gestrichen (Entscheidung des Projektinhabers). Stattdessen bewegen sich die Szenenbilder leicht. Gebaut ist ein langsames Heranfahren, Funkeln und treibende Wolken können noch dazukommen.
 - Alles ist überspringbar. Das Spiel läuft auf dem Server weiter, deshalb ist ein Schiff geschützt, solange sein Spieler eine Szene sieht.
 - Bei gemeinsamen Ereignissen sehen alle Beteiligten die Szene gleichzeitig.
 
 ### Spielende **[Vorschlag]**
 - Wird der böse Pirat besiegt, gewinnen alle.
 - Zusätzlich gibt es eine Rangliste nach Ruhm: Beute, Basis, Beiträge zur Insel, gefundene Verwandte.
+
+So ist es in Etappe 6 gebaut: Die Rangliste (Taste `R`) zählt Ruhm aus Beute, Taten (versenkte Piraten, Schätze, gerettete Verwandte, Schatzgaleonen, Siege über den bösen Piraten), dem Ausbau der Bucht und den Beiträgen zur Pirateninsel. Die Gewichte stehen in `data/campaign.json` unter `fame`. Nach dem Sieg läuft das Spiel als freies Spiel weiter. Ein neues Spiel beginnt, wenn man den Spielstand löscht.
+
+### Einstellungsmenü **[als Nächstes]**
+Nach Etappe 6 kommt ein Einstellungsmenü dazu. Was hinein soll, ist entschieden und steht in `NAECHSTE_SCHRITTE.md`. Das Symbol dafür (Steuerrad) liegt schon bereit: `client/public/assets/symbole/einstellungen.webp`.
 
 ## 3. Technik
 
@@ -115,7 +202,7 @@ So ist es in Etappe 4 gebaut (alles **[Vorschlag]**, die Werte stehen in `data/`
 | Engine | Phaser (Open Source, MIT-Lizenz), aktuelle stabile Version |
 | Sprache | TypeScript für Client und Server |
 | Build | Vite für den Client |
-| 3D-Sequenzen | Three.js in einer eigenen Ebene über dem Phaser-Spiel, erst ab Etappe 6 |
+| ~~3D-Sequenzen~~ | Gestrichen, siehe „Szenenbilder und Zwischensequenzen“ |
 | Netzwerk | WebSocket mit dem Paket `ws`, Nachrichten als JSON |
 | Server | Node.js (LTS) unter Linux im Homelab, liefert auch die Webseite aus |
 | Clients | Browser, vor allem Firefox, unter Windows und Linux |
@@ -147,6 +234,8 @@ So ist es in Etappe 4 gebaut (alles **[Vorschlag]**, die Werte stehen in `data/`
 package.json
 client/
   public/assets/kenney_pirate_pack/
+  public/assets/piratenspiel/
+  public/assets/szenen/
   src/       Phaser-Szenen, Eingabe, Anzeige, Kamera
 server/
   src/       Spielregeln, Simulation, Speichern
@@ -161,14 +250,19 @@ tests/
 - Über 190 Sprites von oben: Schiffe, Landkacheln, Objekte und Teile für Forts.
 - Lizenz CC0. Namensnennung ist nicht nötig, wir nennen Kenney trotzdem im Abspann.
 - Das Paket selbst herunterladen und nach `client/public/assets/kenney_pirate_pack/` entpacken.
-- Für 3D-Sequenzen: Kenney Pirate Kit (3D-Modelle, CC0), https://kenney.nl/assets/pirate-kit
-- Szenenbilder (Startbild, Stadtbilder der Nationen, Piratennest, Hafen, Taverne, Empfang beim Gouverneur): vom Projektinhaber bereitgestellt, liegen in `client/public/assets/szenen/`.
+- Eigene Ergänzung `Piratenspiel-Assets` im gleichen Stil: Landschaften, Schatzorte, Schiffe, Gebäude mit Ausbaustufen, Symbole, Oberfläche und animierte Effekte. Liegt entpackt in `client/public/assets/piratenspiel/`, die `LIESMICH.md` darin beachten. Zuordnung der Ausbaustufen in `ausbau.json`, Animationen in `animationen.json`. Getestet mit Phaser 4.3.0.
+- Aus dem Paket werden bisher benutzt: Schiffe, Gebäude, Landschaftsflächen, Bäume und Berge, Stege und Kais, Flaggen, Windrose, Warensymbole und die Animationen für Kielwasser, Mündungsfeuer, Treffer, Einschlag, Explosion, Untergang und Feuer. Seit Etappe 5 auch Landmarken, Flaschenpost, Kartenteile, Schatzkreuz und Truhe. Noch nicht benutzt: Ereignisse auf See (Strudel, Krake, Treibgut), Wege, Tafeln und Knöpfe.
+- Szenenbilder: eigene Grafiken im Format 16:9 in `client/public/assets/szenen/`, vom Projektinhaber bereitgestellt. Vorhanden: Startbild, Stadtbilder der Nationen, Piratennest, Hafen, Taverne, Empfang beim Gouverneur, Piratenbucht, Piratenkönig, Schatzsuche, Verwandte gefunden (weiblich und männlich), Schatzgaleone, Piratenangriff, dazu hochkant der Steckbrief von Blackbeard und je ein Kaperbrief für England, Spanien, Frankreich und Holland. Eigene Symbole (Schatzkarte, Einstellungen) liegen in `client/public/assets/symbole/`. Schaltflächen und Aktionen legt das Spiel als eigene Ebene über das Bild.
 
-### Ton **[Vorschlag]**
+### Ton
 
-- Musik: Free Pirate Game Music Pack von alkakrab, https://alkakrab.itch.io/free-pirate-game-music-pack. Lizenz vor dem Einbau auf der Seite prüfen (Nutzung, Namensnennung, Weitergabe im Repo).
-- Geräusche (Kanone, Wellen, Münzen, Treffer): frei verwendbare Pakete suchen, am liebsten CC0 wie bei den Grafiken.
-- Ton gehört zu keiner Etappe fest dazu. Sinnvoll frühestens mit Etappe 3 (Kampf). Dateien selbst herunterladen und nach `client/public/assets/` legen, nichts wird aus dem Internet nachgeladen.
+- Musik: Free Pirate Game Music Pack von AlkaKrab, https://alkakrab.itch.io/free-pirate-game-music-pack. Acht Stücke, je eines oder zwei für jeden Anlass: offene See, Hafen, Taverne, eigene Bucht, Kampf, Blackbeard unterwegs, Überfall.
+- Die Lizenz erlaubt die Nutzung in Spielen, aber nicht die Weitergabe der Dateien, und verlangt für quelloffene Spiele eine Erlaubnis des Urhebers. Deshalb liegt die Musik nicht im Repository, sondern im Ordner `musik/`, den Git auslässt. Wer das Spiel aufsetzt, legt die Dateien selbst dort hinein (`musik/LIESMICH.md`). Ohne Dateien läuft das Spiel ohne Musik.
+- Geräusche: Kenney Interface Sounds und Kenney Impact Sounds (beide CC0), im Repository unter `client/public/assets/ton/kenney/`. Kanonen, Treffer, Einschläge, sinkende Schiffe, Graben, Schiffsglocke bei Gefahr, Münzen, Klicks.
+- Geräusche auf See sind umso leiser, je weiter sie vom eigenen Schiff entfernt sind.
+- Ton an oder aus: Knopf unten rechts oder Taste `T`. Die Wahl merkt sich der Browser. Getrennte Lautstärke für Musik und Geräusche kommt mit dem Einstellungsmenü.
+- Nichts wird aus dem Internet nachgeladen.
+- Noch nicht gebaut: Wellen und Wind als Dauergeräusch, eigene Geräusche für Wasser (das Paket hat keine).
 
 ## 5. Etappen
 
@@ -196,17 +290,23 @@ Eigene Bucht und gemeinsame Pirateninsel mit Ausbaustufen.
 ### Etappe 5: Gemeinsame Aufgaben
 Schatzflotte, Kartenteile, gleichmäßige Beuteteilung, erste Szenenbilder.
 
+Gebaut: Schatzkarte in drei Teilen mit Schatzorten und Graben, Hilferuf verschollener Verwandter, Schatzflotte, Gerüchte und gesuchte Waren, Szenenbilder „Schatz gefunden“ und „Verwandte gefunden“, Piratenkönig im Piratennest. Auf Etappe 6 verschoben: Kaperbriefe und Ansehen bei den Nationen, Aufträge vom Gouverneur.
+
 ### Etappe 6: Der böse Pirat
-Wachsende Bedrohung, Angriffe auf Basen, Endkampf, Rangliste, 3D-Sequenzen.
+Wachsende Bedrohung, Angriffe auf Basen, Endkampf, Rangliste.
+
+Gebaut: Blackbeard mit Überfällen auf Buchten und Häfen, Endkampf vor der Pirateninsel, Rangliste, Ansehen und Kaperbriefe, Szenenbild für die Schatzflotte. Die 3D-Sequenzen sind gestrichen. Offen für danach: Einstellungsmenü, Ton, eigene Aufträge vom Gouverneur, mehr Häfen (auch ein holländischer).
 
 ## 6. Offene Fragen
 
-- Wie alt sind die Spieler?
+- ~~Wie alt sind die Spieler?~~ Beantwortet: von 8 bis 99 Jahren. Das Spiel muss für Achtjährige lesbar und schaffbar sein und Erwachsenen trotzdem Spaß machen.
 - ~~Woher kommen die Szenenbilder?~~ Beantwortet: Der Projektinhaber stellt sie bereit.
-- Wie lang soll eine Partie sein: ein Abend oder eine Kampagne über Wochen?
-- Dürfen Spieler sich gegenseitig angreifen, auch in ihrer Bucht?
+- ~~Wie lang soll eine Partie sein?~~ Beantwortet: in der Vorgabe zwei bis drei Abende, beim neuen Spiel wählbar (kurz, mittel, lang).
+- ~~Dürfen Spieler sich gegenseitig angreifen, auch in ihrer Bucht?~~ Beantwortet: in der Vorgabe nicht. Der Spielleiter kann es im Menü einschalten, aber nie in Häfen und Buchten.
 
 Keine dieser Fragen blockiert Etappe 1.
+
+Alle Entscheidungen nach Etappe 6, die Reihenfolge der nächsten Schritte, Ideen für Verbesserungen und der Entwurf für das Einstellungsmenü stehen in `NAECHSTE_SCHRITTE.md`.
 
 ## 7. Startauftrag für Claude Code
 

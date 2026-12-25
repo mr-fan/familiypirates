@@ -214,8 +214,7 @@ body {
   gap: 8px;
 }
 
-#port-foot button,
-.port-choices button {
+#port-foot button {
   border: 3px solid #8a5a2b;
   border-radius: 10px;
   font: inherit;
@@ -242,50 +241,6 @@ body {
 
 #port-foot #port-leave:hover {
   background: #a93725;
-}
-
-#port-overview {
-  position: absolute;
-  right: 1.6%;
-  bottom: 2.6%;
-  left: 1.6%;
-  padding: 12px 16px 14px;
-}
-
-#port-info {
-  margin: 0 0 10px;
-  font-size: 16px;
-  font-style: italic;
-  line-height: 1.35;
-}
-
-.port-choices {
-  display: flex;
-  justify-content: center;
-  gap: 14px;
-}
-
-.port-choices button {
-  min-width: 170px;
-  padding: 9px 18px;
-  background: #2f7d4f;
-  font-size: 20px;
-  color: #fff;
-}
-
-.port-choices button:hover {
-  background: #25653f;
-}
-
-.port-choices button[hidden] {
-  display: none;
-}
-
-.port-choices small {
-  display: block;
-  font-size: 13px;
-  font-weight: 500;
-  opacity: 0.9;
 }
 
 /* Handelsposten: rechts im Hafenbild. */
@@ -717,19 +672,886 @@ body {
   text-align: center;
 }
 
-.bay-columns {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-items: start;
-  gap: 14px;
-}
-
-.bay-columns .parchment {
-  padding: 12px 16px;
-}
-
 .bay-status {
   margin: 0 0 6px;
   font-size: 16px;
   font-weight: 600;
+}
+
+/* Bilder in den Zeilen für Gebäude, Ausbau und Schiffe */
+.build-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.build-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.build-picture {
+  flex: none;
+  width: 60px;
+  height: 60px;
+  object-fit: contain;
+}
+
+.build-picture.unbuilt {
+  opacity: 0.35;
+  filter: grayscale(0.6);
+}
+
+.ship-picture {
+  flex: none;
+  width: 44px;
+  height: 78px;
+  object-fit: contain;
+  /* Die Schiffsbilder zeigen mit dem Bug nach unten. */
+  transform: rotate(180deg);
+}
+
+.build-panel h4 {
+  margin: 6px 0 2px;
+  padding-bottom: 2px;
+  border-bottom: 2px solid #8a5a2b;
+  font-size: 15px;
+  text-align: left;
+  color: #8a5a2b;
+}
+
+.symbol {
+  width: 22px;
+  height: 22px;
+  margin-right: 6px;
+  vertical-align: -5px;
+}
+
+/* Die eigene Bucht mit ihrem Bild */
+#bay-card {
+  position: relative;
+  width: min(96vw, calc((100vh - 28px) * 16 / 9), 1344px);
+  aspect-ratio: 16 / 9;
+  max-height: none;
+  overflow: hidden;
+  padding: 0;
+  background: #24170d url('/assets/szenen/bucht.jpg') center / cover no-repeat;
+}
+
+.bay-top {
+  position: absolute;
+  top: 2.2%;
+  right: 1.6%;
+  left: 1.6%;
+  margin: 0;
+}
+
+#bay-message {
+  position: absolute;
+  top: 2.2%;
+  left: 50%;
+  z-index: 2;
+  max-width: 36%;
+  margin: 0;
+  transform: translateX(-50%);
+}
+
+/* Schilder in den Szenenbildern: Ein Klick führt in einen Raum oder klappt eine Tafel auf. */
+.spot {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: none;
+  transform: translate(-50%, -50%);
+  font: inherit;
+  cursor: pointer;
+}
+
+.spot-circle {
+  display: grid;
+  place-items: center;
+  width: clamp(44px, 5vw, 62px);
+  aspect-ratio: 1;
+  border: 3px solid #8a5a2b;
+  border-radius: 50%;
+  background: rgba(251, 233, 198, 0.95);
+  box-shadow: 0 0 0 4px rgba(255, 243, 166, 0.55), 0 4px 12px rgba(0, 0, 0, 0.5);
+  animation: spot-glow 1.8s ease-in-out infinite;
+}
+
+.spot-circle .symbol {
+  width: 66%;
+  height: 66%;
+  margin: 0;
+  object-fit: contain;
+}
+
+.spot-label {
+  padding: 2px 10px;
+  border: 2px solid #8a5a2b;
+  border-radius: 9px;
+  background: rgba(251, 233, 198, 0.95);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+  font-size: clamp(13px, 1.3vw, 16px);
+  font-weight: 700;
+  white-space: nowrap;
+  color: #3b2a1a;
+}
+
+.spot:hover .spot-circle,
+.spot:focus-visible .spot-circle {
+  background: #fff3a6;
+  transform: scale(1.12);
+}
+
+.spot:hover .spot-label,
+.spot:focus-visible .spot-label {
+  background: #fff3a6;
+}
+
+@keyframes spot-glow {
+  50% {
+    box-shadow: 0 0 0 9px rgba(255, 243, 166, 0.3), 0 4px 12px rgba(0, 0, 0, 0.5);
+  }
+}
+
+/* Tafeln liegen über den Schildern und lassen sich mit dem Kreuz wieder zuklappen. */
+#port-card .parchment,
+#bay-card .parchment {
+  z-index: 2;
+}
+
+.panel-close {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 2px solid #8a5a2b;
+  border-radius: 50%;
+  background: #fbe9c6;
+  font: inherit;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  color: #8a5a2b;
+  cursor: pointer;
+}
+
+.panel-close:hover {
+  background: #fff3a6;
+}
+
+/* Der Satz über die Stadt: ein schmaler Streifen am unteren Bildrand. */
+#port-info {
+  position: absolute;
+  bottom: 2.4%;
+  left: 50%;
+  width: max-content;
+  max-width: 62%;
+  margin: 0;
+  padding: 6px 16px;
+  transform: translateX(-50%);
+  font-size: 15px;
+  font-style: italic;
+  line-height: 1.3;
+}
+
+/* Bucht: Das Lager klappt links am Steg auf, die Gebäude rechts bei den Hütten. */
+#bay-store,
+#bay-build {
+  position: absolute;
+  top: 13%;
+  max-height: 84%;
+  overflow-y: auto;
+  padding: 12px 16px;
+}
+
+#bay-store {
+  left: 1.6%;
+  width: min(42%, 520px);
+}
+
+#bay-build {
+  right: 1.6%;
+  width: min(46%, 600px);
+}
+
+/* Schatzkarte: Knopf am Bildrand */
+#map-button {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 8px;
+  border: 3px solid #8a5a2b;
+  border-radius: 12px;
+  background: rgba(251, 233, 198, 0.95);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  color: #3b2a1a;
+  cursor: pointer;
+}
+
+#map-button[hidden] {
+  display: none;
+}
+
+#map-button:hover {
+  background: #fff3d6;
+}
+
+#map-button.complete {
+  border-color: #b3261e;
+  background: #fff3a6;
+  animation: spot-glow 1.8s ease-in-out infinite;
+}
+
+#map-button img {
+  width: 30px;
+  height: 30px;
+}
+
+#map-button kbd {
+  padding: 1px 7px;
+  border: 2px solid #8a5a2b;
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+}
+
+/* Hinweis vor einem Schatzort: wie die Hinweise vor Hafen und Bucht */
+#dig-hint {
+  position: fixed;
+  bottom: 56px;
+  left: 50%;
+  z-index: 3;
+  transform: translateX(-50%);
+}
+
+#dig-hint[hidden] {
+  display: none;
+}
+
+#dig-hint button {
+  max-width: 90vw;
+  padding: 10px 22px;
+  border: 3px solid #8a5a2b;
+  border-radius: 12px;
+  background: #fbe9c6;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 600;
+  color: #3b2a1a;
+  cursor: pointer;
+}
+
+#dig-hint button:enabled:hover {
+  background: #fff3d6;
+}
+
+#dig-hint button:disabled {
+  opacity: 0.92;
+  cursor: default;
+}
+
+/* Schatzkarte: das Fenster */
+#map {
+  background: rgba(10, 30, 45, 0.82);
+  z-index: 6;
+}
+
+#map-card {
+  position: relative;
+  width: min(94vw, 900px);
+  max-height: calc(100vh - 28px);
+  overflow-y: auto;
+  padding: 18px 22px 20px;
+}
+
+#map-card h2 {
+  margin: 0 0 6px;
+  font-size: 26px;
+}
+
+#map-intro {
+  margin: 0 auto 12px;
+  max-width: 700px;
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+#map-message {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #a12514;
+}
+
+#map-pieces {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.map-piece {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 10px;
+  border: 2px dashed #b89868;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.map-piece.mine {
+  border: 3px solid #8a5a2b;
+  background: #fff8e3;
+}
+
+.map-piece img {
+  height: 86px;
+}
+
+.map-piece img.missing {
+  opacity: 0.3;
+  filter: grayscale(1);
+}
+
+.map-piece strong {
+  font-size: 18px;
+}
+
+.map-piece p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+.map-piece .map-hint {
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: #f3deb0;
+  font-size: 16px;
+  font-style: italic;
+  font-weight: 600;
+}
+
+.map-piece button {
+  padding: 6px 12px;
+  border: 2px solid #1f5e3a;
+  border-radius: 8px;
+  background: #2f7d4f;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+}
+
+.map-piece button:disabled {
+  border-color: #b9ab94;
+  background: #cfc4b0;
+  cursor: default;
+}
+
+#map-goal {
+  margin: 14px 0 0;
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+#map-goal.complete {
+  padding: 10px 14px;
+  border: 3px solid #b3261e;
+  border-radius: 10px;
+  background: #fff3a6;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+/* Szenenbild */
+#scene {
+  background: rgba(10, 30, 45, 0.9);
+  z-index: 8;
+}
+
+#scene-card {
+  position: relative;
+  width: min(96vw, calc((100vh - 28px) * 16 / 9), 1344px);
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 4px solid #8a5a2b;
+  border-radius: 14px;
+  background: #24170d center / cover no-repeat;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
+}
+
+#scene-title {
+  position: absolute;
+  top: 3%;
+  left: 50%;
+  margin: 0;
+  padding: 8px 28px;
+  transform: translateX(-50%);
+  font-size: clamp(22px, 3vw, 36px);
+  white-space: nowrap;
+}
+
+#scene-foot {
+  position: absolute;
+  right: 12%;
+  bottom: 4%;
+  left: 12%;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 18px;
+  text-align: left;
+}
+
+#scene-foot p {
+  flex: 1;
+  margin: 0;
+  font-size: clamp(15px, 1.5vw, 19px);
+  line-height: 1.4;
+}
+
+/* Bilder mit eigenem Spruchband: keine Tafel mit Überschrift, der Text weicht dem Band aus. */
+#scene-card.own-banner #scene-title {
+  display: none;
+}
+
+#scene-card.text-on-top #scene-foot {
+  top: 3%;
+  bottom: auto;
+}
+
+#scene-next {
+  flex: none;
+  padding: 10px 22px;
+  border: 3px solid #1f5e3a;
+  border-radius: 10px;
+  background: #2f7d4f;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  color: #fff;
+  cursor: pointer;
+}
+
+#scene-next:hover {
+  background: #25653f;
+}
+
+/* Gerüchte und Aufgaben */
+.rumours {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.rumours li {
+  margin: 0 0 8px;
+  padding: 6px 10px;
+  border-left: 4px solid #8a5a2b;
+  background: rgba(255, 255, 255, 0.4);
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+.piece-offer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #e2c99a;
+  font-size: 16px;
+  text-align: left;
+}
+
+.piece-offer button {
+  flex: none;
+  padding: 7px 14px;
+  border: 2px solid #1f5e3a;
+  border-radius: 8px;
+  background: #2f7d4f;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+}
+
+.piece-offer button:disabled {
+  border-color: #b9ab94;
+  background: #cfc4b0;
+  cursor: default;
+}
+
+/* Gesuchte Ware im Handelsposten */
+tr.wanted td.good::after {
+  content: 'gesucht!';
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 8px;
+  background: #b3261e;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+}
+
+/* Der böse Pirat ist unterwegs */
+#boss-banner {
+  max-width: min(86vw, 720px);
+  padding: 8px 20px;
+  border: 3px solid #5c0f0a;
+  border-radius: 10px;
+  background: #a3211a;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+  font-size: 17px;
+  font-weight: 700;
+  text-align: center;
+  color: #fff3d6;
+}
+
+#boss-banner[hidden] {
+  display: none;
+}
+
+/* Rangliste: Knopf über dem Knopf für die Schatzkarte, und das Fenster */
+#rank-button {
+  position: fixed;
+  right: 14px;
+  bottom: 68px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 8px;
+  border: 3px solid #8a5a2b;
+  border-radius: 12px;
+  background: rgba(251, 233, 198, 0.95);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  color: #3b2a1a;
+  cursor: pointer;
+}
+
+#rank-button[hidden] {
+  display: none;
+}
+
+#rank-button:hover {
+  background: #fff3d6;
+}
+
+#rank-button img {
+  width: 30px;
+  height: 30px;
+}
+
+#rank-button kbd {
+  padding: 1px 7px;
+  border: 2px solid #8a5a2b;
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+}
+
+#map-button img {
+  width: 38px;
+  height: 38px;
+  margin: -4px 0;
+}
+
+#ranking {
+  background: rgba(10, 30, 45, 0.82);
+  z-index: 6;
+}
+
+#rank-card {
+  position: relative;
+  width: min(96vw, 980px);
+  max-height: calc(100vh - 28px);
+  overflow-y: auto;
+  padding: 18px 22px 20px;
+}
+
+#rank-card h2 {
+  margin: 0 0 6px;
+  font-size: 26px;
+}
+
+#rank-threat {
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #8c1f14;
+}
+
+#rank-card table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+#rank-card th {
+  padding: 4px 8px;
+  border-bottom: 2px solid #8a5a2b;
+  font-size: 14px;
+}
+
+#rank-card td {
+  padding: 7px 8px;
+  border-bottom: 1px solid #e2c99a;
+  font-size: 16px;
+}
+
+#rank-card tr.self td {
+  background: #fff3a6;
+}
+
+#rank-card .rank-name {
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+}
+
+#rank-card .rank-name img {
+  height: 26px;
+  margin-right: 8px;
+  vertical-align: -7px;
+}
+
+#rank-card .rank-fame {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+#rank-card .rank-deeds {
+  font-size: 14px;
+  text-align: left;
+}
+
+/* Gouverneur: Ansehen, Kaperbrief, Begnadigung */
+#port-governor {
+  max-height: 80%;
+  overflow-y: auto;
+}
+
+.reputation {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 10px 0 4px;
+  font-size: 15px;
+  text-align: left;
+}
+
+.reputation .bar {
+  position: relative;
+  height: 14px;
+  border: 2px solid #8a5a2b;
+  border-radius: 7px;
+  background: linear-gradient(90deg, #e9b3a9 0 50%, #cfe8c4 50% 100%);
+}
+
+.reputation .bar i {
+  position: absolute;
+  top: -5px;
+  width: 6px;
+  height: 20px;
+  margin-left: -3px;
+  border: 2px solid #3b2a1a;
+  border-radius: 3px;
+  background: #fff3a6;
+}
+
+.reputation .bad {
+  font-weight: 700;
+  color: #a12514;
+}
+
+.reputation .good {
+  font-weight: 700;
+  color: #1f6e3a;
+}
+
+/* Szenenbild hochkant (Kaperbriefe): Bild links, Text rechts */
+#scene-image[hidden] {
+  display: none;
+}
+
+#scene-card.portrait {
+  /* Feste Höhe, an der sich das Bild ausrichtet. Sonst schaukeln sich Bild und Text gegenseitig hoch. */
+  --scene-height: min(calc(100vh - 36px), 900px);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: min(96vw, 1040px);
+  height: var(--scene-height);
+  aspect-ratio: auto;
+  background: #f3deb0;
+}
+
+#scene-card.portrait #scene-image {
+  grid-row: 1 / 4;
+  width: auto;
+  height: var(--scene-height);
+  max-width: 58vw;
+  object-fit: cover;
+  border-right: 4px solid #8a5a2b;
+}
+
+#scene-card.portrait #scene-title,
+#scene-card.portrait #scene-foot {
+  position: static;
+  transform: none;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+#scene-card.portrait #scene-title {
+  grid-column: 2;
+  grid-row: 1;
+  margin: 24px 18px 0;
+  white-space: normal;
+  font-size: clamp(22px, 2.6vw, 32px);
+}
+
+#scene-card.portrait #scene-foot {
+  grid-column: 2;
+  grid-row: 3;
+  flex-direction: column;
+  align-items: stretch;
+  margin: 0 6px 14px;
+}
+
+/* Steckbrief des bösen Piraten über der Rangliste */
+#rank-wanted {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border: 2px solid #8c1f14;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.35);
+  text-align: left;
+}
+
+#rank-wanted img {
+  flex: none;
+  height: 96px;
+  border: 2px solid #3b2a1a;
+  border-radius: 6px;
+}
+
+#rank-wanted #rank-threat {
+  margin: 0;
+}
+
+/* Szenenbilder leben ein wenig: Das Bild fährt ganz langsam heran. */
+#scene-card:not(.portrait) {
+  animation: scene-drift 26s ease-in-out infinite alternate;
+}
+
+#scene-card.portrait #scene-image {
+  animation: scene-breathe 20s ease-in-out infinite alternate;
+  transform-origin: 50% 35%;
+}
+
+@keyframes scene-drift {
+  from {
+    background-size: 100% auto;
+    background-position: 50% 50%;
+  }
+
+  to {
+    background-size: 108% auto;
+    background-position: 46% 42%;
+  }
+}
+
+@keyframes scene-breathe {
+  from {
+    transform: scale(1);
+  }
+
+  to {
+    transform: scale(1.05);
+  }
+}
+
+/* Wer im Betriebssystem weniger Bewegung eingestellt hat, bekommt ruhige Bilder. */
+@media (prefers-reduced-motion: reduce) {
+  #scene-card,
+  #scene-card.portrait #scene-image {
+    animation: none;
+  }
+}
+
+/* Ton an oder aus: kleiner Knopf über der Rangliste */
+#sound-button {
+  position: fixed;
+  right: 14px;
+  bottom: 122px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border: 3px solid #8a5a2b;
+  border-radius: 12px;
+  background: rgba(251, 233, 198, 0.95);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: #3b2a1a;
+  cursor: pointer;
+}
+
+#sound-button[hidden] {
+  display: none;
+}
+
+#sound-button:hover {
+  background: #fff3d6;
+}
+
+#sound-button.off {
+  opacity: 0.75;
+  color: #6d5a43;
+}
+
+#sound-button kbd {
+  padding: 1px 7px;
+  border: 2px solid #8a5a2b;
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
 }

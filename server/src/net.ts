@@ -8,10 +8,13 @@ import {
   PROTOCOL_VERSION,
   parseClientMsg,
   type ErrorCode,
+  type MusicList,
   type ServerMsg,
 } from '../../shared/protocol.ts';
+import type { DiplomacyProblem } from './diplomacy.ts';
 import type { EconomyProblem } from './economy.ts';
 import type { Game, TradeProblem } from './game.ts';
+import type { QuestProblem } from './quests.ts';
 
 const ERROR_TEXT: Record<ErrorCode, string> = {
   name: 'Bitte gib einen Namen ein.',
@@ -29,6 +32,7 @@ const TRADE_TEXT: Record<TradeProblem, string> = {
   gold: 'Dafür reicht dein Gold nicht.',
   space: 'Dein Laderaum ist voll.',
   nothing: 'Davon hast du nichts an Bord.',
+  closed: 'Der Handelsposten ist geplündert und noch geschlossen.',
 };
 
 const ECONOMY_TEXT: Record<EconomyProblem, string> = {
@@ -37,8 +41,9 @@ const ECONOMY_TEXT: Record<EconomyProblem, string> = {
   bay: 'Dafür musst du in deiner eigenen Bucht liegen.',
   unknown: 'Das gibt es hier nicht.',
   max: 'Das ist schon ganz ausgebaut.',
-  werft: 'Dafür ist deine Werft noch zu klein. Baue sie in deiner Bucht aus.',
-  steg: 'Baue zuerst den Steg.',
+  werft: 'Dafür ist die Werft in deiner Bucht noch zu klein.',
+  haupthaus: 'Baue zuerst dein Haupthaus weiter aus.',
+  sameShip: 'Dieses Schiff fährst du schon.',
   gold: 'Dafür reicht dein Gold nicht.',
   goods: 'Dir fehlen Waren im Laderaum.',
   crewFull: 'Deine Crew ist vollzählig.',
@@ -49,6 +54,29 @@ const ECONOMY_TEXT: Record<EconomyProblem, string> = {
   island: 'Einzahlen kannst du nur auf der Pirateninsel.',
   done: 'Die Pirateninsel ist fertig ausgebaut.',
   notNeeded: 'Das wird gerade nicht gebraucht.',
+};
+
+const QUEST_TEXT: Record<QuestProblem, string> = {
+  offline: 'Du bist gerade nicht auf See.',
+  noHunt: 'Gerade ist keine Schatzkarte im Umlauf.',
+  port: 'Dafür musst du in einem Hafen liegen.',
+  notForSale: 'Hier wird kein Kartenteil angeboten.',
+  gold: 'Dafür reicht dein Gold nicht.',
+  notYours: 'Dieses Kartenteil hast du nicht.',
+  unknown: 'Diesen Kapitän gibt es gerade nicht auf See.',
+  far: 'Ihr seid zu weit auseinander. Fahrt näher zusammen.',
+  incomplete: 'Zum Graben brauchst du alle drei Teile der Karte.',
+  wrongPlace: 'Hier ist nichts vergraben. Sieh noch einmal auf deine Karte.',
+};
+
+const DIPLOMACY_TEXT: Record<DiplomacyProblem, string> = {
+  offline: 'Du bist gerade nicht auf See.',
+  noGovernor: 'Das geht nur in einem Hafen, in dem eine Nation Kaperbriefe ausstellt.',
+  reputation: 'Dein Ansehen hier ist im Minus. Lass dich zuerst begnadigen.',
+  hasLetter: 'Diesen Kaperbrief hast du schon.',
+  enemyLetter: 'Du fährst schon für die Feinde dieser Nation.',
+  gold: 'Dafür reicht dein Gold nicht.',
+  notNeeded: 'Du hast hier nichts zu büßen.',
 };
 
 /** Mehr Nachrichten pro Sekunde werden verworfen. */
@@ -74,7 +102,7 @@ export interface Net {
   readonly stats: { dropped: number };
 }
 
-export function attachNet(httpServer: HttpServer, game: Game, log: (line: string) => void): Net {
+export function attachNet(httpServer: HttpServer, game: Game, log: (line: string) => void, music: MusicList): Net {
   const wss = new WebSocketServer({
     server: httpServer,
     path: '/ws',
@@ -119,6 +147,9 @@ export function attachNet(httpServer: HttpServer, game: Game, log: (line: string
     let rosterChanged = false;
     let baysChanged = false;
     let islandChanged = false;
+    let questsChanged = false;
+    let bossChanged = false;
+    let rankingChanged = false;
     const youChanged = new Set<number>();
     for (const event of game.drainEvents()) {
       switch (event.type) {
@@ -131,11 +162,26 @@ export function attachNet(httpServer: HttpServer, game: Game, log: (line: string
         case 'island':
           islandChanged = true;
           break;
+        case 'quests':
+          questsChanged = true;
+          break;
+        case 'boss':
+          bossChanged = true;
+          break;
+        case 'ranking':
+          rankingChanged = true;
+          break;
         case 'you':
           youChanged.add(event.playerId);
           break;
         case 'toast':
           sendTo(event.playerId, { type: 'toast', text: event.text });
+          break;
+        case 'toastAll':
+          broadcast({ type: 'toast', text: event.text });
+          break;
+        case 'scene':
+          sendTo(event.playerId, { type: 'scene', picture: event.picture, title: event.title, text: event.text });
           break;
         case 'fired':
           sendTo(event.playerId, { type: 'fired', side: event.side, reloadMs: event.reloadMs });
@@ -153,6 +199,10 @@ export function attachNet(httpServer: HttpServer, game: Game, log: (line: string
     if (baysChanged) broadcast({ type: 'bays', bays: game.economy.bayInfos() });
     const island = islandChanged ? game.economy.islandInfo() : null;
     if (island) broadcast({ type: 'island', island });
+    if (questsChanged) broadcast({ type: 'quests', quests: game.quests.info() });
+    if (bossChanged) broadcast({ type: 'boss', boss: game.boss.info() });
+    // Auch Bauen und Einzahlen bringen Ruhm.
+    if (rankingChanged || baysChanged || islandChanged) broadcast({ type: 'ranking', ranking: game.ranking() });
     for (const id of youChanged) {
       const player = game.getPlayer(id);
       if (player) sendTo(id, { type: 'you', you: game.youState(player) });
@@ -197,6 +247,37 @@ export function attachNet(httpServer: HttpServer, game: Game, log: (line: string
       return;
     }
 
+    if (msg.type === 'buyPiece' || msg.type === 'sellPiece' || msg.type === 'givePiece' || msg.type === 'dig') {
+      // Schatzkarte: Bei Erfolg meldet das Spiel die Änderung selbst, hier kommt nur die Absage.
+      const player = conn.playerId === null ? undefined : game.getPlayer(conn.playerId);
+      if (!player) {
+        stats.dropped++;
+        return;
+      }
+      const quests = game.quests;
+      const result =
+        msg.type === 'buyPiece'
+          ? quests.buyPiece(player)
+          : msg.type === 'sellPiece'
+            ? quests.sellPiece(player, msg.piece)
+            : msg.type === 'givePiece'
+              ? quests.givePiece(player, msg.piece, msg.to)
+              : quests.dig(player);
+      if (!result.ok) send(ws, { type: 'failed', text: QUEST_TEXT[result.problem] });
+      return;
+    }
+
+    if (msg.type === 'buyLetter' || msg.type === 'pardon') {
+      const player = conn.playerId === null ? undefined : game.getPlayer(conn.playerId);
+      if (!player) {
+        stats.dropped++;
+        return;
+      }
+      const result = msg.type === 'buyLetter' ? game.diplomacy.buyLetter(player) : game.diplomacy.pardon(player);
+      if (!result.ok) send(ws, { type: 'failed', text: DIPLOMACY_TEXT[result.problem] });
+      return;
+    }
+
     if (msg.type !== 'join') {
       // Ausbau, Crew, Bucht und Pirateninsel. Bei Erfolg meldet das Spiel die
       // Änderung selbst (Ereignis 'you'), hier kommt nur die Absage.
@@ -209,7 +290,9 @@ export function attachNet(httpServer: HttpServer, game: Game, log: (line: string
       const result =
         msg.type === 'upgrade'
           ? economy.upgradeShip(player, msg.id)
-          : msg.type === 'hire'
+          : msg.type === 'buyShip'
+            ? economy.buyShip(player, msg.id)
+            : msg.type === 'hire'
             ? economy.hire(player, msg.amount)
             : msg.type === 'build'
               ? economy.build(player, msg.id)
@@ -260,9 +343,15 @@ export function attachNet(httpServer: HttpServer, game: Game, log: (line: string
       bayRange: game.bayRange,
       hirePrice: game.hirePrice,
       upgrades: game.economy.upgradeOptions,
+      shipyard: game.economy.shipOffers,
       buildings: game.economy.buildingOptions,
       bays: game.economy.bayInfos(),
       island: game.economy.islandInfo(),
+      quests: game.quests.info(),
+      diplomacy: game.diplomacy.info,
+      boss: game.boss.info(),
+      ranking: game.ranking(),
+      music,
       you: game.youState(player),
       ships: game.shipInfos(),
     });

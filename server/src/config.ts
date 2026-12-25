@@ -5,11 +5,19 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   ID_PATTERN,
+  MUSIC_OCCASIONS,
+  NATIONS,
   PORT_VIEWS,
   SAIL_LEVELS,
+  SHIP_MODELS,
   type Cost,
+  type FeatureInfo,
+  type LandmarkInfo,
+  type MusicList,
+  type Nation,
   type PortPrice,
   type PortView,
+  type ShipModel,
 } from '../../shared/protocol.ts';
 
 export interface GameConfig {
@@ -66,7 +74,7 @@ export interface UpgradeDef {
 }
 
 /** Die Gebäude der eigenen Bucht. Was sie bewirken, steht im Code und in game.json ("bay"). */
-export const BUILDING_IDS = ['steg', 'lager', 'werft', 'taverne', 'tuerme', 'mauer'] as const;
+export const BUILDING_IDS = ['haupthaus', 'steg', 'lager', 'werft', 'taverne', 'tuerme', 'mauer'] as const;
 export type BuildingId = (typeof BUILDING_IDS)[number];
 
 export interface BuildingDef {
@@ -169,25 +177,215 @@ export interface ShipType {
   reloadSeconds: number;
   /** Plätze für Crew. */
   crew: number;
+  /** Welches Schiffsbild gezeigt wird. */
+  model: ShipModel;
+  /** Beschreibung für die Werft. */
+  text: string;
+  /** Preis in der Werft. Fehlt er, kann man das Schiff nicht kaufen. */
+  price: Cost | null;
+  /** So hoch muss die Werft in der eigenen Bucht sein, um es zu kaufen. */
+  needsYard: number;
 }
 
 export interface GoodType {
   name: string;
+  /** Name des Symbols im Paket Piratenspiel-Assets, z. B. "zucker". */
+  symbol: string;
 }
 
 export interface PortData {
   name: string;
   nation: string;
+  /** Flagge der Patrouillen dieses Hafens. */
+  flag: Nation;
   info: string;
   /** Stadtbild für die Hafenansicht. */
   view: PortView;
   /** Gibt es hier einen Gouverneur? */
   governor: boolean;
+  /** Stellt jemand hier Kaperbriefe der Nation aus, unter deren Flagge der Hafen steht? */
+  letters: boolean;
   /** Linke obere Ecke der Festung (2 x 2 Kacheln, muss auf Land stehen). */
   fort: [number, number];
   /** Mitte des Hafenbeckens in Kacheln, Kommazahlen erlaubt (muss im Wasser liegen). */
   dock: [number, number];
   prices: Record<string, PortPrice>;
+}
+
+/** Ein Schatzort mit den Hinweisen, die auf den Kartenteilen stehen. */
+export interface LandmarkData extends LandmarkInfo {
+  /** Auf welcher Insel, z. B. "auf Jamaika". */
+  island: string;
+  /** Wo dort, z. B. "an der Westspitze". */
+  coast: string;
+  /** Rätselspruch zum Ort selbst. */
+  hint: string;
+}
+
+/** Eine Ware wird in einem Hafen eine Weile dringend gesucht. */
+export interface DemandConfig {
+  /** So lange hält die Nachfrage an und so lange ist danach Pause. */
+  seconds: number;
+  pauseSeconds: number;
+  /** Der Verkaufspreis steigt in dieser Zeit auf das So-und-so-Fache. */
+  sellFactor: number;
+}
+
+export interface Relative {
+  /** z. B. "Tante". */
+  name: string;
+  female: boolean;
+}
+
+/** Schatzkarte in drei Teilen. */
+export interface HuntConfig {
+  /** Pause zwischen zwei Suchen. */
+  pauseSeconds: number;
+  /** So nah (Pixel) muss ein Schiff an die Flaschenpost, an den Schatzort und an den anderen Kapitän beim Übergeben. */
+  bottleRange: number;
+  digRange: number;
+  giveRange: number;
+  /** Preis eines Kartenteils in der Taverne: kaufen und verkaufen. */
+  piecePrice: number;
+  pieceSellPrice: number;
+  /** Ist der Besitzer eines Teils so lange nicht im Spiel, treibt es als Flaschenpost wieder im Meer. */
+  holderAwaySeconds: number;
+  /** Gold im Schatz und Dank der Familie, jeweils von/bis. */
+  treasureGold: [number, number];
+  familyGold: [number, number];
+  /** Wie oft die Karte zu einem Verwandten statt zu einem Schatz führt (0 bis 1). */
+  familyChance: number;
+  relatives: Relative[];
+}
+
+/** Die Schatzflotte: eine Galeone mit Geleit, die über die Karte zieht. */
+export interface FleetConfig {
+  firstAfterSeconds: number;
+  everySeconds: number;
+  galleonName: string;
+  galleonShip: string;
+  escortName: string;
+  escortShip: string;
+  nation: Nation;
+  /**
+   * Weg in Kacheln: Start, Zwischenpunkte, Ziel. Alle im Wasser. Eine dritte
+   * Zahl heißt: Dort liegt die Flotte so viele Sekunden vor Anker.
+   */
+  route: [number, number, number][];
+  /** Ein Geleitschiff je Spieler, höchstens so viele. */
+  maxEscorts: number;
+  /** Je weiterem Spieler wird der Rumpf der Galeone um diesen Anteil stärker. */
+  hullPerExtraPlayer: number;
+  /** So weit sehen die Geleitschiffe Angreifer. */
+  sightRange: number;
+  /** Beute der Galeone: Gold je Spieler (von/bis) und Waren, Beute eines Geleitschiffs. */
+  lootGoldPerPlayer: [number, number];
+  lootCargo: [number, number];
+  escortLootGold: [number, number];
+}
+
+export interface EventsConfig {
+  demand: DemandConfig;
+  hunt: HuntConfig;
+  fleet: FleetConfig;
+}
+
+/** Eine Nation: ihr Name und mit wem sie im Krieg liegt. */
+export interface NationDef {
+  name: string;
+  enemies: Nation[];
+}
+
+/** Ansehen bei den Nationen und Kaperbriefe. */
+export interface DiplomacyConfig {
+  nations: Record<Nation, NationDef>;
+  letterPrice: number;
+  /** Eine Begnadigung kostet so viel Gold je Punkt, den das Ansehen im Minus ist. */
+  pardonGoldPerPoint: number;
+  /** Prisengeld: So viel Gold zahlt eine Nation je versenktem Schiff ihrer Feinde, wenn man ihren Kaperbrief hat. */
+  bounty: number;
+  /** Wie sich das Ansehen ändert, wenn man ein Schiff versenkt. */
+  sinkMerchant: number;
+  sinkPatrol: number;
+  sinkGalleon: number;
+  /** Mit Kaperbrief: Ansehen beim Aussteller je versenktem Feind. */
+  privateer: number;
+  /** Bei allen Nationen: je versenktem Piraten und für den bösen Piraten. */
+  sinkPirate: number;
+  sinkBoss: number;
+  /** Wer eine gesuchte Ware liefert, bekommt je so vielen Einheiten einen Punkt. */
+  unitsPerPoint: number;
+}
+
+export interface BossLevel {
+  /** Rumpf im Vergleich zum Schiffstyp. */
+  hullFactor: number;
+  /** So viele Begleiter fahren mit. */
+  escorts: number;
+  lootGold: [number, number];
+}
+
+/** Der böse Pirat: Er überfällt Buchten und Häfen und wird jedes Mal stärker. */
+export interface BossConfig {
+  name: string;
+  /** Ein Satz zu ihm, der bei seinem ersten Auftritt unter dem Steckbrief steht. */
+  intro: string;
+  /** Zeigt bei jedem Auftritt ein Szenenbild: beim ersten den Steckbrief, danach den Piratenangriff. */
+  scene: boolean;
+  ship: string;
+  escortName: string;
+  escortShip: string;
+  firstAfterSeconds: number;
+  /** Pause zwischen zwei Überfällen. */
+  restSeconds: number;
+  hullPerExtraPlayer: number;
+  sightRange: number;
+  /** Eine Stufe je Überfall. Danach kommt der große Angriff auf die Pirateninsel. */
+  levels: BossLevel[];
+  final: BossLevel;
+  raid: {
+    /**
+     * Er überfällt nur Buchten, deren Mauer und Türme mindestens so hoch ausgebaut
+     * sind. 0 = jede Bucht mit Haupthaus.
+     */
+    minWall: number;
+    minTowers: number;
+    /** So lange beschießt er sein Ziel, bevor er plündert. Jede Stufe der Mauer verlängert das. */
+    bombardSeconds: number;
+    secondsPerWallLevel: number;
+    /** Anteil der Waren im Lager, den er mitnimmt. Jede Stufe der Mauer senkt ihn um diesen Anteil. */
+    storageLoss: number;
+    lossPerWallLevel: number;
+    /** So lange bleibt der Handelsposten eines geplünderten Hafens geschlossen. */
+    portClosedSeconds: number;
+    /** So lange sieht man an einer geplünderten Bucht Trümmer. */
+    ruinsSeconds: number;
+  };
+  fortress: {
+    /** Er taucht erst auf, wenn die Festung der Pirateninsel mindestens diese Stufe hat. */
+    minLevel: number;
+    /** So lange hält die Pirateninsel dem großen Angriff stand: Grundwert und je Stufe der Festung. */
+    baseSeconds: number;
+    secondsPerLevel: number;
+    /** So oft schießen die Kanonen der Festung (eine je Stufe). */
+    reloadSeconds: number;
+    /** Fällt die Festung, geht dieser Anteil des schon Eingezahlten verloren. */
+    haveLoss: number;
+  };
+}
+
+/** Ruhm für die Rangliste. */
+export interface FameConfig {
+  lootPerGold: number;
+  pirate: number;
+  treasure: number;
+  relative: number;
+  galleon: number;
+  boss: number;
+  buildingLevel: number;
+  islandGold: number;
+  islandGood: number;
+  victory: number;
 }
 
 export interface LabelData {
@@ -213,6 +411,12 @@ export interface WorldData {
   labels: LabelData[];
   /** Plätze für die Buchten der Spieler. */
   bays: BayData[];
+  /** Landschaft, gleiche Größe wie rows (siehe WorldInfo). */
+  landscape: string[];
+  /** Berge und anderes Große auf dem Land. */
+  features: FeatureInfo[];
+  /** Schatzorte. */
+  landmarks: LandmarkData[];
 }
 
 export interface Config {
@@ -225,6 +429,12 @@ export interface Config {
   upgrades: Record<string, UpgradeDef>;
   buildings: Record<BuildingId, BuildingDef>;
   island: IslandData;
+  events: EventsConfig;
+  diplomacy: DiplomacyConfig;
+  boss: BossConfig;
+  fame: FameConfig;
+  /** Welche Musikdatei zu welchem Anlass spielt. Die Dateien selbst liegen im Ordner musik/. */
+  music: MusicList;
 }
 
 export class ConfigError extends Error {}
@@ -362,6 +572,7 @@ function parseBuildings(raw: unknown, goods: Record<string, GoodType>): Record<B
     };
   };
   return {
+    haupthaus: one('haupthaus'),
     steg: one('steg'),
     lager: one('lager'),
     werft: one('werft'),
@@ -497,6 +708,11 @@ function parseShips(raw: unknown): Record<string, ShipType> {
       cannons: int(where, value, 'cannons', 0, 20),
       reloadSeconds: num(where, value, 'reloadSeconds', 0.2, 120),
       crew: int(where, value, 'crew', 1, 1000),
+      model: SHIP_MODELS.find((m) => m === value.model) ?? fail(where, `"model" muss eines von ${SHIP_MODELS.join(', ')} sein.`),
+      text: typeof value.text === 'string' ? value.text : '',
+      // Der Preis wird geprüft, sobald die Waren bekannt sind (siehe loadConfig).
+      price: value.price === undefined ? null : (value.price as Cost),
+      needsYard: value.needsYard === undefined ? 0 : int(where, value, 'needsYard', 0, 20),
     };
   }
   if (Object.keys(ships).length === 0) return fail(file, 'enthält kein Schiff.');
@@ -561,7 +777,122 @@ function parseWorld(raw: unknown): WorldData {
     return { name: str(where, entry, 'name'), plot: pair(where, entry, 'plot', true), dock: pair(where, entry, 'dock', false) };
   });
 
-  return { tileSize, blockTiles, rows: rows as string[], spawns, labels, bays };
+  const rawLandscape = raw.landscape ?? (rows as string[]).map((row) => '.'.repeat(row.length));
+  if (
+    !Array.isArray(rawLandscape) ||
+    rawLandscape.length !== rows.length ||
+    !rawLandscape.every((row) => typeof row === 'string' && row.length === first.length && /^[.DSUT]+$/.test(row))
+  ) {
+    return fail(file, '"landscape" muss so groß sein wie "rows" und darf nur ".", "D", "S", "U" und "T" enthalten.');
+  }
+
+  const rawFeatures = raw.features ?? [];
+  if (!Array.isArray(rawFeatures)) return fail(file, '"features" muss eine Liste sein.');
+  const features = rawFeatures.map((entry, index): FeatureInfo => {
+    const where = `${file} (Landmarke ${index + 1})`;
+    if (!isObject(entry)) return fail(where, 'erwartet ein Objekt.');
+    const sprite = str(where, entry, 'sprite');
+    if (!/^[a-z0-9_]{1,40}$/.test(sprite)) return fail(where, '"sprite" ist kein gültiger Bildname.');
+    return { sprite, x: num(where, entry, 'x', 0, width), y: num(where, entry, 'y', 0, height) };
+  });
+
+  const rawLandmarks = raw.landmarks ?? [];
+  if (!Array.isArray(rawLandmarks)) return fail(file, '"landmarks" muss eine Liste sein.');
+  const landmarks = rawLandmarks.map((entry, index): LandmarkData => {
+    const where = `${file} (Schatzort ${index + 1})`;
+    if (!isObject(entry)) return fail(where, 'erwartet ein Objekt.');
+    const id = str(where, entry, 'id');
+    if (!ID_PATTERN.test(id)) return fail(where, '"id" besteht aus Kleinbuchstaben, Ziffern und "_".');
+    return {
+      id,
+      name: str(where, entry, 'name'),
+      x: num(where, entry, 'x', 0, width),
+      y: num(where, entry, 'y', 0, height),
+      island: str(where, entry, 'island'),
+      coast: str(where, entry, 'coast'),
+      hint: str(where, entry, 'hint'),
+    };
+  });
+  if (new Set(landmarks.map((l) => l.id)).size !== landmarks.length) {
+    return fail(file, '"landmarks": Jede Kennung darf nur einmal vorkommen.');
+  }
+
+  return { tileSize, blockTiles, rows: rows as string[], spawns, labels, bays, landscape: rawLandscape as string[], features, landmarks };
+}
+
+function parseEvents(raw: unknown, ships: Record<string, ShipType>): EventsConfig {
+  const file = 'events.json';
+  if (!isObject(raw) || !isObject(raw.demand) || !isObject(raw.hunt) || !isObject(raw.fleet)) {
+    return fail(file, 'erwartet die Abschnitte "demand", "hunt" und "fleet".');
+  }
+  const d = raw.demand;
+  const demandWhere = `${file} ("demand")`;
+  const demand: DemandConfig = {
+    seconds: num(demandWhere, d, 'seconds', 10, 86400),
+    pauseSeconds: num(demandWhere, d, 'pauseSeconds', 1, 86400),
+    sellFactor: num(demandWhere, d, 'sellFactor', 1, 10),
+  };
+
+  const h = raw.hunt;
+  const huntWhere = `${file} ("hunt")`;
+  if (!Array.isArray(h.relatives) || h.relatives.length === 0) return fail(huntWhere, '"relatives" braucht mindestens einen Eintrag.');
+  const relatives = h.relatives.map((entry, index): Relative => {
+    const where = `${huntWhere}, Verwandter ${index + 1}`;
+    if (!isObject(entry)) return fail(where, 'erwartet ein Objekt.');
+    return { name: str(where, entry, 'name'), female: bool(where, entry, 'female') };
+  });
+  const hunt: HuntConfig = {
+    pauseSeconds: num(huntWhere, h, 'pauseSeconds', 1, 86400),
+    bottleRange: num(huntWhere, h, 'bottleRange', 20, 1000),
+    digRange: num(huntWhere, h, 'digRange', 50, 2000),
+    giveRange: num(huntWhere, h, 'giveRange', 50, 5000),
+    piecePrice: int(huntWhere, h, 'piecePrice', 0, 100000),
+    pieceSellPrice: int(huntWhere, h, 'pieceSellPrice', 0, 100000),
+    holderAwaySeconds: num(huntWhere, h, 'holderAwaySeconds', 10, 86400),
+    treasureGold: range(huntWhere, h, 'treasureGold'),
+    familyGold: range(huntWhere, h, 'familyGold'),
+    familyChance: num(huntWhere, h, 'familyChance', 0, 1),
+    relatives,
+  };
+  // Sonst könnte man ein Teil verkaufen und mit Gewinn zurückkaufen lassen.
+  if (hunt.pieceSellPrice > hunt.piecePrice) return fail(huntWhere, '"pieceSellPrice" darf nicht größer sein als "piecePrice".');
+
+  const f = raw.fleet;
+  const fleetWhere = `${file} ("fleet")`;
+  const galleonShip = str(fleetWhere, f, 'galleonShip');
+  const escortShip = str(fleetWhere, f, 'escortShip');
+  for (const ship of [galleonShip, escortShip]) {
+    if (!ships[ship]) return fail(fleetWhere, `Das Schiff "${ship}" gibt es in ships.json nicht.`);
+  }
+  if (!Array.isArray(f.route) || f.route.length < 2 || f.route.length > 20) {
+    return fail(fleetWhere, '"route" braucht mindestens Start und Ziel.');
+  }
+  const route = f.route.map((entry, index): [number, number, number] => {
+    const where = `${fleetWhere}, Wegpunkt ${index + 1}`;
+    if (!Array.isArray(entry) || entry.length < 2 || entry.length > 3 || !entry.every((n) => typeof n === 'number' && Number.isFinite(n))) {
+      return fail(where, 'erwartet [x, y] oder [x, y, Sekunden vor Anker].');
+    }
+    const rest = (entry[2] as number | undefined) ?? 0;
+    if (rest < 0 || rest > 3600) return fail(where, 'Die Zeit vor Anker muss zwischen 0 und 3600 Sekunden liegen.');
+    return [entry[0] as number, entry[1] as number, rest];
+  });
+  const fleet: FleetConfig = {
+    firstAfterSeconds: num(fleetWhere, f, 'firstAfterSeconds', 1, 86400),
+    everySeconds: num(fleetWhere, f, 'everySeconds', 10, 86400),
+    galleonName: str(fleetWhere, f, 'galleonName'),
+    galleonShip,
+    escortName: str(fleetWhere, f, 'escortName'),
+    escortShip,
+    nation: NATIONS.find((n) => n === f.nation) ?? fail(fleetWhere, `"nation" muss eines von ${NATIONS.join(', ')} sein.`),
+    route,
+    maxEscorts: int(fleetWhere, f, 'maxEscorts', 0, 10),
+    hullPerExtraPlayer: num(fleetWhere, f, 'hullPerExtraPlayer', 0, 5),
+    sightRange: num(fleetWhere, f, 'sightRange', 0, 5000),
+    lootGoldPerPlayer: range(fleetWhere, f, 'lootGoldPerPlayer'),
+    lootCargo: range(fleetWhere, f, 'lootCargo'),
+    escortLootGold: range(fleetWhere, f, 'escortLootGold'),
+  };
+  return { demand, hunt, fleet };
 }
 
 function parseGoods(raw: unknown): Record<string, GoodType> {
@@ -572,7 +903,9 @@ function parseGoods(raw: unknown): Record<string, GoodType> {
     const where = `${file} ("${key}")`;
     if (!ID_PATTERN.test(key)) return fail(where, 'Kennungen bestehen aus Kleinbuchstaben, Ziffern und "_".');
     if (!isObject(value)) return fail(where, 'erwartet ein Objekt.');
-    goods[key] = { name: str(where, value, 'name') };
+    const symbol = value.symbol === undefined ? '' : str(where, value, 'symbol');
+    if (!/^[a-z0-9_]{0,30}$/.test(symbol)) return fail(where, '"symbol" ist kein gültiger Bildname.');
+    goods[key] = { name: str(where, value, 'name'), symbol };
   }
   if (Object.keys(goods).length === 0) return fail(file, 'enthält keine Ware.');
   return goods;
@@ -594,6 +927,13 @@ function portView(where: string, obj: Record<string, unknown>): PortView {
   const value = obj.view;
   const found = PORT_VIEWS.find((view) => view === value);
   if (!found) return fail(where, `"view" muss eines von ${PORT_VIEWS.join(', ')} sein.`);
+  return found;
+}
+
+function portFlag(where: string, obj: Record<string, unknown>): Nation {
+  const value = obj.flag;
+  const found = NATIONS.find((nation) => nation === value);
+  if (!found) return fail(where, `"flag" muss eines von ${NATIONS.join(', ')} sein.`);
   return found;
 }
 
@@ -620,9 +960,11 @@ function parsePorts(raw: unknown, goods: Record<string, GoodType>): Record<strin
     ports[key] = {
       name: str(where, value, 'name'),
       nation: str(where, value, 'nation'),
+      flag: portFlag(where, value),
       info: str(where, value, 'info'),
       view: portView(where, value),
       governor: bool(where, value, 'governor'),
+      letters: value.letters === undefined ? false : bool(where, value, 'letters'),
       fort: pair(where, value, 'fort', true),
       dock: pair(where, value, 'dock', false),
       prices,
@@ -632,6 +974,128 @@ function parsePorts(raw: unknown, goods: Record<string, GoodType>): Record<strin
 }
 
 /** Lädt alle Datendateien. Wirft ConfigError mit einer verständlichen Meldung. */
+function parseDiplomacy(raw: unknown): DiplomacyConfig {
+  const file = 'nations.json';
+  if (!isObject(raw) || !isObject(raw.nations) || !isObject(raw.reputation)) {
+    return fail(file, 'erwartet die Abschnitte "nations" und "reputation".');
+  }
+  const nations = {} as Record<Nation, NationDef>;
+  for (const id of NATIONS) {
+    const where = `${file} ("${id}")`;
+    const entry = raw.nations[id];
+    if (!isObject(entry)) return fail(where, 'Diese Nation fehlt.');
+    if (!Array.isArray(entry.enemies)) return fail(where, '"enemies" muss eine Liste sein.');
+    const enemies = entry.enemies.map((enemy) => NATIONS.find((n) => n === enemy && n !== id) ?? fail(where, `"enemies": "${String(enemy)}" ist keine andere Nation.`));
+    nations[id] = { name: str(where, entry, 'name'), enemies };
+  }
+  // Krieg gilt in beide Richtungen.
+  for (const id of NATIONS) {
+    for (const enemy of nations[id].enemies) {
+      if (!nations[enemy].enemies.includes(id)) fail(file, `${id} nennt ${enemy} als Feind, umgekehrt aber nicht.`);
+    }
+  }
+  const r = raw.reputation;
+  const where = `${file} ("reputation")`;
+  return {
+    nations,
+    letterPrice: int(file, raw, 'letterPrice', 0, 1_000_000),
+    pardonGoldPerPoint: num(file, raw, 'pardonGoldPerPoint', 0, 10_000),
+    bounty: int(file, raw, 'bounty', 0, 1_000_000),
+    sinkMerchant: int(where, r, 'sinkMerchant', -100, 0),
+    sinkPatrol: int(where, r, 'sinkPatrol', -100, 0),
+    sinkGalleon: int(where, r, 'sinkGalleon', -100, 0),
+    privateer: int(where, r, 'privateer', 0, 100),
+    sinkPirate: int(where, r, 'sinkPirate', 0, 100),
+    sinkBoss: int(where, r, 'sinkBoss', 0, 100),
+    unitsPerPoint: int(where, r, 'unitsPerPoint', 1, 1000),
+  };
+}
+
+function parseCampaign(raw: unknown, ships: Record<string, ShipType>): { boss: BossConfig; fame: FameConfig } {
+  const file = 'campaign.json';
+  if (!isObject(raw) || !isObject(raw.boss) || !isObject(raw.fame)) return fail(file, 'erwartet die Abschnitte "boss" und "fame".');
+  const b = raw.boss;
+  const where = `${file} ("boss")`;
+  const level = (at: string, entry: unknown): BossLevel => {
+    if (!isObject(entry)) return fail(at, 'erwartet ein Objekt.');
+    return { hullFactor: num(at, entry, 'hullFactor', 0.1, 100), escorts: int(at, entry, 'escorts', 0, 6), lootGold: range(at, entry, 'lootGold') };
+  };
+  const ship = str(where, b, 'ship');
+  const escortShip = str(where, b, 'escortShip');
+  for (const id of [ship, escortShip]) if (!ships[id]) return fail(where, `Das Schiff "${id}" gibt es in ships.json nicht.`);
+  if (!Array.isArray(b.levels) || b.levels.length < 1 || b.levels.length > 10) return fail(where, '"levels" braucht 1 bis 10 Stufen.');
+  if (!isObject(b.raid) || !isObject(b.fortress)) return fail(where, 'erwartet die Abschnitte "raid" und "fortress".');
+  const raidWhere = `${where}, "raid"`;
+  const fortWhere = `${where}, "fortress"`;
+  const boss: BossConfig = {
+    name: str(where, b, 'name'),
+    intro: typeof b.intro === 'string' ? b.intro : '',
+    scene: b.scene === undefined ? false : bool(where, b, 'scene'),
+    ship,
+    escortName: str(where, b, 'escortName'),
+    escortShip,
+    firstAfterSeconds: num(where, b, 'firstAfterSeconds', 1, 864000),
+    restSeconds: num(where, b, 'restSeconds', 1, 864000),
+    hullPerExtraPlayer: num(where, b, 'hullPerExtraPlayer', 0, 5),
+    sightRange: num(where, b, 'sightRange', 0, 5000),
+    levels: b.levels.map((entry, index) => level(`${where}, Stufe ${index + 1}`, entry)),
+    final: level(`${where}, "final"`, b.final),
+    raid: {
+      minWall: int(raidWhere, b.raid, 'minWall', 0, 10),
+      minTowers: int(raidWhere, b.raid, 'minTowers', 0, 10),
+      bombardSeconds: num(raidWhere, b.raid, 'bombardSeconds', 1, 3600),
+      secondsPerWallLevel: num(raidWhere, b.raid, 'secondsPerWallLevel', 0, 3600),
+      storageLoss: num(raidWhere, b.raid, 'storageLoss', 0, 1),
+      lossPerWallLevel: num(raidWhere, b.raid, 'lossPerWallLevel', 0, 1),
+      portClosedSeconds: num(raidWhere, b.raid, 'portClosedSeconds', 0, 86400),
+      ruinsSeconds: num(raidWhere, b.raid, 'ruinsSeconds', 0, 86400),
+    },
+    fortress: {
+      minLevel: int(fortWhere, b.fortress, 'minLevel', 0, 10),
+      baseSeconds: num(fortWhere, b.fortress, 'baseSeconds', 1, 3600),
+      secondsPerLevel: num(fortWhere, b.fortress, 'secondsPerLevel', 0, 3600),
+      reloadSeconds: num(fortWhere, b.fortress, 'reloadSeconds', 0.5, 600),
+      haveLoss: num(fortWhere, b.fortress, 'haveLoss', 0, 1),
+    },
+  };
+  const f = raw.fame;
+  const fameWhere = `${file} ("fame")`;
+  const weight = (key: string): number => num(fameWhere, f, key, 0, 100_000);
+  const fame: FameConfig = {
+    lootPerGold: weight('lootPerGold'),
+    pirate: weight('pirate'),
+    treasure: weight('treasure'),
+    relative: weight('relative'),
+    galleon: weight('galleon'),
+    boss: weight('boss'),
+    buildingLevel: weight('buildingLevel'),
+    islandGold: weight('islandGold'),
+    islandGood: weight('islandGood'),
+    victory: weight('victory'),
+  };
+  return { boss, fame };
+}
+
+/** Erlaubte Namen für Musikdateien: keine Pfade, nur MP3 oder OGG. */
+export const MUSIC_FILE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9 _.()'-]{0,79}\.(mp3|ogg)$/;
+
+function parseMusic(raw: unknown): MusicList {
+  const file = 'music.json';
+  if (!isObject(raw)) return fail(file, 'erwartet ein Objekt.');
+  const music = {} as MusicList;
+  for (const occasion of MUSIC_OCCASIONS) {
+    const list = raw[occasion] ?? [];
+    if (!Array.isArray(list) || list.length > 20) return fail(file, `"${occasion}" muss eine Liste mit höchstens 20 Dateinamen sein.`);
+    music[occasion] = list.map((name) => {
+      if (typeof name !== 'string' || !MUSIC_FILE_PATTERN.test(name)) {
+        return fail(file, `"${occasion}": "${String(name)}" ist kein gültiger Dateiname (nur MP3 oder OGG, ohne Ordner).`);
+      }
+      return name;
+    });
+  }
+  return music;
+}
+
 export function loadConfig(dataDir: string): Config {
   const game = parseGame(readJson(dataDir, 'game.json'));
   const ships = parseShips(readJson(dataDir, 'ships.json'));
@@ -640,10 +1104,17 @@ export function loadConfig(dataDir: string): Config {
     fail('game.json', `"startShip": Das Schiff "${game.startShip}" gibt es in ships.json nicht.`);
   }
   const goods = parseGoods(readJson(dataDir, 'goods.json'));
+  for (const [id, ship] of Object.entries(ships)) {
+    if (ship.price !== null) ship.price = parseCost(`ships.json ("${id}"), Preis`, ship.price, goods);
+  }
   const ports = parsePorts(readJson(dataDir, 'ports.json'), goods);
   const npcs = parseNpcs(readJson(dataDir, 'npcs.json'), ships);
   const upgrades = parseUpgrades(readJson(dataDir, 'upgrades.json'), goods);
   const buildings = parseBuildings(readJson(dataDir, 'buildings.json'), goods);
   const island = parseIsland(readJson(dataDir, 'island.json'), goods, ports);
-  return { game, ships, world, goods, ports, npcs, upgrades, buildings, island };
+  const events = parseEvents(readJson(dataDir, 'events.json'), ships);
+  const diplomacy = parseDiplomacy(readJson(dataDir, 'nations.json'));
+  const campaign = parseCampaign(readJson(dataDir, 'campaign.json'), ships);
+  const music = parseMusic(readJson(dataDir, 'music.json'));
+  return { game, ships, world, goods, ports, npcs, upgrades, buildings, island, events, diplomacy, ...campaign, music };
 }

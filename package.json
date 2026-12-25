@@ -14,6 +14,7 @@
     "build": "vite build",
     "dev": "concurrently -k -n server,client \"tsx watch server/src/main.ts\" \"vite\"",
     "typecheck": "tsc --noEmit",
+    "test:browser": "npm run build && node tests/browser/alle.mjs",
     "test": "vitest run"
   },
   "dependencies": {

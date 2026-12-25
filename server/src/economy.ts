@@ -2,7 +2,7 @@
 // ausbauen und gemeinsam in die Pirateninsel einzahlen.
 // Wie überall entscheidet der Server. Die Clients schicken nur Wünsche.
 
-import type { BayInfo, BuildOption, Cost, IslandInfo, PortInfo } from '../../shared/protocol.ts';
+import type { BayInfo, BuildOption, Cost, IslandInfo, PortInfo, ShipOffer } from '../../shared/protocol.ts';
 import { BUILDING_IDS, ConfigError, type BuildingId, type Config, type ShipType } from './config.ts';
 import type { Game, Player } from './game.ts';
 
@@ -19,7 +19,8 @@ export type EconomyProblem =
   | 'unknown'
   | 'max'
   | 'werft'
-  | 'steg'
+  | 'haupthaus'
+  | 'sameShip'
   | 'gold'
   | 'goods'
   | 'crewFull'
@@ -69,6 +70,8 @@ function add(record: Record<string, number>, key: string, amount: number): void 
 export class Economy {
   readonly bays: Bay[];
   readonly upgradeOptions: BuildOption[];
+  /** Schiffe, die es in der Werft zu kaufen gibt. */
+  readonly shipOffers: ShipOffer[];
   readonly buildingOptions: BuildOption[];
   private readonly game: Game;
   private readonly config: Config;
@@ -105,6 +108,25 @@ export class Economy {
       text: def.text,
       levels: def.levels,
     }));
+    this.shipOffers = Object.entries(config.ships).flatMap(([id, ship]) =>
+      ship.price === null
+        ? []
+        : [
+            {
+              id,
+              name: ship.name,
+              text: ship.text,
+              model: ship.model,
+              price: ship.price,
+              needsYard: ship.needsYard,
+              hull: ship.hull,
+              cannons: ship.cannons,
+              cargo: ship.cargoCapacity,
+              crew: ship.crew,
+              speed: ship.maxSpeed,
+            },
+          ],
+    );
     this.buildingOptions = BUILDING_IDS.map((id) => ({
       id,
       name: config.buildings[id].name,
@@ -136,7 +158,8 @@ export class Economy {
   /** Reparatur in Rumpfpunkten pro Sekunde an der Stelle, an der das Schiff liegt. */
   repairRate(player: Player): number {
     if (this.portAt(player)) return this.config.game.combat.repairPerSecond;
-    if (this.atOwnBay(player) && this.level(player, 'steg') > 0) return this.config.game.bay.repairPerSecond;
+    // Der hölzerne Steg repariert einfach, der steinerne Kai doppelt so schnell.
+    if (this.atOwnBay(player)) return this.config.game.bay.repairPerSecond * this.level(player, 'steg');
     return 0;
   }
 
@@ -148,9 +171,12 @@ export class Economy {
     return amountOf(player.buildings, building);
   }
 
-  /** Die Werften der Häfen bauen eine Stufe mehr, als die eigene Werft hoch ist. */
+  /**
+   * Die erste Ausbaustufe baut jede Werft im Hafen. Mit der eigenen Werft
+   * geht es höher: Stufe 1 erlaubt Ausbau bis 2, Stufe 2 und 3 bis 3.
+   */
   maxUpgradeLevel(player: Player): number {
-    return 1 + this.level(player, 'werft');
+    return 1 + Math.min(2, this.level(player, 'werft'));
   }
 
   storageCapacity(player: Player): number {
@@ -235,6 +261,38 @@ export class Economy {
     return { ok: true, amount: current + 1 };
   }
 
+  /**
+   * Ein anderes Schiff kaufen. Das alte geht dafür in Zahlung, der Ausbau,
+   * die Crew und die Ladung ziehen mit um. Größere Schiffe brauchen die
+   * Werft in der eigenen Bucht.
+   */
+  buyShip(player: Player, id: string): ActionResult {
+    if (!this.active(player)) return { ok: false, problem: 'offline' };
+    if (!this.portAt(player)) return { ok: false, problem: 'port' };
+    const ship = Object.hasOwn(this.config.ships, id) ? this.config.ships[id] : undefined;
+    if (!ship || ship.price === null) return { ok: false, problem: 'unknown' };
+    if (player.shipType === id) return { ok: false, problem: 'sameShip' };
+    if (this.level(player, 'werft') < ship.needsYard) return { ok: false, problem: 'werft' };
+    const problem = this.missing(player, ship.price);
+    if (problem) return { ok: false, problem };
+    // Passt die Ladung nach dem Bezahlen nicht ins neue Schiff (kleineres Schiff), geht es nicht.
+    const cargoAfter = this.game.cargoUsed(player) - Object.values(ship.price.goods).reduce((sum, n) => sum + n, 0);
+    const previous = player.shipType;
+    player.shipType = id;
+    if (cargoAfter > this.statsFor(player).cargoCapacity) {
+      player.shipType = previous;
+      return { ok: false, problem: 'space' };
+    }
+
+    this.pay(player, ship.price);
+    this.refresh(player);
+    // Das neue Schiff kommt heil aus der Werft.
+    player.hp = player.stats.hull;
+    this.changed(player);
+    this.game.emit({ type: 'roster' });
+    return { ok: true, amount: 1 };
+  }
+
   hire(player: Player, wanted: number): ActionResult {
     if (!this.active(player)) return { ok: false, problem: 'offline' };
     if (!this.portAt(player)) return { ok: false, problem: 'port' };
@@ -279,7 +337,10 @@ export class Economy {
     const current = this.level(player, building);
     const cost = this.config.buildings[building].levels[current];
     if (!cost) return { ok: false, problem: 'max' };
-    if (building !== 'steg' && this.level(player, 'steg') < 1) return { ok: false, problem: 'steg' };
+    // Kein Gebäude kann höher ausgebaut sein als das Haupthaus.
+    if (building !== 'haupthaus' && current + 1 > this.level(player, 'haupthaus')) {
+      return { ok: false, problem: 'haupthaus' };
+    }
     const problem = this.missing(player, cost);
     if (problem) return { ok: false, problem };
 
@@ -331,9 +392,12 @@ export class Economy {
         dock: bay.dock,
         ownerId: owner ? owner.id : 0,
         ownerName: owner ? owner.name : '',
+        ownerLook: owner ? owner.look : 0,
+        haupthaus: owner ? this.level(owner, 'haupthaus') : 0,
         steg: owner ? this.level(owner, 'steg') : 0,
         tuerme: owner ? this.level(owner, 'tuerme') : 0,
         mauer: owner ? this.level(owner, 'mauer') : 0,
+        ruins: this.game.boss.bayRuined(bay.id),
       };
     });
   }
@@ -383,6 +447,36 @@ export class Economy {
    * Reste aus geteilter Beute wandern in die Kasse der Insel (Piratenehre).
    * Gibt false zurück, wenn die Insel fertig ist und nichts mehr braucht.
    */
+  /** Was ein Kapitän bisher in die Pirateninsel eingezahlt hat. */
+  contributionOf(name: string): Cost {
+    return Object.hasOwn(this.island.contributions, name) ? (this.island.contributions[name] ?? emptyCost()) : emptyCost();
+  }
+
+  /**
+   * Die Festung ist gefallen: Ein Teil dessen, was für die nächste Stufe schon
+   * gesammelt war, geht verloren. Fertige Stufen bleiben. Gibt zurück, ob etwas fehlt.
+   */
+  plunderIsland(share: number): boolean {
+    const have = this.island.have;
+    let lost = false;
+    const goldLost = Math.round(have.gold * share);
+    if (goldLost > 0) {
+      have.gold -= goldLost;
+      lost = true;
+    }
+    for (const [good, amount] of Object.entries(have.goods)) {
+      const goodLost = Math.round(amount * share);
+      if (goodLost < 1) continue;
+      add(have.goods, good, -goodLost);
+      lost = true;
+    }
+    if (lost) {
+      this.game.dirty = true;
+      this.game.emit({ type: 'island' });
+    }
+    return lost;
+  }
+
   addToTreasury(gold: number): boolean {
     if (gold < 1 || !this.nextIslandLevel()) return false;
     this.island.have.gold += gold;
@@ -504,6 +598,13 @@ export class Economy {
       if (typeof value === 'number' && Number.isFinite(value) && value >= 1) {
         levels[id] = Math.min(def.levels.length, Math.floor(value));
       }
+    }
+    // Spielstände aus Etappe 4 kennen das Haupthaus noch nicht: Es ist dann
+    // so hoch wie das höchste Gebäude, damit nichts ungültig wird.
+    if (kind === 'buildings' && !Object.hasOwn(levels, 'haupthaus')) {
+      const highest = Math.max(0, ...Object.values(levels));
+      const max = this.config.buildings.haupthaus.levels.length;
+      if (highest > 0) levels.haupthaus = Math.min(max, highest);
     }
     return levels;
   }

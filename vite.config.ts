@@ -10,7 +10,11 @@ export default defineConfig({
     emptyOutDir: true,
     // Nicht "assets": dort liegen die Grafiken aus client/public/assets.
     assetsDir: 'build',
-    chunkSizeWarningLimit: 2500,
+    // Nicht verkleinern: Der Verkleinerer von Vite 8 hat beim Zusammenziehen
+    // von Funktionen einen Fehler erzeugt ("Cannot access 't' before
+    // initialization" in mapArt.ts). Im Heimnetz spielt die Dateigröße keine Rolle.
+    minify: false,
+    chunkSizeWarningLimit: 10000,
   },
   server: {
     host: true,

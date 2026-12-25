@@ -1,0 +1,131 @@
+{
+  "hinweis": "Zuordnung Ausbaustufe zu Bild. Mauerstufe 2 sind die Steinmauern aus dem Kenney-Paket. Mauerteile in 90-Grad-Schritten drehen.",
+  "atlas": "gebaeude",
+  "gebaeude": {
+    "haupthaus": {
+      "stufen": [
+        "haupthaus_1",
+        "haupthaus_2",
+        "haupthaus_3"
+      ],
+      "baustelle": "baustelle_gross",
+      "zerstoert": "truemmer_gross"
+    },
+    "taverne": {
+      "stufen": [
+        "taverne_1",
+        "taverne_2",
+        "taverne_3"
+      ],
+      "baustelle": "baustelle_gross",
+      "zerstoert": "truemmer_gross"
+    },
+    "werft": {
+      "stufen": [
+        "werft_1",
+        "werft_2",
+        "werft_3"
+      ],
+      "baustelle": "baustelle_gross",
+      "zerstoert": "truemmer_gross"
+    },
+    "lagerhaus": {
+      "stufen": [
+        "lagerhaus_1",
+        "lagerhaus_2",
+        "lagerhaus_3"
+      ],
+      "baustelle": "baustelle_gross",
+      "zerstoert": "truemmer_gross"
+    },
+    "turm": {
+      "stufen": [
+        "turm_1",
+        "turm_2",
+        "turm_3"
+      ],
+      "baustelle": "baustelle_klein",
+      "zerstoert": "truemmer_klein"
+    }
+  },
+  "mauer": {
+    "1": {
+      "gerade": "mauer_holz_gerade",
+      "ecke": "mauer_holz_ecke",
+      "abzweig": "mauer_holz_abzweig",
+      "kreuzung": "mauer_holz_kreuzung",
+      "ende": "mauer_holz_ende",
+      "tor": "mauer_holz_tor",
+      "kaputt": "mauer_holz_kaputt"
+    },
+    "2": {
+      "kenney_tiles": "13-16, 29-32, 45-48, 60-64, 76-80, 89-96"
+    },
+    "3": {
+      "gerade": "mauer_eisen_gerade",
+      "ecke": "mauer_eisen_ecke",
+      "abzweig": "mauer_eisen_abzweig",
+      "kreuzung": "mauer_eisen_kreuzung",
+      "ende": "mauer_eisen_ende",
+      "tor": "mauer_eisen_tor",
+      "kaputt": "mauer_eisen_kaputt"
+    }
+  },
+  "steg": {
+    "1": {
+      "atlas": "objekte",
+      "teile": [
+        "steg_senkrecht",
+        "steg_waagrecht",
+        "steg_kreuzung",
+        "steg_ende"
+      ]
+    },
+    "2": {
+      "atlas": "gebaeude",
+      "teile": [
+        "kai_senkrecht",
+        "kai_waagrecht",
+        "kai_kreuzung",
+        "kai_ende"
+      ]
+    }
+  },
+  "gemeinsame_insel": {
+    "stufen": [
+      "inselfestung_1",
+      "inselfestung_2",
+      "inselfestung_3"
+    ],
+    "baustelle": "baustelle_gross",
+    "zerstoert": "truemmer_gross"
+  },
+  "schiffe": {
+    "atlas": "schiffe",
+    "klassen": {
+      "schaluppe": "schaluppe_{farbe}{zustand}",
+      "brigg": "Kenney ship (1) bis (24)",
+      "fregatte": "fregatte_{farbe}{zustand}"
+    },
+    "farben": [
+      "weiss",
+      "schwarz",
+      "rot",
+      "gruen",
+      "blau",
+      "gelb"
+    ],
+    "zustaende": [
+      "",
+      "_beschaedigt",
+      "_stark_beschaedigt",
+      "_wrack"
+    ],
+    "besondere": [
+      "handelsschiff",
+      "schatzgaleone",
+      "piratenkoenig"
+    ],
+    "blickrichtung": "Bug zeigt nach unten, wie bei Kenney"
+  }
+}
