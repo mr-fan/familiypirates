@@ -32,7 +32,7 @@ async function captain(name) {
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`${name}: ${m.text().slice(0, 200)}`); });
   page.on('response', (r) => { if (r.status() >= 400 && !r.url().includes('/musik/')) errors.push(`${r.status()} ${r.url()}`); });
   await page.goto(`http://localhost:${PORT}`); await page.fill('#name', name); await page.click('#login-button');
-  await page.waitForFunction(() => window.piraten.session.phase === 'playing' && window.piraten.session.sampleShips().length > 0);
+  await page.waitForFunction(() => window.piraten.session.phase === 'playing' && window.piraten.session.sampleShips().length > 0 && window.piraten.game()?.scene.isActive('sea') === true);
   return page;
 }
 const anna = await captain('Anna');

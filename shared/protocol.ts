@@ -3,7 +3,7 @@
 // Browser- noch Node-Funktionen verwenden.
 
 /** Wird erhöht, sobald sich das Nachrichtenformat ändert. */
-export const PROTOCOL_VERSION = 9;
+export const PROTOCOL_VERSION = 10;
 
 export const NAME_MAX_LENGTH = 16;
 /** Längste Nachricht, die der Server von einem Client annimmt (Zeichen). */
@@ -121,6 +121,11 @@ export interface GivePieceMsg {
 /** Am Schatzort graben. Geht nur mit der ganzen Karte. */
 export interface DigMsg {
   type: 'dig';
+}
+
+/** Das freie Versteck beanspruchen, in dessen Becken das Schiff liegt. */
+export interface ClaimMsg {
+  type: 'claim';
 }
 
 /** Beim Gouverneur dieses Hafens einen Kaperbrief kaufen. */
@@ -341,6 +346,7 @@ export type ClientMsg =
   | DigMsg
   | BuyLetterMsg
   | PardonMsg
+  | ClaimMsg
   | StatsRequestMsg
   | GmMsg
   | GmOffMsg
@@ -582,6 +588,32 @@ export interface BayInfo {
   ruins: boolean;
 }
 
+/**
+ * Ein Versteck: eine kleine Bucht irgendwo in der Karibik, die ein Kapitän
+ * beanspruchen kann. Dann ist ihr Becken für alle ein sicherer Rückzugsort.
+ */
+export interface HideoutInfo {
+  id: number;
+  name: string;
+  /** Linke der zwei Kacheln, auf denen Hütte und Flagge stehen. */
+  plot: { x: number; y: number };
+  /** Mitte des Beckens in Pixeln. */
+  dock: { x: number; y: number };
+  /** Nummer des Besitzers, 0 = noch frei. */
+  ownerId: number;
+  ownerName: string;
+  ownerLook: number;
+}
+
+/** Was ein Versteck kostet und ab wann man eines beanspruchen darf. */
+export interface HideoutRules {
+  /** So hoch muss das Haupthaus der eigenen Bucht sein. */
+  minMainHouse: number;
+  /** So viele Verstecke gibt es je Stufe des Haupthauses ab dieser Stufe. */
+  perLevel: number;
+  cost: Cost;
+}
+
 /** Die gemeinsame Pirateninsel. Die Beiträge sind für alle sichtbar. */
 export interface IslandInfo {
   /** Hafen, in dem man einzahlt. */
@@ -660,6 +692,9 @@ export interface YouState {
   maxCrew: number;
   /** Nummer der eigenen Bucht, 0 = keine. */
   bayId: number;
+  /** Nummern der eigenen Verstecke und wie viele man zurzeit haben darf. */
+  hideouts: number[];
+  maxHideouts: number;
   /** Ausbaustufen der Gebäude in der eigenen Bucht. */
   buildings: Record<string, number>;
   /** Waren im Lager der Bucht und wie viel hineinpasst. */
@@ -735,6 +770,8 @@ export interface WelcomeMsg {
   shipyard: ShipOffer[];
   buildings: BuildOption[];
   bays: BayInfo[];
+  hideouts: HideoutInfo[];
+  hideoutRules: HideoutRules;
   island: IslandInfo | null;
   quests: QuestsInfo;
   diplomacy: DiplomacyInfo;
@@ -829,6 +866,7 @@ export interface SceneMsg {
 export interface BaysMsg {
   type: 'bays';
   bays: BayInfo[];
+  hideouts: HideoutInfo[];
 }
 
 /** Auf der Pirateninsel hat sich etwas getan. */
@@ -993,7 +1031,7 @@ export function parseClientMsg(raw: string): ClientMsg | null {
     return { type: data.type, id };
   }
 
-  if (data.type === 'buyPiece' || data.type === 'dig' || data.type === 'buyLetter' || data.type === 'pardon') {
+  if (data.type === 'buyPiece' || data.type === 'dig' || data.type === 'buyLetter' || data.type === 'pardon' || data.type === 'claim') {
     return { type: data.type };
   }
 

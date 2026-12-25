@@ -11,7 +11,7 @@ for (const size of [{ width: 1280, height: 720 }, { width: 1920, height: 1080 }]
   const ctx = await browser.newContext({ viewport: size });
   const page = await ctx.newPage();
   await page.goto(URL); await page.fill('#name', 'Mess' + size.width); await page.click('#login-button');
-  await page.waitForFunction(() => window.piraten.session.phase === 'playing' && window.piraten.session.sampleShips().length > 0);
+  await page.waitForFunction(() => window.piraten.session.phase === 'playing' && window.piraten.session.sampleShips().length > 0 && window.piraten.game()?.scene.isActive('sea') === true);
   await page.keyboard.press('ArrowUp'); await page.keyboard.press('ArrowUp'); await page.keyboard.down('ArrowLeft');
   await sleep(1500);
   const r = await page.evaluate(() => new Promise((resolve) => { let n = 0; const t0 = performance.now(); function f() { n++; if (performance.now() - t0 < 4000) requestAnimationFrame(f); else resolve(n / 4); } requestAnimationFrame(f); }));

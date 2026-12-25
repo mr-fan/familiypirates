@@ -22,7 +22,11 @@ Ein Multiplayer-Piratenspiel für die Familie im Heimnetz, im Geist von Sid Meie
 ### Karte
 - Die Karte zeigt die echte Karibik am Anfang des 18. Jahrhunderts: echte Inseln, echte Hafenstädte, echte Namen. Keine Fantasienamen. So lernt man beim Spielen etwas.
 - Jeder Hafen nennt die Nation, zu der er in dieser Zeit gehört, und einen kurzen Satz Geschichte. Die Zeit heißt im Spiel „Anfang des 18. Jahrhunderts“ (Entscheidung des Projektinhabers): Dazu passen der Krieg ab 1701 und Blackbeard, der 1716 bis 1718 aktiv war.
-- Begonnen wird mit einem kleinen Ausschnitt: Jamaika, Ostkuba und Hispaniola mit Port Royal (England), Santiago de Cuba (Spanien) und Tortuga (Frankreich). Der Ausschnitt wird später erweitert, wenn es passt.
+- Begonnen wurde mit einem kleinen Ausschnitt: Jamaika, Ostkuba und Hispaniola mit Port Royal (England), Santiago de Cuba (Spanien) und Tortuga (Frankreich).
+- Nach Etappe 6 ist die Karte auf die ganze Karibik gewachsen, von Yucatán bis Barbados: zwölf Häfen aller vier Nationen, darunter Willemstad auf Curaçao für Holland. Die Schatzflotte fährt wie die echte von Cartagena über Portobelo nach Havanna und dann durch die Floridastraße hinaus.
+- Die Heimatbuchten bleiben beieinander. Für weite Reisen gibt es 18 Verstecke, die man ab Haupthaus Stufe 2 beanspruchen kann. Ein beanspruchtes Versteck ist für alle sicher, repariert das Schiff des Besitzers und nimmt es nach dem Versenken auf.
+- Blackbeard überfällt nur Häfen in der Nähe der Kapitäne (die drei nächsten), und eine Flaschenpost treibt nie weiter als etwa 40 Kacheln vom nächsten Hafen. Sonst wäre auf der großen Karte niemand rechtzeitig da.
+- Der Knopf unten rechts heißt „Fracht“ und zeigt Laderaum, Lager und Schatzkarte in einem Fenster.
 - Die Küsten stammen aus den gemeinfreien Daten von Natural Earth und werden mit `tools/karte_erzeugen.py` ins Raster des Spiels übertragen.
 
 ### Segeln und Handeln
@@ -201,7 +205,7 @@ So ist es gebaut:
 - **Statistik:** Zahlen zur Bande und zu jedem Kapitän. Strecke, Kugeln, Handel und Pannen zählt das Spiel erst seit dem Einbau des Menüs.
 - **Spielleiter-Zahl:** vier Ziffern, die der Server beim ersten Start würfelt und bei jedem Start anzeigt. Ansehen darf jeder alles. Ändern kann nur, wer die Zahl auf seinem Rechner eingegeben hat. Der Server prüft das bei jeder Änderung.
 - **Schwierigkeit:** drei Stufen als Vorgabe (Leichtmatrose, Seebär, Piratenschreck) und sechs einzelne Regler. „Seebär“ heißt immer: so wie in den Dateien in `data/`. Die Regler vervielfachen diese Werte nur. Dazu Schalter für Blackbeard und für Kämpfe unter Kapitänen (Vorgabe aus).
-- **Schonmodus** je Kapitän: halber Schaden, beim Versenken geht nichts verloren.
+- **Schonmodus** je Kapitän, für die Jüngsten: gar kein Schaden, das Schiff kann nicht sinken. Patrouillen und Handelsschiffe schießen nicht auf sie und suchen sie nicht. Piraten greifen weiter an, zum Üben. Zuerst war es halber Schaden, nach dem ersten Spielen hat der Projektinhaber es so entschieden. Die Werte stehen in `data/settings.json` unter `gentle`.
 - **Neues Spiel:** alles neu mit Startgold, Startschiff und Länge der Kampagne (kurz zwei Überfälle, mittel drei, lang fünf). Die Schwierigkeit bleibt dabei erhalten. Oder eine neue Kampagne: Die Kapitäne behalten alles, Blackbeard beginnt von vorn und hält mit jeder Kampagne ein Viertel mehr aus.
 - **Spielstände:** bis zu zehn mit Namen. Vor dem Laden und vor einem neuen Spiel sichert der Server den laufenden Stand von selbst, die letzten drei solcher Sicherungen bleiben liegen.
 - Nach einem neuen Spiel oder dem Laden melden sich alle Kapitäne von selbst wieder an, niemand muss die Seite neu laden.

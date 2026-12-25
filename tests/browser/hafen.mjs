@@ -23,7 +23,7 @@ for (const size of [{ width: 1366, height: 768 }, { width: 1920, height: 1080 }]
   await page.goto(URL); await sleep(800);
   await page.screenshot({ path: `${OUT}/e3-start-${tag}.png` });
   await page.fill('#name', 'Anna' + tag); await page.click('#login-button');
-  await page.waitForFunction(() => window.piraten.session.phase === 'playing' && window.piraten.session.sampleShips().length > 0);
+  await page.waitForFunction(() => window.piraten.session.phase === 'playing' && window.piraten.session.sampleShips().length > 0 && window.piraten.game()?.scene.isActive('sea') === true);
   await sleep(800);
   log(tag, 'Hinweis:', await page.textContent('#port-hint-button'));
   await page.keyboard.press('KeyH');

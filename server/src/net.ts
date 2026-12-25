@@ -56,6 +56,10 @@ const ECONOMY_TEXT: Record<EconomyProblem, string> = {
   island: 'Einzahlen kannst du nur auf der Pirateninsel.',
   done: 'Die Pirateninsel ist fertig ausgebaut.',
   notNeeded: 'Das wird gerade nicht gebraucht.',
+  noHideout: 'Hier ist kein Versteck. Fahr näher heran.',
+  hideoutTaken: 'Dieses Versteck gehört schon jemandem. Sicher bist du hier trotzdem.',
+  noBay: 'Du brauchst zuerst eine eigene Bucht.',
+  hideoutLimit: 'Mehr Verstecke kannst du noch nicht halten. Baue dein Haupthaus weiter aus.',
 };
 
 const QUEST_TEXT: Record<QuestProblem, string> = {
@@ -217,7 +221,7 @@ export function attachNet(
       }
     }
     if (rosterChanged) broadcastRoster();
-    if (baysChanged) broadcast({ type: 'bays', bays: game.economy.bayInfos() });
+    if (baysChanged) broadcast({ type: 'bays', bays: game.economy.bayInfos(), hideouts: game.economy.hideoutInfos() });
     const island = islandChanged ? game.economy.islandInfo() : null;
     if (island) broadcast({ type: 'island', island });
     if (questsChanged) broadcast({ type: 'quests', quests: game.quests.info() });
@@ -381,6 +385,8 @@ export function attachNet(
       const result =
         msg.type === 'upgrade'
           ? economy.upgradeShip(player, msg.id)
+          : msg.type === 'claim'
+            ? economy.claimHideout(player)
           : msg.type === 'buyShip'
             ? economy.buyShip(player, msg.id)
             : msg.type === 'hire'
@@ -437,6 +443,8 @@ export function attachNet(
       shipyard: game.economy.shipOffers,
       buildings: game.economy.buildingOptions,
       bays: game.economy.bayInfos(),
+      hideouts: game.economy.hideoutInfos(),
+      hideoutRules: game.economy.hideoutRules,
       island: game.economy.islandInfo(),
       quests: game.quests.info(),
       diplomacy: game.diplomacy.info,

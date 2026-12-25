@@ -24,6 +24,7 @@ import { buildScenery, pier, type Prop } from '../scenery.ts';
 import type { Session } from '../session.ts';
 import type { Sound } from '../sound.ts';
 import type { MenuPanel } from '../menuPanel.ts';
+import type { HideoutHint } from '../hideoutHint.ts';
 import { prefs } from '../prefs.ts';
 import { chooseOccasion } from '../musicChoice.ts';
 import { EXTRA_SHIPS, KENNEY_SHIPS, NATION_SHIPS, WRECK, colorOf, damageState, playerColorName, shipFrame } from '../shipArt.ts';
@@ -40,7 +41,15 @@ const SAIL_TEXT = ['eingeholt', 'halb gesetzt', 'voll gesetzt'];
 /** Nur für die Anzeige: Pixel pro Sekunde je Knoten. */
 const PIXELS_PER_KNOT = 24;
 
-const MAP_WIDTH = 230;
+const MAP_WIDTH = 320;
+/**
+ * Die Karte ist in Felder dieser Kantenlänge geteilt (Pixel). Bäume, Häuser und
+ * Namen werden nur in den Feldern gezeichnet, die gerade im Bild sind. Auf der
+ * großen Karte wären sonst in jedem Bild Tausende unsichtbare Dinge zu prüfen.
+ */
+const CHUNK = 1024;
+/** So weit über den Bildrand hinaus bleibt alles sichtbar (große Bilder wie Berge). */
+const CHUNK_MARGIN = 280;
 const MARGIN = 14;
 const RELOAD_WIDTH = 130;
 
@@ -100,8 +109,13 @@ export class SeaScene extends Phaser.Scene {
   private readonly rank: RankPanel;
   private readonly sounds: Sound;
   private readonly menu: MenuPanel;
+  private readonly hideout: HideoutHint;
   /** Solange das Menü offen ist, gehören die Tasten dem Menü. */
   private keysOff = false;
+  /** Feste Dinge auf der Karte, nach Feldern sortiert, und welche Felder gerade zu sehen sind. */
+  private readonly chunks = new Map<number, { setVisible(value: boolean): unknown }[]>();
+  private shownChunkKeys: number[] = [];
+  private shownChunkRange = '';
   private shownKeyHelp = prefs.keyHelp;
   /** Wann das eigene Schiff zuletzt getroffen wurde und wie viel Rumpf es da hatte. Für die Kampfmusik. */
   private hitAt = -Infinity;
@@ -127,7 +141,7 @@ export class SeaScene extends Phaser.Scene {
   private helpText!: Phaser.GameObjects.Text;
   private playersText!: Phaser.GameObjects.Text;
   private playersDots!: Phaser.GameObjects.Graphics;
-  private mapBack!: Phaser.GameObjects.Graphics;
+  private mapBack!: Phaser.GameObjects.Image;
   private mapDots!: Phaser.GameObjects.Graphics;
   private windRose!: Phaser.GameObjects.Image;
   private windArrow!: Phaser.GameObjects.Image;
@@ -140,7 +154,7 @@ export class SeaScene extends Phaser.Scene {
   private shownRosterVersion = -1;
   private shownStatus = '';
 
-  constructor(session: Session, trade: PortPanel, bay: BayPanel, map: MapPanel, scenes: ScenePanel, rank: RankPanel, sound: Sound, menu: MenuPanel) {
+  constructor(session: Session, trade: PortPanel, bay: BayPanel, map: MapPanel, scenes: ScenePanel, rank: RankPanel, sound: Sound, menu: MenuPanel, hideout: HideoutHint) {
     super('sea');
     this.session = session;
     this.trade = trade;
@@ -150,6 +164,7 @@ export class SeaScene extends Phaser.Scene {
     this.rank = rank;
     this.sounds = sound;
     this.menu = menu;
+    this.hideout = hideout;
   }
 
   preload(): void {
@@ -184,10 +199,11 @@ export class SeaScene extends Phaser.Scene {
 
     // Hafenbecken: Der helle Kreis zeigt, wo man an Land gehen kann und sicher ist.
     // Er liegt unter dem Land, deshalb ist nur der Teil im Wasser zu sehen.
-    const docks = this.add.graphics().setDepth(DEPTH_DOCK);
     for (const port of this.session.ports) {
-      docks.fillStyle(0xffffff, 0.16).fillCircle(port.dock.x, port.dock.y, this.session.tradeRange);
-      docks.lineStyle(4, 0xffffff, 0.55).strokeCircle(port.dock.x, port.dock.y, this.session.tradeRange);
+      const dock = this.add.graphics().setPosition(port.dock.x, port.dock.y).setDepth(DEPTH_DOCK);
+      dock.fillStyle(0xffffff, 0.16).fillCircle(0, 0, this.session.tradeRange);
+      dock.lineStyle(4, 0xffffff, 0.55).strokeCircle(0, 0, this.session.tradeRange);
+      this.fixedThing(dock);
     }
 
     const withoutFort = new Set(islandPort ? [islandPort] : []);
@@ -200,40 +216,46 @@ export class SeaScene extends Phaser.Scene {
     );
 
     // Berge, Bäume, Städte und Kais.
-    for (const prop of buildScenery(world, this.session.ports, this.session.bays, this.land, islandPort)) this.addProp(prop);
+    for (const prop of buildScenery(world, this.session.ports, this.session.bays, this.land, islandPort)) this.fixedThing(this.addProp(prop));
 
     // Schatzorte: markante Punkte an der Küste. Wo gerade etwas liegt, verrät erst die Karte.
     for (const landmark of world.landmarks) {
-      this.add
-        .image(landmark.x * ts, landmark.y * ts, 'objekte', landmark.id)
-        .setScale(0.85)
-        .setDepth(DEPTH_PROPS + (landmark.y * ts) / 1_000_000);
+      this.fixedThing(
+        this.add
+          .image(landmark.x * ts, landmark.y * ts, 'objekte', landmark.id)
+          .setScale(0.85)
+          .setDepth(DEPTH_PROPS + (landmark.y * ts) / 1_000_000),
+      );
     }
 
     for (const label of world.labels) {
       const sea = label.kind === 'sea';
-      this.add
-        .text(label.x * ts, label.y * ts, label.name, {
-          ...TEXT_STYLE,
-          fontSize: sea ? '26px' : '20px',
-          fontStyle: sea ? 'italic' : 'bold',
-          stroke: sea ? '#3f8fb8' : '#2f6b3a',
-        })
-        .setOrigin(0.5)
-        .setAlpha(sea ? 0.6 : 0.9)
-        .setDepth(DEPTH_MAP_NAME);
+      this.fixedThing(
+        this.add
+          .text(label.x * ts, label.y * ts, label.name, {
+            ...TEXT_STYLE,
+            fontSize: sea ? '26px' : '20px',
+            fontStyle: sea ? 'italic' : 'bold',
+            stroke: sea ? '#3f8fb8' : '#2f6b3a',
+          })
+          .setOrigin(0.5)
+          .setAlpha(sea ? 0.6 : 0.9)
+          .setDepth(DEPTH_MAP_NAME),
+      );
     }
     for (const port of this.session.ports) {
       const big = port.id === islandPort;
-      this.add
-        .text(
-          (port.fort.x + FORT_TILES.length / 2) * ts,
-          port.fort.y * ts - (big ? 52 : 12),
-          port.name,
-          { ...TEXT_STYLE, color: '#fff3a6', stroke: '#6b4420' },
-        )
-        .setOrigin(0.5)
-        .setDepth(DEPTH_MAP_NAME);
+      this.fixedThing(
+        this.add
+          .text(
+            (port.fort.x + FORT_TILES.length / 2) * ts,
+            port.fort.y * ts - (big ? 52 : 12),
+            port.name,
+            { ...TEXT_STYLE, color: '#fff3a6', stroke: '#6b4420' },
+          )
+          .setOrigin(0.5)
+          .setDepth(DEPTH_MAP_NAME),
+      );
       // Über der Festung weht die Flagge der Nation. Auf der Pirateninsel steht die Festung der Bande.
       if (!big) {
         const flag = this.add
@@ -241,6 +263,7 @@ export class SeaScene extends Phaser.Scene {
           .setScale(0.5)
           .setDepth(DEPTH_PROPS + ((port.fort.y + 2) * ts) / 1_000_000);
         flag.play(`flagge_${port.flag}`);
+        this.fixedThing(flag);
       }
     }
 
@@ -298,8 +321,12 @@ export class SeaScene extends Phaser.Scene {
     this.trade.setNearby(port);
     const bay = own ? this.bayInRange(own) : null;
     this.bay.setNearby(bay);
+    // Verstecke liegen nie im Becken eines Hafens oder einer Bucht.
+    const range = this.session.bayRange;
+    const spot = own && !port && !bay ? (this.session.hideouts.find((one) => Math.hypot(own.x - one.dock.x, own.y - one.dock.y) <= range) ?? null) : null;
+    this.hideout.setNearby(spot);
     // Im Becken eines Hafens oder einer Bucht geht es dort an Land, gegraben wird draußen.
-    this.map.setNearby(own && !port && !bay ? this.landmarkInRange(own) : null);
+    this.map.setNearby(own && !port && !bay && !spot ? this.landmarkInRange(own) : null);
     const target = this.session.you.map.target;
     const targetKey = target ? `${target.x},${target.y}` : '';
     if (this.shownQuestsVersion !== this.session.questsVersion || this.shownTarget !== targetKey) this.drawQuests(targetKey);
@@ -313,6 +340,8 @@ export class SeaScene extends Phaser.Scene {
         ashore: this.trade.place ?? (this.bay.isOpen ? 'bay' : null),
       }),
     );
+
+    this.showNearbyThings();
 
     // Der Windpfeil zeigt nach oben, Winkel 0 heißt im Spiel aber "nach Osten".
     this.windArrow.setRotation(view.wind + Math.PI / 2);
@@ -351,8 +380,9 @@ export class SeaScene extends Phaser.Scene {
           break;
         case 'KeyH':
           // Im Hafen oder in der eigenen Bucht an Land gehen, vor einem Schatzort graben.
-          if (!this.trade.toggle() && !this.bay.toggle()) this.map.dig();
+          if (!this.trade.toggle() && !this.bay.toggle() && !this.hideout.claim()) this.map.dig();
           break;
+        case 'KeyF':
         case 'KeyK':
           this.map.toggle();
           break;
@@ -486,6 +516,43 @@ export class SeaScene extends Phaser.Scene {
   // Landschaft, Buchten, Inselfestung
   // -------------------------------------------------------------------------
 
+  /** Merkt sich etwas Festes auf der Karte für sein Feld. Zu sehen ist es erst, wenn das Feld im Bild ist. */
+  private fixedThing(thing: { x: number; y: number; setVisible(value: boolean): unknown }): void {
+    const key = Math.floor(thing.y / CHUNK) * 1000 + Math.floor(thing.x / CHUNK);
+    const list = this.chunks.get(key);
+    if (list) list.push(thing);
+    else this.chunks.set(key, [thing]);
+    thing.setVisible(false);
+  }
+
+  /** Zeigt nur, was in den Feldern rund um den Bildausschnitt liegt. */
+  private showNearbyThings(): void {
+    const view = this.cameras.main.worldView;
+    const x0 = Math.floor((view.x - CHUNK_MARGIN) / CHUNK);
+    const x1 = Math.floor((view.right + CHUNK_MARGIN) / CHUNK);
+    const y0 = Math.floor((view.y - CHUNK_MARGIN) / CHUNK);
+    const y1 = Math.floor((view.bottom + CHUNK_MARGIN) / CHUNK);
+    const range = `${x0},${x1},${y0},${y1}`;
+    if (range !== this.shownChunkRange) {
+      this.shownChunkRange = range;
+      const wanted: number[] = [];
+      for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) wanted.push(cy * 1000 + cx);
+      for (const key of this.shownChunkKeys) {
+        if (!wanted.includes(key)) for (const thing of this.chunks.get(key) ?? []) thing.setVisible(false);
+      }
+      for (const key of wanted) {
+        if (!this.shownChunkKeys.includes(key)) for (const thing of this.chunks.get(key) ?? []) thing.setVisible(true);
+      }
+      this.shownChunkKeys = wanted;
+    }
+    // Buchten und Verstecke werden bei jeder Änderung neu gemalt: Für sie genügt der Abstand zum Bild.
+    for (const object of this.bayObjects) {
+      const one = object as unknown as { x?: number; y?: number; setVisible(value: boolean): unknown };
+      if (one.x === undefined || one.y === undefined) continue;
+      one.setVisible(one.x > view.x - CHUNK_MARGIN && one.x < view.right + CHUNK_MARGIN && one.y > view.y - CHUNK_MARGIN && one.y < view.bottom + CHUNK_MARGIN);
+    }
+  }
+
   private addProp(prop: Prop, depth = DEPTH_PROPS): Phaser.GameObjects.Image {
     return this.add
       .image(prop.x, prop.y, prop.atlas, prop.frame)
@@ -501,6 +568,7 @@ export class SeaScene extends Phaser.Scene {
     for (const object of this.bayObjects) object.destroy();
     this.bayObjects = [];
     const ts = this.session.world?.tileSize ?? 64;
+    this.drawHideouts();
 
     for (const bay of this.session.bays) {
       const own = bay.id === this.session.you.bayId;
@@ -509,10 +577,10 @@ export class SeaScene extends Phaser.Scene {
       const plotY = (bay.plot.y + 0.5) * ts;
 
       // Becken: die eigene Bucht gelb, vergebene weiß, freie nur angedeutet.
-      const basin = this.add.graphics().setDepth(DEPTH_DOCK);
+      const basin = this.add.graphics().setPosition(bay.dock.x, bay.dock.y).setDepth(DEPTH_DOCK);
       const color = own ? 0xfff3a6 : 0xffffff;
-      basin.fillStyle(color, taken ? 0.16 : 0.07).fillCircle(bay.dock.x, bay.dock.y, this.session.bayRange);
-      basin.lineStyle(4, color, taken ? 0.55 : 0.25).strokeCircle(bay.dock.x, bay.dock.y, this.session.bayRange);
+      basin.fillStyle(color, taken ? 0.16 : 0.07).fillCircle(0, 0, this.session.bayRange);
+      basin.lineStyle(4, color, taken ? 0.55 : 0.25).strokeCircle(0, 0, this.session.bayRange);
       this.bayObjects.push(basin);
 
       // Steg: Stufe 1 aus Holz, Stufe 2 ein steinerner Kai.
@@ -581,6 +649,50 @@ export class SeaScene extends Phaser.Scene {
         })
         .setOrigin(0.5, 1)
         .setAlpha(taken ? 1 : 0.7)
+        .setDepth(DEPTH_MAP_NAME);
+      this.bayObjects.push(label);
+    }
+  }
+
+  /** Verstecke: frei nur angedeutet, beansprucht mit Hütte, Feuer und der Flagge des Besitzers. */
+  private drawHideouts(): void {
+    const ts = this.session.world?.tileSize ?? 64;
+    for (const hideout of this.session.hideouts) {
+      const own = hideout.ownerId === this.session.selfId;
+      const taken = hideout.ownerId !== 0;
+      const x = (hideout.plot.x + 1) * ts;
+      const y = (hideout.plot.y + 0.5) * ts;
+      const basin = this.add.graphics().setPosition(hideout.dock.x, hideout.dock.y).setDepth(DEPTH_DOCK);
+      const color = own ? 0xfff3a6 : taken ? 0xffffff : 0xffc46b;
+      basin.fillStyle(color, taken ? 0.14 : 0.05).fillCircle(0, 0, this.session.bayRange);
+      basin.lineStyle(3, color, taken ? 0.5 : 0.3).strokeCircle(0, 0, this.session.bayRange);
+      this.bayObjects.push(basin);
+
+      const hut = this.add
+        .image(x, y - 4, 'objekte', taken ? 'holzhuette' : 'signalfeuer')
+        .setScale(taken ? 0.62 : 0.6)
+        .setAlpha(taken ? 1 : 0.85)
+        .setDepth(DEPTH_PROPS + y / 1_000_000);
+      this.bayObjects.push(hut);
+      if (taken) {
+        const fire = this.add.image(x + ts * 0.6, y + 10, 'objekte', 'lagerfeuer').setScale(0.5).setDepth(DEPTH_PROPS + (y + 1) / 1_000_000);
+        const flag = this.add
+          .image(x - ts * 0.55, y - ts * 0.5, 'symbole', `spielerflagge_${playerColorName(hideout.ownerLook)}`)
+          .setScale(0.6)
+          .setDepth(DEPTH_PROPS + (y + 2) / 1_000_000);
+        this.bayObjects.push(fire, flag);
+      }
+      const owner = own ? 'Dein Versteck' : taken ? `Versteck von ${hideout.ownerName}` : 'Freies Versteck';
+      const label = this.add
+        .text(x, hideout.plot.y * ts - (taken ? 34 : 22), `${owner}\n${hideout.name}`, {
+          ...TEXT_STYLE,
+          fontSize: '14px',
+          align: 'center',
+          color: own ? '#fff3a6' : '#ffffff',
+          stroke: '#6b4420',
+        })
+        .setOrigin(0.5, 1)
+        .setAlpha(taken ? 1 : 0.75)
         .setDepth(DEPTH_MAP_NAME);
       this.bayObjects.push(label);
     }
@@ -829,7 +941,7 @@ export class SeaScene extends Phaser.Scene {
       this.add.text(
         0,
         0,
-        'Ruder: ← → oder A D     Segel: ↑ ↓ oder W S     Feuern: Q links, E rechts, Leertaste beide     An Land gehen: H     Schatzkarte: K     Rangliste: R     Ton: T     Menü: Esc',
+        'Ruder: ← → oder A D     Segel: ↑ ↓ oder W S     Feuern: Q links, E rechts, Leertaste beide     An Land gehen: H     Fracht und Schatzkarte: F     Rangliste: R     Ton: T     Menü: Esc',
         { ...TEXT_STYLE, fontSize: '15px', strokeThickness: 3 },
       ),
     ).setOrigin(0.5, 1);
@@ -844,10 +956,13 @@ export class SeaScene extends Phaser.Scene {
     this.mapScale = MAP_WIDTH / worldWidth;
     this.mapHeight = worldHeight * this.mapScale;
     const tile = (this.session.world?.tileSize ?? 64) * this.mapScale;
-    this.mapBack = fixed(this.add.graphics());
-    this.mapBack.fillStyle(0x1d4f6e, 0.55).fillRect(-4, -4, MAP_WIDTH + 8, this.mapHeight + 8);
-    this.mapBack.fillStyle(0x7fcdee, 0.9).fillRect(0, 0, MAP_WIDTH, this.mapHeight);
-    this.mapBack.fillStyle(0xf3deb0, 1);
+    // Die Seekarte ändert sich nie: Sie wird einmal gemalt und dann als fertiges Bild gezeigt.
+    // Sonst müsste der Rechner in jedem Bild Hunderte Rechtecke neu berechnen.
+    const chart = this.make.graphics({ x: 0, y: 0 }, false);
+    const EDGE = 4;
+    chart.fillStyle(0x1d4f6e, 0.55).fillRect(0, 0, MAP_WIDTH + 2 * EDGE, this.mapHeight + 2 * EDGE);
+    chart.fillStyle(0x7fcdee, 0.9).fillRect(EDGE, EDGE, MAP_WIDTH, this.mapHeight);
+    chart.fillStyle(0xf3deb0, 1);
     const world = this.session.world;
     if (world) {
       const block = world.blockTiles * tile;
@@ -858,7 +973,7 @@ export class SeaScene extends Phaser.Scene {
           const isLand = row[bx] === '#';
           if (isLand && start < 0) start = bx;
           if (!isLand && start >= 0) {
-            this.mapBack.fillRect(start * block, by * block, (bx - start) * block, block + 0.5);
+            chart.fillRect(EDGE + start * block, EDGE + by * block, (bx - start) * block, block + 0.5);
             start = -1;
           }
         }
@@ -868,9 +983,13 @@ export class SeaScene extends Phaser.Scene {
     for (const port of this.session.ports) {
       const x = (port.fort.x + 1) * tile;
       const y = (port.fort.y + 1) * tile;
-      this.mapBack.fillStyle(0x6b4420, 1).fillCircle(x, y, 4);
-      this.mapBack.fillStyle(0xe2574c, 1).fillCircle(x, y, 2.5);
+      chart.fillStyle(0x6b4420, 1).fillCircle(EDGE + x, EDGE + y, 4);
+      chart.fillStyle(0xe2574c, 1).fillCircle(EDGE + x, EDGE + y, 2.5);
     }
+    if (this.textures.exists('seekarte')) this.textures.remove('seekarte');
+    chart.generateTexture('seekarte', MAP_WIDTH + 2 * EDGE, Math.ceil(this.mapHeight) + 2 * EDGE);
+    chart.destroy();
+    this.mapBack = fixed(this.add.image(0, 0, 'seekarte')).setOrigin(0);
     this.mapDots = fixed(this.add.graphics());
 
     // Windrose mit Pfeil: Er zeigt, wohin der Wind weht. Mit dem Wind im Rücken ist man am schnellsten.
@@ -885,13 +1004,13 @@ export class SeaScene extends Phaser.Scene {
     this.playersDots.setPosition(MARGIN, MARGIN);
     this.statusText.setPosition(MARGIN, height - MARGIN);
     this.wantedText.setPosition(MARGIN, height - MARGIN - 190);
-    const showHelp = width >= 1760 && prefs.keyHelp;
+    const showHelp = width >= 1840 && prefs.keyHelp;
     this.helpText.setPosition(width / 2, height - MARGIN).setVisible(showHelp);
     const reloadY = height - MARGIN - (showHelp ? 30 : 4);
     this.reloadBars.setPosition(width / 2, reloadY);
     this.reloadLeftText.setPosition(width / 2 - RELOAD_WIDTH - 22, reloadY + 4);
     this.reloadRightText.setPosition(width / 2 + RELOAD_WIDTH + 22, reloadY + 4);
-    this.mapBack.setPosition(width - MAP_WIDTH - MARGIN, MARGIN);
+    this.mapBack.setPosition(width - MAP_WIDTH - MARGIN - 4, MARGIN - 4);
     this.mapDots.setPosition(width - MAP_WIDTH - MARGIN, MARGIN);
     const windX = width - MARGIN - 40;
     const windY = MARGIN + this.mapHeight + 50;
@@ -940,6 +1059,17 @@ export class SeaScene extends Phaser.Scene {
       const y = home.dock.y * this.mapScale;
       this.mapDots.fillStyle(0x6b4420, 1).fillRect(x - 4, y - 4, 8, 8);
       this.mapDots.fillStyle(0xfff3a6, 1).fillRect(x - 2.5, y - 2.5, 5, 5);
+    }
+    // Verstecke: eigene gelb, die der anderen weiß, freie nur als kleiner Punkt.
+    for (const hideout of this.session.hideouts) {
+      const x = hideout.dock.x * this.mapScale;
+      const y = hideout.dock.y * this.mapScale;
+      if (hideout.ownerId === 0) {
+        this.mapDots.fillStyle(0x6b4420, 0.55).fillCircle(x, y, 1.6);
+        continue;
+      }
+      this.mapDots.fillStyle(0x6b4420, 1).fillRect(x - 3, y - 3, 6, 6);
+      this.mapDots.fillStyle(hideout.ownerId === this.session.selfId ? 0xfff3a6 : 0xffffff, 1).fillRect(x - 1.8, y - 1.8, 3.6, 3.6);
     }
     // Flaschenpost: erst zu sehen, wenn sie in Sichtweite des eigenen Schiffs treibt.
     const self = states.find((state) => state.id === this.session.selfId);

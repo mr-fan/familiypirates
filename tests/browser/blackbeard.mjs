@@ -30,7 +30,7 @@ async function open(name) {
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`${name}: ${m.text().slice(0, 200)}`); });
   page.on('response', (r) => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url()}`); });
   await page.goto(URL); await page.fill('#name', name); await page.click('#login-button');
-  await page.waitForFunction(() => window.piraten.session.phase === 'playing' && window.piraten.session.sampleShips().length > 0);
+  await page.waitForFunction(() => window.piraten.session.phase === 'playing' && window.piraten.session.sampleShips().length > 0 && window.piraten.game()?.scene.isActive('sea') === true);
   await sleep(800);
   return page;
 }
@@ -101,7 +101,8 @@ await anna.waitForFunction(() => window.piraten.session.boss.state !== 'raiding'
 await sleep(1500);
 b = await boss(anna);
 log('Danach:', b.state, '| Trümmer:', b.ruinedBays, '| geschlossen:', b.closedPorts, '| Lager:', JSON.stringify((await you(anna)).storage));
-await lookAt(anna, b.target ? b.target.x : 1088, b.target ? b.target.y : 2030, 'e6-nach-ueberfall', 1.3);
+// Ohne Ziel: die Bluefields Bay (auf der kleinen Karte bei 1088, 2030, auf der großen 72 und 40 Kacheln weiter).
+await lookAt(anna, b.target ? b.target.x : 1088 + 72 * 64, b.target ? b.target.y : 2030 + 40 * 64, 'e6-nach-ueberfall', 1.3);
 log('Fehler:', errors.length, [...new Set(errors)].slice(0, 5));
 if (errors.length) process.exitCode = 1;
 await browser.close();

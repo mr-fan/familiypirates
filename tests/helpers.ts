@@ -22,6 +22,7 @@ export function testConfig(overrides: Partial<Config['game']> = {}): Config {
       saveIntervalSeconds: 3600,
       pvp: false,
       bayRange: 120,
+      hideouts: { minMainHouse: 2, perLevel: 1, gold: 40, goods: { holz: 2 } },
       crew: { hirePrice: 10, sinkLoss: 0.5, slowestReloadFactor: 2 },
       bay: { repairPerSecond: 10, storagePerLevel: 5, crewPerLevel: 2, towerRange: 300, towerReloadSeconds: 2 },
       combat: {
@@ -118,6 +119,9 @@ export function testConfig(overrides: Partial<Config['game']> = {}): Config {
         { name: 'Nordbucht', plot: [9, 8], dock: [10, 6.5] },
         { name: 'Ostbucht', plot: [10, 9], dock: [12.8, 9.5] },
       ],
+      // Ein Versteck an der Südküste (Becken um 640, 819). Die Testkarte hat keinen Bezug zur Erde.
+      hideouts: [{ name: 'Südversteck', plot: [9, 11], dock: [10, 12.8] }],
+      region: null,
     },
     goods: { holz: { name: 'Holz', symbol: 'holz' }, zucker: { name: 'Zucker', symbol: '' } },
     ports: {
@@ -234,7 +238,7 @@ export function testConfig(overrides: Partial<Config['game']> = {}): Config {
         mittel: { name: 'Mittel', text: 'Wie in den Dateien.', values: { pirates: 1, patrols: 1, enemyDamage: 1, sinkLoss: 1, bossHull: 1, bossPace: 1 } },
         schwer: { name: 'Schwer', text: 'Schwerer.', values: { pirates: 1.5, patrols: 1.5, enemyDamage: 1.5, sinkLoss: 1.5, bossHull: 1.5, bossPace: 1.25 } },
       },
-      gentle: { damage: 0.5, sinkLoss: 0 },
+      gentle: { damage: 0.5, sinkLoss: 0, leftAlone: false },
       startGold: [100, 300, 1000],
       startShips: ['test', 'gross'],
       campaigns: {

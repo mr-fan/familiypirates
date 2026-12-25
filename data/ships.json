@@ -148,7 +148,7 @@
     "name": "Schatzgaleone",
     "model": "schatzgaleone",
     "radius": 40,
-    "maxSpeed": 45,
+    "maxSpeed": 60,
     "acceleration": 30,
     "deceleration": 70,
     "turnRate": 0.8,

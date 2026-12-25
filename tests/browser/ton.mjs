@@ -29,7 +29,7 @@ page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 200)); });
 page.on('response', (r) => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url()}`); });
 await page.goto(`http://localhost:${PORT}`); await page.fill('#name', 'Anna'); await page.click('#login-button');
-await page.waitForFunction(() => window.piraten.session.phase === 'playing' && window.piraten.session.sampleShips().length > 0);
+await page.waitForFunction(() => window.piraten.session.phase === 'playing' && window.piraten.session.sampleShips().length > 0 && window.piraten.game()?.scene.isActive('sea') === true);
 const state = () => page.evaluate(() => window.piraten.sound.state);
 const waitFor = async (occasion, track) => {
   await page.waitForFunction(([o, t]) => { const s = window.piraten.sound.state; return s.occasion === o && s.track === t && s.playing; }, [occasion, track], { timeout: 15000 })
@@ -76,7 +76,7 @@ if (withMusic) await waitFor('sea', 'Pirate_5.mp3');
 // Eine Breitseite auf offener See: Danach läuft die Kampfmusik.
 if (withMusic) {
   await page.keyboard.press('ArrowUp'); await page.keyboard.press('ArrowUp');
-  await page.waitForFunction(() => { const s = window.piraten.session; const me = s.sampleShips().find((x) => x.id === s.selfId); return me && Math.hypot(me.x - 1600, me.y - 2253) > 260; }, null, { timeout: 30000 });
+  await page.waitForFunction(() => { const s = window.piraten.session; const me = s.sampleShips().find((x) => x.id === s.selfId); return me && Math.hypot(me.x - (1600 + 72 * 64), me.y - (2253 + 40 * 64)) > 260; }, null, { timeout: 30000 });
   await page.keyboard.press('Space');
   await waitFor('battle', 'Pirate_8.mp3');
   log('Kampfmusik nach der ersten Breitseite.');

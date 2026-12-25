@@ -32,13 +32,16 @@ async function open(name) {
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`${name}: ${m.text().slice(0, 200)}`); });
   page.on('response', (r) => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url()}`); });
   await page.goto(URL); await page.fill('#name', name); await page.click('#login-button');
-  await page.waitForFunction(() => window.piraten.session.phase === 'playing' && window.piraten.session.sampleShips().length > 0);
+  await page.waitForFunction(() => window.piraten.session.phase === 'playing' && window.piraten.session.sampleShips().length > 0 && window.piraten.game()?.scene.isActive('sea') === true);
   await sleep(800);
   return page;
 }
 const you = (page) => page.evaluate(() => window.piraten.session.you);
 const quests = (page) => page.evaluate(() => window.piraten.session.quests);
 const me = (page) => page.evaluate(() => { const s = window.piraten.session; return s.sampleShips().find((x) => x.id === s.selfId); });
+// Die Orte in diesem Durchlauf stehen in den Koordinaten der ersten, kleinen Karte, so wie im alten Spielstand oben.
+// Der Server rückt den Spielstand beim Laden an seinen Platz auf der großen Karte. Feste Ziele bekommen hier dieselbe Verschiebung.
+const MAP_SHIFT = { x: 72 * 64, y: 40 * 64 };
 async function sailTo(page, tx, ty, reach = 90, timeoutMs = 120000) {
   const t0 = Date.now(); let held = null; let sails = 0;
   const hold = async (key) => { if (held === key) return; if (held) await page.keyboard.up(held); if (key) await page.keyboard.down(key); held = key; };
@@ -93,7 +96,7 @@ log('Gouverneur:', await anna.textContent('#governor-text'));
 await anna.click('#port-leave');
 
 // Flaschenpost vor dem Hafen fischen.
-await sailTo(anna, 1700, 2500, 50);
+await sailTo(anna, 1700 + MAP_SHIFT.x, 2500 + MAP_SHIFT.y, 50);
 await anna.waitForFunction(() => window.piraten.session.you.map.target !== null, null, { timeout: 30000 });
 const map = (await you(anna)).map;
 log('Ganze Karte:', JSON.stringify(map));
@@ -101,8 +104,8 @@ await anna.keyboard.press('KeyK'); await sleep(300);
 await anna.screenshot({ path: `${OUT}/e5-karte-ganz.png` });
 await anna.keyboard.press('KeyK');
 // Zum Schatzort segeln: erst nach Osten um die Spitze, dann vor das Wrack.
-await sailTo(anna, 2050, 2350, 80);
-await sailTo(anna, 2020, 2000, 80);
+await sailTo(anna, 2050 + MAP_SHIFT.x, 2350 + MAP_SHIFT.y, 80);
+await sailTo(anna, 2020 + MAP_SHIFT.x, 2000 + MAP_SHIFT.y, 80);
 await sleep(500);
 log('Hinweis am Ort:', await anna.isVisible('#dig-hint') ? await anna.textContent('#dig-hint-button') : '(keiner)');
 await anna.screenshot({ path: `${OUT}/e5-schatzort.png` });
@@ -128,7 +131,7 @@ log('Gerücht:', (await quests(anna)).rumours.find((r) => r.includes('Schatzflot
 const at = await anna.evaluate(() => { const s = window.piraten.session; const st = s.sampleShips().find((x) => x.id === s.quests.fleet.galleonId); return st && { x: st.x, y: st.y }; });
 await anna.evaluate(([x, y]) => { const sc = window.piraten.game().scene.getScene('sea'); sc.scene.pause(); sc.cameras.main.centerOn(x, y); }, [at.x, at.y]);
 await sleep(400); await anna.screenshot({ path: `${OUT}/e5-flotte.png` });
-await anna.evaluate(() => window.piraten.game().scene.getScene('sea').scene.resume());
+await anna.evaluate(() => { window.piraten.game().scene.getScene('sea').scene.resume(); });
 // Piratenkönig auf Tortuga ansehen (nur das Fenster, ohne hinzusegeln).
 log('Neue Suche nach der Pause:', JSON.stringify((await quests(anna)).hunt?.pieces.map((p) => p.where)));
 log('Fehler:', errors.length, [...new Set(errors)].slice(0, 5));

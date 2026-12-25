@@ -2,7 +2,7 @@
 // ausbauen und gemeinsam in die Pirateninsel einzahlen.
 // Wie überall entscheidet der Server. Die Clients schicken nur Wünsche.
 
-import type { BayInfo, BuildOption, Cost, IslandInfo, PortInfo, ShipOffer } from '../../shared/protocol.ts';
+import type { BayInfo, BuildOption, Cost, HideoutInfo, HideoutRules, IslandInfo, PortInfo, ShipOffer } from '../../shared/protocol.ts';
 import { BUILDING_IDS, ConfigError, type BuildingId, type Config, type ShipType } from './config.ts';
 import type { Game, Player } from './game.ts';
 
@@ -30,7 +30,11 @@ export type EconomyProblem =
   | 'nothing'
   | 'island'
   | 'done'
-  | 'notNeeded';
+  | 'notNeeded'
+  | 'noHideout'
+  | 'hideoutTaken'
+  | 'noBay'
+  | 'hideoutLimit';
 
 export type ActionResult = { ok: true; amount: number } | { ok: false; problem: EconomyProblem };
 
@@ -67,8 +71,34 @@ function add(record: Record<string, number>, key: string, amount: number): void 
   else delete record[key];
 }
 
+/** Ein Versteck auf der Karte. */
+interface Hideout {
+  id: number;
+  name: string;
+  plot: { x: number; y: number };
+  dock: { x: number; y: number };
+  ownerId: number;
+}
+
+/** Ein Becken vor einem Hafen, einer Bucht oder einem Versteck. */
+interface Basin {
+  x: number;
+  y: number;
+  range: number;
+  port?: PortInfo;
+  bay?: Bay;
+  hideout?: Hideout;
+}
+
+/** Kantenlänge der Felder, in die die Becken zum schnellen Finden einsortiert sind (Pixel). */
+const BASIN_CELL = 512;
+const NO_BASINS: Basin[] = [];
+
 export class Economy {
   readonly bays: Bay[];
+  readonly hideouts: Hideout[];
+  /** Alle Becken, nach Feldern der Karte sortiert: Bei vielen Häfen wäre jedes Mal alle durchsuchen zu langsam. */
+  private readonly basinCells = new Map<number, Basin[]>();
   readonly upgradeOptions: BuildOption[];
   /** Schiffe, die es in der Werft zu kaufen gibt. */
   readonly shipOffers: ShipOffer[];
@@ -102,6 +132,20 @@ export class Economy {
         towerReload: 0,
       };
     });
+    this.hideouts = config.world.hideouts.map((spot, index) => {
+      const [px, py] = spot.plot;
+      for (let dx = 0; dx < PLOT_TILES; dx++) {
+        if (!world.isLand(px + dx, py)) throw new ConfigError(`world.json (Versteck "${spot.name}"): Der Platz an Land muss auf Land liegen.`);
+      }
+      const [dx, dy] = spot.dock;
+      if (dx < 0.5 || dy < 0.5 || dx > world.width - 0.5 || dy > world.height - 0.5 || world.isLand(Math.floor(dx), Math.floor(dy))) {
+        throw new ConfigError(`world.json (Versteck "${spot.name}"): Das Becken muss im Wasser und auf der Karte liegen.`);
+      }
+      return { id: index + 1, name: spot.name, plot: { x: px, y: py }, dock: { x: dx * world.tileSize, y: dy * world.tileSize }, ownerId: 0 };
+    });
+    for (const port of game.ports) this.addBasin({ x: port.dock.x, y: port.dock.y, range: game.tradeRange, port });
+    for (const bay of this.bays) this.addBasin({ x: bay.dock.x, y: bay.dock.y, range: config.game.bayRange, bay });
+    for (const hideout of this.hideouts) this.addBasin({ x: hideout.dock.x, y: hideout.dock.y, range: config.game.bayRange, hideout });
     this.upgradeOptions = Object.entries(config.upgrades).map(([id, def]) => ({
       id,
       name: def.name,
@@ -140,13 +184,44 @@ export class Economy {
   // Wo liegt das Schiff?
   // -------------------------------------------------------------------------
 
+  private addBasin(basin: Basin): void {
+    for (let cy = Math.floor((basin.y - basin.range) / BASIN_CELL); cy <= Math.floor((basin.y + basin.range) / BASIN_CELL); cy++) {
+      for (let cx = Math.floor((basin.x - basin.range) / BASIN_CELL); cx <= Math.floor((basin.x + basin.range) / BASIN_CELL); cx++) {
+        const key = cy * 100_000 + cx;
+        const list = this.basinCells.get(key);
+        if (list) list.push(basin);
+        else this.basinCells.set(key, [basin]);
+      }
+    }
+  }
+
+  /** Das Becken, in dem der Punkt liegt. which wählt aus, welche Art gemeint ist. */
+  private basinAt(v: { x: number; y: number }, which: (basin: Basin) => boolean): Basin | undefined {
+    const list = this.basinCells.get(Math.floor(v.y / BASIN_CELL) * 100_000 + Math.floor(v.x / BASIN_CELL)) ?? NO_BASINS;
+    for (const basin of list) {
+      if (which(basin) && Math.hypot(v.x - basin.x, v.y - basin.y) <= basin.range) return basin;
+    }
+    return undefined;
+  }
+
   portAt(v: { x: number; y: number }): PortInfo | undefined {
-    return this.game.ports.find((port) => Math.hypot(v.x - port.dock.x, v.y - port.dock.y) <= this.game.tradeRange);
+    return this.basinAt(v, (basin) => basin.port !== undefined)?.port;
   }
 
   bayAt(v: { x: number; y: number }): Bay | undefined {
-    const range = this.config.game.bayRange;
-    return this.bays.find((bay) => Math.hypot(v.x - bay.dock.x, v.y - bay.dock.y) <= range);
+    return this.basinAt(v, (basin) => basin.bay !== undefined)?.bay;
+  }
+
+  hideoutAt(v: { x: number; y: number }): Hideout | undefined {
+    return this.basinAt(v, (basin) => basin.hideout !== undefined)?.hideout;
+  }
+
+  /**
+   * Sichere Zone: das Becken vor einem Hafen, vor einer Bucht oder vor einem
+   * Versteck, das schon jemand beansprucht hat.
+   */
+  safeAt(v: { x: number; y: number }): boolean {
+    return this.basinAt(v, (basin) => basin.hideout === undefined || basin.hideout.ownerId !== 0) !== undefined;
   }
 
   /** Liegt der Spieler im Becken seiner eigenen Bucht? */
@@ -160,6 +235,8 @@ export class Economy {
     if (this.portAt(player)) return this.config.game.combat.repairPerSecond;
     // Der hölzerne Steg repariert einfach, der steinerne Kai doppelt so schnell.
     if (this.atOwnBay(player)) return this.config.game.bay.repairPerSecond * this.level(player, 'steg');
+    // Im eigenen Versteck wird repariert wie an einem einfachen Steg.
+    if (this.hideoutAt(player)?.ownerId === player.id) return this.config.game.bay.repairPerSecond;
     return 0;
   }
 
@@ -380,6 +457,73 @@ export class Economy {
     add(player.cargo, good, amount);
     this.changed(player);
     return { ok: true, amount };
+  }
+
+  // -------------------------------------------------------------------------
+  // Verstecke
+  // -------------------------------------------------------------------------
+
+  /** So viele Verstecke darf der Kapitän zurzeit haben: Es hängt an seinem Haupthaus. */
+  maxHideouts(player: Player): number {
+    const rules = this.config.game.hideouts;
+    const level = player.bayId ? this.level(player, 'haupthaus') : 0;
+    return level < rules.minMainHouse ? 0 : (level - rules.minMainHouse + 1) * rules.perLevel;
+  }
+
+  hideoutsOf(player: Player): Hideout[] {
+    return this.hideouts.filter((hideout) => hideout.ownerId === player.id);
+  }
+
+  get hideoutRules(): HideoutRules {
+    const rules = this.config.game.hideouts;
+    return { minMainHouse: rules.minMainHouse, perLevel: rules.perLevel, cost: { gold: rules.gold, goods: { ...rules.goods } } };
+  }
+
+  /** Das freie Versteck beanspruchen, in dessen Becken das Schiff liegt. */
+  claimHideout(player: Player): ActionResult {
+    if (!this.active(player)) return { ok: false, problem: 'offline' };
+    const hideout = this.hideoutAt(player);
+    if (!hideout) return { ok: false, problem: 'noHideout' };
+    if (hideout.ownerId !== 0) return { ok: false, problem: 'hideoutTaken' };
+    if (!player.bayId) return { ok: false, problem: 'noBay' };
+    const allowed = this.maxHideouts(player);
+    if (allowed < 1) return { ok: false, problem: 'haupthaus' };
+    if (this.hideoutsOf(player).length >= allowed) return { ok: false, problem: 'hideoutLimit' };
+    const rules = this.config.game.hideouts;
+    const cost: Cost = { gold: rules.gold, goods: rules.goods };
+    const problem = this.missing(player, cost);
+    if (problem) return { ok: false, problem };
+
+    this.pay(player, cost);
+    hideout.ownerId = player.id;
+    this.changed(player);
+    this.game.emit({ type: 'bays' });
+    this.game.emit({ type: 'toastAll', text: `${player.name} hat das Versteck ${hideout.name} beansprucht. Dort seid ihr alle sicher.` });
+    return { ok: true, amount: this.hideoutsOf(player).length };
+  }
+
+  /** Beim Laden: Der Spieler bekommt seine gespeicherten Verstecke zurück, soweit sie noch frei sind. */
+  claimSavedHideouts(player: Player, raw: unknown): void {
+    if (!Array.isArray(raw)) return;
+    for (const id of raw) {
+      const hideout = this.hideouts.find((one) => one.id === id);
+      if (hideout && hideout.ownerId === 0) hideout.ownerId = player.id;
+    }
+  }
+
+  hideoutInfos(): HideoutInfo[] {
+    return this.hideouts.map((hideout) => {
+      const owner = hideout.ownerId ? this.game.getPlayer(hideout.ownerId) : undefined;
+      return {
+        id: hideout.id,
+        name: hideout.name,
+        plot: hideout.plot,
+        dock: hideout.dock,
+        ownerId: owner ? owner.id : 0,
+        ownerName: owner ? owner.name : '',
+        ownerLook: owner ? owner.look : 0,
+      };
+    });
   }
 
   bayInfos(): BayInfo[] {

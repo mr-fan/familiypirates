@@ -83,6 +83,8 @@ export interface SavedQuests {
   } | null;
 }
 
+/** Eine Flaschenpost treibt höchstens so weit vom nächsten Hafen entfernt (Pixel). */
+const BOTTLE_PORT_DISTANCE = 2600;
 const DIRECTIONS = ['östlich', 'südöstlich', 'südlich', 'südwestlich', 'westlich', 'nordwestlich', 'nördlich', 'nordöstlich'];
 /** So oft meldet der Server, wo die Schatzflotte gerade ist (Sekunden). */
 const FLEET_REPORT_SECONDS = 20;
@@ -251,7 +253,10 @@ export class Quests {
     const players = game.onlinePlayers();
     const calm = (p: Point): boolean =>
       !game.inBasin(p) && players.every((q) => Math.hypot(p.x - q.x, p.y - q.y) > 600);
+    // Nicht irgendwo im leeren Meer, sondern in Gewässern, die jemand befährt: in Reichweite eines Hafens.
+    const travelled = (p: Point): boolean => game.ports.some((port) => Math.hypot(p.x - port.dock.x, p.y - port.dock.y) < BOTTLE_PORT_DISTANCE);
     const place =
+      game.nav.randomOpenWater(game.random, (p) => calm(p) && travelled(p)) ??
       game.nav.randomOpenWater(game.random, calm) ??
       game.nav.randomOpenWater(game.random) ?? { x: game.world.pixelWidth / 2, y: game.world.pixelHeight / 2 };
     piece.where = 'bottle';

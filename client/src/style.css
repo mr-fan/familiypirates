@@ -2015,3 +2015,102 @@ html.few-effects #scene-image {
     grid-row: 2;
   }
 }
+
+/* Fracht: was an Bord ist, im selben Fenster wie die Schatzkarte */
+#cargo-status {
+  margin: 0 0 10px;
+  font-size: 17px;
+  font-weight: 700;
+  white-space: pre-wrap;
+}
+
+#cargo-goods {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.cargo-good {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 96px;
+  padding: 8px 10px;
+  border: 2px solid #8a5a2b;
+  border-radius: 10px;
+  background: #fff8e6;
+}
+
+.cargo-good .symbol {
+  width: 40px;
+  height: 40px;
+}
+
+.cargo-good strong {
+  font-size: 24px;
+  line-height: 1.1;
+}
+
+.cargo-good span {
+  font-size: 15px;
+}
+
+.cargo-good.none {
+  border-color: #c9a56a;
+  background: transparent;
+  opacity: 0.6;
+}
+
+#cargo-storage {
+  margin: 10px 0 0;
+  font-size: 15px;
+}
+
+#cargo-storage[hidden] {
+  display: none;
+}
+
+#map-card #map-title {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 2px solid #c9a56a;
+}
+
+/* Hinweis vor einem Versteck: wie die Hinweise vor Hafen, Bucht und Schatzort */
+#hideout-hint {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 96px;
+  z-index: 4;
+}
+
+#hideout-hint[hidden] {
+  display: none;
+}
+
+#hideout-hint button {
+  display: block;
+  margin: 0 auto;
+  max-width: min(92vw, 760px);
+  padding: 9px 20px;
+  border: 3px solid #8a5a2b;
+  border-radius: 12px;
+  background: #fbe9c6;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  color: #3b2a1a;
+  cursor: pointer;
+}
+
+#hideout-hint button:enabled:hover {
+  background: #fff3a6;
+}
+
+#hideout-hint button:disabled {
+  opacity: 0.92;
+  cursor: default;
+}

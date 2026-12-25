@@ -17,7 +17,7 @@ async function open(name, size = { width: 1280, height: 720 }) {
   await page.goto(URL);
   await page.fill('#name', name);
   await page.click('#login-button');
-  await page.waitForFunction(() => window.piraten.session.phase === 'playing' && window.piraten.session.sampleShips().length > 0, null, { timeout: 10000 });
+  await page.waitForFunction(() => window.piraten.session.phase === 'playing' && window.piraten.session.sampleShips().length > 0 && window.piraten.game()?.scene.isActive('sea') === true, null, { timeout: 10000 });
   return page;
 }
 const ships = (page) => page.evaluate(() => {

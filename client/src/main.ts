@@ -6,6 +6,7 @@ import { SeaScene } from './scenes/SeaScene.ts';
 import { Session, loadLastName } from './session.ts';
 import { Sound } from './sound.ts';
 import { BayPanel } from './bayPanel.ts';
+import { HideoutHint } from './hideoutHint.ts';
 import { MapPanel } from './mapPanel.ts';
 import { MenuPanel } from './menuPanel.ts';
 import { applyPrefs, prefs } from './prefs.ts';
@@ -53,7 +54,7 @@ const session = new Session({
       audio: { noAudio: true },
       banner: false,
       disableContextMenu: true,
-      scene: [new SeaScene(session, trade, bay, map, scene, rank, sound, menu)],
+      scene: [new SeaScene(session, trade, bay, map, scene, rank, sound, menu, hideout)],
     });
   },
   onLoginError(text) {
@@ -81,6 +82,7 @@ const scene = new ScenePanel(session);
 const trade = new PortPanel(session, scene);
 const bay = new BayPanel(session);
 const map = new MapPanel(session);
+const hideout = new HideoutHint(session);
 const rank = new RankPanel(session);
 
 // Ton: Musik je nach Anlass und Geräusche. Der Knopf schaltet alles stumm.

@@ -1,4 +1,7 @@
-// Die Schatzkarte: drei Teile, die auf die Kapitäne verteilt sind. Das
+// Fracht und Schatzkarte in einem Fenster. Oben steht, was an Bord ist:
+// Gold, Crew, die Waren im Laderaum und das Lager der eigenen Bucht. So
+// sieht man auf einen Blick, ob es für den nächsten Ausbau reicht.
+// Darunter die Schatzkarte: drei Teile, die auf die Kapitäne verteilt sind. Das
 // Fenster zeigt, wo jedes Teil gerade ist, die Hinweise auf den eigenen
 // Teilen und, mit der ganzen Karte, das Ziel. Hier wird auch gegraben.
 // Wie überall zeigt der Client nur an. Wo der Schatz liegt, weiß er erst,
@@ -6,7 +9,7 @@
 
 import { MAP_PIECES, type LandmarkInfo, type PieceInfo } from '../../shared/protocol.ts';
 import type { Session } from './session.ts';
-import { button, element, make } from './ui.ts';
+import { amountOf, button, element, make, symbol } from './ui.ts';
 
 const PICTURES = 'assets/piratenspiel/einzeln/PNG/schatz';
 
@@ -17,6 +20,9 @@ export class MapPanel {
   private readonly intro = element<HTMLParagraphElement>('map-intro');
   private readonly pieces = element<HTMLDivElement>('map-pieces');
   private readonly goal = element<HTMLParagraphElement>('map-goal');
+  private readonly cargoStatus = element<HTMLParagraphElement>('cargo-status');
+  private readonly cargoGoods = element<HTMLDivElement>('cargo-goods');
+  private readonly cargoStorage = element<HTMLParagraphElement>('cargo-storage');
   private readonly message = element<HTMLParagraphElement>('map-message');
   private readonly openButton = element<HTMLButtonElement>('map-button');
   private readonly openLabel = element<HTMLSpanElement>('map-button-label');
@@ -49,7 +55,7 @@ export class MapPanel {
     this.render();
   }
 
-  /** Taste K oder Klick auf den Knopf am Bildrand. */
+  /** Taste F (oder K) oder Klick auf den Knopf am Bildrand. */
   toggle(): void {
     if (this.open) {
       this.close();
@@ -114,14 +120,41 @@ export class MapPanel {
     return piece.holderId === session.selfId ? 'Hast du.' : `Hat ${piece.holderName ?? '?'}.`;
   }
 
+  /** Was an Bord ist: Gold, Crew, jede Ware mit ihrer Menge, dazu das Lager der eigenen Bucht. */
+  private renderCargo(): void {
+    const session = this.session;
+    const you = session.you;
+    const used = Object.values(you.cargo).reduce((sum, amount) => sum + amount, 0);
+    this.cargoStatus.textContent = `Gold: ${you.gold}   ·   Laderaum: ${used} von ${you.capacity} Plätzen belegt   ·   Crew: ${you.crew} von ${you.maxCrew}`;
+    this.cargoGoods.replaceChildren(
+      ...session.goods.map((good) => {
+        const amount = amountOf(you.cargo, good.id);
+        const box = make('div', '', amount > 0 ? 'cargo-good' : 'cargo-good none');
+        box.dataset.good = good.id;
+        const icon = symbol(good.symbol);
+        if (icon) box.append(icon);
+        box.append(make('strong', String(amount)), make('span', good.name));
+        return box;
+      }),
+    );
+    const stored = session.goods.map((good) => [amountOf(you.storage, good.id), good.name] as const).filter(([amount]) => amount > 0);
+    const storedTotal = stored.reduce((sum, [amount]) => sum + amount, 0);
+    this.cargoStorage.hidden = you.storageCapacity < 1;
+    this.cargoStorage.textContent =
+      stored.length > 0
+        ? `Im Lager deiner Bucht: ${stored.map(([amount, name]) => `${amount} ${name}`).join(', ')} (${storedTotal} von ${you.storageCapacity} Plätzen).`
+        : `Das Lager deiner Bucht ist leer (${you.storageCapacity} Plätze).`;
+  }
+
   private render(): void {
     const session = this.session;
     const hunt = session.quests.hunt;
     const mine = this.mine();
-    this.openLabel.textContent = hunt ? `Schatzkarte: ${mine} von ${MAP_PIECES}` : 'Schatzkarte';
+    this.openLabel.textContent = hunt ? `Fracht · Karte ${mine} von ${MAP_PIECES}` : 'Fracht';
     this.openButton.classList.toggle('complete', hunt !== null && mine === MAP_PIECES);
     this.renderHint();
     if (!this.open) return;
+    this.renderCargo();
 
     const family = hunt?.kind === 'family';
     this.title.textContent = family ? 'Hilferuf in drei Teilen' : 'Schatzkarte in drei Teilen';

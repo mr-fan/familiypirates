@@ -32,7 +32,7 @@ Der Projektinhaber hat alle offenen Fragen einzeln beantwortet. Was hier steht, 
 | 2 | Wie oft kommen Szenenbilder? | Einstellbar im Menü: immer, nur beim ersten Mal, aus. Bis dahin immer. | kommt mit dem Menü |
 | 3 | Was bringt gutes Ansehen? | Drei Dinge: 10 Prozent bessere Preise in den Häfen der Nation, Hilfe ihrer Patrouillen, und der Gouverneur gibt öfter Hinweise oder Kartenteile. | geplant |
 | 4 | Welche Zeit? | „Anfang des 18. Jahrhunderts" statt „um 1700". | umgesetzt |
-| 5 | Holländischer Hafen, größere Karte? | Die Karte bald erweitern. | geplant, eigener großer Schritt |
+| 5 | Holländischer Hafen, größere Karte? | Die Karte bald erweitern. | umgesetzt auf dem Zweig `claude/karte`: die ganze Karibik mit zwölf Häfen, Willemstad ist holländisch |
 | 6 | Was bringt die gerettete Familie? | Gerettete helfen in der Bucht, dazu eine Übersicht als Stammbaum (Großeltern, Tante, Onkel, Schwester, Bruder). Bilder dafür kommen vom Projektinhaber. | geplant |
 | 7 | Soll ein Überfall mehr kosten? | Nein. Nur Waren aus dem Lager, nie Gold, nie Gebäude. | bleibt so |
 | 8 | Sollen Preise schwanken? | Nein. Feste Preise, dafür mehr Gerüchte: öfter, mehrere zugleich, auch „billig zu haben". | geplant |
@@ -117,7 +117,9 @@ So hat es der Projektinhaber festgelegt:
    1. Fenster, Anzeige, Lautstärke und Statistik. Ändert nichts am Spiel selbst.
    2. Spielleiter-Zahl, Schwierigkeit mit Stufen und einzelnen Reglern, Schonmodus, Schalter für Szenenbilder und Kämpfe unter Spielern. Die gewählten Werte stehen im Spielstand, die Dateien in `data/` bleiben die Vorgabe.
    3. Neues Spiel mit Startbedingungen, neue Kampagne, Spielstände. Der Server muss dafür ein laufendes Spiel austauschen können. Das ist der aufwendigste Teil.
-2. **Größere Karte** mit mehr Häfen, auch einem holländischen. Alte Spielstände passen danach nicht mehr.
+2. **Größere Karte** (gebaut, wartet auf den Test des Projektinhabers): die ganze Karibik mit zwölf Häfen. Alte Spielstände laden weiter, die Schiffe rücken an ihren neuen Platz. Dazu zwei Wünsche des Projektinhabers aus dem Test des Menüs: Der Knopf unten rechts heißt „Fracht“ und zeigt Laderaum und Schatzkarte zusammen, und in der ganzen Karibik gibt es Verstecke zum Beanspruchen. Die Heimatbuchten bleiben beieinander.
+   - Annahmen, die noch niemand gespielt hat: Ein Versteck kostet 150 Gold und 10 Holz, verlangt Haupthaus Stufe 2 und ist für alle Kapitäne sicher, nicht nur für den Besitzer. Es gibt 12 Handelsschiffe, 8 Piraten und je Hafen eine Patrouille. Die Preise der neuen Häfen sind geschätzt: Die weiten Wege (Tuch und Kanonen aus Willemstad nach Portobelo) lohnen sich mehr als die kurzen.
+   - Noch nicht dabei: neue Schatzorte außerhalb von Kuba, Jamaika und Hispaniola (es bleibt bei den elf), eine große Seekarte zum Aufklappen (kommt mit den Hilfen für Kinder).
 3. **Hilfen für Kinder:** Logbuch, Kapitänsprüfung, große Seekarte mit Namen, Preisbuch.
 4. **Spieltest mit den Kindern.** Dabei sammeln, welche Aufgaben und Ereignisse ihnen fehlen.
 5. **Mehr Inhalt:** Vorteile durch gutes Ansehen, Stammbaum der Familie, mehr Gerüchte, und was der Spieltest ergibt.

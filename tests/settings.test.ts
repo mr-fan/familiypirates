@@ -824,3 +824,84 @@ describe('Spielstände auf der Platte', () => {
     expect(hand?.name).toHaveLength(24);
   });
 });
+
+describe('Schonmodus, wie er im Spiel eingestellt ist', () => {
+  // Entscheidung des Projektinhabers nach dem ersten Spielen: gar kein Schaden,
+  // und Patrouillen und Handelsschiffe lassen den Kapitän in Ruhe.
+  function setup(): { game: Game; anna: Player } {
+    const config = withNpcs((c) => {
+      c.settings.gentle = { ...realConfig().settings.gentle };
+      c.npcs.handel = { ...pirate, name: 'Händler', behavior: 'merchant', count: 1 };
+      for (const def of Object.values(c.npcs)) def.sightRange = 600;
+    });
+    const game = new Game(config, seededRandom(3));
+    const anna = join(game, 'Anna');
+    game.setGentle(anna.id, true);
+    return { game, anna };
+  }
+
+  it('lässt das Schiff unversehrt, egal wer schießt', () => {
+    expect(realConfig().settings.gentle).toEqual({ damage: 0, sinkLoss: 0, leftAlone: true });
+    const { game, anna } = setup();
+    expect(game.drainEvents().some((e) => e.type === 'toast' && e.text.includes('keinen Schaden'))).toBe(true);
+    anna.hp = 3;
+    for (let i = 0; i < 4; i++) broadsideAt(game, anna);
+    expect(anna.hp).toBe(3);
+    expect(anna.tally.sunk).toBe(0);
+    expect(anna.sunkFor).toBe(0);
+  });
+
+  it('wird von Patrouillen und Handelsschiffen in Ruhe gelassen, von Piraten nicht', () => {
+    const { game, anna } = setup();
+    const ben = join(game, 'Ben', 900, 1100);
+    run(game, 3);
+    const npc = (kind: string): Npc => game.npcs.list.find((one) => one.kind === kind) as Npc;
+    const place = (kind: string): Npc => {
+      // Alle anderen bleiben vom Meer, damit nur dieses eine Schiff zählt.
+      for (const other of game.npcs.list) Object.assign(other, { alive: false, respawnIn: 9999 });
+      const one = npc(kind);
+      Object.assign(one, { alive: true, hp: 100, maxHp: 100, x: anna.x, y: anna.y - 150, heading: 0, speed: 0, reloadLeft: 0, reloadRight: 0, protectedFor: 0, path: [] });
+      one.grudges.clear();
+      return one;
+    };
+    const attack = (target: Npc, by: Player): void => {
+      Object.assign(by, { reloadLeft: 0, heading: 0, protectedFor: 0 });
+      game.firePlayer(by.id, 'left');
+      run(game, 0.5);
+      expect(target.hp).toBeLessThan(100);
+    };
+
+    // Anna beschießt ein Handelsschiff und eine Patrouille: Niemand trägt es ihr nach.
+    for (const kind of ['merchant', 'patrol']) {
+      const target = place(kind);
+      attack(target, anna);
+      expect(target.grudges.has(anna.id), kind).toBe(false);
+      expect(game.npcs.isHunted(anna.id), kind).toBe(false);
+      run(game, 6);
+      expect(anna.hp).toBe(100);
+      expect(anna.wanted).toBe(false);
+      // Das Schiff hat nicht einmal gefeuert: Beide Breitseiten sind geladen geblieben.
+      expect([target.reloadLeft, target.reloadRight], kind).toEqual([0, 0]);
+    }
+
+    // Für Ben ohne Schonmodus gilt die alte Regel: Die Patrouille setzt ihm nach.
+    const patrol = place('patrol');
+    Object.assign(ben, { x: anna.x + 40, y: anna.y });
+    attack(patrol, ben);
+    expect(patrol.grudges.has(ben.id)).toBe(true);
+    expect(game.npcs.isHunted(ben.id)).toBe(true);
+
+    // Ein Pirat greift auch Anna an, richtet aber nichts aus.
+    Object.assign(ben, { x: 1200, y: 200 });
+    const robber = place('pirate');
+    Object.assign(robber, { y: anna.y + 150 });
+    let shotAt = false;
+    for (let i = 0; i < 200 && !shotAt; i++) {
+      game.step();
+      shotAt = game.ballStates().length > 0;
+    }
+    expect(shotAt).toBe(true);
+    run(game, 3);
+    expect(anna.hp).toBe(100);
+  });
+});

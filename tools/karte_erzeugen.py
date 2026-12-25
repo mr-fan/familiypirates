@@ -5,10 +5,13 @@ Vorlage sind die gemeinfreien Daten von Natural Earth (naturalearthdata.com),
 Dateien ne_10m_land.geojson und ne_10m_minor_islands.geojson, zu finden unter
 https://github.com/nvkelso/natural-earth-vector/tree/master/geojson
 
-Aufruf (Beispiel für das Kerngebiet Jamaika, Ostkuba, Hispaniola):
+Aufruf für die ganze Karibik, von Yucatán bis Barbados:
 
-    python3 tools/karte_erzeugen.py --west -80 --nord 22 --spalten 48 --zeilen 22 \\
+    python3 tools/karte_erzeugen.py --west -89 --nord 27 --spalten 124 --zeilen 72 \\
         --grad 0.25 ne_10m_land.geojson ne_10m_minor_islands.geojson
+
+(Bis Etappe 6 war es nur das Kerngebiet Jamaika, Ostkuba, Hispaniola:
+--west -80 --nord 22 --spalten 48 --zeilen 22.)
 
 Das Skript ersetzt in data/world.json nur "rows" und "region". Ein Zeichen
 steht für einen Block (blockTiles x blockTiles Kacheln). Kleine Berichtigungen
@@ -128,6 +131,32 @@ def main():
                 r = int((args.nord - fix["lat"]) / step)
                 if 0 <= c < cols and 0 <= r < rows:
                     grid[r][c] = bool(fix["land"])
+
+    # Gewässer ohne Verbindung zum größten Meer werden Land: der Pazifik hinter
+    # Mittelamerika, der Maracaibo-See, kleine Seen. Dort käme kein Schiff je
+    # wieder heraus.
+    seen = [[False] * cols for _ in range(rows)]
+    waters = []
+    for r in range(rows):
+        for c in range(cols):
+            if grid[r][c] or seen[r][c]:
+                continue
+            stack, cells = [(r, c)], []
+            seen[r][c] = True
+            while stack:
+                y, x = stack.pop()
+                cells.append((y, x))
+                for ny, nx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                    if 0 <= ny < rows and 0 <= nx < cols and not grid[ny][nx] and not seen[ny][nx]:
+                        seen[ny][nx] = True
+                        stack.append((ny, nx))
+            waters.append(cells)
+    waters.sort(key=len, reverse=True)
+    for cells in waters[1:]:
+        y, x = cells[0]
+        print(f"Abgeschlossenes Gewässer wird Land: {len(cells)} Blöcke bei {args.west + x * step}°, {args.nord - y * step}°")
+        for y, x in cells:
+            grid[y][x] = True
 
     text = ["".join("#" if cell else "." for cell in line) for line in grid]
     print(f"Ausschnitt: {args.west}° bis {east}° Länge, {south}° bis {args.nord}° Breite")

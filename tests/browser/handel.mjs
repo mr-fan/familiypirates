@@ -28,12 +28,15 @@ async function open(name, ctx) {
   // Der Server wird in diesem Durchlauf absichtlich neu gestartet: Solange er weg ist, darf das Laden (z. B. der Musik) scheitern.
   page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('ERR_CONNECTION_REFUSED')) errors.push(`${name}: ${m.text()}`); });
   await page.goto(URL); await page.fill('#name', name); await page.click('#login-button');
-  await page.waitForFunction(() => window.piraten.session.phase === 'playing' && window.piraten.session.sampleShips().length > 0, null, { timeout: 10000 });
+  await page.waitForFunction(() => window.piraten.session.phase === 'playing' && window.piraten.session.sampleShips().length > 0 && window.piraten.game()?.scene.isActive('sea') === true, null, { timeout: 10000 });
   return page;
 }
 const state = (page) => page.evaluate(() => { const s = window.piraten.session; const me = s.sampleShips().find((x) => x.id === s.selfId); return { you: s.you, x: me?.x, y: me?.y, h: me?.h, v: me?.v }; });
 
 // Steuert ein Schiff per Tastatur zu einem Punkt (einfacher Autopilot nur für den Test).
+// Die Orte in diesem Durchlauf stehen in den Koordinaten der ersten, kleinen Karte, so wie im alten Spielstand oben.
+// Der Server rückt den Spielstand beim Laden an seinen Platz auf der großen Karte. Feste Ziele bekommen hier dieselbe Verschiebung.
+const MAP_SHIFT = { x: 72 * 64, y: 40 * 64 };
 async function sailTo(page, tx, ty, reach = 120, timeoutMs = 90000) {
   const t0 = Date.now(); let held = null; let sails = 0;
   const hold = async (key) => { if (held === key) return; if (held) await page.keyboard.up(held); if (key) await page.keyboard.down(key); held = key; };
@@ -62,8 +65,8 @@ log('Start:', JSON.stringify((await state(anna)).you));
 
 // 1. Nach Santiago de Cuba, Tabak kaufen.
 let t = Date.now();
-await sailTo(anna, 2000, 2330, 150);
-await sailTo(anna, 2300, 1500, 150);
+await sailTo(anna, 2000 + MAP_SHIFT.x, 2330 + MAP_SHIFT.y, 150);
+await sailTo(anna, 2300 + MAP_SHIFT.x, 1500 + MAP_SHIFT.y, 150);
 await sailTo(anna, port('santiago_de_cuba').dock.x, port('santiago_de_cuba').dock.y);
 log(`In Santiago de Cuba nach ${Math.round((Date.now() - t) / 1000)} s`);
 await anna.waitForSelector('#port-hint:not([hidden])', { timeout: 5000 });
@@ -95,8 +98,8 @@ if (after.you.cargo.tabak !== 8 || after.you.gold !== 4) fail('Spielstand nach N
 
 // 3. Nach Port Royal, Tabak verkaufen.
 t = Date.now();
-await sailTo(anna, 2400, 1500, 150); // erst hinaus aufs offene Meer, an Jamaikas Ostspitze vorbei
-await sailTo(anna, 2000, 2330, 150);
+await sailTo(anna, 2400 + MAP_SHIFT.x, 1500 + MAP_SHIFT.y, 150); // erst hinaus aufs offene Meer, an Jamaikas Ostspitze vorbei
+await sailTo(anna, 2000 + MAP_SHIFT.x, 2330 + MAP_SHIFT.y, 150);
 await sailTo(anna, port('port_royal').dock.x, port('port_royal').dock.y);
 log(`In Port Royal nach ${Math.round((Date.now() - t) / 1000)} s`);
 await anna.waitForSelector('#port-hint:not([hidden])', { timeout: 5000 });

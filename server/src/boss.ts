@@ -37,6 +37,8 @@ export interface SavedBoss {
  */
 const NEAR = 120;
 const FAR = 210;
+/** Er überfällt nur einen der Häfen, die den Kapitänen am nächsten liegen. */
+const NEAR_PORTS = 3;
 /** So oft erfahren die Clients beim Beschuss, wie viel Zeit bleibt (Sekunden). */
 const REPORT_SECONDS = 5;
 /** So lange bleiben Begleiter noch auf See, nachdem ihr Anführer versenkt ist (Sekunden). */
@@ -251,7 +253,13 @@ export class Boss {
     }
 
     const bays = this.castles();
-    const ports = game.ports.filter((port) => port.id !== islandPort?.id);
+    // Auf der großen Karte nur Häfen, die die Kapitäne auch erreichen können: die drei nächsten.
+    const players = game.onlinePlayers();
+    const distance = (port: { dock: Point }): number => Math.min(...players.map((p) => Math.hypot(p.x - port.dock.x, p.y - port.dock.y)), Number.MAX_VALUE);
+    const ports = game.ports
+      .filter((port) => port.id !== islandPort?.id)
+      .sort((a, b) => distance(a) - distance(b))
+      .slice(0, NEAR_PORTS);
     const bay = bays[Math.floor(game.random() * bays.length)];
     const port = ports[Math.floor(game.random() * ports.length)];
     if (bay && (!port || game.random() < 0.65)) {
@@ -483,7 +491,11 @@ export class Boss {
 
     // Er segelt davon. Die Stufe steigt, außer beim großen Angriff: Den wiederholt er.
     const ship = this.ship;
-    const away = game.nav.randomOpenWater(game.random, (p) => Math.hypot(p.x - target.raid.x, p.y - target.raid.y) > 1200);
+    // Ein Stück weg, aber nicht quer über die ganze Karibik: Sonst wäre er ewig unterwegs.
+    const distance = (p: Point): number => Math.hypot(p.x - target.raid.x, p.y - target.raid.y);
+    const away =
+      game.nav.randomOpenWater(game.random, (p) => distance(p) > 1200 && distance(p) < 2600 && game.nav.findPath(target.raid, p) !== null) ??
+      game.nav.randomOpenWater(game.random, (p) => distance(p) > 1200);
     if (ship?.fleet && away) {
       ship.fleet.route = [{ ...away, rest: 0 }];
       ship.fleet.arrived = false;

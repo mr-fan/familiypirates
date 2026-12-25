@@ -420,7 +420,7 @@ export class MenuPanel {
     const gentle = make('section');
     gentle.append(
       make('h3', 'Schonmodus'),
-      make('p', 'Für einzelne Kapitäne: Ihr Schiff nimmt nur halb so viel Schaden, und beim Versenken geht nichts verloren. So können Kinder und Erwachsene im selben Meer spielen.'),
+      make('p', 'Für die jüngsten Kapitäne: Ihr Schiff nimmt gar keinen Schaden und kann nicht sinken. Patrouillen und Handelsschiffe lassen sie in Ruhe. Piraten greifen weiter an, zum Üben, richten aber nichts aus. So können Kinder und Erwachsene im selben Meer spielen.'),
     );
     const list = make('div', '', 'set-captains');
     for (const captain of session.ranking) {

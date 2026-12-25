@@ -47,7 +47,7 @@ variant('data7', (edit) => {
   edit('npcs.json', (d) => { d.pirat.count = 0; d.handelsschiff.count = 0; });
 });
 
-const all = ['handel', 'hafen', 'kampf', 'bucht', 'schatzsuche', 'blackbeard', 'ueberfall', 'drei_kapitaene', 'szenenbilder', 'ton', 'menue'];
+const all = ['handel', 'hafen', 'kampf', 'bucht', 'schatzsuche', 'blackbeard', 'ueberfall', 'drei_kapitaene', 'szenenbilder', 'ton', 'menue', 'karte'];
 const wanted = process.argv.slice(2);
 const runs = wanted.length > 0 ? all.filter((name) => wanted.includes(name)) : all;
 if (runs.length === 0) {
@@ -77,6 +77,9 @@ for (const name of runs) {
     await sleep(1000);
   }
   if (result.status !== 0) failed.push(name);
+  // Bricht ein Durchlauf ab, bleibt sein Server sonst stehen und stört alle folgenden.
+  // Getroffen werden nur Server, die diese Durchläufe selbst gestartet haben (mit --import tsx).
+  spawnSync('pkill', ['-INT', '-f', 'import tsx server/src/main.ts'], { stdio: 'ignore' });
   await sleep(1500);
 }
 
