@@ -23,7 +23,7 @@ const page = await (await browser.newContext({ viewport: { width: 1366, height: 
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('response', (r) => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url()}`); });
 await page.goto(`http://localhost:${PORT}`); await page.fill('#name', 'Anna'); await page.click('#login-button');
-await page.waitForFunction(() => window.piraten.session.phase === 'playing' && window.piraten.session.sampleShips().length > 0);
+await page.waitForFunction(() => window.piraten.session.phase === 'playing' && window.piraten.session.sampleShips().length > 0 && window.piraten.game()?.scene.isActive('sea') === true);
 const boss = () => page.evaluate(() => window.piraten.session.boss);
 const you = () => page.evaluate(() => window.piraten.session.you);
 const me = () => page.evaluate(() => { const s = window.piraten.session; return s.sampleShips().find((x) => x.id === s.selfId); });

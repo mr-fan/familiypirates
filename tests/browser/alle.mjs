@@ -77,6 +77,9 @@ for (const name of runs) {
     await sleep(1000);
   }
   if (result.status !== 0) failed.push(name);
+  // Bricht ein Durchlauf ab, bleibt sein Server sonst stehen und stört alle folgenden.
+  // Getroffen werden nur Server, die diese Durchläufe selbst gestartet haben (mit --import tsx).
+  spawnSync('pkill', ['-INT', '-f', 'import tsx server/src/main.ts'], { stdio: 'ignore' });
   await sleep(1500);
 }
 

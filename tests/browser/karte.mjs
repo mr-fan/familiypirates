@@ -30,7 +30,7 @@ async function captain(name) {
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`${name}: ${m.text().slice(0, 200)}`); });
   const started = Date.now();
   await page.goto(`http://localhost:${PORT}`); await page.fill('#name', name); await page.click('#login-button');
-  await page.waitForFunction(() => window.piraten.session.phase === 'playing' && window.piraten.session.sampleShips().length > 0);
+  await page.waitForFunction(() => window.piraten.session.phase === 'playing' && window.piraten.session.sampleShips().length > 0 && window.piraten.game()?.scene.isActive('sea') === true);
   await page.waitForSelector('canvas');
   log(`${name} ist an Bord nach ${Date.now() - started} ms`);
   return page;

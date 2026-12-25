@@ -28,7 +28,7 @@ async function open(name, ctx) {
   // Der Server wird in diesem Durchlauf absichtlich neu gestartet: Solange er weg ist, darf das Laden (z. B. der Musik) scheitern.
   page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('ERR_CONNECTION_REFUSED')) errors.push(`${name}: ${m.text()}`); });
   await page.goto(URL); await page.fill('#name', name); await page.click('#login-button');
-  await page.waitForFunction(() => window.piraten.session.phase === 'playing' && window.piraten.session.sampleShips().length > 0, null, { timeout: 10000 });
+  await page.waitForFunction(() => window.piraten.session.phase === 'playing' && window.piraten.session.sampleShips().length > 0 && window.piraten.game()?.scene.isActive('sea') === true, null, { timeout: 10000 });
   return page;
 }
 const state = (page) => page.evaluate(() => { const s = window.piraten.session; const me = s.sampleShips().find((x) => x.id === s.selfId); return { you: s.you, x: me?.x, y: me?.y, h: me?.h, v: me?.v }; });
