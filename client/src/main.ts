@@ -6,7 +6,10 @@ import { SeaScene } from './scenes/SeaScene.ts';
 import { Session, loadLastName } from './session.ts';
 import { Sound } from './sound.ts';
 import { BayPanel } from './bayPanel.ts';
+import { ChartPanel } from './chartPanel.ts';
+import { ExamCard } from './examCard.ts';
 import { HideoutHint } from './hideoutHint.ts';
+import { LogPanel } from './logPanel.ts';
 import { MapPanel } from './mapPanel.ts';
 import { MenuPanel } from './menuPanel.ts';
 import { applyPrefs, prefs } from './prefs.ts';
@@ -37,6 +40,8 @@ const session = new Session({
     map.start();
     rank.start();
     menu.start();
+    chart.start();
+    logbook.start();
     // Das Spiel beginnt nach einem Klick auf "In See stechen": Jetzt darf der Browser Ton abspielen.
     sound.start(session.music);
     soundButton.hidden = false;
@@ -54,7 +59,7 @@ const session = new Session({
       audio: { noAudio: true },
       banner: false,
       disableContextMenu: true,
-      scene: [new SeaScene(session, trade, bay, map, scene, rank, sound, menu, hideout)],
+      scene: [new SeaScene(session, trade, bay, map, scene, rank, sound, menu, hideout, chart, logbook)],
     });
   },
   onLoginError(text) {
@@ -71,6 +76,8 @@ const session = new Session({
       map.close();
       rank.close();
       menu.close();
+      chart.close();
+      logbook.close();
     }
     notice.hidden = text === null;
     noticeText.textContent = text ?? '';
@@ -83,6 +90,10 @@ const trade = new PortPanel(session, scene);
 const bay = new BayPanel(session);
 const map = new MapPanel(session);
 const hideout = new HideoutHint(session);
+// Hilfen: große Seekarte mit Preisbuch, Logbuch zum Nachlesen, Kapitänsprüfung für den Einstieg.
+const chart = new ChartPanel(session);
+const logbook = new LogPanel(session);
+new ExamCard(session);
 const rank = new RankPanel(session);
 
 // Ton: Musik je nach Anlass und Geräusche. Der Knopf schaltet alles stumm.
@@ -98,7 +109,11 @@ function showSound(): void {
 }
 sound.onChange = showSound;
 // Szenenbilder: Gefahr läutet die Glocke, alles andere bekommt einen Tusch.
-scene.onShow = (shown) => sound.play(shown.picture === 'piratenangriff' || shown.picture === 'blackbeard' || shown.picture === 'schatzflotte' ? 'bell' : 'success');
+scene.onShow = (shown) => {
+  // Auch was auf einem Szenenbild stand, lässt sich im Logbuch nachlesen.
+  logbook.add(`${shown.title} ${shown.text}`);
+  sound.play(shown.picture === 'piratenangriff' || shown.picture === 'blackbeard' || shown.picture === 'schatzflotte' ? 'bell' : 'success');
+};
 soundButton.addEventListener('click', () => sound.toggle());
 // Jeder Klick auf einen Knopf klickt auch hörbar.
 document.addEventListener('click', (event) => {
@@ -126,6 +141,7 @@ const TOAST_MS = 7000;
 const LONG_TOAST_LENGTH = 140;
 session.onToast = (text) => {
   sound.play('notice');
+  logbook.add(text);
   const toast = document.createElement('div');
   toast.className = 'toast';
   toast.textContent = text;

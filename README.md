@@ -73,6 +73,8 @@ PORT=8080 npm start
 | Leertaste | Beide Breitseiten feuern |
 | `H` | Im Hafenbecken oder in der eigenen Bucht an Land gehen und wieder ablegen. Vor einem Schatzort: graben |
 | `F` | Fracht und Schatzkarte öffnen und schließen (`K` geht auch) |
+| `M` | Große Seekarte mit Preisbuch öffnen und schließen |
+| `L` | Logbuch öffnen und schließen |
 | `R` | Rangliste öffnen und schließen |
 | `T` | Ton an oder aus |
 | `Esc` | Auf See: das Menü öffnen und schließen. An Land einen Schritt zurück: Tafel zuklappen, zurück zur Stadt, aufs Schiff. Schließt auch Schatzkarte und Szenenbild |
@@ -260,6 +262,16 @@ Der Server würfelt sie beim ersten Start und zeigt sie bei jedem Start an:
 Der Knopf „Fracht“ unten rechts (Taste `F`) zeigt auf einen Blick, was an Bord ist: Gold, Crew, jede Ware mit ihrer Menge und das Lager der eigenen Bucht. So sieht man vor dem Bauen, ob Holz und Kanonen reichen. Darunter steht die Schatzkarte.
 
 ![Das Fracht-Fenster](docs/fracht.png)
+
+## Hilfen für junge Kapitäne
+
+- **Kapitänsprüfung:** Wer neu ist, sieht links eine kleine Tafel mit fünf Aufgaben: in See stechen, eine Ware kaufen, sie in einem anderen Hafen verkaufen, das Haupthaus bauen, einen Piraten versenken. Die nächste Aufgabe ist erklärt, für jede gibt es etwas Gold, für alle zusammen noch einmal 50. Ein Klick auf die Überschrift klappt die Tafel zu. Die Reihenfolge ist frei.
+- **Große Seekarte** (Taste `M`): die ganze Karibik mit den Namen der Inseln, Meere und Häfen, der eigenen Bucht, den Verstecken, den Schatzorten und allen Kapitänen. Blackbeard und sein Ziel sind zu sehen, solange er auf See ist.
+- **Preisbuch:** Es steht unter der Seekarte und merkt sich die Preise aller Häfen, in denen man schon war. Der billigste Einkauf ist grün, der beste Verkauf gelb. Am Handelsposten steht bei jeder Ware, wo sie billiger ist oder mehr bringt. Häfen, die man noch nicht kennt, kommen im Preisbuch nicht vor: Entdecken lohnt sich.
+- **Logbuch** (Taste `L`): alle Meldungen zum Nachlesen, die neueste oben. Auch was auf einem Szenenbild stand, findet sich dort. Nach dem Neuladen der Seite beginnt es von vorn.
+- **Kanonen:** Neben dem eigenen Schiff sitzt an jeder Seite ein Punkt. Grün heißt: Diese Breitseite ist geladen. Nach dem Schuss füllt er sich rot wie eine Uhr. Die Balken am unteren Rand zeigen dasselbe.
+
+Die Belohnungen der Prüfung stehen in `data/game.json` unter `exam`. Fehlt der Abschnitt, gibt es keine Prüfung.
 
 ## Verstecke
 

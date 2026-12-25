@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import {
   CAMPAIGNS,
   DIFFICULTIES,
+  EXAM_TASKS,
   ID_PATTERN,
   MUSIC_OCCASIONS,
   NATIONS,
@@ -17,6 +18,7 @@ import {
   type CampaignLength,
   type Cost,
   type Difficulty,
+  type ExamTask,
   type FeatureInfo,
   type LandmarkInfo,
   type MusicList,
@@ -42,6 +44,8 @@ export interface GameConfig {
   pvp: boolean;
   /** So nah (in Pixeln) muss ein Schiff an einer Bucht sein, um an Land zu gehen. */
   bayRange: number;
+  /** Kapitänsprüfung: Gold je Aufgabe und für alle zusammen. Fehlt der Abschnitt, gibt es keine Prüfung. */
+  exam: { rewards: Record<ExamTask, number>; bonus: number } | null;
   /** Verstecke: ab welcher Stufe des Haupthauses, wie viele je Stufe, und was eines kostet. */
   hideouts: { minMainHouse: number; perLevel: number; gold: number; goods: Record<string, number> };
   crew: CrewConfig;
@@ -720,6 +724,15 @@ function parseNpcs(raw: unknown, ships: Record<string, ShipType>): Record<string
   return npcs;
 }
 
+function parseExam(raw: unknown): GameConfig['exam'] {
+  const file = 'game.json ("exam")';
+  if (raw === undefined) return null;
+  if (!isObject(raw)) return fail(file, 'erwartet ein Objekt.');
+  const rewards = {} as Record<ExamTask, number>;
+  for (const task of EXAM_TASKS) rewards[task] = int(file, raw, task, 0, 100_000);
+  return { rewards, bonus: int(file, raw, 'bonus', 0, 100_000) };
+}
+
 function parseHideoutRules(raw: unknown): GameConfig['hideouts'] {
   const file = 'game.json ("hideouts")';
   // Fehlt der Abschnitt, gibt es keine Verstecke zu beanspruchen.
@@ -757,6 +770,7 @@ function parseGame(raw: unknown): GameConfig {
     pvp: bool(file, raw, 'pvp'),
     bayRange: num(file, raw, 'bayRange', 32, 2000),
     hideouts: parseHideoutRules(raw.hideouts),
+    exam: parseExam(raw.exam),
     crew: parseCrew(raw.crew),
     bay: parseBay(raw.bay),
     combat: parseCombat(raw.combat),

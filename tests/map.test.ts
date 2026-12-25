@@ -355,3 +355,104 @@ describe('Blackbeard auf der großen Karte', () => {
     expect(seen.has('Bridgetown') || seen.has('Fort-Royal') || seen.has('Willemstad') || seen.has('San Juan') || seen.has('Portobelo')).toBe(false);
   });
 });
+
+describe('Preisbuch und Kapitänsprüfung', () => {
+  const PORT = { x: 224, y: 672 };
+  const exam = { rewards: { sea: 10, buy: 10, sell: 20, build: 20, pirate: 30 }, bonus: 50 };
+
+  it('merkt sich die Häfen, in denen der Kapitän war', () => {
+    const config = testConfig();
+    config.ports.zweithafen = { ...(config.ports.testhafen as NonNullable<typeof config.ports.testhafen>), name: 'Zweithafen', fort: [8, 8], dock: [5.5, 5.5] };
+    const game = new Game(config, seededRandom(3));
+    // Wer im Hafen einsteigt, hat ihn ohne Meldung im Buch.
+    const anna = join(game, 'Anna');
+    expect(game.youState(anna).visited).toEqual(['testhafen']);
+    expect(run(game, 1.5).filter((e) => e.type === 'toast')).toEqual([]);
+    // Auf See kommt nichts dazu, im zweiten Hafen schon, mit einer Meldung.
+    Object.assign(anna, { x: 300, y: 1050 });
+    run(game, 1.5);
+    expect(anna.visited).toEqual(['testhafen']);
+    Object.assign(anna, { x: 5.5 * 64, y: 5.5 * 64 });
+    const events = run(game, 1.5);
+    expect(anna.visited).toEqual(['testhafen', 'zweithafen']);
+    expect(events).toContainEqual({ type: 'you', playerId: anna.id });
+    expect(events.filter((e) => e.type === 'toast' && e.text.includes('Zweithafen') && e.text.includes('Preisbuch'))).toHaveLength(1);
+    // Es steht im Spielstand. Häfen, die es nicht mehr gibt, fallen heraus.
+    const saved = JSON.parse(JSON.stringify(game.exportState())) as { players: { visited: unknown }[] };
+    saved.players[0] = { ...(saved.players[0] as object), visited: ['zweithafen', 'atlantis', 7, 'testhafen'] };
+    const second = new Game(config, seededRandom(4));
+    second.importState(saved);
+    expect(join(second, 'Anna').visited).toEqual(['testhafen', 'zweithafen']);
+  });
+
+  it('führt mit fünf Aufgaben durch die ersten Schritte und zahlt jede einmal', () => {
+    const config = testConfig();
+    config.game.exam = exam;
+    config.ports.zweithafen = { ...(config.ports.testhafen as NonNullable<typeof config.ports.testhafen>), name: 'Zweithafen', fort: [8, 8], dock: [5.5, 5.5] };
+    const game = new Game(config, seededRandom(3));
+    expect(game.examInfo).toEqual(exam);
+    const anna = join(game, 'Anna', PORT.x, PORT.y);
+    const toasts = (events: GameEvent[]): string[] => events.flatMap((e) => (e.type === 'toast' && e.playerId === anna.id ? [e.text] : []));
+
+    // Im Hafen liegen bringt noch nichts.
+    expect(toasts(run(game, 2))).toEqual([]);
+    expect(game.youState(anna).exam).toEqual([]);
+
+    // Kaufen im ersten Hafen.
+    game.trade(anna.id, 'testhafen', 'holz', 'buy', 2);
+    expect([anna.exam, anna.gold]).toEqual([['buy'], 100 - 20 + 10]);
+    // Im selben Hafen wieder verkaufen zählt nicht.
+    game.trade(anna.id, 'testhafen', 'holz', 'sell', 1);
+    expect(anna.exam).toEqual(['buy']);
+
+    // In See stechen.
+    game.drainEvents();
+    Object.assign(anna, { x: 300, y: 1050, heading: 0 });
+    game.setInput(anna.id, 0, 2);
+    const atSea = toasts(run(game, 2));
+    expect(anna.exam).toEqual(['buy', 'sea']);
+    expect(atSea.filter((text) => text.includes('Stich in See') && text.includes('10 Gold') && text.includes('Noch 3 Aufgaben'))).toHaveLength(1);
+    game.setInput(anna.id, 0, 0);
+
+    // Im zweiten Hafen verkaufen.
+    Object.assign(anna, { x: 5.5 * 64, y: 5.5 * 64, speed: 0 });
+    const before = anna.gold;
+    game.trade(anna.id, 'zweithafen', 'holz', 'sell', 1);
+    expect(anna.exam).toEqual(['buy', 'sea', 'sell']);
+    expect(anna.gold).toBe(before + 8 + 20);
+
+    // Haupthaus und Pirat: Der Server merkt es beim nächsten Blick.
+    anna.buildings = { haupthaus: 1 };
+    run(game, 1.1);
+    expect(anna.exam).toEqual(['buy', 'sea', 'sell', 'build']);
+    game.drainEvents();
+    const gold = anna.gold;
+    anna.deeds.pirates = 1;
+    const last = run(game, 1.1);
+    expect([...anna.exam].sort()).toEqual(['build', 'buy', 'pirate', 'sea', 'sell']);
+    // Lohn für die letzte Aufgabe und für die bestandene Prüfung.
+    expect(anna.gold).toBe(gold + 30 + 50);
+    expect(last.some((e) => e.type === 'toastAll' && e.text.includes('Anna hat die Kapitänsprüfung bestanden'))).toBe(true);
+
+    // Danach gibt es nichts mehr, auch nicht nach dem Laden.
+    game.trade(anna.id, 'zweithafen', 'holz', 'buy', 1);
+    run(game, 3);
+    expect(anna.gold).toBe(gold + 30 + 50 - 10);
+    const second = new Game(config, seededRandom(4));
+    second.importState(JSON.parse(JSON.stringify(game.exportState())));
+    const again = join(second, 'Anna');
+    run(second, 3);
+    expect([again.exam.length, again.gold]).toEqual([5, anna.gold]);
+  });
+
+  it('gibt es nicht, wenn sie in den Spielwerten fehlt, und in den echten Werten gibt es sie', () => {
+    const game = new Game(testConfig(), seededRandom(3));
+    const anna = join(game, 'Anna', 300, 1050);
+    game.setInput(anna.id, 0, 2);
+    run(game, 3);
+    expect([game.examInfo, anna.exam, anna.gold]).toEqual([null, [], 100]);
+    const real = new Game(realConfig(), seededRandom(3)).examInfo;
+    expect(real?.bonus).toBeGreaterThan(0);
+    for (const reward of Object.values(real?.rewards ?? {})) expect(reward).toBeGreaterThan(0);
+  });
+});

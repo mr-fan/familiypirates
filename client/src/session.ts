@@ -11,6 +11,7 @@ import {
   type CampaignLength,
   type ClientMsg,
   type Difficulty,
+  type ExamInfo,
   type FireSide,
   type FxMsg,
   type GameSettings,
@@ -122,7 +123,11 @@ export class Session {
     map: { hints: [], target: null },
     reputation: { england: 0, spanien: 0, frankreich: 0, holland: 0 },
     letters: [],
+    visited: [],
+    exam: [],
   };
+  /** Kapitänsprüfung: Gold je Aufgabe. bonus -1 heißt: Auf diesem Server gibt es keine Prüfung. */
+  exam: ExamInfo = { rewards: { sea: 0, buy: 0, sell: 0, build: 0, pirate: 0 }, bonus: -1 };
   /** Nationen, ihre Feinde und was Kaperbrief und Begnadigung kosten. */
   diplomacy: DiplomacyInfo = { nations: [], letterPrice: 0, pardonGoldPerPoint: 0, bounty: 0, allyAt: 100 };
   /** Der böse Pirat. bossAt: wann (eigene Uhr) die letzte Meldung über ihn kam. */
@@ -496,6 +501,7 @@ export class Session {
         this.music = msg.music;
         this.settings = msg.settings;
         this.options = msg.options;
+        this.exam = msg.exam;
         this.stats = null;
         this.slots = null;
         this.you = msg.you;

@@ -3,7 +3,7 @@
 // Browser- noch Node-Funktionen verwenden.
 
 /** Wird erhöht, sobald sich das Nachrichtenformat ändert. */
-export const PROTOCOL_VERSION = 11;
+export const PROTOCOL_VERSION = 12;
 
 export const NAME_MAX_LENGTH = 16;
 /** Längste Nachricht, die der Server von einem Client annimmt (Zeichen). */
@@ -675,6 +675,19 @@ export interface MapState {
   target: { x: number; y: number; name: string } | null;
 }
 
+/**
+ * Die Kapitänsprüfung: fünf kleine Aufgaben zum Einstieg. Für jede gibt es
+ * etwas Gold, für alle zusammen noch einmal einen Lohn.
+ */
+export const EXAM_TASKS = ['sea', 'buy', 'sell', 'build', 'pirate'] as const;
+export type ExamTask = (typeof EXAM_TASKS)[number];
+
+/** Was es für die Kapitänsprüfung gibt. bonus: der Lohn für alle fünf Aufgaben. */
+export interface ExamInfo {
+  rewards: Record<ExamTask, number>;
+  bonus: number;
+}
+
 /** Was nur der Spieler selbst über sein Schiff und seine Bucht erfährt. */
 export interface YouState {
   gold: number;
@@ -708,6 +721,10 @@ export interface YouState {
   reputation: Record<Nation, number>;
   /** Nationen, deren Kaperbrief man hat. */
   letters: Nation[];
+  /** Häfen, in denen man schon war: Ihre Preise stehen im Preisbuch. */
+  visited: string[];
+  /** Erledigte Aufgaben der Kapitänsprüfung. */
+  exam: ExamTask[];
 }
 
 /** Wer ein Schiff steuert. */
@@ -783,6 +800,7 @@ export interface WelcomeMsg {
   music: MusicList;
   settings: GameSettings;
   options: SettingsOptions;
+  exam: ExamInfo;
   you: YouState;
   ships: ShipInfo[];
 }

@@ -453,6 +453,7 @@ export function attachNet(
       music,
       settings: game.settingsInfo(),
       options,
+      exam: game.examInfo ?? { rewards: { sea: 0, buy: 0, sell: 0, build: 0, pirate: 0 }, bonus: -1 },
       you: game.youState(player),
       ships: game.shipInfos(),
     });

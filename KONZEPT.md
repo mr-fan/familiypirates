@@ -198,6 +198,17 @@ Stand nach dem Zwischenschritt vor Etappe 5:
 
 So ist es in Etappe 6 gebaut: Die Rangliste (Taste `R`) zählt Ruhm aus Beute, Taten (versenkte Piraten, Schätze, gerettete Verwandte, Schatzgaleonen, Siege über den bösen Piraten), dem Ausbau der Bucht und den Beiträgen zur Pirateninsel. Die Gewichte stehen in `data/campaign.json` unter `fame`. Nach dem Sieg läuft das Spiel als freies Spiel weiter. Ein neues Spiel beginnt, wenn man den Spielstand löscht.
 
+### Hilfen für junge Kapitäne
+
+So ist es gebaut (nach der großen Karte, Wunsch aus der Zielgruppe 8 bis 99):
+
+- **Kapitänsprüfung:** fünf Aufgaben für den Einstieg, als Tafel am linken Rand. Der Server entscheidet, was geschafft ist, und zahlt je Aufgabe etwas Gold. Auch Kapitäne aus älteren Spielständen bekommen sie: Was sie schon können, wird sofort abgehakt.
+- **Große Seekarte** (Taste `M`) mit allen Namen. Sie zeigt nichts, was die kleine Karte nicht auch zeigt, nur lesbar.
+- **Preisbuch:** Der Server merkt sich je Kapitän die besuchten Häfen. Die Preise selbst kennt jeder Client ohnehin. Das Preisbuch zeigt sie nur für besuchte Häfen, damit Entdecken einen Sinn hat.
+- **Logbuch** (Taste `L`): die Meldungen zum Nachlesen, nur im Browser gemerkt.
+- **Lade-Anzeige** am eigenen Schiff: ein Punkt je Breitseite, grün für geladen.
+- Noch nicht gebaut: Signale an die anderen („Hilfe!“, „Komm her!“).
+
 ### Einstellungsmenü
 
 So ist es gebaut:

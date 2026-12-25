@@ -64,7 +64,8 @@ const cargo = await anna.evaluate(() => ({
   title: document.querySelector('#map-title').textContent,
 }));
 log('Fracht:', JSON.stringify(cargo));
-if (!cargo.status.includes('Gold: 500') || !cargo.status.includes('15 von 20')) fail('Die Übersicht stimmt nicht');
+// 500 Gold aus dem Spielstand und 20 aus der Kapitänsprüfung: Das Haupthaus steht schon.
+if (!cargo.status.includes('Gold: 520') || !cargo.status.includes('15 von 20')) fail('Die Übersicht stimmt nicht');
 if (!cargo.goods.includes('12 Holz') || !cargo.goods.includes('3 Zucker') || !cargo.goods.includes('0 Tabak (leer)')) fail('Die Waren stimmen nicht');
 if (!cargo.storage.includes('4 Holz') || !cargo.storage.includes('2 Kanonen')) fail('Das Lager der Bucht fehlt');
 if (!cargo.title.includes('drei Teilen')) fail('Die Schatzkarte fehlt im Fracht-Fenster');
@@ -85,7 +86,7 @@ await sleep(600);
 const after = (await anna.textContent('#hideout-hint-button')).trim();
 log('Danach:', after, '| Gold', await s(anna, 's.you.gold'), '| Holz', await s(anna, 's.you.cargo.holz'));
 if (!after.startsWith('Dein Versteck')) fail('Der Hinweis zeigt das eigene Versteck nicht');
-if ((await s(anna, 's.you.gold')) !== 350 || (await s(anna, 's.you.cargo.holz')) !== 2) fail('Der Preis wurde nicht richtig abgezogen');
+if ((await s(anna, 's.you.gold')) !== 370 || (await s(anna, 's.you.cargo.holz')) !== 2) fail('Der Preis wurde nicht richtig abgezogen');
 // Ben erfährt davon.
 await ben.waitForFunction(() => window.piraten.session.hideouts.some((h) => h.ownerName === 'Anna'), null, { timeout: 4000 }).catch(() => fail('Ben sieht Annas Versteck nicht'));
 if (!(await ben.evaluate(() => [...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('Kap Gracias a Dios'))))) fail('Ben bekommt keine Meldung');

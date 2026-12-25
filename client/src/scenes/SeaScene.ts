@@ -25,6 +25,8 @@ import type { Session } from '../session.ts';
 import type { Sound } from '../sound.ts';
 import type { MenuPanel } from '../menuPanel.ts';
 import type { HideoutHint } from '../hideoutHint.ts';
+import type { ChartPanel } from '../chartPanel.ts';
+import type { LogPanel } from '../logPanel.ts';
 import { prefs } from '../prefs.ts';
 import { chooseOccasion } from '../musicChoice.ts';
 import { EXTRA_SHIPS, KENNEY_SHIPS, NATION_SHIPS, WRECK, colorOf, damageState, playerColorName, shipFrame } from '../shipArt.ts';
@@ -42,6 +44,8 @@ const SAIL_TEXT = ['eingeholt', 'halb gesetzt', 'voll gesetzt'];
 const PIXELS_PER_KNOT = 24;
 
 const MAP_WIDTH = 320;
+/** So weit neben der Schiffsmitte sitzen die Punkte, die zeigen, ob die Breitseiten geladen sind (Pixel). */
+const RELOAD_DOT_DISTANCE = 46;
 /**
  * Die Karte ist in Felder dieser Kantenlänge geteilt (Pixel). Bäume, Häuser und
  * Namen werden nur in den Feldern gezeichnet, die gerade im Bild sind. Auf der
@@ -110,6 +114,12 @@ export class SeaScene extends Phaser.Scene {
   private readonly sounds: Sound;
   private readonly menu: MenuPanel;
   private readonly hideout: HideoutHint;
+  private readonly chart: ChartPanel;
+  private readonly logbook: LogPanel;
+  /** Die Lade-Anzeige am eigenen Schiff: ein Punkt je Breitseite. */
+  private reloadDots!: Phaser.GameObjects.Graphics;
+  private ownHeading = 0;
+  private ownAfloat = false;
   /** Solange das Menü offen ist, gehören die Tasten dem Menü. */
   private keysOff = false;
   /** Feste Dinge auf der Karte, nach Feldern sortiert, und welche Felder gerade zu sehen sind. */
@@ -154,7 +164,7 @@ export class SeaScene extends Phaser.Scene {
   private shownRosterVersion = -1;
   private shownStatus = '';
 
-  constructor(session: Session, trade: PortPanel, bay: BayPanel, map: MapPanel, scenes: ScenePanel, rank: RankPanel, sound: Sound, menu: MenuPanel, hideout: HideoutHint) {
+  constructor(session: Session, trade: PortPanel, bay: BayPanel, map: MapPanel, scenes: ScenePanel, rank: RankPanel, sound: Sound, menu: MenuPanel, hideout: HideoutHint, chart: ChartPanel, logbook: LogPanel) {
     super('sea');
     this.session = session;
     this.trade = trade;
@@ -165,6 +175,8 @@ export class SeaScene extends Phaser.Scene {
     this.sounds = sound;
     this.menu = menu;
     this.hideout = hideout;
+    this.chart = chart;
+    this.logbook = logbook;
   }
 
   preload(): void {
@@ -296,7 +308,9 @@ export class SeaScene extends Phaser.Scene {
     this.syncBalls(view);
 
     const own = view.ships.find((s) => s.id === this.session.selfId);
+    this.ownAfloat = own !== undefined;
     if (own) {
+      this.ownHeading = own.h;
       this.ear = { x: own.x, y: own.y };
       if (this.lastOwnHp >= 0 && own.hp < this.lastOwnHp) this.hitAt = performance.now();
       this.lastOwnHp = own.hp;
@@ -389,6 +403,12 @@ export class SeaScene extends Phaser.Scene {
         case 'KeyR':
           this.rank.toggle();
           break;
+        case 'KeyM':
+          this.chart.toggle();
+          break;
+        case 'KeyL':
+          this.logbook.toggle();
+          break;
         case 'KeyT':
           this.sounds.toggle();
           break;
@@ -399,6 +419,8 @@ export class SeaScene extends Phaser.Scene {
           if (this.scenes.isOpen) this.scenes.next();
           else if (this.map.isOpen) this.map.close();
           else if (this.rank.isOpen) this.rank.close();
+          else if (this.chart.isOpen) this.chart.close();
+          else if (this.logbook.isOpen) this.logbook.close();
           else if (this.trade.isOpen || this.bay.isOpen) {
             this.trade.back();
             this.bay.back();
@@ -411,6 +433,8 @@ export class SeaScene extends Phaser.Scene {
           this.bay.close();
           this.map.close();
           this.rank.close();
+          this.chart.close();
+          this.logbook.close();
           this.session.changeSails(1);
           break;
         case 'ArrowDown':
@@ -941,13 +965,15 @@ export class SeaScene extends Phaser.Scene {
       this.add.text(
         0,
         0,
-        'Ruder: ← → oder A D     Segel: ↑ ↓ oder W S     Feuern: Q links, E rechts, Leertaste beide     An Land gehen: H     Fracht und Schatzkarte: F     Rangliste: R     Ton: T     Menü: Esc',
+        'Ruder: ← → oder A D     Segel: ↑ ↓ oder W S     Feuern: Q links, E rechts, Leertaste beide     An Land gehen: H     Fracht: F     Seekarte: M     Logbuch: L     Rangliste: R     Ton: T     Menü: Esc',
         { ...TEXT_STYLE, fontSize: '15px', strokeThickness: 3 },
       ),
     ).setOrigin(0.5, 1);
 
     // Nachladen: je ein Balken für die linke und die rechte Breitseite.
     this.reloadBars = fixed(this.add.graphics());
+    // Die Punkte am eigenen Schiff liegen in der Welt, nicht fest am Bildrand.
+    this.reloadDots = this.add.graphics().setDepth(DEPTH_SHIP + 3);
     const small = { ...TEXT_STYLE, fontSize: '14px', strokeThickness: 3 };
     this.reloadLeftText = fixed(this.add.text(0, 0, 'Q  Backbord', small)).setOrigin(1, 1);
     this.reloadRightText = fixed(this.add.text(0, 0, 'Steuerbord  E', small)).setOrigin(0, 1);
@@ -1024,6 +1050,25 @@ export class SeaScene extends Phaser.Scene {
     const now = performance.now();
     const { left, right, durationMs } = this.session.reload;
     const part = (until: number): number => 1 - Math.min(1, Math.max(0, (until - now) / durationMs));
+    // Am eigenen Schiff: ein Punkt an jeder Seite. Grün heißt geladen, sonst füllt er sich wie eine Uhr.
+    this.reloadDots.clear();
+    if (this.ownAfloat) {
+      for (const [side, value] of [
+        [-1, part(left)],
+        [1, part(right)],
+      ] as const) {
+        const out = this.ownHeading + (side * Math.PI) / 2;
+        const x = this.ear.x + Math.cos(out) * RELOAD_DOT_DISTANCE;
+        const y = this.ear.y + Math.sin(out) * RELOAD_DOT_DISTANCE;
+        this.reloadDots.fillStyle(0x1d4f6e, 0.85).fillCircle(x, y, 9);
+        if (value >= 1) {
+          this.reloadDots.fillStyle(0x7ddc5a, 1).fillCircle(x, y, 6.5);
+        } else {
+          this.reloadDots.fillStyle(0xe2574c, 1);
+          this.reloadDots.slice(x, y, 6.5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.04, value), false).fillPath();
+        }
+      }
+    }
     this.reloadBars.clear();
     for (const [side, value] of [
       [-1, part(left)],
@@ -1031,7 +1076,7 @@ export class SeaScene extends Phaser.Scene {
     ] as const) {
       const x = side < 0 ? -RELOAD_WIDTH - 12 : 12;
       this.reloadBars.fillStyle(0x1d4f6e, 0.75).fillRect(x - 2, -12, RELOAD_WIDTH + 4, 14);
-      this.reloadBars.fillStyle(value >= 1 ? 0xfff3a6 : 0xc8442f, 1);
+      this.reloadBars.fillStyle(value >= 1 ? 0x7ddc5a : 0xe2574c, 1);
       // Der linke Balken füllt sich zur Mitte hin, der rechte von der Mitte weg.
       const w = RELOAD_WIDTH * value;
       this.reloadBars.fillRect(side < 0 ? x + RELOAD_WIDTH - w : x, -10, w, 10);

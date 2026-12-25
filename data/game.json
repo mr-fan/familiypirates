@@ -8,6 +8,14 @@
   "saveIntervalSeconds": 30,
   "pvp": false,
   "bayRange": 140,
+  "exam": {
+    "sea": 10,
+    "buy": 10,
+    "sell": 20,
+    "build": 20,
+    "pirate": 30,
+    "bonus": 50
+  },
   "hideouts": {
     "minMainHouse": 2,
     "perLevel": 1,
