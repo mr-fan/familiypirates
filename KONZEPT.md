@@ -192,8 +192,8 @@ Stand nach dem Zwischenschritt vor Etappe 5:
 
 So ist es in Etappe 6 gebaut: Die Rangliste (Taste `R`) zählt Ruhm aus Beute, Taten (versenkte Piraten, Schätze, gerettete Verwandte, Schatzgaleonen, Siege über den bösen Piraten), dem Ausbau der Bucht und den Beiträgen zur Pirateninsel. Die Gewichte stehen in `data/campaign.json` unter `fame`. Nach dem Sieg läuft das Spiel als freies Spiel weiter. Ein neues Spiel beginnt, wenn man den Spielstand löscht.
 
-### Einstellungsmenü **[für später]**
-Am Ende kommt ein Einstellungsmenü dazu. Das Symbol dafür (Steuerrad) liegt schon bereit: `client/public/assets/symbole/einstellungen.webp`.
+### Einstellungsmenü **[als Nächstes]**
+Nach Etappe 6 kommt ein Einstellungsmenü dazu. Was hinein soll, ist entschieden und steht in `NAECHSTE_SCHRITTE.md`. Das Symbol dafür (Steuerrad) liegt schon bereit: `client/public/assets/symbole/einstellungen.webp`.
 
 ## 3. Technik
 
@@ -301,12 +301,12 @@ Gebaut: Blackbeard mit Überfällen auf Buchten und Häfen, Endkampf vor der Pir
 
 - ~~Wie alt sind die Spieler?~~ Beantwortet: von 8 bis 99 Jahren. Das Spiel muss für Achtjährige lesbar und schaffbar sein und Erwachsenen trotzdem Spaß machen.
 - ~~Woher kommen die Szenenbilder?~~ Beantwortet: Der Projektinhaber stellt sie bereit.
-- Wie lang soll eine Partie sein: ein Abend oder eine Kampagne über Wochen?
-- Dürfen Spieler sich gegenseitig angreifen, auch in ihrer Bucht?
+- ~~Wie lang soll eine Partie sein?~~ Beantwortet: in der Vorgabe zwei bis drei Abende, beim neuen Spiel wählbar (kurz, mittel, lang).
+- ~~Dürfen Spieler sich gegenseitig angreifen, auch in ihrer Bucht?~~ Beantwortet: in der Vorgabe nicht. Der Spielleiter kann es im Menü einschalten, aber nie in Häfen und Buchten.
 
 Keine dieser Fragen blockiert Etappe 1.
 
-Alle Fragen, die nach Etappe 6 offen sind, dazu Ideen für Verbesserungen und ein Entwurf für das Einstellungsmenü stehen in `NAECHSTE_SCHRITTE.md`.
+Alle Entscheidungen nach Etappe 6, die Reihenfolge der nächsten Schritte, Ideen für Verbesserungen und der Entwurf für das Einstellungsmenü stehen in `NAECHSTE_SCHRITTE.md`.
 
 ## 7. Startauftrag für Claude Code
 

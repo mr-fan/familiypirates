@@ -12,19 +12,19 @@ Das ist jetzt im Konzept und in den Projektregeln vermerkt. Daraus folgt für mi
 - **Einstieg.** Es gibt keine Einführung. Wer neu ist, weiß nicht, wozu Bucht, Kaperbrief oder Schatzkarte gut sind. Eine kurze Kapitänsprüfung mit fünf Aufgaben würde das lösen.
 - **Lernen.** Die echte Karte, die Sätze zur Geschichte und die Himmelsrichtungen in den Gerüchten passen gut zu diesem Alter. Davon darf es mehr geben.
 
-## 2. Offene Fragen
+## 2. Entscheidungen
 
-### Noch offen: aus dem Konzept
+Der Projektinhaber hat alle offenen Fragen einzeln beantwortet. Was hier steht, gilt.
 
-| Frage | Meine Empfehlung |
-|---|---|
-| Wie lang soll eine Partie sein? | Kampagne über mehrere Abende. Mit den jetzigen Werten dauert es etwa 40 Minuten reine Spielzeit von der fertigen Festung bis zum großen Angriff. Die Länge sollte man im Menü wählen können (kurz, mittel, lang). |
-| Dürfen Spieler sich gegenseitig angreifen, auch in der Bucht? | Bleibt aus. Wenn es jemand einschaltet, dann nie in Buchten und Häfen. Das ist schon so gebaut. |
-| Was passiert nach dem Sieg über Blackbeard? | Zurzeit freies Spiel. Besser: Im Menü „Neue Kampagne" anbieten, bei der die Kapitäne Schiff und Bucht behalten und Blackbeard stärker zurückkommt. |
+### Aus dem Konzept
 
-### Entschieden am 25. Dezember
+| Frage | Entscheidung | Stand |
+|---|---|---|
+| Wie lang soll eine Partie sein? | Vorgabe „mittel": zwei bis drei Abende. Drei Überfälle, etwa alle zehn bis fünfzehn Minuten Spielzeit einer, der große Angriff nach gut einer Stunde. Beim neuen Spiel wählbar: kurz, mittel, lang. | Pause zwischen den Überfällen auf zwölf Minuten gestellt. Die Auswahl kommt mit dem Menü. |
+| Dürfen Kapitäne sich gegenseitig beschießen? | Vorgabe aus. Der Spielleiter kann es im Menü einschalten. In Häfen und Buchten ist man immer sicher. | kommt mit dem Menü |
+| Was passiert nach dem Sieg über Blackbeard? | Freies Spiel. Im Menü lässt sich eine neue Kampagne starten: Die Kapitäne behalten alles, Blackbeard kommt stärker zurück. | kommt mit dem Menü |
 
-Der Projektinhaber hat die 15 Fragen zu Etappe 5 und 6 und zum Ablauf einzeln beantwortet.
+### Zu Etappe 5 und 6 und zum Ablauf
 
 | Nr. | Frage | Entscheidung | Stand |
 |---|---|---|---|
@@ -128,22 +128,28 @@ Entschieden: eine vierstellige Spielleiter-Zahl, die beim Start des Servers fest
 - Tastenhilfe ein oder aus.
 - Später: Lautstärke für Musik und Geräusche.
 
-### Wie ich es bauen würde
+### Entschieden zum Menü
 
-In drei Schritten, jeder für sich testbar:
+| Frage | Entscheidung |
+|---|---|
+| Wer darf einstellen? | Eine vierstellige Spielleiter-Zahl. Ansehen darf jeder. |
+| Wie wird die Schwierigkeit eingestellt? | Drei Stufen als Vorgabe (Leichtmatrose, Seebär, Piratenschreck), dazu darf der Spielleiter einzelne Werte selbst verstellen. |
+| Schonmodus je Kapitän? | Ja, deutlich: halber Schaden, beim Versenken gehen weder Ladung noch Matrosen verloren. Der Spielleiter schaltet ihn je Kapitän an. |
+| Was ist beim neuen Spiel wählbar? | Startgold (100, 300, 1000), Startschiff (Schaluppe oder Brigg), Länge der Kampagne (kurz, mittel, lang) und „Kapitäne behalten" als neue Kampagne. |
+| Spielstände? | Im Spiel, bis zu zehn mit Namen: anlegen, laden, löschen. Laden nur mit Spielleiter-Zahl und Rückfrage, der laufende Stand wird vorher gesichert. |
+| Was kommt in die Statistik? | Alles, was die Rangliste schon zählt, dazu Spielzeit und Strecke, Kugeln und Treffer mit Trefferquote, Handel (Gewinn und bestes Geschäft) und Pech und Pannen (selbst versenkt, auf Grund gelaufen). |
+| Szenenbilder? | Einstellbar: immer, nur beim ersten Mal, aus. |
+| Kämpfe unter Spielern? | Schalter im Menü, Vorgabe aus. |
 
-1. **Fenster, Anzeige und Statistik.** Das Steuerrad, das Fenster mit den fünf Bereichen, die Einstellungen für den eigenen Rechner und die Statistik. Ändert nichts am Spiel selbst und ist ohne Risiko.
-2. **Spielleiter-Zahl und Schwierigkeit.** Die Stufen und der Schonmodus. Die gewählten Werte stehen im Spielstand, die Dateien in `data/` bleiben die Vorgabe.
-3. **Neues Spiel und Spielstände.** Der Server muss dafür ein laufendes Spiel austauschen können. Das ist der aufwendigste Teil.
+### Reihenfolge
 
-Das Logbuch aus Abschnitt 3 würde ich in Schritt 1 gleich mitbauen, weil es dieselbe Art Fenster ist.
+So hat es der Projektinhaber festgelegt:
 
-### Was du dafür entscheiden müsstest
-
-1. ~~Wer darf einstellen?~~ Entschieden: Spielleiter-Zahl.
-2. Passen die drei Stufen und ihre Werte, oder willst du andere Regler?
-3. Schonmodus je Kapitän: ja oder nein? Wenn ja, wie stark?
-4. Welche Startbedingungen sollen wählbar sein?
-5. Wie viele Spielstände, und soll Laden wirklich im Spiel gehen oder nur am Server?
-6. Welche Zahlen gehören in die Statistik?
-7. Reihenfolge: erst das Menü, erst Ton oder erst eine der Ideen aus Abschnitt 3?
+1. **Einstellungsmenü,** in drei Schritten, jeder für sich testbar:
+   1. Fenster, Anzeige, Lautstärke und Statistik. Ändert nichts am Spiel selbst.
+   2. Spielleiter-Zahl, Schwierigkeit mit Stufen und einzelnen Reglern, Schonmodus, Schalter für Szenenbilder und Kämpfe unter Spielern. Die gewählten Werte stehen im Spielstand, die Dateien in `data/` bleiben die Vorgabe.
+   3. Neues Spiel mit Startbedingungen, neue Kampagne, Spielstände. Der Server muss dafür ein laufendes Spiel austauschen können. Das ist der aufwendigste Teil.
+2. **Größere Karte** mit mehr Häfen, auch einem holländischen. Alte Spielstände passen danach nicht mehr.
+3. **Hilfen für Kinder:** Logbuch, Kapitänsprüfung, große Seekarte mit Namen, Preisbuch.
+4. **Spieltest mit den Kindern.** Dabei sammeln, welche Aufgaben und Ereignisse ihnen fehlen.
+5. **Mehr Inhalt:** Vorteile durch gutes Ansehen, Stammbaum der Familie, mehr Gerüchte, und was der Spieltest ergibt.

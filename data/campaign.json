@@ -7,7 +7,7 @@
     "escortName": "Scherge",
     "escortShip": "piratenschiff",
     "firstAfterSeconds": 600,
-    "restSeconds": 420,
+    "restSeconds": 720,
     "hullPerExtraPlayer": 0.35,
     "sightRange": 620,
     "levels": [
