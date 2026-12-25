@@ -4,19 +4,26 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  CAMPAIGNS,
+  DIFFICULTIES,
   ID_PATTERN,
   MUSIC_OCCASIONS,
   NATIONS,
   PORT_VIEWS,
   SAIL_LEVELS,
+  SETTING_KEYS,
   SHIP_MODELS,
+  isSettingValue,
+  type CampaignLength,
   type Cost,
+  type Difficulty,
   type FeatureInfo,
   type LandmarkInfo,
   type MusicList,
   type Nation,
   type PortPrice,
   type PortView,
+  type SettingKey,
   type ShipModel,
 } from '../../shared/protocol.ts';
 
@@ -419,6 +426,36 @@ export interface WorldData {
   landmarks: LandmarkData[];
 }
 
+/** Eine Stufe der Schwierigkeit: Name, ein Satz dazu und die Werte der Regler. */
+export interface DifficultyDef {
+  name: string;
+  text: string;
+  values: Record<SettingKey, number>;
+}
+
+export interface CampaignDef {
+  name: string;
+  text: string;
+  /** So viele Überfälle mehr oder weniger als in campaign.json, bevor der große Angriff kommt. */
+  extraRaids: number;
+  /** Faktor auf die Pause zwischen zwei Überfällen und auf die Zeit bis zum ersten. */
+  pause: number;
+  first: number;
+}
+
+/** Was sich im Einstellungsmenü wählen lässt (settings.json). */
+export interface SettingsConfig {
+  levels: Record<Difficulty, DifficultyDef>;
+  /** Schonmodus: Faktor auf den Schaden und auf den Verlust beim Versenken. */
+  gentle: { damage: number; sinkLoss: number };
+  /** Zur Auswahl bei einem neuen Spiel. */
+  startGold: number[];
+  startShips: string[];
+  campaigns: Record<CampaignLength, CampaignDef>;
+  /** Um so viel hält der böse Pirat mit jeder weiteren Kampagne mehr aus (0.25 = ein Viertel). */
+  roundHull: number;
+}
+
 export interface Config {
   game: GameConfig;
   ships: Record<string, ShipType>;
@@ -435,6 +472,7 @@ export interface Config {
   fame: FameConfig;
   /** Welche Musikdatei zu welchem Anlass spielt. Die Dateien selbst liegen im Ordner musik/. */
   music: MusicList;
+  settings: SettingsConfig;
 }
 
 export class ConfigError extends Error {}
@@ -1096,6 +1134,58 @@ function parseMusic(raw: unknown): MusicList {
   return music;
 }
 
+function parseSettings(raw: unknown, game: GameConfig, ships: Record<string, ShipType>): SettingsConfig {
+  const file = 'settings.json';
+  if (!isObject(raw)) return fail(file, 'erwartet ein Objekt.');
+  if (!isObject(raw.levels)) return fail(file, '"levels" fehlt.');
+  const levels = {} as Record<Difficulty, DifficultyDef>;
+  for (const id of DIFFICULTIES) {
+    const level = raw.levels[id];
+    if (!isObject(level)) return fail(file, `Die Stufe "${id}" fehlt.`);
+    const values = {} as Record<SettingKey, number>;
+    for (const key of SETTING_KEYS) {
+      const value = level[key];
+      if (!isSettingValue(key, value)) return fail(file, `Stufe "${id}": "${key}" liegt nicht auf einer Stufe des Reglers.`);
+      values[key] = value;
+    }
+    levels[id] = { name: str(file, level, 'name'), text: str(file, level, 'text'), values };
+  }
+  // "mittel" heißt: so wie in den anderen Dateien. Sonst würden die Regler lügen.
+  if (SETTING_KEYS.some((key) => levels.mittel.values[key] !== 1)) return fail(file, 'In der Stufe "mittel" müssen alle Regler auf 1 stehen.');
+
+  if (!isObject(raw.gentle)) return fail(file, '"gentle" fehlt.');
+  const gentle = { damage: num(file, raw.gentle, 'damage', 0, 1), sinkLoss: num(file, raw.gentle, 'sinkLoss', 0, 1) };
+
+  if (!isObject(raw.start)) return fail(file, '"start" fehlt.');
+  const gold = raw.start.gold;
+  if (!Array.isArray(gold) || gold.length < 1 || gold.length > 6 || gold.some((g) => typeof g !== 'number' || !Number.isInteger(g) || g < 0 || g > 1_000_000)) {
+    return fail(file, '"start.gold" muss eine Liste aus ein bis sechs ganzen Zahlen sein.');
+  }
+  const startShips = raw.start.ships;
+  if (!Array.isArray(startShips) || startShips.length < 1 || startShips.length > 6) return fail(file, '"start.ships" muss eine Liste aus ein bis sechs Schiffen sein.');
+  for (const id of startShips) {
+    if (typeof id !== 'string' || !Object.hasOwn(ships, id)) return fail(file, `"start.ships": Das Schiff "${String(id)}" gibt es nicht in ships.json.`);
+  }
+  // Was in game.json als Vorgabe steht, muss auch zur Auswahl stehen.
+  const startGold = [...new Set([...(gold as number[]), game.startGold])].sort((a, b) => a - b);
+  const allShips = [...new Set([...(startShips as string[]), game.startShip])];
+
+  if (!isObject(raw.campaigns)) return fail(file, '"campaigns" fehlt.');
+  const campaigns = {} as Record<CampaignLength, CampaignDef>;
+  for (const id of CAMPAIGNS) {
+    const campaign = raw.campaigns[id];
+    if (!isObject(campaign)) return fail(file, `Die Kampagne "${id}" fehlt.`);
+    campaigns[id] = {
+      name: str(file, campaign, 'name'),
+      text: str(file, campaign, 'text'),
+      extraRaids: int(file, campaign, 'extraRaids', -5, 10),
+      pause: num(file, campaign, 'pause', 0.1, 10),
+      first: num(file, campaign, 'first', 0.1, 10),
+    };
+  }
+  return { levels, gentle, startGold, startShips: allShips, campaigns, roundHull: num(file, raw, 'roundHull', 0, 2) };
+}
+
 export function loadConfig(dataDir: string): Config {
   const game = parseGame(readJson(dataDir, 'game.json'));
   const ships = parseShips(readJson(dataDir, 'ships.json'));
@@ -1116,5 +1206,6 @@ export function loadConfig(dataDir: string): Config {
   const diplomacy = parseDiplomacy(readJson(dataDir, 'nations.json'));
   const campaign = parseCampaign(readJson(dataDir, 'campaign.json'), ships);
   const music = parseMusic(readJson(dataDir, 'music.json'));
-  return { game, ships, world, goods, ports, npcs, upgrades, buildings, island, events, diplomacy, ...campaign, music };
+  const settings = parseSettings(readJson(dataDir, 'settings.json'), game, ships);
+  return { game, ships, world, goods, ports, npcs, upgrades, buildings, island, events, diplomacy, ...campaign, music, settings };
 }

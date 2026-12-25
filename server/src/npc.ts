@@ -22,6 +22,8 @@ const PATROL_LEASH = 1300;
 const PATROL_RADIUS = 650;
 /** Piraten tauchen mindestens so weit von Spielern entfernt auf (Pixel). */
 const PIRATE_SPAWN_DISTANCE = 900;
+/** Ein im Menü abgewähltes Schiff verschwindet, wenn kein Kapitän näher ist (Pixel). */
+const RETIRE_DISTANCE = 1100;
 /** Piraten halten beim Kreuzen diesen Abstand zu den Häfen (Pixel). */
 const PIRATE_PORT_DISTANCE = 700;
 /** So lange dreht ein aufgelaufenes Schiff vom Land weg, bevor es neu plant (Sekunden). */
@@ -76,6 +78,10 @@ export interface Npc extends Vessel {
   maxHp: number;
   /** Nur bei Schiffen der Schatzflotte. */
   fleet: FleetRole | null;
+  /** Die wievielte unter den Schiffen ihrer Art. Danach richtet sich, welche bei "weniger Gegner" wegfallen. */
+  order: number;
+  /** true, wenn das Schiff nach den Einstellungen gerade nicht gebraucht wird. */
+  retired: boolean;
   path: Point[];
   /** Sekunden, die das Schiff noch im Hafen liegt. */
   wait: number;
@@ -102,51 +108,88 @@ export class NpcDirector {
   /** Zähler, damit jedes Schiff der Schatzflotte eine neue Nummer bekommt. */
   private fleetShips = 0;
 
+  private readonly defs: NpcDef[];
+  private nextId = FIRST_NPC_ID;
+
   constructor(game: Game, defs: Record<string, NpcDef>) {
     this.game = game;
-    let id = FIRST_NPC_ID;
-    for (const def of Object.values(defs)) {
+    this.defs = Object.values(defs);
+    for (const def of this.defs) {
       // Patrouillen gibt es je Hafen, alle anderen einmal für die ganze Karte.
-      const homes: (PortInfo | null)[] = def.behavior === 'patrol' ? game.ports : [null];
-      for (const home of homes) {
-        for (let i = 0; i < def.count; i++) {
-          this.list.push({
-            id: id++,
-            kind: def.behavior,
-            name: home ? `${def.name} ${home.nation}` : def.name,
-            look: 0,
-            shipType: def.ship,
-            x: 0,
-            y: 0,
-            heading: 0,
-            speed: 0,
-            rudder: 0,
-            sails: 0,
-            hp: 0,
-            reloadLeft: 0,
-            reloadRight: 0,
-            protectedFor: 0,
-            aground: false,
-            def,
-            alive: false,
-            // Gestaffelt, damit nicht alle im selben Augenblick erscheinen.
-            respawnIn: 0.2 + this.list.length * 0.3,
-            home,
-            nation: home ? home.flag : '',
-            maxHp: game.shipTypeById(def.ship)?.hull ?? 1,
-            fleet: null,
-            path: [],
-            wait: 0,
-            grudges: new Map(),
-            lootShares: new Set(),
-            lastHitBy: 0,
-            stuckFor: 0,
-            stuckX: 0,
-            stuckY: 0,
-            escapeFor: 0,
-            escapeHeading: 0,
-          });
-        }
+      const homes = this.homesOf(def);
+      for (let h = 0; h < homes.length; h++) {
+        for (let i = 0; i < def.count; i++) this.list.push(this.create(def, homes[h] ?? null, i * homes.length + h));
+      }
+    }
+  }
+
+  private homesOf(def: NpcDef): (PortInfo | null)[] {
+    return def.behavior === 'patrol' ? this.game.ports : [null];
+  }
+
+  /** Ein Schiff, das noch nicht auf See ist. order: seine Stelle unter den Schiffen dieser Art. */
+  private create(def: NpcDef, home: PortInfo | null, order: number): Npc {
+    return {
+      id: this.nextId++,
+      kind: def.behavior,
+      name: home ? `${def.name} ${home.nation}` : def.name,
+      look: 0,
+      shipType: def.ship,
+      x: 0,
+      y: 0,
+      heading: 0,
+      speed: 0,
+      rudder: 0,
+      sails: 0,
+      hp: 0,
+      reloadLeft: 0,
+      reloadRight: 0,
+      protectedFor: 0,
+      aground: false,
+      def,
+      alive: false,
+      // Gestaffelt, damit nicht alle im selben Augenblick erscheinen.
+      respawnIn: 0.2 + this.list.length * 0.3,
+      home,
+      nation: home ? home.flag : '',
+      maxHp: this.game.shipTypeById(def.ship)?.hull ?? 1,
+      fleet: null,
+      order,
+      retired: false,
+      path: [],
+      wait: 0,
+      grudges: new Map(),
+      lootShares: new Set(),
+      lastHitBy: 0,
+      stuckFor: 0,
+      stuckX: 0,
+      stuckY: 0,
+      escapeFor: 0,
+      escapeHeading: 0,
+    };
+  }
+
+  /**
+   * Stellt die Zahl der Piraten und Patrouillen nach den Einstellungen ein.
+   * Kommen welche dazu, tauchen sie nach und nach auf. Fallen welche weg,
+   * verschwinden sie, sobald kein Kapitän in der Nähe ist.
+   */
+  applyCounts(): void {
+    const settings = this.game.settings;
+    for (const def of this.defs) {
+      const factor = def.behavior === 'pirate' ? settings.pirates : def.behavior === 'patrol' ? settings.patrols : 1;
+      const homes = this.homesOf(def);
+      const wanted = Math.max(0, Math.round(def.count * homes.length * factor));
+      const mine = this.list.filter((npc) => npc.def === def && !npc.fleet);
+      for (let order = mine.length; order < wanted; order++) {
+        const npc = this.create(def, homes[order % homes.length] ?? null, order);
+        this.list.push(npc);
+        mine.push(npc);
+      }
+      for (const npc of mine) {
+        const retired = npc.order >= wanted;
+        if (npc.retired && !retired && !npc.alive) npc.respawnIn = 2 + npc.order * 3;
+        npc.retired = retired;
       }
     }
   }
@@ -154,10 +197,16 @@ export class NpcDirector {
   step(dt: number): void {
     for (const npc of this.list) {
       if (!npc.alive) {
-        // Schiffe der Schatzflotte kommen nicht wieder.
-        if (npc.fleet) continue;
+        // Schiffe der Schatzflotte kommen nicht wieder, abgewählte auch nicht.
+        if (npc.fleet || npc.retired) continue;
         npc.respawnIn -= dt;
         if (npc.respawnIn <= 0) this.spawn(npc);
+        continue;
+      }
+      // Im Menü abgewählt: Das Schiff verschwindet, sobald es niemand sieht.
+      if (npc.retired && this.game.onlinePlayers().every((p) => Math.hypot(p.x - npc.x, p.y - npc.y) > RETIRE_DISTANCE)) {
+        npc.alive = false;
+        this.game.emit({ type: 'roster' });
         continue;
       }
       for (const [id, left] of npc.grudges) {
@@ -238,6 +287,8 @@ export class NpcDirector {
       nation: ship.nation,
       maxHp,
       fleet: ship.fleet,
+      order: 0,
+      retired: false,
       path: [],
       wait: 0,
       grudges: new Map(),

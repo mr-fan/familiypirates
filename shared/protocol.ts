@@ -3,7 +3,7 @@
 // Browser- noch Node-Funktionen verwenden.
 
 /** Wird erhöht, sobald sich das Nachrichtenformat ändert. */
-export const PROTOCOL_VERSION = 8;
+export const PROTOCOL_VERSION = 9;
 
 export const NAME_MAX_LENGTH = 16;
 /** Längste Nachricht, die der Server von einem Client annimmt (Zeichen). */
@@ -133,6 +133,192 @@ export interface PardonMsg {
   type: 'pardon';
 }
 
+// ---------------------------------------------------------------------------
+// Einstellungen: Schwierigkeit, Schonmodus, neues Spiel, Spielstände
+// ---------------------------------------------------------------------------
+
+/**
+ * Regler für die Schwierigkeit. 1 heißt immer: so wie in den Dateien in data/.
+ * pirates, patrols: wie viele unterwegs sind. enemyDamage: Schaden durch Gegner.
+ * sinkLoss: Verlust beim Versenken. bossHull: wie viel der böse Pirat aushält.
+ * bossPace: wie oft er kommt (2 = doppelt so oft).
+ */
+export const SETTING_RANGES = {
+  pirates: { min: 0, max: 2, step: 0.5 },
+  patrols: { min: 0, max: 2, step: 0.5 },
+  enemyDamage: { min: 0.25, max: 2, step: 0.25 },
+  sinkLoss: { min: 0, max: 2, step: 0.25 },
+  bossHull: { min: 0.5, max: 2, step: 0.25 },
+  bossPace: { min: 0.5, max: 2, step: 0.25 },
+} as const;
+export type SettingKey = keyof typeof SETTING_RANGES;
+export const SETTING_KEYS = Object.keys(SETTING_RANGES) as SettingKey[];
+
+/** Die drei Stufen der Schwierigkeit. Was sie bedeuten, steht in data/settings.json. */
+export const DIFFICULTIES = ['leicht', 'mittel', 'schwer'] as const;
+export type Difficulty = (typeof DIFFICULTIES)[number];
+
+/** Länge einer Kampagne: wie viele Überfälle vor dem großen Angriff kommen. */
+export const CAMPAIGNS = ['kurz', 'mittel', 'lang'] as const;
+export type CampaignLength = (typeof CAMPAIGNS)[number];
+
+/** So lang darf der Name eines Spielstands sein. */
+export const SLOT_NAME_MAX_LENGTH = 24;
+/** So viele Spielstände mit Namen hebt der Server höchstens auf. */
+export const MAX_SLOTS = 10;
+
+/** Was für das ganze Spiel eingestellt ist. Das dürfen alle sehen, ändern nur der Spielleiter. */
+export interface GameSettings {
+  /** Die gewählte Stufe. 'eigen', wenn einzelne Regler verstellt sind. */
+  level: Difficulty | 'eigen';
+  pirates: number;
+  patrols: number;
+  enemyDamage: number;
+  sinkLoss: number;
+  bossHull: number;
+  bossPace: number;
+  /** Dürfen Kapitäne sich gegenseitig beschießen? */
+  pvp: boolean;
+  /** Kommt der böse Pirat überhaupt? */
+  boss: boolean;
+  /** Nummern der Kapitäne im Schonmodus. */
+  gentle: number[];
+  /** Womit neue Kapitäne in diesem Spiel beginnen. */
+  startGold: number;
+  startShip: string;
+  campaign: CampaignLength;
+  /** Die wievielte Kampagne läuft. Mit jeder kommt der böse Pirat stärker zurück. */
+  round: number;
+}
+
+/** Was es im Menü zur Auswahl gibt. Steht in data/settings.json. */
+export interface SettingsOptions {
+  levels: { id: Difficulty; name: string; text: string; values: Record<SettingKey, number> }[];
+  campaigns: { id: CampaignLength; name: string; text: string }[];
+  startGold: number[];
+  startShips: { id: string; name: string }[];
+}
+
+/** Ein aufgehobener Spielstand. */
+export interface SlotInfo {
+  id: string;
+  name: string;
+  /** Wann er gesichert wurde (Millisekunden seit 1970). */
+  savedAt: number;
+  /** true bei Ständen, die der Server von selbst vor einem Neustart oder Laden anlegt. */
+  auto: boolean;
+  captains: string[];
+  bossLevel: number;
+  bossMax: number;
+  bossDefeated: boolean;
+  /** Stufe der Festung auf der Pirateninsel. */
+  fortress: number;
+}
+
+/** Zahlen zu einem Kapitän, für die Statistik. */
+export interface CaptainStats {
+  id: number;
+  name: string;
+  look: number;
+  online: boolean;
+  /** Zeit an Bord in Sekunden und gesegelte Strecke in Pixeln. */
+  seconds: number;
+  distance: number;
+  shots: number;
+  hits: number;
+  /** Versenkte Schiffe nach Art. */
+  merchants: number;
+  patrols: number;
+  pirates: number;
+  galleons: number;
+  boss: number;
+  treasures: number;
+  relatives: number;
+  /** Gold aus Beute. */
+  loot: number;
+  /** Wie oft das eigene Schiff versenkt wurde und wie oft es auf Grund lief. */
+  sunk: number;
+  grounded: number;
+  /** Gewinn aus dem Handel und das beste einzelne Geschäft. */
+  tradeProfit: number;
+  bestDeal: number;
+  bestDealText: string;
+  /** Beiträge zur Pirateninsel. */
+  islandGold: number;
+  islandGoods: number;
+}
+
+/** Zahlen zur ganzen Piratenbande. */
+export interface CrewStats {
+  seconds: number;
+  fortress: number;
+  fortressName: string;
+  treasures: number;
+  relatives: number;
+  galleons: number;
+  raidsRepelled: number;
+  raidsSuffered: number;
+  /** Wie oft der böse Pirat endgültig besiegt wurde. */
+  victories: number;
+}
+
+/** Bitte um die Statistik. */
+export interface StatsRequestMsg {
+  type: 'stats';
+}
+
+/** Die Spielleiter-Zahl: Wer sie kennt, darf Einstellungen ändern. */
+export interface GmMsg {
+  type: 'gm';
+  pin: string;
+}
+
+/** Eine Einstellung ändern. level: eine Stufe wählen. Sonst ein Regler oder ein Schalter. */
+export interface SettingMsg {
+  type: 'setting';
+  key: SettingKey | 'level' | 'pvp' | 'boss';
+  value: number | boolean | Difficulty;
+}
+
+/** Den Schonmodus für einen Kapitän an- oder ausschalten. */
+export interface GentleMsg {
+  type: 'gentle';
+  id: number;
+  on: boolean;
+}
+
+/**
+ * Neu beginnen. fresh: alles neu. campaign: Die Kapitäne behalten alles,
+ * der böse Pirat kommt stärker zurück.
+ */
+export interface NewGameMsg {
+  type: 'newGame';
+  mode: 'fresh' | 'campaign';
+  startGold: number;
+  startShip: string;
+  campaign: CampaignLength;
+}
+
+/** Bitte um die Liste der Spielstände. */
+export interface SlotsRequestMsg {
+  type: 'slots';
+}
+
+export interface SaveSlotMsg {
+  type: 'saveSlot';
+  name: string;
+}
+
+export interface LoadSlotMsg {
+  type: 'loadSlot';
+  id: string;
+}
+
+export interface DeleteSlotMsg {
+  type: 'deleteSlot';
+  id: string;
+}
+
 export type ClientMsg =
   | JoinMsg
   | InputMsg
@@ -149,7 +335,16 @@ export type ClientMsg =
   | GivePieceMsg
   | DigMsg
   | BuyLetterMsg
-  | PardonMsg;
+  | PardonMsg
+  | StatsRequestMsg
+  | GmMsg
+  | SettingMsg
+  | GentleMsg
+  | NewGameMsg
+  | SlotsRequestMsg
+  | SaveSlotMsg
+  | LoadSlotMsg
+  | DeleteSlotMsg;
 
 // ---------------------------------------------------------------------------
 // Server -> Client
@@ -296,8 +491,8 @@ export interface BossInfo {
   closedPorts: string[];
   /** Buchten, die gerade in Trümmern liegen. */
   ruinedBays: number[];
-  /** fortress = Er kommt erst, wenn die Festung der Pirateninsel steht. */
-  waitsFor: 'fortress' | null;
+  /** fortress = Er kommt erst, wenn die Festung der Pirateninsel steht. off = Er ist im Menü abgeschaltet. */
+  waitsFor: 'fortress' | 'off' | null;
 }
 
 /** Ein Platz in der Rangliste. */
@@ -541,8 +736,45 @@ export interface WelcomeMsg {
   ranking: RankEntry[];
   /** Musik, die der Server unter /musik/<Datei> ausliefert. */
   music: MusicList;
+  settings: GameSettings;
+  options: SettingsOptions;
   you: YouState;
   ships: ShipInfo[];
+}
+
+/** Die Einstellungen haben sich geändert. */
+export interface SettingsMsg {
+  type: 'settings';
+  settings: GameSettings;
+}
+
+/** Antwort auf die Spielleiter-Zahl. */
+export interface GmResultMsg {
+  type: 'gm';
+  ok: boolean;
+  text: string;
+}
+
+export interface StatsMsg {
+  type: 'stats';
+  captains: CaptainStats[];
+  crew: CrewStats;
+}
+
+/** Die Spielstände. available ist false, wenn der Server ohne Speicherdatei läuft. */
+export interface SlotListMsg {
+  type: 'slots';
+  available: boolean;
+  slots: SlotInfo[];
+}
+
+/**
+ * Ein neues Spiel beginnt oder ein Spielstand wurde geladen. Der Client meldet
+ * sich danach auf derselben Verbindung noch einmal an.
+ */
+export interface RestartMsg {
+  type: 'restart';
+  text: string;
 }
 
 /** Beim bösen Piraten hat sich etwas getan. */
@@ -675,6 +907,11 @@ export type ServerMsg =
   | FiredMsg
   | FxMsg
   | ToastMsg
+  | SettingsMsg
+  | GmResultMsg
+  | StatsMsg
+  | SlotListMsg
+  | RestartMsg
   | ErrorMsg;
 
 // ---------------------------------------------------------------------------
@@ -685,14 +922,23 @@ export type ServerMsg =
  * Bringt einen Namen in Form: Steuerzeichen raus, Leerzeichen zusammenfassen,
  * Länge begrenzen. Gibt null zurück, wenn nichts Brauchbares übrig bleibt.
  */
-export function sanitizeName(raw: unknown): string | null {
+export function sanitizeName(raw: unknown, maxLength = NAME_MAX_LENGTH): string | null {
   if (typeof raw !== 'string' || raw.length > 200) return null;
   const cleaned = raw
     .normalize('NFKC')
     .replace(/[\p{C}\p{Z}]+/gu, ' ')
     .trim();
-  const short = Array.from(cleaned).slice(0, NAME_MAX_LENGTH).join('').trim();
+  const short = Array.from(cleaned).slice(0, maxLength).join('').trim();
   return short.length > 0 ? short : null;
+}
+
+/** Liegt ein Wert im erlaubten Bereich eines Reglers und auf einer seiner Stufen? */
+export function isSettingValue(key: SettingKey, value: unknown): value is number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return false;
+  const range = SETTING_RANGES[key];
+  if (value < range.min || value > range.max) return false;
+  const steps = (value - range.min) / range.step;
+  return Math.abs(steps - Math.round(steps)) < 1e-9;
 }
 
 /** Zwei Namen gelten als gleich, wenn sie sich nur in Groß-/Kleinschreibung unterscheiden. */
@@ -743,6 +989,58 @@ export function parseClientMsg(raw: string): ClientMsg | null {
 
   if (data.type === 'buyPiece' || data.type === 'dig' || data.type === 'buyLetter' || data.type === 'pardon') {
     return { type: data.type };
+  }
+
+  if (data.type === 'stats' || data.type === 'slots') return { type: data.type };
+
+  if (data.type === 'gm') {
+    const { pin } = data;
+    if (typeof pin !== 'string' || !/^[0-9]{4}$/.test(pin)) return null;
+    return { type: 'gm', pin };
+  }
+
+  if (data.type === 'setting') {
+    const { key, value } = data;
+    if (key === 'level') {
+      if (!DIFFICULTIES.some((level) => level === value)) return null;
+      return { type: 'setting', key, value: value as Difficulty };
+    }
+    if (key === 'pvp' || key === 'boss') {
+      if (typeof value !== 'boolean') return null;
+      return { type: 'setting', key, value };
+    }
+    const known = SETTING_KEYS.find((one) => one === key);
+    if (!known || !isSettingValue(known, value)) return null;
+    return { type: 'setting', key: known, value };
+  }
+
+  if (data.type === 'gentle') {
+    const { id, on } = data;
+    if (typeof id !== 'number' || !Number.isInteger(id) || id < 1 || id > 1_000_000) return null;
+    if (typeof on !== 'boolean') return null;
+    return { type: 'gentle', id, on };
+  }
+
+  if (data.type === 'newGame') {
+    const { mode, startGold, startShip, campaign } = data;
+    if (mode !== 'fresh' && mode !== 'campaign') return null;
+    if (typeof startGold !== 'number' || !Number.isInteger(startGold) || startGold < 0 || startGold > 1_000_000) return null;
+    if (typeof startShip !== 'string' || !ID_PATTERN.test(startShip)) return null;
+    const length = CAMPAIGNS.find((one) => one === campaign);
+    if (!length) return null;
+    return { type: 'newGame', mode, startGold, startShip, campaign: length };
+  }
+
+  if (data.type === 'saveSlot') {
+    const name = sanitizeName(data.name, SLOT_NAME_MAX_LENGTH);
+    if (name === null) return null;
+    return { type: 'saveSlot', name };
+  }
+
+  if (data.type === 'loadSlot' || data.type === 'deleteSlot') {
+    const { id } = data;
+    if (typeof id !== 'string' || !/^[a-z0-9-]{1,40}$/.test(id)) return null;
+    return { type: data.type, id };
   }
 
   if (data.type === 'sellPiece' || data.type === 'givePiece') {

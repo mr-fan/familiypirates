@@ -10,7 +10,9 @@ import {
   type ErrorCode,
   type MusicList,
   type ServerMsg,
+  type SettingsOptions,
 } from '../../shared/protocol.ts';
+import type { Admin } from './server.ts';
 import type { DiplomacyProblem } from './diplomacy.ts';
 import type { EconomyProblem } from './economy.ts';
 import type { Game, TradeProblem } from './game.ts';
@@ -87,8 +89,13 @@ const FLOOD_MESSAGES_PER_SECOND = 400;
 const MAX_BUFFERED_BYTES = 256 * 1024;
 const HEARTBEAT_MS = 5000;
 
+/** Antwort, wenn jemand ohne Spielleiter-Zahl etwas ändern will. */
+const NOT_GM_TEXT = 'Das darf nur der Spielleiter. Gib im Menü zuerst die Spielleiter-Zahl ein.';
+
 interface Connection {
   playerId: number | null;
+  /** true, sobald auf dieser Verbindung die richtige Spielleiter-Zahl kam. */
+  gm: boolean;
   alive: boolean;
   windowStart: number;
   windowCount: number;
@@ -98,11 +105,21 @@ export interface Net {
   /** Schickt den aktuellen Zustand und alle angefallenen Meldungen an die Spieler. */
   broadcastState(): void;
   close(): Promise<void>;
+  /** Ein neues Spiel oder ein geladener Stand: Alle Kapitäne melden sich danach neu an. */
+  replaceGame(next: Game, text: string): void;
   /** Zähler für verworfene Nachrichten, nur zur Kontrolle. */
   readonly stats: { dropped: number };
 }
 
-export function attachNet(httpServer: HttpServer, game: Game, log: (line: string) => void, music: MusicList): Net {
+export function attachNet(
+  httpServer: HttpServer,
+  firstGame: Game,
+  log: (line: string) => void,
+  music: MusicList,
+  admin: Admin,
+  options: SettingsOptions,
+): Net {
+  let game = firstGame;
   const wss = new WebSocketServer({
     server: httpServer,
     path: '/ws',
@@ -150,6 +167,7 @@ export function attachNet(httpServer: HttpServer, game: Game, log: (line: string
     let questsChanged = false;
     let bossChanged = false;
     let rankingChanged = false;
+    let settingsChanged = false;
     const youChanged = new Set<number>();
     for (const event of game.drainEvents()) {
       switch (event.type) {
@@ -170,6 +188,9 @@ export function attachNet(httpServer: HttpServer, game: Game, log: (line: string
           break;
         case 'ranking':
           rankingChanged = true;
+          break;
+        case 'settings':
+          settingsChanged = true;
           break;
         case 'you':
           youChanged.add(event.playerId);
@@ -201,6 +222,7 @@ export function attachNet(httpServer: HttpServer, game: Game, log: (line: string
     if (island) broadcast({ type: 'island', island });
     if (questsChanged) broadcast({ type: 'quests', quests: game.quests.info() });
     if (bossChanged) broadcast({ type: 'boss', boss: game.boss.info() });
+    if (settingsChanged) broadcast({ type: 'settings', settings: game.settingsInfo() });
     // Auch Bauen und Einzahlen bringen Ruhm.
     if (rankingChanged || baysChanged || islandChanged) broadcast({ type: 'ranking', ranking: game.ranking() });
     for (const id of youChanged) {
@@ -278,6 +300,69 @@ export function attachNet(httpServer: HttpServer, game: Game, log: (line: string
       return;
     }
 
+    if (
+      msg.type === 'stats' ||
+      msg.type === 'slots' ||
+      msg.type === 'gm' ||
+      msg.type === 'setting' ||
+      msg.type === 'gentle' ||
+      msg.type === 'newGame' ||
+      msg.type === 'saveSlot' ||
+      msg.type === 'loadSlot' ||
+      msg.type === 'deleteSlot'
+    ) {
+      // Einstellungsmenü. Ansehen darf jeder Kapitän, ändern nur der Spielleiter.
+      const player = conn.playerId === null ? undefined : game.getPlayer(conn.playerId);
+      if (!player) {
+        stats.dropped++;
+        return;
+      }
+      if (msg.type === 'stats') {
+        send(ws, { type: 'stats', ...game.stats() });
+        return;
+      }
+      if (msg.type === 'slots') {
+        send(ws, { type: 'slots', ...admin.slots() });
+        return;
+      }
+      if (msg.type === 'gm') {
+        const result = admin.checkPin(msg.pin);
+        conn.gm = result.ok;
+        send(ws, { type: 'gm', ok: result.ok, text: result.text });
+        if (result.ok) log(`${player.name} ist jetzt Spielleiter.`);
+        return;
+      }
+      if (!conn.gm) {
+        send(ws, { type: 'failed', text: NOT_GM_TEXT });
+        return;
+      }
+      if (msg.type === 'setting') {
+        if (!game.setSetting(msg.key, msg.value)) send(ws, { type: 'failed', text: 'Diese Einstellung gibt es nicht.' });
+        else log(`Spielleiter ${player.name}: ${msg.key} = ${String(msg.value)}`);
+        return;
+      }
+      if (msg.type === 'gentle') {
+        if (!game.setGentle(msg.id, msg.on)) send(ws, { type: 'failed', text: 'Diesen Kapitän gibt es nicht.' });
+        return;
+      }
+      const result =
+        msg.type === 'newGame'
+          ? admin.newGame(msg)
+          : msg.type === 'saveSlot'
+            ? admin.saveSlot(msg.name)
+            : msg.type === 'loadSlot'
+              ? admin.loadSlot(msg.id)
+              : admin.deleteSlot(msg.id);
+      log(`Spielleiter ${player.name}: ${msg.type} – ${result.text}`);
+      // Nach einem neuen Spiel meldet sich der Client ohnehin neu an.
+      if (!result.ok) send(ws, { type: 'failed', text: result.text });
+      else if (msg.type === 'saveSlot' || msg.type === 'deleteSlot') {
+        send(ws, { type: 'toast', text: result.text });
+        send(ws, { type: 'slots', ...admin.slots() });
+      }
+      return;
+    }
+
     if (msg.type !== 'join') {
       // Ausbau, Crew, Bucht und Pirateninsel. Bei Erfolg meldet das Spiel die
       // Änderung selbst (Ereignis 'you'), hier kommt nur die Absage.
@@ -352,6 +437,8 @@ export function attachNet(httpServer: HttpServer, game: Game, log: (line: string
       boss: game.boss.info(),
       ranking: game.ranking(),
       music,
+      settings: game.settingsInfo(),
+      options,
       you: game.youState(player),
       ships: game.shipInfos(),
     });
@@ -360,7 +447,7 @@ export function attachNet(httpServer: HttpServer, game: Game, log: (line: string
   };
 
   wss.on('connection', (ws) => {
-    const conn: Connection = { playerId: null, alive: true, windowStart: Date.now(), windowCount: 0 };
+    const conn: Connection = { playerId: null, gm: false, alive: true, windowStart: Date.now(), windowCount: 0 };
     connections.set(ws, conn);
 
     ws.on('pong', () => {
@@ -434,6 +521,16 @@ export function attachNet(httpServer: HttpServer, game: Game, log: (line: string
         },
         true,
       );
+    },
+    replaceGame(next: Game, text: string): void {
+      // Die Nummern der Kapitäne gelten im neuen Spiel nicht mehr.
+      for (const [ws, conn] of connections) {
+        if (conn.playerId === null) continue;
+        conn.playerId = null;
+        send(ws, { type: 'restart', text });
+      }
+      socketByPlayer.clear();
+      game = next;
     },
     close(): Promise<void> {
       clearInterval(heartbeat);

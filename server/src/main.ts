@@ -1,6 +1,7 @@
 // Startpunkt des Spielservers: npm start
 
-import { existsSync } from 'node:fs';
+import { randomInt } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -44,7 +45,28 @@ async function main(): Promise<void> {
   // Die Musik liegt in musik/ und ist nicht im Repository (siehe musik/LIESMICH.md).
   const musicDir = process.env.MUSIK_DIR ?? join(projectRoot, 'musik');
 
-  const server = await startServer({ config, clientDir, host, port, saveFile, musicDir, log });
+  // Die Spielleiter-Zahl: aus SPIELLEITER, sonst aus der Datei neben dem Spielstand.
+  // Gibt es beides nicht, wird einmal eine gewürfelt und in die Datei geschrieben.
+  const pinFile = join(dirname(saveFile), 'spielleiter.txt');
+  let gmPin = process.env.SPIELLEITER;
+  if (gmPin !== undefined && !/^[0-9]{4}$/.test(gmPin)) {
+    throw new ConfigError('SPIELLEITER muss aus genau vier Ziffern bestehen, z. B. SPIELLEITER=4711.');
+  }
+  if (gmPin === undefined && existsSync(pinFile)) {
+    const saved = readFileSync(pinFile, 'utf8').trim();
+    if (/^[0-9]{4}$/.test(saved)) gmPin = saved;
+  }
+  if (gmPin === undefined) {
+    gmPin = String(randomInt(0, 10000)).padStart(4, '0');
+    try {
+      mkdirSync(dirname(pinFile), { recursive: true });
+      writeFileSync(pinFile, `${gmPin}\n`, 'utf8');
+    } catch {
+      // Dann gilt die Zahl nur bis zum nächsten Start.
+    }
+  }
+
+  const server = await startServer({ config, clientDir, host, port, saveFile, musicDir, gmPin, log });
 
   console.log('');
   console.log('  Piratenspiel läuft.');
@@ -60,6 +82,7 @@ async function main(): Promise<void> {
   console.log('');
   console.log(`  Bis zu ${config.game.maxPlayers} Kapitäne gleichzeitig. Beenden mit Strg+C.`);
   console.log(`  Spielstand: ${saveFile}`);
+  console.log(`  Spielleiter-Zahl: ${server.gmPin}  (für das Einstellungsmenü im Spiel, steht in ${pinFile})`);
   console.log('');
   if (!existsSync(join(clientDir, 'index.html'))) {
     console.log('  ACHTUNG: Die Webseite ist noch nicht gebaut. Bitte zuerst "npm run build" ausführen.');

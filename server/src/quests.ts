@@ -437,6 +437,8 @@ export class Quests {
         `Piratenehre: Wer ein Kartenteil beigesteuert hat, teilt mit. ${each}`;
 
     game.emit({ type: 'fx', kind: 'dig', x: Math.round(landmark.px), y: Math.round(landmark.py) });
+    if (family) game.chronicle.relatives++;
+    else game.chronicle.treasures++;
     for (const sharer of sharers) {
       sharer.gold += gold;
       sharer.deeds.loot += gold;

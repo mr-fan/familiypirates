@@ -3,12 +3,18 @@
 
 import { randomBytes } from 'node:crypto';
 import {
+  SETTING_KEYS,
   nameKey,
   sanitizeName,
   type BallState,
+  type CampaignLength,
+  type CaptainStats,
+  type CrewStats,
+  type Difficulty,
   type ErrorCode,
   type FireSide,
   type FxMsg,
+  type GameSettings,
   type GoodInfo,
   type Nation,
   type PortInfo,
@@ -16,6 +22,7 @@ import {
   type Rudder,
   type Sails,
   type ScenePicture,
+  type SettingKey,
   type ShipInfo,
   type ShipKind,
   type ShipState,
@@ -30,6 +37,7 @@ import { Nav } from './nav.ts';
 import { NpcDirector, type Npc } from './npc.ts';
 import { buildPorts } from './ports.ts';
 import { Quests, type SavedQuests } from './quests.ts';
+import { MAX_ROUND, cleanSettings, levelOf } from './settings.ts';
 import { Wind, normalizeAngle } from './wind.ts';
 import { World } from './world.ts';
 
@@ -55,6 +63,49 @@ export interface Deeds {
 export function emptyDeeds(): Deeds {
   return { loot: 0, pirates: 0, treasures: 0, relatives: 0, galleons: 0, boss: 0 };
 }
+
+/** Was ein Kapitän sonst noch erlebt hat. Nur für die Statistik, bringt keinen Ruhm. */
+export interface Tally {
+  /** Zeit an Bord in Sekunden und gesegelte Strecke in Pixeln. */
+  seconds: number;
+  distance: number;
+  shots: number;
+  hits: number;
+  /** Versenkte Handelsschiffe und Patrouillen. */
+  merchants: number;
+  patrols: number;
+  /** Wie oft das eigene Schiff versenkt wurde und wie oft es auf Grund lief. */
+  sunk: number;
+  grounded: number;
+  /** Gewinn aus dem Handel: Erlös minus das, was die Ware im Einkauf gekostet hat. */
+  tradeProfit: number;
+  bestDeal: number;
+  bestDealText: string;
+}
+
+export function emptyTally(): Tally {
+  return { seconds: 0, distance: 0, shots: 0, hits: 0, merchants: 0, patrols: 0, sunk: 0, grounded: 0, tradeProfit: 0, bestDeal: 0, bestDealText: '' };
+}
+
+/** Was die Piratenbande zusammen erlebt hat. */
+export interface Chronicle {
+  /** Spielzeit: Sekunden, in denen mindestens ein Kapitän an Bord war. */
+  seconds: number;
+  treasures: number;
+  relatives: number;
+  galleons: number;
+  raidsRepelled: number;
+  raidsSuffered: number;
+  /** Wie oft der böse Pirat endgültig besiegt wurde. */
+  victories: number;
+}
+
+export function emptyChronicle(): Chronicle {
+  return { seconds: 0, treasures: 0, relatives: 0, galleons: 0, raidsRepelled: 0, raidsSuffered: 0, victories: 0 };
+}
+
+/** Ab dieser Fahrt (Pixel pro Sekunde) zählt eine Berührung mit dem Land als "auf Grund gelaufen". */
+const GROUNDING_SPEED = 25;
 
 /** Alles, was ein Schiff zum Fahren und Kämpfen braucht: Spieler wie Computerschiffe. */
 export interface Vessel {
@@ -106,6 +157,9 @@ export interface Player extends Vessel {
   reputation: Record<Nation, number>;
   letters: Nation[];
   deeds: Deeds;
+  tally: Tally;
+  /** Was die Ware im Laderaum im Schnitt je Stück gekostet hat. Für den Handelsgewinn in der Statistik. */
+  paid: Record<string, number>;
   /** Tick, in dem der Spieler zuletzt verbunden war. */
   lastSeen: number;
 }
@@ -133,6 +187,7 @@ export type GameEvent =
   | { type: 'quests' }
   | { type: 'boss' }
   | { type: 'ranking' }
+  | { type: 'settings' }
   | { type: 'you'; playerId: number }
   | { type: 'toast'; playerId: number; text: string }
   | { type: 'toastAll'; text: string }
@@ -168,6 +223,8 @@ export interface SavedPlayer {
   reputation: Record<Nation, number>;
   letters: Nation[];
   deeds: Deeds;
+  tally: Tally;
+  paid: Record<string, number>;
 }
 
 export interface SaveData {
@@ -177,7 +234,12 @@ export interface SaveData {
   island: SavedIsland;
   quests: SavedQuests;
   boss: SavedBoss;
+  settings: GameSettings;
+  chronicle: Chronicle;
 }
+
+/** Warum eine Einstellung nicht geändert wurde. */
+export type SettingProblem = 'unknown' | 'startChoice';
 
 export type JoinResult =
   | { ok: true; player: Player; resumed: boolean; wasOnline: boolean }
@@ -192,8 +254,11 @@ export class Game {
   readonly tradeRange: number;
   readonly bayRange: number;
   readonly hirePrice: number;
-  readonly pvp: boolean;
   readonly combat: CombatConfig;
+  /** Was im Einstellungsmenü gewählt ist. Ändern nur über setSetting, setGentle und newCampaign. */
+  settings: GameSettings;
+  /** Was die Bande zusammen erlebt hat (Statistik). */
+  chronicle: Chronicle = emptyChronicle();
   readonly goods: GoodInfo[];
   readonly ports: PortInfo[];
   /** Zufallszahlen von 0 bis 1. In Tests austauschbar, damit sie wiederholbar sind. */
@@ -207,9 +272,8 @@ export class Game {
   /** true, sobald sich etwas geändert hat, das gespeichert werden sollte. */
   dirty = false;
 
+  private readonly config: Config;
   private readonly ships: Record<string, ShipType>;
-  private readonly startShip: string;
-  private readonly startGold: number;
   private readonly sinkCrewLoss: number;
   private readonly fame: FameConfig;
   private readonly players = new Map<number, Player>();
@@ -218,18 +282,21 @@ export class Game {
   private nextBallId = 1;
   private events: GameEvent[] = [];
 
-  constructor(config: Config, random: () => number = Math.random) {
+  /**
+   * initialSettings: Einstellungen für ein neues Spiel aus dem Menü
+   * (Schwierigkeit, Startbedingungen). Ohne Angabe gelten die Vorgaben.
+   */
+  constructor(config: Config, random: () => number = Math.random, initialSettings?: unknown) {
     this.random = random;
+    this.config = config;
+    this.settings = cleanSettings(initialSettings, config);
     this.world = new World(config.world);
     this.nav = new Nav(this.world);
     this.wind = new Wind(config.game.wind, random);
     this.tickRate = config.game.tickRate;
     this.maxPlayers = config.game.maxPlayers;
-    this.pvp = config.game.pvp;
     this.combat = config.game.combat;
     this.ships = config.ships;
-    this.startShip = config.game.startShip;
-    this.startGold = config.game.startGold;
     this.sinkCrewLoss = config.game.crew.sinkLoss;
     this.tradeRange = config.game.tradeRange;
     this.bayRange = config.game.bayRange;
@@ -242,6 +309,25 @@ export class Game {
     this.economy = new Economy(this, config);
     this.quests = new Quests(this, config);
     this.boss = new Boss(this, config);
+    this.npcs.applyCounts();
+  }
+
+  /** Dürfen Kapitäne sich gegenseitig beschießen? */
+  get pvp(): boolean {
+    return this.settings.pvp;
+  }
+
+  private get startShip(): string {
+    return this.settings.startShip;
+  }
+
+  private get startGold(): number {
+    return this.settings.startGold;
+  }
+
+  /** Alle Kapitäne, die das Spiel kennt, auch die, die gerade nicht an Bord sind. */
+  allPlayers(): Player[] {
+    return [...this.players.values()];
   }
 
   getPlayer(id: number): Player | undefined {
@@ -353,6 +439,8 @@ export class Game {
       reputation: emptyReputation(),
       letters: [],
       deeds: emptyDeeds(),
+      tally: emptyTally(),
+      paid: {},
       lastSeen: this.tick,
     };
     this.players.set(id, player);
@@ -395,8 +483,11 @@ export class Game {
     this.quests.step(dt);
     this.boss.step(dt);
 
+    let someoneAboard = false;
     for (const player of this.players.values()) {
       if (!player.online) continue;
+      someoneAboard = true;
+      player.tally.seconds += dt;
       if (player.sunkFor > 0) {
         player.sunkFor -= dt;
         if (player.sunkFor <= 0) this.respawn(player);
@@ -413,9 +504,17 @@ export class Game {
       }
     }
 
+    if (someoneAboard) this.chronicle.seconds += dt;
+
     for (const vessel of this.activeVessels()) {
+      const wasAground = vessel.aground;
+      const speedBefore = vessel.speed;
       this.stepVessel(vessel, dt);
-      if (vessel.kind === 'player' && vessel.speed > 0) this.dirty = true;
+      if (vessel.kind !== 'player') continue;
+      const tally = (vessel as Player).tally;
+      tally.distance += vessel.speed * dt;
+      if (vessel.aground && !wasAground && speedBefore >= GROUNDING_SPEED) tally.grounded++;
+      if (vessel.speed > 0) this.dirty = true;
     }
     this.stepBalls(dt);
   }
@@ -531,6 +630,7 @@ export class Game {
         });
       }
       if (v.kind === 'player') {
+        (v as Player).tally.shots += type.cannons;
         this.emit({ type: 'fired', playerId: v.id, side: one, reloadMs: Math.round(reload * 1000) });
       }
       fired = true;
@@ -587,9 +687,21 @@ export class Game {
     this.balls = remaining;
   }
 
+  /** Gilt für diesen Kapitän der Schonmodus? */
+  isGentle(playerId: number): boolean {
+    return this.settings.gentle.includes(playerId);
+  }
+
   private damage(target: Vessel, ball: Ball): void {
-    target.hp -= this.combat.ballDamage;
+    let amount = this.combat.ballDamage;
+    if (target.kind === 'player') {
+      // Die Schwierigkeit gilt für Kugeln der Gegner, der Schonmodus für alle.
+      if (ball.ownerKind !== 'player') amount *= this.settings.enemyDamage;
+      if (this.isGentle(target.id)) amount *= this.config.settings.gentle.damage;
+    }
+    target.hp -= amount;
     const shooter = ball.creditId ? this.players.get(ball.creditId) : undefined;
+    if (shooter && ball.ownerKind === 'player') shooter.tally.hits++;
 
     if (target.kind !== 'player') {
       const npc = target as Npc;
@@ -655,6 +767,8 @@ export class Game {
         p.deeds.loot += myGold;
         if (npc.kind === 'pirate') p.deeds.pirates++;
         else if (npc.fleet?.group === 'fleet' && npc.fleet.role === 'leader') p.deeds.galleons++;
+        else if (npc.kind === 'merchant') p.tally.merchants++;
+        else p.tally.patrols++;
         const myCargo = gotCargo.get(p.id) ?? 0;
         const parts = [`${myGold} Gold`];
         if (myCargo > 0 && good) parts.push(`${myCargo} ${good.name}`);
@@ -662,6 +776,7 @@ export class Game {
         this.emit({ type: 'toast', playerId: p.id, text: `${npc.name} versenkt! Beute${shared}: ${parts.join(' und ')}.` });
         this.emit({ type: 'you', playerId: p.id });
       }
+      if (npc.fleet?.group === 'fleet' && npc.fleet.role === 'leader') this.chronicle.galleons++;
       this.dirty = true;
       this.emit({ type: 'ranking' });
     }
@@ -673,11 +788,14 @@ export class Game {
 
   private sinkPlayer(player: Player, by: Player | undefined): void {
     this.emit({ type: 'fx', kind: 'sunk', x: Math.round(player.x), y: Math.round(player.y), id: player.id });
+    player.tally.sunk++;
     // Kindgerecht: Es geht nur ein Teil der Ladung verloren, nie das Gold.
+    // Im Schonmodus geht nichts verloren, sonst zählt der Regler der Schwierigkeit.
+    const lossFactor = this.isGentle(player.id) ? this.config.settings.gentle.sinkLoss : this.settings.sinkLoss;
     const lost: string[] = [];
     for (const good of this.goods) {
       const owned = Object.hasOwn(player.cargo, good.id) ? (player.cargo[good.id] ?? 0) : 0;
-      const amount = Math.ceil(owned * this.combat.sinkCargoLoss);
+      const amount = Math.ceil(owned * Math.min(1, this.combat.sinkCargoLoss * lossFactor));
       if (amount < 1) continue;
       if (owned - amount > 0) player.cargo[good.id] = owned - amount;
       else delete player.cargo[good.id];
@@ -690,7 +808,7 @@ export class Game {
       }
     }
     // Ein Teil der Crew geht von Bord, mindestens ein Matrose bleibt.
-    const crewLost = Math.min(player.crew - 1, Math.ceil(player.crew * this.sinkCrewLoss));
+    const crewLost = Math.min(player.crew - 1, Math.ceil(player.crew * Math.min(1, this.sinkCrewLoss * lossFactor)));
     if (crewLost > 0) {
       player.crew -= crewLost;
       lost.push(crewLost === 1 ? '1 Matrose' : `${crewLost} Matrosen`);
@@ -799,6 +917,9 @@ export class Game {
       const amount = Math.min(wanted, space, affordable);
       player.gold -= amount * price.buy;
       player.cargo[goodId] = owned + amount;
+      // Für die Statistik: was die Ware an Bord im Schnitt gekostet hat. Beute kostet nichts.
+      const before = owned > 0 && Object.hasOwn(player.paid, goodId) ? (player.paid[goodId] ?? 0) : 0;
+      player.paid[goodId] = (before * owned + price.buy * amount) / (owned + amount);
       this.dirty = true;
       return { ok: true, amount, gold: -amount * price.buy };
     }
@@ -806,8 +927,17 @@ export class Game {
     if (owned < 1) return { ok: false, problem: 'nothing' };
     const amount = Math.min(wanted, owned);
     player.gold += amount * price.sell;
+    const profit = Math.round(amount * (price.sell - (Object.hasOwn(player.paid, goodId) ? (player.paid[goodId] ?? 0) : 0)));
+    player.tally.tradeProfit += profit;
+    if (profit > player.tally.bestDeal) {
+      player.tally.bestDeal = profit;
+      player.tally.bestDealText = `${amount} ${this.goods.find((g) => g.id === goodId)?.name ?? goodId} in ${port.name}`;
+    }
     if (owned - amount > 0) player.cargo[goodId] = owned - amount;
-    else delete player.cargo[goodId];
+    else {
+      delete player.cargo[goodId];
+      delete player.paid[goodId];
+    }
     this.dirty = true;
     // Wer bringt, was eine Stadt dringend sucht, macht sich bei ihrer Nation beliebt.
     if (this.quests.isDemanded(port, goodId)) this.diplomacy.onDelivery(player, port.flag, amount);
@@ -837,7 +967,7 @@ export class Game {
   /** Die Rangliste nach Ruhm: Beute, Taten, Bucht und Beiträge zur Pirateninsel. */
   ranking(): RankEntry[] {
     const fame = this.fame;
-    const victory = this.boss.defeated ? fame.victory : 0;
+    const victory = this.boss.defeated || this.chronicle.victories > 0 ? fame.victory : 0;
     const list = [...this.players.values()].map((p): RankEntry => {
       const d = p.deeds;
       const loot = Math.round(d.loot * fame.lootPerGold);
@@ -864,6 +994,143 @@ export class Game {
       };
     });
     return list.sort((a, b) => b.fame - a.fame || a.id - b.id).slice(0, 12);
+  }
+
+  /** Die Statistik: Zahlen zu jedem Kapitän und zur ganzen Bande. */
+  stats(): { captains: CaptainStats[]; crew: CrewStats } {
+    const island = this.economy.islandInfo();
+    const captains = [...this.players.values()].map((p): CaptainStats => {
+      const given = this.economy.contributionOf(p.name);
+      return {
+        id: p.id,
+        name: p.name,
+        look: p.look,
+        online: p.online,
+        seconds: Math.round(p.tally.seconds),
+        distance: Math.round(p.tally.distance),
+        shots: p.tally.shots,
+        hits: p.tally.hits,
+        merchants: p.tally.merchants,
+        patrols: p.tally.patrols,
+        pirates: p.deeds.pirates,
+        galleons: p.deeds.galleons,
+        boss: p.deeds.boss,
+        treasures: p.deeds.treasures,
+        relatives: p.deeds.relatives,
+        loot: p.deeds.loot,
+        sunk: p.tally.sunk,
+        grounded: p.tally.grounded,
+        tradeProfit: p.tally.tradeProfit,
+        bestDeal: p.tally.bestDeal,
+        bestDealText: p.tally.bestDealText,
+        islandGold: given.gold,
+        islandGoods: Object.values(given.goods).reduce((sum, n) => sum + n, 0),
+      };
+    });
+    const c = this.chronicle;
+    return {
+      captains: captains.sort((a, b) => Number(b.online) - Number(a.online) || a.id - b.id).slice(0, 12),
+      crew: {
+        seconds: Math.round(c.seconds),
+        fortress: island?.level ?? 0,
+        fortressName: island && island.level > 0 ? (island.levelNames[island.level - 1] ?? '') : '',
+        treasures: c.treasures,
+        relatives: c.relatives,
+        galleons: c.galleons,
+        raidsRepelled: c.raidsRepelled,
+        raidsSuffered: c.raidsSuffered,
+        victories: c.victories,
+      },
+    };
+  }
+
+  /** Kurz, was in einem Spielstand steckt: für die Liste der Spielstände. */
+  summary(): { captains: string[]; bossLevel: number; bossMax: number; bossDefeated: boolean; fortress: number } {
+    const boss = this.boss.info();
+    return {
+      captains: [...this.players.values()].map((p) => p.name).slice(0, 8),
+      bossLevel: boss.level,
+      bossMax: boss.maxLevel,
+      bossDefeated: boss.state === 'defeated',
+      fortress: this.economy.islandInfo()?.level ?? 0,
+    };
+  }
+
+  // -------------------------------------------------------------------------
+  // Einstellungen
+  // -------------------------------------------------------------------------
+
+  settingsInfo(): GameSettings {
+    return { ...this.settings, gentle: [...this.settings.gentle] };
+  }
+
+  private settingsChanged(): void {
+    this.settings.level = levelOf(this.settings, this.config);
+    this.npcs.applyCounts();
+    this.dirty = true;
+    this.emit({ type: 'settings' });
+    // Der böse Pirat richtet sich nach den Einstellungen (abgeschaltet, Tempo).
+    this.emit({ type: 'boss' });
+  }
+
+  /** Eine Stufe wählen, einen Regler verstellen oder einen Schalter umlegen. */
+  setSetting(key: SettingKey | 'level' | 'pvp' | 'boss', value: number | boolean | Difficulty): boolean {
+    const settings = this.settings;
+    if (key === 'level') {
+      if (typeof value !== 'string' || !Object.hasOwn(this.config.settings.levels, value)) return false;
+      const level = this.config.settings.levels[value];
+      Object.assign(settings, level.values);
+      this.emit({ type: 'toastAll', text: `Die Schwierigkeit steht jetzt auf „${level.name}“.` });
+    } else if (key === 'pvp' || key === 'boss') {
+      if (typeof value !== 'boolean') return false;
+      settings[key] = value;
+      const boss = this.boss.name;
+      const text =
+        key === 'pvp'
+          ? value
+            ? 'Achtung: Kapitäne können sich jetzt gegenseitig beschießen. In Häfen und Buchten seid ihr sicher.'
+            : 'Kapitäne können sich nicht mehr gegenseitig beschießen.'
+          : value
+            ? `${boss} treibt wieder sein Unwesen.`
+            : `${boss} bleibt fürs Erste fern.`;
+      this.emit({ type: 'toastAll', text });
+    } else {
+      if (typeof value !== 'number' || !SETTING_KEYS.includes(key)) return false;
+      settings[key] = value;
+    }
+    this.settingsChanged();
+    return true;
+  }
+
+  /** Schonmodus für einen Kapitän an oder aus. */
+  setGentle(playerId: number, on: boolean): boolean {
+    const player = this.players.get(playerId);
+    if (!player) return false;
+    const gentle = this.settings.gentle.filter((id) => id !== playerId);
+    if (on) gentle.push(playerId);
+    this.settings.gentle = gentle;
+    this.emit({
+      type: 'toast',
+      playerId,
+      text: on
+        ? 'Für dich gilt jetzt der Schonmodus: Dein Schiff hält mehr aus, und beim Versenken verlierst du nichts.'
+        : 'Der Schonmodus ist für dich ausgeschaltet.',
+    });
+    this.settingsChanged();
+    return true;
+  }
+
+  /**
+   * Eine neue Kampagne: Die Kapitäne behalten alles, der böse Pirat beginnt
+   * von vorn und hält mehr aus als beim letzten Mal.
+   */
+  newCampaign(campaign: CampaignLength): void {
+    this.settings.campaign = campaign;
+    this.settings.round = Math.min(this.settings.round + 1, MAX_ROUND);
+    this.boss.restart();
+    this.emit({ type: 'toastAll', text: `Eine neue Kampagne beginnt! ${this.boss.name} ist zurück, und er ist stärker als zuvor.` });
+    this.settingsChanged();
+    this.emit({ type: 'ranking' });
   }
 
   shipStates(): ShipState[] {
@@ -914,10 +1181,14 @@ export class Game {
         reputation: { ...p.reputation },
         letters: [...p.letters],
         deeds: { ...p.deeds },
+        tally: { ...p.tally, seconds: Math.round(p.tally.seconds), distance: Math.round(p.tally.distance) },
+        paid: { ...p.paid },
       })),
       island: this.economy.exportIsland(),
       quests: this.quests.exportState(),
       boss: this.boss.exportState(),
+      settings: this.settingsInfo(),
+      chronicle: { ...this.chronicle, seconds: Math.round(this.chronicle.seconds) },
     };
   }
 
@@ -928,11 +1199,19 @@ export class Game {
    */
   importState(raw: unknown): number {
     if (typeof raw !== 'object' || raw === null) return 0;
-    const data = raw as { players?: unknown; nextId?: unknown; island?: unknown; quests?: unknown; boss?: unknown };
+    const data = raw as { players?: unknown; nextId?: unknown; island?: unknown; quests?: unknown; boss?: unknown; settings?: unknown; chronicle?: unknown };
     if (!Array.isArray(data.players)) return 0;
+    // Ältere Spielstände kennen keine Einstellungen: Dann gelten die Vorgaben.
+    if (data.settings !== undefined) this.settings = cleanSettings(data.settings, this.config);
     this.economy.importIsland(data.island);
 
     const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+    const count = (v: unknown): number => (finite(v) && v >= 0 ? Math.floor(v) : 0);
+    if (typeof data.chronicle === 'object' && data.chronicle !== null) {
+      for (const key of Object.keys(this.chronicle) as (keyof Chronicle)[]) {
+        this.chronicle[key] = count((data.chronicle as Record<string, unknown>)[key]);
+      }
+    }
     let highestId = 0;
     for (const entry of data.players as Record<string, unknown>[]) {
       if (typeof entry !== 'object' || entry === null) continue;
@@ -1001,6 +1280,8 @@ export class Game {
         reputation: emptyReputation(),
         letters: [],
         deeds: emptyDeeds(),
+        tally: emptyTally(),
+        paid: {},
         lastSeen: 0,
       };
       // Ältere Spielstände kennen weder Ansehen noch Taten: Dann beginnt beides bei null.
@@ -1012,6 +1293,21 @@ export class Game {
           if (finite(value) && value >= 0) player.deeds[key] = Math.floor(value);
         }
       }
+      // Auch die Statistik beginnt bei älteren Spielständen bei null.
+      if (typeof entry.tally === 'object' && entry.tally !== null) {
+        const saved = entry.tally as Record<string, unknown>;
+        for (const key of Object.keys(player.tally) as (keyof Tally)[]) {
+          if (key === 'bestDealText') player.tally[key] = typeof saved[key] === 'string' ? (saved[key] as string).slice(0, 80) : '';
+          else if (key === 'tradeProfit') player.tally[key] = finite(saved[key]) ? Math.round(saved[key] as number) : 0;
+          else player.tally[key] = count(saved[key]);
+        }
+      }
+      if (typeof entry.paid === 'object' && entry.paid !== null) {
+        for (const good of this.goods) {
+          const value = (entry.paid as Record<string, unknown>)[good.id];
+          if (finite(value) && value >= 0 && Object.hasOwn(cargo, good.id)) player.paid[good.id] = value;
+        }
+      }
       this.economy.refresh(player);
       this.economy.claimBay(player);
       this.players.set(id, player);
@@ -1021,6 +1317,11 @@ export class Game {
     // Erst jetzt: Die Kartenteile gehören Kapitänen, die dafür bekannt sein müssen.
     this.quests.importState(data.quests);
     this.boss.importState(data.boss);
+    // Ein alter Spielstand mit besiegtem Piraten zählt als ein Sieg.
+    if (this.boss.defeated && this.chronicle.victories === 0) this.chronicle.victories = 1;
+    // Schonmodus nur für Kapitäne, die es gibt.
+    this.settings.gentle = this.settings.gentle.filter((id) => this.players.has(id));
+    this.npcs.applyCounts();
 
     const savedNext = finite(data.nextId) && Number.isInteger(data.nextId) ? data.nextId : 1;
     this.nextId = Math.max(this.nextId, savedNext, highestId + 1);
