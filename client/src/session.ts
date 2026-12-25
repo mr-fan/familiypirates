@@ -112,6 +112,8 @@ export class Session {
     crew: 0,
     maxCrew: 0,
     bayId: 0,
+    hideouts: [],
+    maxHideouts: 0,
     buildings: {},
     storage: {},
     storageCapacity: 0,

@@ -84,20 +84,18 @@ describe('Computerschiffe auf der echten Karte', () => {
     }
 
     const kinds = game.npcs.list.map((n) => n.kind);
-    expect(kinds.filter((k) => k === 'merchant')).toHaveLength(4);
-    expect(kinds.filter((k) => k === 'pirate')).toHaveLength(2);
-    // Eine Patrouille je Hafen, benannt nach der Nation.
-    expect(game.npcs.list.filter((n) => n.kind === 'patrol').map((n) => n.name).sort()).toEqual([
-      'Patrouille England',
-      'Patrouille Frankreich',
-      'Patrouille Spanien',
-    ]);
+    expect(kinds.filter((k) => k === 'merchant')).toHaveLength(12);
+    expect(kinds.filter((k) => k === 'pirate')).toHaveLength(8);
+    // Eine Patrouille je Hafen, benannt nach der Nation: sechs spanische Häfen, drei englische, zwei französische, ein holländischer.
+    const patrols = game.npcs.list.filter((n) => n.kind === 'patrol').map((n) => n.name);
+    expect(patrols).toHaveLength(game.ports.length);
+    expect(['England', 'Frankreich', 'Holland', 'Spanien'].map((nation) => patrols.filter((name) => name === `Patrouille ${nation}`).length)).toEqual([3, 2, 1, 6]);
     // Alle sind unterwegs gewesen, Handelsschiffe haben Häfen erreicht.
     for (const npc of game.npcs.list) expect(moved.get(npc.id) ?? 0, npc.name).toBeGreaterThan(5000);
     expect(arrivals).toBeGreaterThan(20);
     // Die Schiffsliste ändert sich nur beim Erscheinen und Versenken. Viel mehr
     // Änderungen hieße: Schiffe stecken fest und werden neu eingesetzt.
-    expect(rosterChanges).toBeLessThanOrEqual(9 + 2 * sunk + 4);
+    expect(rosterChanges).toBeLessThanOrEqual(game.npcs.list.length + 2 * sunk + 4);
     // Ohne Spieler wird niemand gesucht, Handelsschiffe bleiben unbehelligt.
     for (const npc of game.npcs.list) if (npc.kind === 'merchant') expect(npc.hp).toBe(48);
   });
@@ -113,7 +111,7 @@ describe('Computerschiffe auf der echten Karte', () => {
     expect(player.hp).toBe(100);
 
     // Mitten in der Windward-Passage sieht es anders aus.
-    Object.assign(player, { x: 2500, y: 1400 });
+    Object.assign(player, { x: 7108, y: 3960 });
     let hits = 0;
     for (let i = 0; i < 6 * 60 * game.tickRate && hits === 0; i++) {
       game.step();
@@ -134,8 +132,8 @@ describe('Computerschiffe auf der echten Karte', () => {
     // Spieler dicht bei der Patrouille, beide weit weg von Piraten gedacht:
     // Entscheidend ist nur, ob die Patrouille ihm nachsetzt.
     const place = (): void => {
-      Object.assign(player, { x: 1600, y: 2600, speed: 0, hp: 100, protectedFor: 0 });
-      Object.assign(patrol, { x: 1600, y: 2350, heading: 0, speed: 0, path: [], wait: 0, reloadLeft: 0, reloadRight: 0, alive: true });
+      Object.assign(player, { x: 6208, y: 5160, speed: 0, hp: 100, protectedFor: 0 });
+      Object.assign(patrol, { x: 6208, y: 4910, heading: 0, speed: 0, path: [], wait: 0, reloadLeft: 0, reloadRight: 0, alive: true });
     };
 
     place();

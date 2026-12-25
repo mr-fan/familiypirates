@@ -1,7 +1,7 @@
 // Die Karte als Kachelraster und die Kollision Schiff gegen Land.
 
 import type { WorldInfo } from '../../shared/protocol.ts';
-import { ConfigError, type LandmarkData, type WorldData } from './config.ts';
+import { ConfigError, type LandmarkData, type RegionData, type WorldData } from './config.ts';
 
 export interface Resolved {
   x: number;
@@ -31,6 +31,8 @@ export class World {
   /** Größe in Pixeln. */
   readonly pixelWidth: number;
   readonly pixelHeight: number;
+  /** Wo die Karte auf der Erde liegt. null bei Testkarten. */
+  readonly region: RegionData | null;
   readonly spawns: { x: number; y: number }[];
   /** Schatzorte mit ihren Hinweisen, Lage in Pixeln. */
   readonly landmarks: (LandmarkData & { px: number; py: number })[];
@@ -39,6 +41,7 @@ export class World {
   private readonly shape: Uint8Array;
 
   constructor(data: WorldData) {
+    this.region = data.region;
     const block = data.blockTiles;
     this.blockTiles = block;
     this.tileSize = data.tileSize;

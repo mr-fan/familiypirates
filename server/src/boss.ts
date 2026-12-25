@@ -37,6 +37,8 @@ export interface SavedBoss {
  */
 const NEAR = 120;
 const FAR = 210;
+/** Er überfällt nur einen der Häfen, die den Kapitänen am nächsten liegen. */
+const NEAR_PORTS = 3;
 /** So oft erfahren die Clients beim Beschuss, wie viel Zeit bleibt (Sekunden). */
 const REPORT_SECONDS = 5;
 /** So lange bleiben Begleiter noch auf See, nachdem ihr Anführer versenkt ist (Sekunden). */
@@ -251,7 +253,13 @@ export class Boss {
     }
 
     const bays = this.castles();
-    const ports = game.ports.filter((port) => port.id !== islandPort?.id);
+    // Auf der großen Karte nur Häfen, die die Kapitäne auch erreichen können: die drei nächsten.
+    const players = game.onlinePlayers();
+    const distance = (port: { dock: Point }): number => Math.min(...players.map((p) => Math.hypot(p.x - port.dock.x, p.y - port.dock.y)), Number.MAX_VALUE);
+    const ports = game.ports
+      .filter((port) => port.id !== islandPort?.id)
+      .sort((a, b) => distance(a) - distance(b))
+      .slice(0, NEAR_PORTS);
     const bay = bays[Math.floor(game.random() * bays.length)];
     const port = ports[Math.floor(game.random() * ports.length)];
     if (bay && (!port || game.random() < 0.65)) {

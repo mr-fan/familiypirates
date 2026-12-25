@@ -42,6 +42,8 @@ export interface GameConfig {
   pvp: boolean;
   /** So nah (in Pixeln) muss ein Schiff an einer Bucht sein, um an Land zu gehen. */
   bayRange: number;
+  /** Verstecke: ab welcher Stufe des Haupthauses, wie viele je Stufe, und was eines kostet. */
+  hideouts: { minMainHouse: number; perLevel: number; gold: number; goods: Record<string, number> };
   crew: CrewConfig;
   bay: BayConfig;
   combat: CombatConfig;
@@ -402,7 +404,18 @@ export interface LabelData {
   kind: 'land' | 'sea';
 }
 
+/** Wo die Karte auf der Erde liegt. Damit lassen sich Spielstände einer kleineren Karte umrechnen. */
+export interface RegionData {
+  west: number;
+  north: number;
+  degreesPerBlock: number;
+}
+
 export interface WorldData {
+  /** Fehlt bei Karten ohne Bezug zur Erde (Testkarten). */
+  region: RegionData | null;
+  /** Verstecke, die Kapitäne beanspruchen können. Gleicher Aufbau wie Buchten. */
+  hideouts: BayData[];
   tileSize: number;
   /**
    * Ein Zeichen in "rows" steht für blockTiles x blockTiles Kacheln.
@@ -696,6 +709,29 @@ function parseNpcs(raw: unknown, ships: Record<string, ShipType>): Record<string
   return npcs;
 }
 
+function parseHideoutRules(raw: unknown): GameConfig['hideouts'] {
+  const file = 'game.json ("hideouts")';
+  // Fehlt der Abschnitt, gibt es keine Verstecke zu beanspruchen.
+  if (raw === undefined) return { minMainHouse: 99, perLevel: 0, gold: 0, goods: {} };
+  if (!isObject(raw)) return fail(file, 'erwartet ein Objekt.');
+  const goods: Record<string, number> = {};
+  if (raw.goods !== undefined) {
+    if (!isObject(raw.goods)) return fail(file, '"goods" muss ein Objekt sein.');
+    for (const [good, amount] of Object.entries(raw.goods)) {
+      if (!ID_PATTERN.test(good) || typeof amount !== 'number' || !Number.isInteger(amount) || amount < 1 || amount > 999) {
+        return fail(file, `"goods": "${good}" braucht eine ganze Zahl von 1 bis 999.`);
+      }
+      goods[good] = amount;
+    }
+  }
+  return {
+    minMainHouse: int(file, raw, 'minMainHouse', 1, 99),
+    perLevel: int(file, raw, 'perLevel', 0, 10),
+    gold: int(file, raw, 'gold', 0, 1_000_000),
+    goods,
+  };
+}
+
 function parseGame(raw: unknown): GameConfig {
   const file = 'game.json';
   if (!isObject(raw)) return fail(file, 'erwartet ein Objekt.');
@@ -709,6 +745,7 @@ function parseGame(raw: unknown): GameConfig {
     saveIntervalSeconds: num(file, raw, 'saveIntervalSeconds', 1, 3600),
     pvp: bool(file, raw, 'pvp'),
     bayRange: num(file, raw, 'bayRange', 32, 2000),
+    hideouts: parseHideoutRules(raw.hideouts),
     crew: parseCrew(raw.crew),
     bay: parseBay(raw.bay),
     combat: parseCombat(raw.combat),
@@ -815,6 +852,24 @@ function parseWorld(raw: unknown): WorldData {
     return { name: str(where, entry, 'name'), plot: pair(where, entry, 'plot', true), dock: pair(where, entry, 'dock', false) };
   });
 
+  const rawHideouts = raw.hideouts ?? [];
+  if (!Array.isArray(rawHideouts)) return fail(file, '"hideouts" muss eine Liste sein.');
+  const hideouts = rawHideouts.map((entry, index): BayData => {
+    const where = `${file} (Versteck ${index + 1})`;
+    if (!isObject(entry)) return fail(where, 'erwartet ein Objekt.');
+    return { name: str(where, entry, 'name'), plot: pair(where, entry, 'plot', true), dock: pair(where, entry, 'dock', false) };
+  });
+
+  let region: RegionData | null = null;
+  if (raw.region !== undefined) {
+    if (!isObject(raw.region)) return fail(file, '"region" muss ein Objekt sein.');
+    region = {
+      west: num(file, raw.region, 'west', -180, 180),
+      north: num(file, raw.region, 'north', -90, 90),
+      degreesPerBlock: num(file, raw.region, 'degreesPerBlock', 0.001, 10),
+    };
+  }
+
   const rawLandscape = raw.landscape ?? (rows as string[]).map((row) => '.'.repeat(row.length));
   if (
     !Array.isArray(rawLandscape) ||
@@ -855,7 +910,7 @@ function parseWorld(raw: unknown): WorldData {
     return fail(file, '"landmarks": Jede Kennung darf nur einmal vorkommen.');
   }
 
-  return { tileSize, blockTiles, rows: rows as string[], spawns, labels, bays, landscape: rawLandscape as string[], features, landmarks };
+  return { tileSize, blockTiles, region, rows: rows as string[], spawns, labels, bays, hideouts, landscape: rawLandscape as string[], features, landmarks };
 }
 
 function parseEvents(raw: unknown, ships: Record<string, ShipType>): EventsConfig {

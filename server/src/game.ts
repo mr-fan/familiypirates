@@ -104,6 +104,12 @@ export function emptyChronicle(): Chronicle {
   return { seconds: 0, treasures: 0, relatives: 0, galleons: 0, raidsRepelled: 0, raidsSuffered: 0, victories: 0 };
 }
 
+/**
+ * Bis Etappe 6 zeigte die Karte nur Jamaika, Ostkuba und Hispaniola. Spielstände
+ * aus dieser Zeit nennen ihren Ausschnitt noch nicht: Für sie gilt dieser.
+ */
+const FIRST_REGION = { west: -80, north: 22 };
+
 /** Ab dieser Fahrt (Pixel pro Sekunde) zählt eine Berührung mit dem Land als "auf Grund gelaufen". */
 const GROUNDING_SPEED = 25;
 
@@ -225,6 +231,8 @@ export interface SavedPlayer {
   deeds: Deeds;
   tally: Tally;
   paid: Record<string, number>;
+  /** Nummern der beanspruchten Verstecke. */
+  hideouts: number[];
 }
 
 export interface SaveData {
@@ -236,6 +244,8 @@ export interface SaveData {
   boss: SavedBoss;
   settings: GameSettings;
   chronicle: Chronicle;
+  /** Der Kartenausschnitt, zu dem die Orte in diesem Spielstand gehören. null bei Karten ohne Bezug zur Erde. */
+  region: { west: number; north: number } | null;
 }
 
 /** Warum eine Einstellung nicht geändert wurde. */
@@ -244,6 +254,19 @@ export type SettingProblem = 'unknown' | 'startChoice';
 export type JoinResult =
   | { ok: true; player: Player; resumed: boolean; wasOnline: boolean }
   | { ok: false; code: ErrorCode };
+
+/** Verschiebt die Flaschenposten eines gespeicherten Standes, wenn die Karte seitdem gewachsen ist. */
+function shiftQuests(raw: unknown, shift: { x: number; y: number }): unknown {
+  if ((shift.x === 0 && shift.y === 0) || typeof raw !== 'object' || raw === null) return raw;
+  const quests = raw as { hunt?: { pieces?: unknown } | null };
+  if (!quests.hunt || !Array.isArray(quests.hunt.pieces)) return raw;
+  const pieces = quests.hunt.pieces.map((piece: unknown) => {
+    if (typeof piece !== 'object' || piece === null) return piece;
+    const one = piece as { x?: unknown; y?: unknown };
+    return typeof one.x === 'number' && typeof one.y === 'number' ? { ...one, x: one.x + shift.x, y: one.y + shift.y } : piece;
+  });
+  return { ...quests, hunt: { ...quests.hunt, pieces } };
+}
 
 export class Game {
   readonly world: World;
@@ -560,7 +583,7 @@ export class Game {
 
   /** Die Becken vor Häfen und Buchten sind sichere Zonen: Dort wird weder gefeuert noch getroffen. */
   inBasin(v: { x: number; y: number }): boolean {
-    return this.economy.portAt(v) !== undefined || this.economy.bayAt(v) !== undefined;
+    return this.economy.safeAt(v);
   }
 
   /** Darf eine Kugel dieses Absenders dieses Ziel beschädigen? */
@@ -834,12 +857,14 @@ export class Game {
     let place = { x: player.x, y: player.y };
     let portName = '';
     let best = Infinity;
-    for (const port of this.ports) {
-      const distance = Math.hypot(player.x - port.dock.x, player.y - port.dock.y);
+    // Der nächste Hafen oder das nächste eigene Versteck: Auf der großen Karte spart das lange Wege.
+    const havens = [...this.ports.map((port) => ({ dock: port.dock, name: port.name })), ...this.economy.hideoutsOf(player).map((h) => ({ dock: h.dock, name: `deinem Versteck ${h.name}` }))];
+    for (const haven of havens) {
+      const distance = Math.hypot(player.x - haven.dock.x, player.y - haven.dock.y);
       if (distance < best) {
         best = distance;
-        place = port.dock;
-        portName = port.name;
+        place = haven.dock;
+        portName = haven.name;
       }
     }
     const resolved = this.world.resolveCircle(place.x, place.y, type?.radius ?? 0);
@@ -880,6 +905,8 @@ export class Game {
       crew: player.crew,
       maxCrew: player.stats.crew,
       bayId: player.bayId,
+      hideouts: this.economy.hideoutsOf(player).map((hideout) => hideout.id),
+      maxHideouts: this.economy.maxHideouts(player),
       buildings: { ...player.buildings },
       storage: { ...player.storage },
       storageCapacity: this.economy.storageCapacity(player),
@@ -1183,12 +1210,31 @@ export class Game {
         deeds: { ...p.deeds },
         tally: { ...p.tally, seconds: Math.round(p.tally.seconds), distance: Math.round(p.tally.distance) },
         paid: { ...p.paid },
+        hideouts: this.economy.hideoutsOf(p).map((hideout) => hideout.id),
       })),
       island: this.economy.exportIsland(),
       quests: this.quests.exportState(),
       boss: this.boss.exportState(),
       settings: this.settingsInfo(),
       chronicle: { ...this.chronicle, seconds: Math.round(this.chronicle.seconds) },
+      region: this.world.region ? { west: this.world.region.west, north: this.world.region.north } : null,
+    };
+  }
+
+  /**
+   * Um wie viele Pixel die Orte eines Spielstands verschoben werden müssen,
+   * weil er von einem anderen Kartenausschnitt stammt (die Karte ist gewachsen).
+   */
+  private savedShift(raw: unknown): { x: number; y: number } {
+    const region = this.world.region;
+    if (!region) return { x: 0, y: 0 };
+    const saved = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : FIRST_REGION;
+    const west = typeof saved.west === 'number' && Number.isFinite(saved.west) ? saved.west : FIRST_REGION.west;
+    const north = typeof saved.north === 'number' && Number.isFinite(saved.north) ? saved.north : FIRST_REGION.north;
+    const blockPixels = this.world.blockTiles * this.world.tileSize;
+    return {
+      x: Math.round(((west - region.west) / region.degreesPerBlock) * blockPixels),
+      y: Math.round(((region.north - north) / region.degreesPerBlock) * blockPixels),
     };
   }
 
@@ -1199,8 +1245,10 @@ export class Game {
    */
   importState(raw: unknown): number {
     if (typeof raw !== 'object' || raw === null) return 0;
-    const data = raw as { players?: unknown; nextId?: unknown; island?: unknown; quests?: unknown; boss?: unknown; settings?: unknown; chronicle?: unknown };
+    const data = raw as { players?: unknown; nextId?: unknown; island?: unknown; quests?: unknown; boss?: unknown; settings?: unknown; chronicle?: unknown; region?: unknown };
     if (!Array.isArray(data.players)) return 0;
+    // Stammt der Spielstand von einer kleineren Karte, rücken alle Orte an ihren neuen Platz.
+    const shift = this.savedShift(data.region);
     // Ältere Spielstände kennen keine Einstellungen: Dann gelten die Vorgaben.
     if (data.settings !== undefined) this.settings = cleanSettings(data.settings, this.config);
     this.economy.importIsland(data.island);
@@ -1229,8 +1277,8 @@ export class Game {
       const type = this.ships[shipType];
       // Hat sich die Karte geändert, landet das Schiff im nächsten freien Wasser.
       const place = this.world.resolveCircle(
-        finite(entry.x) ? entry.x : this.world.pixelWidth / 2,
-        finite(entry.y) ? entry.y : this.world.pixelHeight / 2,
+        finite(entry.x) ? entry.x + shift.x : this.world.pixelWidth / 2,
+        finite(entry.y) ? entry.y + shift.y : this.world.pixelHeight / 2,
         type?.radius ?? 0,
       );
 
@@ -1310,12 +1358,13 @@ export class Game {
       }
       this.economy.refresh(player);
       this.economy.claimBay(player);
+      this.economy.claimSavedHideouts(player, entry.hideouts);
       this.players.set(id, player);
       highestId = Math.max(highestId, id);
     }
 
     // Erst jetzt: Die Kartenteile gehören Kapitänen, die dafür bekannt sein müssen.
-    this.quests.importState(data.quests);
+    this.quests.importState(shiftQuests(data.quests, shift));
     this.boss.importState(data.boss);
     // Ein alter Spielstand mit besiegtem Piraten zählt als ein Sieg.
     if (this.boss.defeated && this.chronicle.victories === 0) this.chronicle.victories = 1;

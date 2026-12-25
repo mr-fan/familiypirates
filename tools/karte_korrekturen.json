@@ -34,5 +34,269 @@
     "lat": 20.6,
     "land": true,
     "grund": "Tortuga"
+  },
+  {
+    "lon": -77.125,
+    "lat": 25.375,
+    "land": true,
+    "grund": "New Providence. Die Insel mit Nassau ist in Wirklichkeit so klein, dass sie durchs Raster fällt. Sie ist vergrößert und ein Stück nach Osten gerückt, damit zwischen ihr und Andros eine breite Durchfahrt bleibt."
+  },
+  {
+    "lon": -76.875,
+    "lat": 25.375,
+    "land": true,
+    "grund": "New Providence"
+  },
+  {
+    "lon": -76.625,
+    "lat": 25.375,
+    "land": true,
+    "grund": "New Providence"
+  },
+  {
+    "lon": -77.125,
+    "lat": 25.125,
+    "land": true,
+    "grund": "New Providence"
+  },
+  {
+    "lon": -76.875,
+    "lat": 25.125,
+    "land": true,
+    "grund": "New Providence"
+  },
+  {
+    "lon": -76.625,
+    "lat": 25.125,
+    "land": true,
+    "grund": "New Providence"
+  },
+  {
+    "lon": -77.125,
+    "lat": 24.875,
+    "land": true,
+    "grund": "New Providence"
+  },
+  {
+    "lon": -76.875,
+    "lat": 24.875,
+    "land": true,
+    "grund": "New Providence"
+  },
+  {
+    "lon": -76.625,
+    "lat": 24.875,
+    "land": true,
+    "grund": "New Providence"
+  },
+  {
+    "lon": -69.125,
+    "lat": 12.625,
+    "land": true,
+    "grund": "Curaçao. Die Insel mit Willemstad fällt durchs Raster. Sie ist vergrößert, damit Festung und Stadt Platz haben."
+  },
+  {
+    "lon": -68.875,
+    "lat": 12.625,
+    "land": true,
+    "grund": "Curaçao"
+  },
+  {
+    "lon": -68.625,
+    "lat": 12.625,
+    "land": true,
+    "grund": "Curaçao"
+  },
+  {
+    "lon": -69.125,
+    "lat": 12.375,
+    "land": true,
+    "grund": "Curaçao"
+  },
+  {
+    "lon": -68.875,
+    "lat": 12.375,
+    "land": true,
+    "grund": "Curaçao"
+  },
+  {
+    "lon": -68.625,
+    "lat": 12.375,
+    "land": true,
+    "grund": "Curaçao"
+  },
+  {
+    "lon": -69.125,
+    "lat": 12.125,
+    "land": true,
+    "grund": "Curaçao"
+  },
+  {
+    "lon": -68.875,
+    "lat": 12.125,
+    "land": true,
+    "grund": "Curaçao"
+  },
+  {
+    "lon": -68.625,
+    "lat": 12.125,
+    "land": true,
+    "grund": "Curaçao"
+  },
+  {
+    "lon": -61.125,
+    "lat": 14.875,
+    "land": true,
+    "grund": "Martinique. Im Raster wäre die Insel nur ein Block. Für Fort-Royal ist sie vergrößert."
+  },
+  {
+    "lon": -60.875,
+    "lat": 14.875,
+    "land": true,
+    "grund": "Martinique"
+  },
+  {
+    "lon": -60.625,
+    "lat": 14.875,
+    "land": true,
+    "grund": "Martinique"
+  },
+  {
+    "lon": -61.125,
+    "lat": 14.625,
+    "land": true,
+    "grund": "Martinique"
+  },
+  {
+    "lon": -60.875,
+    "lat": 14.625,
+    "land": true,
+    "grund": "Martinique"
+  },
+  {
+    "lon": -60.625,
+    "lat": 14.625,
+    "land": true,
+    "grund": "Martinique"
+  },
+  {
+    "lon": -61.125,
+    "lat": 14.375,
+    "land": true,
+    "grund": "Martinique"
+  },
+  {
+    "lon": -60.875,
+    "lat": 14.375,
+    "land": true,
+    "grund": "Martinique"
+  },
+  {
+    "lon": -60.625,
+    "lat": 14.375,
+    "land": true,
+    "grund": "Martinique"
+  },
+  {
+    "lon": -60.875,
+    "lat": 13.875,
+    "land": false,
+    "grund": "St. Lucia. Die Insel ist einen Block nach Süden gerückt, damit zwischen ihr und dem vergrößerten Martinique eine breite Durchfahrt bleibt."
+  },
+  {
+    "lon": -60.875,
+    "lat": 13.625,
+    "land": true,
+    "grund": "St. Lucia, einen Block südlicher als in Wirklichkeit."
+  },
+  {
+    "lon": -59.625,
+    "lat": 13.125,
+    "land": true,
+    "grund": "Barbados. Im Raster wäre die Insel nur ein Block. Für Bridgetown ist sie vergrößert."
+  },
+  {
+    "lon": -59.375,
+    "lat": 13.125,
+    "land": true,
+    "grund": "Barbados"
+  },
+  {
+    "lon": -59.125,
+    "lat": 13.125,
+    "land": true,
+    "grund": "Barbados"
+  },
+  {
+    "lon": -59.625,
+    "lat": 12.875,
+    "land": true,
+    "grund": "Barbados"
+  },
+  {
+    "lon": -59.375,
+    "lat": 12.875,
+    "land": true,
+    "grund": "Barbados"
+  },
+  {
+    "lon": -59.125,
+    "lat": 12.875,
+    "land": true,
+    "grund": "Barbados"
+  },
+  {
+    "lon": -59.625,
+    "lat": 12.625,
+    "land": true,
+    "grund": "Barbados"
+  },
+  {
+    "lon": -59.375,
+    "lat": 12.625,
+    "land": true,
+    "grund": "Barbados"
+  },
+  {
+    "lon": -59.125,
+    "lat": 12.625,
+    "land": true,
+    "grund": "Barbados"
+  },
+  {
+    "lon": -67.125,
+    "lat": 17.875,
+    "land": true,
+    "grund": "Puerto Rico. Im Raster ist die Insel nur zwei Blöcke hoch und damit zu schmal für San Juan mit seiner Stadt. Im Süden ist ein Streifen dazugekommen."
+  },
+  {
+    "lon": -66.875,
+    "lat": 17.875,
+    "land": true,
+    "grund": "Puerto Rico"
+  },
+  {
+    "lon": -66.625,
+    "lat": 17.875,
+    "land": true,
+    "grund": "Puerto Rico"
+  },
+  {
+    "lon": -66.375,
+    "lat": 17.875,
+    "land": true,
+    "grund": "Puerto Rico"
+  },
+  {
+    "lon": -66.125,
+    "lat": 17.875,
+    "land": true,
+    "grund": "Puerto Rico"
+  },
+  {
+    "lon": -65.875,
+    "lat": 17.875,
+    "land": true,
+    "grund": "Puerto Rico"
   }
 ]

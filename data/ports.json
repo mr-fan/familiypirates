@@ -7,8 +7,8 @@
     "governor": true,
     "letters": true,
     "info": "Jamaika ist seit 1655 englisch. 1692 versank bei einem Erdbeben ein großer Teil der Stadt im Meer.",
-    "fort": [24, 32],
-    "dock": [25, 35.2],
+    "fort": [96, 72],
+    "dock": [97, 75.2],
     "prices": {
       "zucker": { "buy": 10, "sell": 8 },
       "tabak": { "buy": 26, "sell": 22 },
@@ -25,8 +25,8 @@
     "governor": true,
     "letters": true,
     "info": "1515 von den Spaniern gegründet und früher die Hauptstadt Kubas. Die Festung San Pedro de la Roca über der Bucht soll die Stadt vor Piraten schützen.",
-    "fort": [32, 14],
-    "dock": [32.5, 17],
+    "fort": [104, 54],
+    "dock": [104.5, 57],
     "prices": {
       "zucker": { "buy": 20, "sell": 17 },
       "tabak": { "buy": 12, "sell": 9 },
@@ -43,14 +43,176 @@
     "governor": false,
     "letters": true,
     "info": "Die Schildkröteninsel war im 17. Jahrhundert das bekannteste Versteck der Bukaniere. Seit dem Frieden von Rijswijk 1697 gilt der Westen Hispaniolas als französisch.",
-    "fort": [60, 9],
-    "dock": [61, 13.5],
+    "fort": [132, 49],
+    "dock": [133, 53.5],
     "prices": {
       "zucker": { "buy": 24, "sell": 20 },
       "tabak": { "buy": 20, "sell": 17 },
       "tuch": { "buy": 30, "sell": 25 },
       "holz": { "buy": 8, "sell": 6 },
       "kanonen": { "buy": 72, "sell": 62 }
+    }
+  },
+  "havanna": {
+    "name": "Havanna",
+    "nation": "Spanien",
+    "flag": "spanien",
+    "view": "spanien",
+    "governor": true,
+    "letters": true,
+    "info": "Havanna gehört Spanien. Hier sammelten sich die Schatzflotten, bevor sie gemeinsam über den Atlantik nach Spanien segelten.",
+    "fort": [54, 30],
+    "dock": [55, 28.6],
+    "prices": {
+      "zucker": { "buy": 18, "sell": 15 },
+      "tabak": { "buy": 10, "sell": 8 },
+      "tuch": { "buy": 34, "sell": 29 },
+      "holz": { "buy": 14, "sell": 11 },
+      "kanonen": { "buy": 80, "sell": 68 }
+    }
+  },
+  "nassau": {
+    "name": "Nassau",
+    "nation": "England",
+    "flag": "england",
+    "view": "piratennest",
+    "governor": false,
+    "letters": false,
+    "info": "Nassau liegt auf der Insel New Providence und gehört zu England. Um 1715 hatten hier aber die Piraten das Sagen. 1718 kam ein neuer Gouverneur und vertrieb sie.",
+    "fort": [96, 12],
+    "dock": [97, 10.6],
+    "prices": {
+      "zucker": { "buy": 22, "sell": 18 },
+      "tabak": { "buy": 22, "sell": 18 },
+      "tuch": { "buy": 20, "sell": 16 },
+      "holz": { "buy": 10, "sell": 8 },
+      "kanonen": { "buy": 66, "sell": 56 }
+    }
+  },
+  "santo_domingo": {
+    "name": "Santo Domingo",
+    "nation": "Spanien",
+    "flag": "spanien",
+    "view": "spanien",
+    "governor": true,
+    "letters": true,
+    "info": "Santo Domingo wurde 1496 gegründet. Es ist die älteste Stadt, die Europäer in Amerika gebaut haben und die es heute noch gibt.",
+    "fort": [152, 66],
+    "dock": [153, 69.2],
+    "prices": {
+      "zucker": { "buy": 14, "sell": 11 },
+      "tabak": { "buy": 16, "sell": 13 },
+      "tuch": { "buy": 34, "sell": 29 },
+      "holz": { "buy": 10, "sell": 8 },
+      "kanonen": { "buy": 82, "sell": 70 }
+    }
+  },
+  "san_juan": {
+    "name": "San Juan",
+    "nation": "Spanien",
+    "flag": "spanien",
+    "view": "spanien",
+    "governor": true,
+    "letters": true,
+    "info": "San Juan auf Puerto Rico wurde 1521 gegründet. Die Festung El Morro bewacht die Einfahrt in die Bucht.",
+    "fort": [182, 68],
+    "dock": [183, 66.6],
+    "prices": {
+      "zucker": { "buy": 16, "sell": 13 },
+      "tabak": { "buy": 18, "sell": 15 },
+      "tuch": { "buy": 38, "sell": 32 },
+      "holz": { "buy": 14, "sell": 11 },
+      "kanonen": { "buy": 88, "sell": 75 }
+    }
+  },
+  "cartagena": {
+    "name": "Cartagena",
+    "nation": "Spanien",
+    "flag": "spanien",
+    "view": "spanien",
+    "governor": true,
+    "letters": true,
+    "info": "Cartagena de Indias wurde 1533 gegründet. Von hier brachte die Schatzflotte Gold und Smaragde nach Spanien. 1697 plünderten Franzosen die Stadt.",
+    "fort": [108, 132],
+    "dock": [106.6, 133],
+    "prices": {
+      "zucker": { "buy": 24, "sell": 20 },
+      "tabak": { "buy": 24, "sell": 20 },
+      "tuch": { "buy": 42, "sell": 36 },
+      "holz": { "buy": 16, "sell": 13 },
+      "kanonen": { "buy": 95, "sell": 82 }
+    }
+  },
+  "portobelo": {
+    "name": "Portobelo",
+    "nation": "Spanien",
+    "flag": "spanien",
+    "view": "spanien",
+    "governor": true,
+    "letters": true,
+    "info": "Portobelo wurde 1597 gegründet. Hierher kam das Silber aus Peru über die Landenge und wurde auf die Schatzflotte geladen. 1668 überfiel Henry Morgan die Stadt.",
+    "fort": [76, 140],
+    "dock": [77, 138.6],
+    "prices": {
+      "zucker": { "buy": 26, "sell": 22 },
+      "tabak": { "buy": 26, "sell": 22 },
+      "tuch": { "buy": 44, "sell": 38 },
+      "holz": { "buy": 9, "sell": 7 },
+      "kanonen": { "buy": 98, "sell": 85 }
+    }
+  },
+  "willemstad": {
+    "name": "Willemstad",
+    "nation": "Holland",
+    "flag": "holland",
+    "view": "holland",
+    "governor": true,
+    "letters": true,
+    "info": "Die Insel Curaçao gehört seit 1634 den Holländern. Willemstad ist ihr großer Handelsplatz in der Karibik.",
+    "fort": [160, 118],
+    "dock": [161, 121.4],
+    "prices": {
+      "zucker": { "buy": 22, "sell": 18 },
+      "tabak": { "buy": 22, "sell": 19 },
+      "tuch": { "buy": 18, "sell": 15 },
+      "holz": { "buy": 18, "sell": 15 },
+      "kanonen": { "buy": 56, "sell": 47 }
+    }
+  },
+  "fort_royal": {
+    "name": "Fort-Royal",
+    "nation": "Frankreich",
+    "flag": "frankreich",
+    "view": "frankreich",
+    "governor": true,
+    "letters": true,
+    "info": "Die Insel Martinique gehört seit 1635 zu Frankreich. Hier wächst viel Zuckerrohr.",
+    "fort": [222, 98],
+    "dock": [220.6, 99],
+    "prices": {
+      "zucker": { "buy": 9, "sell": 7 },
+      "tabak": { "buy": 20, "sell": 17 },
+      "tuch": { "buy": 26, "sell": 22 },
+      "holz": { "buy": 14, "sell": 11 },
+      "kanonen": { "buy": 70, "sell": 60 }
+    }
+  },
+  "bridgetown": {
+    "name": "Bridgetown",
+    "nation": "England",
+    "flag": "england",
+    "view": "england",
+    "governor": true,
+    "letters": true,
+    "info": "Die Insel Barbados ist seit 1627 englisch. Sie ist berühmt für ihren Zucker.",
+    "fort": [234, 112],
+    "dock": [232.6, 113],
+    "prices": {
+      "zucker": { "buy": 8, "sell": 6 },
+      "tabak": { "buy": 24, "sell": 20 },
+      "tuch": { "buy": 24, "sell": 20 },
+      "holz": { "buy": 20, "sell": 17 },
+      "kanonen": { "buy": 62, "sell": 52 }
     }
   }
 }

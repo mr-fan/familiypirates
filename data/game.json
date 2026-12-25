@@ -8,6 +8,12 @@
   "saveIntervalSeconds": 30,
   "pvp": false,
   "bayRange": 140,
+  "hideouts": {
+    "minMainHouse": 2,
+    "perLevel": 1,
+    "gold": 150,
+    "goods": { "holz": 10 }
+  },
   "crew": {
     "hirePrice": 12,
     "sinkLoss": 0.3,
