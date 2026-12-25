@@ -79,7 +79,9 @@ await anna.click('#trade-amounts button:nth-child(2)'); // Menge 5
 await anna.click('tr[data-good="tabak"] td:nth-child(3) button');
 await anna.waitForFunction(() => window.piraten.session.you.cargo.tabak === 5);
 await anna.click('tr[data-good="tabak"] td:nth-child(3) button');
-await anna.waitForFunction(() => window.piraten.session.you.cargo.tabak === 8); // 100 Gold reichen für 8 zu je 12
+// Das Startgold und die ersten Belohnungen der Kapitänsprüfung reichen für mindestens 8 Tabak zu je 12.
+await anna.waitForFunction(() => window.piraten.session.you.cargo.tabak >= 8);
+const bought = (await state(anna)).you;
 await anna.screenshot({ path: `${OUT}/e2-handel.png` });
 log('Nach dem Kauf:', JSON.stringify((await state(anna)).you), '| Status:', await anna.textContent('#trade-status'));
 const buyDisabled = await anna.isDisabled('tr[data-good="tabak"] td:nth-child(3) button');
@@ -94,7 +96,7 @@ await anna.waitForFunction(() => window.piraten.session.phase === 'playing', nul
 await sleep(500);
 const after = await state(anna);
 log('Nach Server-Neustart:', JSON.stringify(after.you), 'Handelsfenster zu:', await anna.isHidden('#port'));
-if (after.you.cargo.tabak !== 8 || after.you.gold !== 4) fail('Spielstand nach Neustart falsch');
+if (after.you.cargo.tabak !== bought.cargo.tabak || after.you.gold !== bought.gold) fail('Spielstand nach Neustart falsch');
 
 // 3. Nach Port Royal, Tabak verkaufen.
 t = Date.now();
@@ -112,7 +114,11 @@ await anna.click('tr[data-good="tabak"] td:nth-child(4) button');
 await anna.waitForFunction(() => !window.piraten.session.you.cargo.tabak);
 const end = await state(anna);
 log('Nach dem Verkauf:', JSON.stringify(end.you));
-if (end.you.gold !== 4 + 8 * 22) fail(`Gold ${end.you.gold}, erwartet ${4 + 8 * 22}`);
+// Der Tabak bringt 22 je Stück. Dazu kommt einmal die Belohnung der Kapitänsprüfung für den Verkauf in einem anderen Hafen.
+const earned = end.you.gold - bought.gold;
+const reward = (await anna.evaluate(() => window.piraten.session.exam.rewards.sell));
+if (earned !== bought.cargo.tabak * 22 + reward) fail(`Erlös ${earned}, erwartet ${bought.cargo.tabak * 22 + reward}`);
+if (!end.you.exam.includes('sell') || !end.you.exam.includes('buy') || !end.you.exam.includes('sea')) fail('Die Kapitänsprüfung hat den Handel nicht mitgezählt');
 await anna.screenshot({ path: `${OUT}/e2-port-royal.png` });
 
 // 4. Wegfahren schließt das Fenster; aus der Ferne handeln lehnt der Server ab.
