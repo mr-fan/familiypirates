@@ -6,7 +6,8 @@
 // Das Fenster zeigt nur an und schickt Wünsche an den Server. Ob etwas
 // klappt und was es kostet, entscheidet der Server.
 
-import type { PortInfo, TradeAction } from '../../shared/protocol.ts';
+import type { Nation, PortInfo, ScenePicture, TradeAction } from '../../shared/protocol.ts';
+import type { ScenePanel } from './scenePanel.ts';
 import type { Session } from './session.ts';
 import { colorOf } from './shipArt.ts';
 import { amountOf, buildRow, button, canPay, costText, element, make, shipPicture, spotButton, symbol, type Spot } from './ui.ts';
@@ -52,12 +53,17 @@ const ROOM_SPOTS: Record<Exclude<Room, 'overview'>, PortSpot[]> = {
     { id: 'open-rumours', label: 'Gerüchte', symbol: 'fernrohr', x: 70, y: 76, board: 'rumours' },
   ],
   governor: [{ id: 'open-audience', label: 'Gouverneur', symbol: 'ruhm', x: 29, y: 40, board: 'audience' }],
-  // Im Piratennest empfangen Piratenkönig und Piratenkönigin.
-  king: [{ id: 'open-tasks', label: 'Aufgaben der Bande', symbol: 'piratenkoenig', x: 37, y: 44, board: 'tasks' }],
+  // Im Piratennest empfangen Piratenkönig und Piratenkönigin. Ein Gesandter
+  // des französischen Gouverneurs stellt dort Kaperbriefe aus.
+  king: [
+    { id: 'open-tasks', label: 'Aufgaben der Bande', symbol: 'piratenkoenig', x: 37, y: 44, board: 'tasks' },
+    { id: 'open-audience', label: 'Kaperbrief', symbol: 'angriff', x: 67, y: 58, board: 'audience' },
+  ],
 };
 
 export class PortPanel {
   private readonly session: Session;
+  private readonly scenes: ScenePanel;
   private readonly hint = element<HTMLDivElement>('port-hint');
   private readonly hintButton = element<HTMLButtonElement>('port-hint-button');
   private readonly panel = element<HTMLDivElement>('port');
@@ -85,6 +91,8 @@ export class PortPanel {
   private readonly rumourList = element<HTMLDivElement>('rumour-list');
   private readonly taskList = element<HTMLDivElement>('task-list');
   private readonly governorText = element<HTMLParagraphElement>('governor-text');
+  private readonly governorTitle = element<HTMLHeadingElement>('governor-title');
+  private readonly governorBox = element<HTMLDivElement>('governor-box');
   private readonly islandBox = element<HTMLDivElement>('island-box');
 
   /** Hafen, in dessen Becken das eigene Schiff gerade liegt. */
@@ -96,8 +104,9 @@ export class PortPanel {
   private readonly shown = new Set<Board>();
   private amount = 1;
 
-  constructor(session: Session) {
+  constructor(session: Session, scenes: ScenePanel) {
     this.session = session;
+    this.scenes = scenes;
     this.hintButton.addEventListener('click', () => this.toggle());
     element<HTMLButtonElement>('port-leave').addEventListener('click', () => this.close());
     this.backButton.addEventListener('click', () => this.enter('overview'));
@@ -120,6 +129,7 @@ export class PortPanel {
     });
     session.onIsland(() => this.render());
     session.onQuests(() => this.render());
+    session.onBoss(() => this.render());
     session.onFailed((text) => {
       if (this.open) this.showMessage(text);
     });
@@ -202,7 +212,7 @@ export class PortPanel {
 
   /** Die Schilder des Raums, in dem man gerade steht. */
   private spotsHere(port: PortInfo): PortSpot[] {
-    if (this.room !== 'overview') return ROOM_SPOTS[this.room];
+    if (this.room !== 'overview') return ROOM_SPOTS[this.room].filter((spot) => spot.board !== 'audience' || port.governor || port.letters);
     const at = TOWN_SPOTS[port.view === 'piratennest' ? 'piratennest' : 'nation'];
     const spots: PortSpot[] = [
       { id: 'go-harbor', label: 'Hafen', symbol: 'anker', x: at.harbor[0], y: at.harbor[1], room: 'harbor' },
@@ -272,7 +282,11 @@ export class PortPanel {
     const { gold, cargo, capacity } = this.session.you;
     const used = Object.values(cargo).reduce((sum, n) => sum + n, 0);
 
-    this.status.textContent = `Dein Gold: ${gold}   ·   Laderaum: ${used} von ${capacity}`;
+    // Hat der böse Pirat den Hafen geplündert, ist der Handelsposten eine Weile zu.
+    const closed = this.session.boss.closedPorts.includes(port.id);
+    this.status.textContent = closed
+      ? `${this.session.boss.name} hat den Hafen geplündert. Der Handelsposten öffnet bald wieder.`
+      : `Dein Gold: ${gold}   ·   Laderaum: ${used} von ${capacity}`;
     [...this.amounts.querySelectorAll('button')].forEach((node, index) => {
       node.classList.toggle('active', AMOUNTS[index] === this.amount);
     });
@@ -288,9 +302,9 @@ export class PortPanel {
       const demand = this.session.quests.demand;
       if (demand && demand.portId === port.id && demand.goodId === good.id) tr.classList.add('wanted');
       const buy = make('td');
-      buy.append(button(`Kaufen für ${price.buy}`, gold >= price.buy && used < capacity, () => this.trade(port, good.id, 'buy')));
+      buy.append(button(`Kaufen für ${price.buy}`, !closed && gold >= price.buy && used < capacity, () => this.trade(port, good.id, 'buy')));
       const sell = make('td');
-      sell.append(button(`Verkaufen für ${price.sell}`, owned > 0, () => this.trade(port, good.id, 'sell')));
+      sell.append(button(`Verkaufen für ${price.sell}`, !closed && owned > 0, () => this.trade(port, good.id, 'sell')));
       const name = make('td', '', 'good');
       const icon = symbol(good.symbol);
       if (icon) name.append(icon);
@@ -428,14 +442,102 @@ export class PortPanel {
     this.rumourList.replaceChildren(...nodes);
   }
 
-  /** Gouverneur: Er lässt ausrichten, was seine Stadt gerade braucht. */
+  /** Wie das Ansehen in Worten heißt. */
+  private standing(value: number): { text: string; kind: string } {
+    if (value < 0) return { text: `${value} · feindlich`, kind: 'bad' };
+    if (value >= 30) return { text: `+${value} · geachtet`, kind: 'good' };
+    return { text: value > 0 ? `+${value} · freundlich` : '0 · neutral', kind: '' };
+  }
+
+  /**
+   * Gouverneur (oder im Piratennest sein Gesandter): was die Stadt braucht,
+   * das Ansehen bei den Nationen, Kaperbrief und Begnadigung.
+   */
   private renderGovernor(port: PortInfo): void {
-    const demand = this.session.quests.demand;
-    const good = this.session.goods.find((g) => g.id === demand?.goodId);
+    const session = this.session;
+    const you = session.you;
+    const diplomacy = session.diplomacy;
+    const nation = diplomacy.nations.find((n) => n.id === port.flag);
+    const nameOf = (id: Nation): string => diplomacy.nations.find((n) => n.id === id)?.name ?? id;
+    const demand = session.quests.demand;
+    const good = session.goods.find((g) => g.id === demand?.goodId);
+
+    this.governorTitle.textContent = port.governor ? 'Empfang beim Gouverneur' : `Gesandter aus ${port.nation}`;
     this.governorText.textContent =
       demand && good && demand.portId === port.id
         ? `Der Gouverneur lässt ausrichten: „${port.name} braucht dringend ${good.name}. Der Handelsposten zahlt dafür jetzt ${demand.sell} Gold je Stück.“`
-        : 'Der Gouverneur begrüßt gerade seine Gäste und hat noch keine Zeit für dich.';
+        : port.governor
+          ? `Der Gouverneur von ${port.name} empfängt dich im Namen von ${port.nation}.`
+          : `Ein Gesandter des Gouverneurs stellt hier Kaperbriefe von ${port.nation} aus.`;
+
+    const nodes: HTMLElement[] = [];
+    // Ansehen bei allen Nationen: Im Minus greifen ihre Patrouillen sofort an.
+    const list = make('div', '', 'reputation');
+    for (const entry of diplomacy.nations) {
+      const value = you.reputation[entry.id];
+      const standing = this.standing(value);
+      const bar = make('span', '', 'bar');
+      const mark = make('i');
+      mark.style.left = `${(value + 100) / 2}%`;
+      bar.append(mark);
+      const letter = you.letters.includes(entry.id) ? ' (Kaperbrief)' : '';
+      list.append(make('strong', `${entry.name}${letter}`), bar, make('span', standing.text, standing.kind));
+    }
+    nodes.push(list, make('p', 'Im Minus greifen die Patrouillen dieser Nation sofort an. Wer Piraten versenkt oder gesuchte Waren liefert, gewinnt Ansehen.', 'later'));
+
+    if (nation) {
+      const here = you.reputation[nation.id];
+      const enemies = nation.enemies.map(nameOf).join(' und ');
+      // Begnadigung: nur nötig, wenn das Ansehen hier im Minus ist.
+      if (here < 0) {
+        const price = Math.ceil(-here * diplomacy.pardonGoldPerPoint);
+        const row = make('div', '', 'piece-offer');
+        row.dataset.offer = 'pardon';
+        row.append(make('span', `${nation.name} ist dir böse. Gegen eine Spende vergisst man die Sache.`));
+        row.append(
+          button(`Begnadigung für ${price} Gold`, you.gold >= price, () => {
+            this.showMessage('');
+            session.pardon();
+          }),
+        );
+        nodes.push(row);
+      }
+      if (port.letters) {
+        const row = make('div', '', 'piece-offer');
+        row.dataset.offer = 'letter';
+        const picture: ScenePicture = `kaperbrief_${nation.id}`;
+        if (you.letters.includes(nation.id)) {
+          row.append(make('span', `Du fährst für ${nation.name}: ${diplomacy.bounty} Gold Prisengeld für jedes versenkte Schiff aus ${enemies}.`));
+          row.append(
+            button('Kaperbrief ansehen', true, () =>
+              this.scenes.show({
+                picture,
+                title: `Kaperbrief von ${nation.name}`,
+                text: `Mit diesem Brief zahlt ${nation.name} ${diplomacy.bounty} Gold Prisengeld für jedes versenkte Schiff seiner Feinde (${enemies}). Greifst du Schiffe von ${nation.name} an, ist er wieder weg.`,
+              }),
+            ),
+          );
+        } else {
+          const rival = you.letters.find((letter) => nation.enemies.includes(letter));
+          const blocked = here < 0 ? 'Erst begnadigen lassen.' : rival ? `Du fährst schon für ${nameOf(rival)}, einen Feind von ${nation.name}.` : '';
+          row.append(
+            make(
+              'span',
+              blocked ||
+                `Kaperbrief von ${nation.name}: ${diplomacy.bounty} Gold Prisengeld und mehr Ansehen für jedes versenkte Schiff aus ${enemies}.`,
+            ),
+          );
+          row.append(
+            button(`Kaufen für ${diplomacy.letterPrice} Gold`, !blocked && you.gold >= diplomacy.letterPrice, () => {
+              this.showMessage('');
+              session.buyLetter();
+            }),
+          );
+        }
+        nodes.push(row);
+      }
+    }
+    this.governorBox.replaceChildren(...nodes);
   }
 
   /** Piratenkönig und Piratenkönigin: Was die Bande gerade gemeinsam vorhat. */
@@ -464,6 +566,19 @@ export class PortPanel {
         quests.fleet
           ? '„Eine Schatzflotte ist unterwegs! Allein ist sie zu stark. Stellt sie gemeinsam, die Beute wird geteilt.“'
           : '„Die Schatzflotte lässt sich gerade nicht blicken. Rüstet eure Schiffe, sie kommt wieder.“',
+      ),
+    );
+    const boss = session.boss;
+    list.append(
+      make(
+        'li',
+        boss.state === 'defeated'
+          ? `„${boss.name} ist besiegt. Die Karibik gehört uns!“`
+          : boss.waitsFor === 'castle'
+            ? `„${boss.name} lauert draußen auf See. Noch lohnt sich für ihn kein Überfall. Sobald einer von euch Mauer und Turm gebaut hat, kommt er.“`
+            : boss.level >= boss.maxLevel
+            ? `„${boss.name} sammelt seine Flotte für den großen Angriff auf unsere Insel. Nur eine starke Festung hält ihm stand.“`
+            : `„${boss.name} macht die See unsicher und wird mit jedem Überfall stärker. Baut Mauern und Türme, und kommt einander zu Hilfe!“`,
       ),
     );
     const island = session.island;

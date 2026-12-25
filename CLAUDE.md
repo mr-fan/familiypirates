@@ -6,7 +6,7 @@ Piratenbande der Karibik: ein Piratenspiel fürs Heim-LAN. Die Idee, die Etappen
 
 - Es wird Etappe für Etappe gebaut. Die nächste Etappe beginnt erst, wenn der Nutzer die vorige selbst getestet hat. Nichts aus späteren Etappen vorziehen.
 - Punkte mit **[Vorschlag]** in `KONZEPT.md` sind nicht entschieden. Vor dem Umsetzen nachfragen oder die Annahme klar benennen.
-- Stand: Etappe 1 (segeln, sich sehen, Wiedereinstieg), Etappe 2 (Häfen, Handel, Gold, Speicherstand), Etappe 3 (Breitseiten, Schaden, Computerschiffe, Beute, Wind) und Etappe 4 (Schiffsausbau, Crew, eigene Bucht, Pirateninsel) sind umgesetzt. Dazu Startbild und Hafenansicht mit Hafen, Taverne und Gouverneur. Ein Zwischenschritt vor Etappe 5 hat die Grafiken aus dem Paket Piratenspiel-Assets eingebaut: Schiffsklassen, Gebäudebilder, Landschaft, Städte und Effekte. Etappe 5 (Schatzkarte in drei Teilen, Schatzflotte, Gerüchte und gesuchte Waren, Szenenbilder) ist umgesetzt. Auf Etappe 6 verschoben: Kaperbriefe, Ansehen, Aufträge vom Gouverneur.
+- Stand: Etappe 1 (segeln, sich sehen, Wiedereinstieg), Etappe 2 (Häfen, Handel, Gold, Speicherstand), Etappe 3 (Breitseiten, Schaden, Computerschiffe, Beute, Wind) und Etappe 4 (Schiffsausbau, Crew, eigene Bucht, Pirateninsel) sind umgesetzt. Dazu Startbild und Hafenansicht mit Hafen, Taverne und Gouverneur. Ein Zwischenschritt vor Etappe 5 hat die Grafiken aus dem Paket Piratenspiel-Assets eingebaut: Schiffsklassen, Gebäudebilder, Landschaft, Städte und Effekte. Etappe 5 (Schatzkarte in drei Teilen, Schatzflotte, Gerüchte und gesuchte Waren, Szenenbilder) und Etappe 6 (Ansehen und Kaperbriefe, der böse Pirat mit Überfällen und Endkampf, Rangliste) sind umgesetzt. Offen: Einstellungsmenü, Ton, 3D-Sequenzen, eigene Aufträge vom Gouverneur.
 - Welcher Bereich der Hafenansicht in welcher Etappe Inhalt bekommt, steht in `KONZEPT.md` unter „Hafenansicht“.
 
 ## Befehle
@@ -97,6 +97,20 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 - Die laufende Suche steht im Spielstand (`quests.exportState`). Gesuchte Ware und Schatzflotte nicht.
 - Zum Ausprobieren mit kurzen Wartezeiten: `data/` kopieren, in der Kopie `events.json` ändern und mit `DATA_DIR=/pfad npm start` starten.
 
+## Ansehen, Kaperbriefe und der böse Pirat (Etappe 6)
+
+- Ansehen und Kaperbriefe stehen in `server/src/diplomacy.ts`, die Werte in `data/nations.json`. Jedes Ansehen ändert sich nur über `diplomacy.change`: Dort werden Meldungen verschickt und Kaperbriefe eingezogen.
+- Ob eine Patrouille sofort angreift, entscheidet `diplomacy.hostile` (Ansehen im Minus). Die Zeugenregel aus Etappe 3 (`grudges`) gilt daneben weiter.
+- Handelsschiffe und Patrouillen haben eine `nation` (Flagge des Hafens). Piraten haben keine.
+- Geschichtliches muss stimmen: Die Bündnisse in `nations.json` folgen dem Spanischen Erbfolgekrieg (1701 bis 1714).
+- Der böse Pirat steht in `server/src/boss.ts`, die Werte in `data/campaign.json`. Er und seine Begleiter sind `Npc` mit `fleet.group === 'boss'` und nutzen dieselbe Steuerung wie die Schatzflotte (`group === 'fleet'`).
+- Kindgerecht bleibt es auch hier: Ein Überfall kostet Waren aus dem Lager, nie Gold und nie Gebäude. Wer nicht im Spiel ist, verliert nichts. Fällt die Festung, bleiben fertige Stufen stehen.
+- Er muss vor dem sicheren Becken liegen bleiben, sonst kann ihn niemand treffen (`raidPoint` in `boss.ts`). `tests/campaign.test.ts` prüft auf der echten Karte, dass er jedes Ziel erreicht.
+- Ruhm für die Rangliste rechnet `game.ranking()` aus den Taten (`player.deeds`), der Bucht und den Beiträgen zur Insel. Neue Taten dort und in `emptyDeeds` eintragen.
+- Der böse Pirat ist Blackbeard (Entscheidung des Projektinhabers). Er ist eine geschichtliche Figur, keine aus einem anderen Spiel: Edward Teach, aktiv 1716 bis 1718. Angaben zu ihm müssen stimmen.
+- Wunsch des Projektinhabers: Er greift erst an, wenn es etwas zu verteidigen gibt. Seine Zeit läuft nur, solange ein Kapitän an Bord eine Burg hat (Mauer und Turm, `raid.minWall` und `raid.minTowers`), und nur Burgen sind Ziele. Der große Angriff wartet, bis die Festung der Pirateninsel `fortress.minLevel` erreicht hat. Worauf er wartet, steht in `BossInfo.waitsFor`.
+- Szenenbilder: beim ersten Auftritt der Steckbrief (`blackbeard.jpg`, hochkant), danach `piratenangriff.jpg`, und `sieg.jpg`, wenn er versenkt ist. Abschalten mit `"scene": false` in `data/campaign.json`.
+
 ## Grafiken aus dem Paket Piratenspiel-Assets
 
 - Das Paket liegt entpackt in `client/public/assets/piratenspiel/`. Seine `LIESMICH.md` erklärt die Atlanten, `ausbau.json` ordnet Bilder den Ausbaustufen zu, `uebersichten/` zeigt alle Teile mit Namen.
@@ -110,8 +124,8 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 
 ## Hafenansicht und Szenenbilder
 
-- Die Bilder liegen in `client/public/assets/szenen/`: `titel.jpg`, `stadt_<view>.jpg` je Stadtbild, dazu `hafen.jpg`, `taverne.jpg`, `gouverneur.jpg`, `piratenkoenig.jpg` (Empfang im Piratennest) und `bucht.jpg` (Fenster der eigenen Bucht). Für Ereignisse: `schatzsuche.jpg`, `verwandte_frau.jpg` und `verwandter_mann.jpg` (`client/src/scenePanel.ts`). Die erlaubten Werte für `view` stehen als `PORT_VIEWS` in `shared/protocol.ts`.
-- `client/src/portPanel.ts` zeigt die Hafenansicht, `client/src/bayPanel.ts` die eigene Bucht, `client/src/mapPanel.ts` die Schatzkarte, alle als HTML über dem Spiel. Gemeinsame Helfer stehen in `client/src/ui.ts`. Neue Bereiche bekommen dort einen Raum und in `index.html` eine Tafel. Bestehende Formulare (z. B. der Handelsposten) werden weiterverwendet.
+- Die Bilder liegen in `client/public/assets/szenen/`: `titel.jpg`, `stadt_<view>.jpg` je Stadtbild, dazu `hafen.jpg`, `taverne.jpg`, `gouverneur.jpg`, `piratenkoenig.jpg` (Empfang im Piratennest) und `bucht.jpg` (Fenster der eigenen Bucht). Für Ereignisse: `schatzsuche.jpg`, `verwandte_frau.jpg`, `verwandter_mann.jpg`, `schatzflotte.jpg`, `piratenangriff.jpg` und hochkant `blackbeard.jpg` und `kaperbrief_<nation>.jpg` (`client/src/scenePanel.ts`). Eigene Symbole des Projektinhabers liegen in `client/public/assets/symbole/` (`schatzkarte.webp` für den Knopf der Schatzkarte, `einstellungen.webp` für das spätere Einstellungsmenü). Die erlaubten Werte für `view` stehen als `PORT_VIEWS` in `shared/protocol.ts`.
+- `client/src/portPanel.ts` zeigt die Hafenansicht, `client/src/bayPanel.ts` die eigene Bucht, `client/src/mapPanel.ts` die Schatzkarte, `client/src/rankPanel.ts` die Rangliste und den Warnstreifen zum bösen Piraten, alle als HTML über dem Spiel. Gemeinsame Helfer stehen in `client/src/ui.ts`. Neue Bereiche bekommen dort einen Raum und in `index.html` eine Tafel. Bestehende Formulare (z. B. der Handelsposten) werden weiterverwendet.
 - Wunsch des Projektinhabers: Die Szenenbilder bleiben frei. Keine Tafel ist von allein offen. Jede klappt erst nach einem Klick auf ihr Schild im Bild auf (`spotButton` in `ui.ts`) und hat ein Kreuz zum Zuklappen. Die Schilder sitzen in Prozent der Bildgröße auf der passenden Stelle: `TOWN_SPOTS` und `ROOM_SPOTS` in `portPanel.ts`, `SPOTS` in `bayPanel.ts`. Kommt ein neues Bild, die Stellen neu setzen.
 
 ## Sprache

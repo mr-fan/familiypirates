@@ -37,7 +37,10 @@ const ESCORT_LEASH = 1000;
 
 /** Ein Schiff der Schatzflotte. Es folgt einem festen Weg und kommt nicht wieder. */
 export interface FleetRole {
-  role: 'galleon' | 'escort';
+  /** Zu welchem Verband das Schiff gehört: Schatzflotte oder der böse Pirat mit seinen Begleitern. */
+  group: 'fleet' | 'boss';
+  /** leader: das Schiff, um das es geht (Galeone, böser Pirat). escort: ein Begleiter. */
+  role: 'leader' | 'escort';
   /** Die Galeone, bei der ein Geleitschiff bleibt. */
   leader: Npc | null;
   /** Wegpunkte, die noch vor dem Schiff liegen. rest: so viele Sekunden liegt die Flotte dort vor Anker. */
@@ -251,11 +254,11 @@ export class NpcDirector {
     return npc;
   }
 
-  /** Nimmt Schiffe der Schatzflotte wieder vom Meer. */
-  removeFleetShips(): void {
+  /** Nimmt die Schiffe eines Verbands wieder vom Meer. */
+  removeFleetShips(group: FleetRole['group']): void {
     const before = this.list.length;
     for (let i = this.list.length - 1; i >= 0; i--) {
-      if (this.list[i]?.fleet) this.list.splice(i, 1);
+      if (this.list[i]?.fleet?.group === group) this.list.splice(i, 1);
     }
     if (this.list.length !== before) this.game.emit({ type: 'roster' });
   }
@@ -269,6 +272,11 @@ export class NpcDirector {
       const port = game.ports[Math.floor(game.random() * game.ports.length)];
       place = port ? { x: port.dock.x, y: port.dock.y } : null;
       npc.wait = 2 + game.random() * 6;
+      // Ein Handelsschiff fährt unter der Flagge des Hafens, aus dem es ausläuft.
+      if (port) {
+        npc.nation = port.flag;
+        npc.name = `${npc.def.name} ${port.nation}`;
+      }
     } else if (npc.kind === 'patrol' && npc.home) {
       const dock = npc.home.dock;
       place = game.nav.randomOpenWater(game.random, (p) => Math.hypot(p.x - dock.x, p.y - dock.y) < PATROL_RADIUS);
@@ -319,8 +327,10 @@ export class NpcDirector {
     if (!this.game.canDamage(npc.id, npc.kind, other)) return false;
     if (npc.kind === 'pirate') return other.kind === 'player' || other.kind === 'patrol';
     if (npc.kind === 'patrol') {
-      // Piraten immer, Spieler nur, wenn die Patrouille ihren Angriff gesehen hat.
-      return other.kind === 'pirate' || npc.grudges.has(other.id);
+      // Piraten immer. Spieler, wenn die Patrouille ihren Angriff gesehen hat
+      // oder wenn ihr Ansehen bei dieser Nation im Minus ist.
+      if (other.kind === 'pirate' || npc.grudges.has(other.id)) return true;
+      return other.kind === 'player' && npc.nation !== '' && this.game.diplomacy.hostile(npc.nation, other.id);
     }
     // Handelsschiffe greifen nie an. Sie wehren sich nur eine Weile gegen den,
     // der sie beschossen hat.
@@ -329,7 +339,9 @@ export class NpcDirector {
 
   /** Das nächste Schiff, dem dieses nachjagt. Handelsschiffe jagen niemanden. */
   private pickEnemy(npc: Npc): Vessel | null {
-    if (npc.kind === 'merchant' || npc.def.sightRange <= 0) return null;
+    // Handelsschiffe jagen niemanden. Auch der böse Pirat bleibt auf seinem Kurs
+    // und schießt nur, wenn ihm jemand vor die Kanonen kommt.
+    if (npc.kind === 'merchant' || npc.def.sightRange <= 0 || npc.fleet?.role === 'leader') return null;
     let best: Vessel | null = null;
     let bestDistance = npc.def.sightRange;
     for (const other of this.game.activeVessels()) {
@@ -413,6 +425,8 @@ export class NpcDirector {
     if (fleet.arrived || npc.wait > 0) {
       npc.sails = 0;
       npc.rudder = 0;
+      // Der böse Pirat liegt vor seinem Ziel und dreht seine Breitseite zum nächsten Gegner.
+      if (fleet.group === 'boss') this.turnBroadside(npc);
       return;
     }
     const goal = fleet.route[0];
@@ -420,7 +434,10 @@ export class NpcDirector {
       fleet.arrived = true;
       return;
     }
-    if (Math.hypot(goal.x - npc.x, goal.y - npc.y) < ROUTE_REACHED) {
+    // Der böse Pirat fährt genau bis vor sein Ziel: Bliebe er früher stehen,
+    // läge er womöglich im sicheren Becken, wo ihn niemand treffen kann.
+    const reach = fleet.group === 'boss' ? WAYPOINT_REACHED : ROUTE_REACHED;
+    if (Math.hypot(goal.x - npc.x, goal.y - npc.y) < reach) {
       fleet.route.shift();
       npc.path = [];
       npc.wait = goal.rest;
@@ -435,6 +452,26 @@ export class NpcDirector {
     }
     const diff = this.steer(npc, Math.atan2(next.y - npc.y, next.x - npc.x));
     npc.sails = Math.abs(diff) > 1.2 ? 1 : 2;
+  }
+
+  /** Dreht ein liegendes Schiff so, dass der nächste Gegner in Reichweite quer vor den Kanonen liegt. */
+  private turnBroadside(npc: Npc): void {
+    let nearest: Vessel | null = null;
+    let best = this.game.combat.ballRange * 1.1;
+    for (const other of this.game.activeVessels()) {
+      if (other === npc || !this.isHostile(npc, other)) continue;
+      const distance = Math.hypot(other.x - npc.x, other.y - npc.y);
+      if (distance < best) {
+        best = distance;
+        nearest = other;
+      }
+    }
+    if (!nearest) return;
+    const bearing = Math.atan2(nearest.y - npc.y, nearest.x - npc.x);
+    const a = bearing + Math.PI / 2;
+    const b = bearing - Math.PI / 2;
+    const useA = Math.abs(normalizeAngle(a - npc.heading)) < Math.abs(normalizeAngle(b - npc.heading));
+    this.steer(npc, useA ? a : b);
   }
 
   /** Ohne Gegner: dem Weg folgen oder ein neues Ziel suchen. */
@@ -574,7 +611,7 @@ export class NpcDirector {
     if (npc.fleet) {
       // Die Schatzflotte wird nicht neu eingesetzt. Hängt die Galeone
       // hoffnungslos fest, gilt ihre Fahrt als beendet.
-      if (npc.stuckFor >= STUCK_RESET * 2 && npc.fleet.role === 'galleon') npc.fleet.arrived = true;
+      if (npc.stuckFor >= STUCK_RESET * 2 && npc.fleet.role === 'leader') npc.fleet.arrived = true;
       return;
     }
     if (npc.stuckFor >= STUCK_RESET) {

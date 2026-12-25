@@ -201,6 +201,8 @@ export interface PortData {
   view: PortView;
   /** Gibt es hier einen Gouverneur? */
   governor: boolean;
+  /** Stellt jemand hier Kaperbriefe der Nation aus, unter deren Flagge der Hafen steht? */
+  letters: boolean;
   /** Linke obere Ecke der Festung (2 x 2 Kacheln, muss auf Land stehen). */
   fort: [number, number];
   /** Mitte des Hafenbeckens in Kacheln, Kommazahlen erlaubt (muss im Wasser liegen). */
@@ -286,6 +288,104 @@ export interface EventsConfig {
   fleet: FleetConfig;
 }
 
+/** Eine Nation: ihr Name und mit wem sie im Krieg liegt. */
+export interface NationDef {
+  name: string;
+  enemies: Nation[];
+}
+
+/** Ansehen bei den Nationen und Kaperbriefe. */
+export interface DiplomacyConfig {
+  nations: Record<Nation, NationDef>;
+  letterPrice: number;
+  /** Eine Begnadigung kostet so viel Gold je Punkt, den das Ansehen im Minus ist. */
+  pardonGoldPerPoint: number;
+  /** Prisengeld: So viel Gold zahlt eine Nation je versenktem Schiff ihrer Feinde, wenn man ihren Kaperbrief hat. */
+  bounty: number;
+  /** Wie sich das Ansehen ändert, wenn man ein Schiff versenkt. */
+  sinkMerchant: number;
+  sinkPatrol: number;
+  sinkGalleon: number;
+  /** Mit Kaperbrief: Ansehen beim Aussteller je versenktem Feind. */
+  privateer: number;
+  /** Bei allen Nationen: je versenktem Piraten und für den bösen Piraten. */
+  sinkPirate: number;
+  sinkBoss: number;
+  /** Wer eine gesuchte Ware liefert, bekommt je so vielen Einheiten einen Punkt. */
+  unitsPerPoint: number;
+}
+
+export interface BossLevel {
+  /** Rumpf im Vergleich zum Schiffstyp. */
+  hullFactor: number;
+  /** So viele Begleiter fahren mit. */
+  escorts: number;
+  lootGold: [number, number];
+}
+
+/** Der böse Pirat: Er überfällt Buchten und Häfen und wird jedes Mal stärker. */
+export interface BossConfig {
+  name: string;
+  /** Ein Satz zu ihm, der bei seinem ersten Auftritt unter dem Steckbrief steht. */
+  intro: string;
+  /** Zeigt bei jedem Auftritt ein Szenenbild: beim ersten den Steckbrief, danach den Piratenangriff. */
+  scene: boolean;
+  ship: string;
+  escortName: string;
+  escortShip: string;
+  firstAfterSeconds: number;
+  /** Pause zwischen zwei Überfällen. */
+  restSeconds: number;
+  hullPerExtraPlayer: number;
+  sightRange: number;
+  /** Eine Stufe je Überfall. Danach kommt der große Angriff auf die Pirateninsel. */
+  levels: BossLevel[];
+  final: BossLevel;
+  raid: {
+    /**
+     * Eine Bucht gilt als Burg, wenn Mauer und Türme mindestens so hoch ausgebaut
+     * sind. Er kommt erst, wenn ein Kapitän an Bord eine Burg hat, und überfällt nur Burgen.
+     */
+    minWall: number;
+    minTowers: number;
+    /** So lange beschießt er sein Ziel, bevor er plündert. Jede Stufe der Mauer verlängert das. */
+    bombardSeconds: number;
+    secondsPerWallLevel: number;
+    /** Anteil der Waren im Lager, den er mitnimmt. Jede Stufe der Mauer senkt ihn um diesen Anteil. */
+    storageLoss: number;
+    lossPerWallLevel: number;
+    /** So lange bleibt der Handelsposten eines geplünderten Hafens geschlossen. */
+    portClosedSeconds: number;
+    /** So lange sieht man an einer geplünderten Bucht Trümmer. */
+    ruinsSeconds: number;
+  };
+  fortress: {
+    /** Der große Angriff kommt erst, wenn die Festung der Pirateninsel mindestens diese Stufe hat. */
+    minLevel: number;
+    /** So lange hält die Pirateninsel dem großen Angriff stand: Grundwert und je Stufe der Festung. */
+    baseSeconds: number;
+    secondsPerLevel: number;
+    /** So oft schießen die Kanonen der Festung (eine je Stufe). */
+    reloadSeconds: number;
+    /** Fällt die Festung, geht dieser Anteil des schon Eingezahlten verloren. */
+    haveLoss: number;
+  };
+}
+
+/** Ruhm für die Rangliste. */
+export interface FameConfig {
+  lootPerGold: number;
+  pirate: number;
+  treasure: number;
+  relative: number;
+  galleon: number;
+  boss: number;
+  buildingLevel: number;
+  islandGold: number;
+  islandGood: number;
+  victory: number;
+}
+
 export interface LabelData {
   name: string;
   x: number;
@@ -328,6 +428,9 @@ export interface Config {
   buildings: Record<BuildingId, BuildingDef>;
   island: IslandData;
   events: EventsConfig;
+  diplomacy: DiplomacyConfig;
+  boss: BossConfig;
+  fame: FameConfig;
 }
 
 export class ConfigError extends Error {}
@@ -857,6 +960,7 @@ function parsePorts(raw: unknown, goods: Record<string, GoodType>): Record<strin
       info: str(where, value, 'info'),
       view: portView(where, value),
       governor: bool(where, value, 'governor'),
+      letters: value.letters === undefined ? false : bool(where, value, 'letters'),
       fort: pair(where, value, 'fort', true),
       dock: pair(where, value, 'dock', false),
       prices,
@@ -866,6 +970,108 @@ function parsePorts(raw: unknown, goods: Record<string, GoodType>): Record<strin
 }
 
 /** Lädt alle Datendateien. Wirft ConfigError mit einer verständlichen Meldung. */
+function parseDiplomacy(raw: unknown): DiplomacyConfig {
+  const file = 'nations.json';
+  if (!isObject(raw) || !isObject(raw.nations) || !isObject(raw.reputation)) {
+    return fail(file, 'erwartet die Abschnitte "nations" und "reputation".');
+  }
+  const nations = {} as Record<Nation, NationDef>;
+  for (const id of NATIONS) {
+    const where = `${file} ("${id}")`;
+    const entry = raw.nations[id];
+    if (!isObject(entry)) return fail(where, 'Diese Nation fehlt.');
+    if (!Array.isArray(entry.enemies)) return fail(where, '"enemies" muss eine Liste sein.');
+    const enemies = entry.enemies.map((enemy) => NATIONS.find((n) => n === enemy && n !== id) ?? fail(where, `"enemies": "${String(enemy)}" ist keine andere Nation.`));
+    nations[id] = { name: str(where, entry, 'name'), enemies };
+  }
+  // Krieg gilt in beide Richtungen.
+  for (const id of NATIONS) {
+    for (const enemy of nations[id].enemies) {
+      if (!nations[enemy].enemies.includes(id)) fail(file, `${id} nennt ${enemy} als Feind, umgekehrt aber nicht.`);
+    }
+  }
+  const r = raw.reputation;
+  const where = `${file} ("reputation")`;
+  return {
+    nations,
+    letterPrice: int(file, raw, 'letterPrice', 0, 1_000_000),
+    pardonGoldPerPoint: num(file, raw, 'pardonGoldPerPoint', 0, 10_000),
+    bounty: int(file, raw, 'bounty', 0, 1_000_000),
+    sinkMerchant: int(where, r, 'sinkMerchant', -100, 0),
+    sinkPatrol: int(where, r, 'sinkPatrol', -100, 0),
+    sinkGalleon: int(where, r, 'sinkGalleon', -100, 0),
+    privateer: int(where, r, 'privateer', 0, 100),
+    sinkPirate: int(where, r, 'sinkPirate', 0, 100),
+    sinkBoss: int(where, r, 'sinkBoss', 0, 100),
+    unitsPerPoint: int(where, r, 'unitsPerPoint', 1, 1000),
+  };
+}
+
+function parseCampaign(raw: unknown, ships: Record<string, ShipType>): { boss: BossConfig; fame: FameConfig } {
+  const file = 'campaign.json';
+  if (!isObject(raw) || !isObject(raw.boss) || !isObject(raw.fame)) return fail(file, 'erwartet die Abschnitte "boss" und "fame".');
+  const b = raw.boss;
+  const where = `${file} ("boss")`;
+  const level = (at: string, entry: unknown): BossLevel => {
+    if (!isObject(entry)) return fail(at, 'erwartet ein Objekt.');
+    return { hullFactor: num(at, entry, 'hullFactor', 0.1, 100), escorts: int(at, entry, 'escorts', 0, 6), lootGold: range(at, entry, 'lootGold') };
+  };
+  const ship = str(where, b, 'ship');
+  const escortShip = str(where, b, 'escortShip');
+  for (const id of [ship, escortShip]) if (!ships[id]) return fail(where, `Das Schiff "${id}" gibt es in ships.json nicht.`);
+  if (!Array.isArray(b.levels) || b.levels.length < 1 || b.levels.length > 10) return fail(where, '"levels" braucht 1 bis 10 Stufen.');
+  if (!isObject(b.raid) || !isObject(b.fortress)) return fail(where, 'erwartet die Abschnitte "raid" und "fortress".');
+  const raidWhere = `${where}, "raid"`;
+  const fortWhere = `${where}, "fortress"`;
+  const boss: BossConfig = {
+    name: str(where, b, 'name'),
+    intro: typeof b.intro === 'string' ? b.intro : '',
+    scene: b.scene === undefined ? false : bool(where, b, 'scene'),
+    ship,
+    escortName: str(where, b, 'escortName'),
+    escortShip,
+    firstAfterSeconds: num(where, b, 'firstAfterSeconds', 1, 864000),
+    restSeconds: num(where, b, 'restSeconds', 1, 864000),
+    hullPerExtraPlayer: num(where, b, 'hullPerExtraPlayer', 0, 5),
+    sightRange: num(where, b, 'sightRange', 0, 5000),
+    levels: b.levels.map((entry, index) => level(`${where}, Stufe ${index + 1}`, entry)),
+    final: level(`${where}, "final"`, b.final),
+    raid: {
+      minWall: int(raidWhere, b.raid, 'minWall', 0, 10),
+      minTowers: int(raidWhere, b.raid, 'minTowers', 0, 10),
+      bombardSeconds: num(raidWhere, b.raid, 'bombardSeconds', 1, 3600),
+      secondsPerWallLevel: num(raidWhere, b.raid, 'secondsPerWallLevel', 0, 3600),
+      storageLoss: num(raidWhere, b.raid, 'storageLoss', 0, 1),
+      lossPerWallLevel: num(raidWhere, b.raid, 'lossPerWallLevel', 0, 1),
+      portClosedSeconds: num(raidWhere, b.raid, 'portClosedSeconds', 0, 86400),
+      ruinsSeconds: num(raidWhere, b.raid, 'ruinsSeconds', 0, 86400),
+    },
+    fortress: {
+      minLevel: int(fortWhere, b.fortress, 'minLevel', 0, 10),
+      baseSeconds: num(fortWhere, b.fortress, 'baseSeconds', 1, 3600),
+      secondsPerLevel: num(fortWhere, b.fortress, 'secondsPerLevel', 0, 3600),
+      reloadSeconds: num(fortWhere, b.fortress, 'reloadSeconds', 0.5, 600),
+      haveLoss: num(fortWhere, b.fortress, 'haveLoss', 0, 1),
+    },
+  };
+  const f = raw.fame;
+  const fameWhere = `${file} ("fame")`;
+  const weight = (key: string): number => num(fameWhere, f, key, 0, 100_000);
+  const fame: FameConfig = {
+    lootPerGold: weight('lootPerGold'),
+    pirate: weight('pirate'),
+    treasure: weight('treasure'),
+    relative: weight('relative'),
+    galleon: weight('galleon'),
+    boss: weight('boss'),
+    buildingLevel: weight('buildingLevel'),
+    islandGold: weight('islandGold'),
+    islandGood: weight('islandGood'),
+    victory: weight('victory'),
+  };
+  return { boss, fame };
+}
+
 export function loadConfig(dataDir: string): Config {
   const game = parseGame(readJson(dataDir, 'game.json'));
   const ships = parseShips(readJson(dataDir, 'ships.json'));
@@ -883,5 +1089,7 @@ export function loadConfig(dataDir: string): Config {
   const buildings = parseBuildings(readJson(dataDir, 'buildings.json'), goods);
   const island = parseIsland(readJson(dataDir, 'island.json'), goods, ports);
   const events = parseEvents(readJson(dataDir, 'events.json'), ships);
-  return { game, ships, world, goods, ports, npcs, upgrades, buildings, island, events };
+  const diplomacy = parseDiplomacy(readJson(dataDir, 'nations.json'));
+  const campaign = parseCampaign(readJson(dataDir, 'campaign.json'), ships);
+  return { game, ships, world, goods, ports, npcs, upgrades, buildings, island, events, diplomacy, ...campaign };
 }

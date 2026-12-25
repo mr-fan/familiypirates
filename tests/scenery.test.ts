@@ -197,9 +197,11 @@ describe('Bilder', () => {
     for (let i = 0; i < 60 * sea.tickRate; i++) sea.step();
     const patrols = sea.shipInfos().filter((ship) => ship.kind === 'patrol');
     expect(patrols.map((ship) => ship.nation).sort()).toEqual(sea.ports.map((port) => port.flag).sort());
-    const others = sea.shipInfos().filter((ship) => ship.kind !== 'patrol');
-    expect(others.length).toBeGreaterThan(0);
-    expect(others.every((ship) => ship.nation === '')).toBe(true);
+    // Handelsschiffe fahren unter der Flagge des Hafens, aus dem sie auslaufen. Piraten haben keine.
+    const merchants = sea.shipInfos().filter((ship) => ship.kind === 'merchant');
+    expect(merchants.length).toBeGreaterThan(0);
+    expect(merchants.every((ship) => ship.nation !== '' && ship.name.startsWith('Handelsschiff '))).toBe(true);
+    expect(sea.shipInfos().filter((ship) => ship.kind === 'pirate').every((ship) => ship.nation === '')).toBe(true);
   });
 
   it('zeigt mit dem Schaden den passenden Zustand', () => {

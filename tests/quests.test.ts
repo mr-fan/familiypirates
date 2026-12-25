@@ -397,7 +397,7 @@ describe('Schatzflotte', () => {
       for (let i = 0; i < players; i++) join(game, `Kapitän ${i + 1}`, PORT.x, PORT.y);
       run(game, 1.5);
       const ships = game.npcs.list.filter((npc) => npc.fleet);
-      const galleon = ships.find((npc) => npc.fleet?.role === 'galleon');
+      const galleon = ships.find((npc) => npc.fleet?.role === 'leader');
       expect(ships.filter((npc) => npc.fleet?.role === 'escort')).toHaveLength(escorts);
       expect(galleon?.maxHp).toBe(hull);
       expect(galleon?.def.lootGold).toEqual([90 * players, 90 * players]);
@@ -427,7 +427,7 @@ describe('Schatzflotte', () => {
     const anna = join(game, 'Anna', PORT.x, PORT.y);
     const ben = join(game, 'Ben', PORT.x + 40, PORT.y);
     run(game, 1.5);
-    const galleon = game.npcs.list.find((npc) => npc.fleet?.role === 'galleon');
+    const galleon = game.npcs.list.find((npc) => npc.fleet?.role === 'leader');
     if (!galleon) throw new Error('Galeone fehlt');
     // Beide liegen südlich der Galeone, Kurs Osten, und feuern nach links (Norden).
     Object.assign(galleon, { x: 640, y: 1000, hp: 15, sails: 0, speed: 0 });
@@ -446,14 +446,14 @@ describe('Schatzflotte', () => {
     run(game, 1);
     expect(game.npcs.list).toHaveLength(0);
     run(game, 6);
-    expect(game.npcs.list.some((npc) => npc.fleet?.role === 'galleon' && npc.alive)).toBe(true);
+    expect(game.npcs.list.some((npc) => npc.fleet?.role === 'leader' && npc.alive)).toBe(true);
   });
 
   it('wehrt sich: Das Geleit jagt den, der die Galeone beschießt', () => {
     const game = new Game(fleetConfig(), seededRandom(5));
     const anna = join(game, 'Anna', PORT.x, PORT.y);
     run(game, 1.5);
-    const galleon = game.npcs.list.find((npc) => npc.fleet?.role === 'galleon');
+    const galleon = game.npcs.list.find((npc) => npc.fleet?.role === 'leader');
     const escort = game.npcs.list.find((npc) => npc.fleet?.role === 'escort');
     if (!galleon || !escort) throw new Error('Flotte fehlt');
     Object.assign(anna, { x: galleon.x, y: galleon.y - 200, heading: 0 });
@@ -472,7 +472,7 @@ describe('Schatzflotte', () => {
     const port = game.ports[0];
     for (const name of ['Anna', 'Ben', 'Papa']) join(game, name, port?.dock.x, port?.dock.y);
     run(game, 1.5);
-    const galleon = game.npcs.list.find((npc) => npc.fleet?.role === 'galleon');
+    const galleon = game.npcs.list.find((npc) => npc.fleet?.role === 'leader');
     const escorts = game.npcs.list.filter((npc) => npc.fleet?.role === 'escort');
     if (!galleon) throw new Error('Galeone fehlt');
     expect(escorts).toHaveLength(3);

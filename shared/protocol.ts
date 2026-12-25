@@ -3,7 +3,7 @@
 // Browser- noch Node-Funktionen verwenden.
 
 /** Wird erhöht, sobald sich das Nachrichtenformat ändert. */
-export const PROTOCOL_VERSION = 6;
+export const PROTOCOL_VERSION = 7;
 
 export const NAME_MAX_LENGTH = 16;
 /** Längste Nachricht, die der Server von einem Client annimmt (Zeichen). */
@@ -123,6 +123,16 @@ export interface DigMsg {
   type: 'dig';
 }
 
+/** Beim Gouverneur dieses Hafens einen Kaperbrief kaufen. */
+export interface BuyLetterMsg {
+  type: 'buyLetter';
+}
+
+/** Sich beim Gouverneur dieses Hafens gegen Gold begnadigen lassen. */
+export interface PardonMsg {
+  type: 'pardon';
+}
+
 export type ClientMsg =
   | JoinMsg
   | InputMsg
@@ -137,7 +147,9 @@ export type ClientMsg =
   | BuyPieceMsg
   | SellPieceMsg
   | GivePieceMsg
-  | DigMsg;
+  | DigMsg
+  | BuyLetterMsg
+  | PardonMsg;
 
 // ---------------------------------------------------------------------------
 // Server -> Client
@@ -234,12 +246,82 @@ export interface PortInfo {
   view: PortView;
   /** Gibt es hier einen Gouverneur? In einem Piratennest nicht. */
   governor: boolean;
+  /** Bekommt man hier Kaperbriefe der Nation, unter deren Flagge der Hafen steht? */
+  letters: boolean;
   /** Linke obere Ecke der Festung (2 x 2 Kacheln) in Kacheln. */
   fort: { x: number; y: number };
   /** Mitte des Hafenbeckens in Pixeln. Nur hier in der Nähe kann man handeln. */
   dock: { x: number; y: number };
   /** Preise je Ware. Fehlt eine Ware, wird sie hier nicht gehandelt. */
   prices: Record<string, PortPrice>;
+}
+
+/** Eine Nation und ihre Feinde. */
+export interface NationInfo {
+  id: Nation;
+  name: string;
+  enemies: Nation[];
+}
+
+/** Was alle über Ansehen und Kaperbriefe wissen müssen. */
+export interface DiplomacyInfo {
+  nations: NationInfo[];
+  letterPrice: number;
+  /** Eine Begnadigung kostet so viel Gold je Punkt im Minus. */
+  pardonGoldPerPoint: number;
+  /** Prisengeld je versenktem Feind des Ausstellers. */
+  bounty: number;
+}
+
+/** Der böse Pirat. Das dürfen alle wissen. */
+export interface BossInfo {
+  name: string;
+  /** Wie oft er schon zugeschlagen hat und nach wie vielen Überfällen der große Angriff kommt. */
+  level: number;
+  maxLevel: number;
+  /**
+   * quiet: Er ist nicht zu sehen. sailing: Er segelt auf sein Ziel zu.
+   * raiding: Er beschießt sein Ziel. leaving: Er zieht ab. defeated: Er ist endgültig besiegt.
+   */
+  state: 'quiet' | 'sailing' | 'raiding' | 'leaving' | 'defeated';
+  /** true beim großen Angriff auf die Pirateninsel. */
+  final: boolean;
+  /** Nummer seines Schiffs, 0 = nicht auf See. */
+  shipId: number;
+  /** Sein Ziel: eine Bucht, ein Hafen oder die Pirateninsel. Ort in Pixeln. */
+  target: { kind: 'bay' | 'port' | 'island'; name: string; x: number; y: number } | null;
+  /** Beim Beschuss: so viele Sekunden bleiben, bis er plündert oder die Festung fällt. */
+  secondsLeft: number;
+  /** Häfen, deren Handelsposten geplündert und noch geschlossen ist. */
+  closedPorts: string[];
+  /** Buchten, die gerade in Trümmern liegen. */
+  ruinedBays: number[];
+  /**
+   * Worauf er noch wartet: castle = Noch hat kein Kapitän an Bord eine Burg (Mauer und Turm).
+   * fortress = Für den großen Angriff muss erst die Festung der Pirateninsel stehen.
+   */
+  waitsFor: 'castle' | 'fortress' | null;
+}
+
+/** Ein Platz in der Rangliste. */
+export interface RankEntry {
+  id: number;
+  name: string;
+  look: number;
+  online: boolean;
+  /** Ruhm insgesamt. */
+  fame: number;
+  /** Woraus er sich zusammensetzt: Beute, Taten, Bucht, Pirateninsel. */
+  loot: number;
+  deeds: number;
+  base: number;
+  island: number;
+  /** Zum Nachlesen: versenkte Piraten, Schätze, gerettete Verwandte, Schatzgaleonen, Siege über den bösen Piraten. */
+  pirates: number;
+  treasures: number;
+  relatives: number;
+  galleons: number;
+  boss: number;
 }
 
 /** Was etwas kostet: Gold und Waren aus dem Laderaum. */
@@ -291,6 +373,8 @@ export interface BayInfo {
   steg: number;
   tuerme: number;
   mauer: number;
+  /** true, solange die Bucht nach einem Überfall in Trümmern liegt. */
+  ruins: boolean;
 }
 
 /** Die gemeinsame Pirateninsel. Die Beiträge sind für alle sichtbar. */
@@ -378,6 +462,10 @@ export interface YouState {
   storageCapacity: number;
   /** Die eigenen Teile der Schatzkarte. */
   map: MapState;
+  /** Ansehen je Nation, von -100 bis 100. Im Minus greifen ihre Patrouillen sofort an. */
+  reputation: Record<Nation, number>;
+  /** Nationen, deren Kaperbrief man hat. */
+  letters: Nation[];
 }
 
 /** Wer ein Schiff steuert. */
@@ -444,8 +532,23 @@ export interface WelcomeMsg {
   bays: BayInfo[];
   island: IslandInfo | null;
   quests: QuestsInfo;
+  diplomacy: DiplomacyInfo;
+  boss: BossInfo;
+  ranking: RankEntry[];
   you: YouState;
   ships: ShipInfo[];
+}
+
+/** Beim bösen Piraten hat sich etwas getan. */
+export interface BossMsg {
+  type: 'boss';
+  boss: BossInfo;
+}
+
+/** Die Rangliste hat sich geändert. */
+export interface RankingMsg {
+  type: 'ranking';
+  ranking: RankEntry[];
 }
 
 /** Bei den gemeinsamen Aufgaben hat sich etwas getan. */
@@ -455,7 +558,19 @@ export interface QuestsMsg {
 }
 
 /** Bilder für Ereignisse (assets/szenen/<Name>.jpg). */
-export const SCENE_PICTURES = ['schatzsuche', 'verwandte_frau', 'verwandter_mann'] as const;
+export const SCENE_PICTURES = [
+  'schatzsuche',
+  'verwandte_frau',
+  'verwandter_mann',
+  'schatzflotte',
+  'piratenangriff',
+  'blackbeard',
+  'sieg',
+  'kaperbrief_england',
+  'kaperbrief_spanien',
+  'kaperbrief_frankreich',
+  'kaperbrief_holland',
+] as const;
 export type ScenePicture = (typeof SCENE_PICTURES)[number];
 
 /** Ein großes Bild mit kurzem Text, z. B. "Schatz gefunden". */
@@ -548,6 +663,8 @@ export type ServerMsg =
   | BaysMsg
   | IslandMsg
   | QuestsMsg
+  | BossMsg
+  | RankingMsg
   | SceneMsg
   | FiredMsg
   | FxMsg
@@ -618,7 +735,7 @@ export function parseClientMsg(raw: string): ClientMsg | null {
     return { type: data.type, id };
   }
 
-  if (data.type === 'buyPiece' || data.type === 'dig') {
+  if (data.type === 'buyPiece' || data.type === 'dig' || data.type === 'buyLetter' || data.type === 'pardon') {
     return { type: data.type };
   }
 

@@ -397,6 +397,7 @@ export class Economy {
         steg: owner ? this.level(owner, 'steg') : 0,
         tuerme: owner ? this.level(owner, 'tuerme') : 0,
         mauer: owner ? this.level(owner, 'mauer') : 0,
+        ruins: this.game.boss.bayRuined(bay.id),
       };
     });
   }
@@ -446,6 +447,36 @@ export class Economy {
    * Reste aus geteilter Beute wandern in die Kasse der Insel (Piratenehre).
    * Gibt false zurück, wenn die Insel fertig ist und nichts mehr braucht.
    */
+  /** Was ein Kapitän bisher in die Pirateninsel eingezahlt hat. */
+  contributionOf(name: string): Cost {
+    return Object.hasOwn(this.island.contributions, name) ? (this.island.contributions[name] ?? emptyCost()) : emptyCost();
+  }
+
+  /**
+   * Die Festung ist gefallen: Ein Teil dessen, was für die nächste Stufe schon
+   * gesammelt war, geht verloren. Fertige Stufen bleiben. Gibt zurück, ob etwas fehlt.
+   */
+  plunderIsland(share: number): boolean {
+    const have = this.island.have;
+    let lost = false;
+    const goldLost = Math.round(have.gold * share);
+    if (goldLost > 0) {
+      have.gold -= goldLost;
+      lost = true;
+    }
+    for (const [good, amount] of Object.entries(have.goods)) {
+      const goodLost = Math.round(amount * share);
+      if (goodLost < 1) continue;
+      add(have.goods, good, -goodLost);
+      lost = true;
+    }
+    if (lost) {
+      this.game.dirty = true;
+      this.game.emit({ type: 'island' });
+    }
+    return lost;
+  }
+
   addToTreasury(gold: number): boolean {
     if (gold < 1 || !this.nextIslandLevel()) return false;
     this.island.have.gold += gold;

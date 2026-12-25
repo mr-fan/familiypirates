@@ -191,6 +191,11 @@ export class Quests {
     }
   }
 
+  /** Wird diese Ware in diesem Hafen gerade dringend gesucht? */
+  isDemanded(port: PortInfo, goodId: string): boolean {
+    return this.demand !== null && this.demand.port === port && this.demand.goodId === goodId;
+  }
+
   /** Der Preis, der in diesem Hafen gerade gilt. */
   priceAt(port: PortInfo, goodId: string): PortPrice | undefined {
     const price = Object.hasOwn(port.prices, goodId) ? port.prices[goodId] : undefined;
@@ -434,6 +439,9 @@ export class Quests {
     game.emit({ type: 'fx', kind: 'dig', x: Math.round(landmark.px), y: Math.round(landmark.py) });
     for (const sharer of sharers) {
       sharer.gold += gold;
+      sharer.deeds.loot += gold;
+      if (family) sharer.deeds.relatives++;
+      else sharer.deeds.treasures++;
       // Solange die Szene läuft, ist das Schiff geschützt.
       if (sharer.online) sharer.protectedFor = Math.max(sharer.protectedFor, game.combat.protectSeconds);
       game.emit({ type: 'scene', playerId: sharer.id, picture, title, text });
@@ -447,6 +455,7 @@ export class Quests {
     this.hunt = null;
     this.huntIn = this.config.hunt.pauseSeconds;
     game.dirty = true;
+    game.emit({ type: 'ranking' });
     // Die Karte ist verbraucht: Bei allen verschwinden Hinweise und Ziel.
     for (const p of game.onlinePlayers()) game.emit({ type: 'you', playerId: p.id });
     this.changed();
@@ -485,7 +494,7 @@ export class Quests {
       return;
     }
 
-    const ships = game.npcs.list.filter((npc) => npc.fleet);
+    const ships = game.npcs.list.filter((npc) => npc.fleet?.group === 'fleet');
     const galleon = fleet.galleon;
     if (galleon.alive) {
       if (galleon.fleet?.arrived) {
@@ -507,7 +516,7 @@ export class Quests {
   }
 
   private endFleet(): void {
-    this.game.npcs.removeFleetShips();
+    this.game.npcs.removeFleetShips('fleet');
     this.fleet = null;
     this.fleetIn = this.config.fleet.everySeconds;
     this.changed();
@@ -560,7 +569,7 @@ export class Quests {
       hullFactor: 1 + config.hullPerExtraPlayer * (players - 1),
       place: start,
       heading,
-      fleet: { role: 'galleon', leader: null, route: route.slice(1), arrived: false, slot: 0 },
+      fleet: { group: 'fleet', role: 'leader', leader: null, route: route.slice(1), arrived: false, slot: 0 },
     });
     const escorts = Math.min(config.maxEscorts, players);
     for (let slot = 0; slot < escorts; slot++) {
@@ -574,16 +583,27 @@ export class Quests {
         hullFactor: 1,
         place: { x: start.x + Math.cos(back) * distance, y: start.y + Math.sin(back) * distance },
         heading,
-        fleet: { role: 'escort', leader: galleon, route: route.slice(1).map((point) => ({ ...point, rest: 0 })), arrived: false, slot },
+        fleet: { group: 'fleet', role: 'escort', leader: galleon, route: route.slice(1).map((point) => ({ ...point, rest: 0 })), arrived: false, slot },
       });
     }
 
     this.fleet = { galleon, leaveIn: FLEET_LEAVE_SECONDS, reportIn: FLEET_REPORT_SECONDS };
     const alone = players > 1 ? 'Gemeinsam könnt ihr sie stellen.' : 'Allein ist sie ein harter Brocken.';
-    game.emit({
-      type: 'toastAll',
-      text: `Schatzflotte gesichtet, ${this.describePlace(galleon.x, galleon.y)}! Eine Galeone voller Gold mit Geleit. ${alone}`,
-    });
+    const where = this.describePlace(galleon.x, galleon.y);
+    game.emit({ type: 'toastAll', text: `Schatzflotte gesichtet, ${where}!` });
+    // Ein gemeinsames Ereignis: Alle sehen das Bild gleichzeitig und sind so lange geschützt.
+    for (const player of game.onlinePlayers()) {
+      player.protectedFor = Math.max(player.protectedFor, game.combat.protectSeconds);
+      game.emit({
+        type: 'scene',
+        playerId: player.id,
+        picture: 'schatzflotte',
+        title: 'Schatzflotte gesichtet!',
+        text:
+          `Eine Galeone voller Gold segelt mit ihrem Geleit unter spanischer Flagge durch die Karibik. Zuletzt wurde sie ${where} gesehen. ` +
+          `Auf der Seekarte ist sie der goldene Punkt. ${alone} Die Beute wird unter allen geteilt, die treffen.`,
+      });
+    }
     this.changed();
   }
 

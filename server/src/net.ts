@@ -10,6 +10,7 @@ import {
   type ErrorCode,
   type ServerMsg,
 } from '../../shared/protocol.ts';
+import type { DiplomacyProblem } from './diplomacy.ts';
 import type { EconomyProblem } from './economy.ts';
 import type { Game, TradeProblem } from './game.ts';
 import type { QuestProblem } from './quests.ts';
@@ -30,6 +31,7 @@ const TRADE_TEXT: Record<TradeProblem, string> = {
   gold: 'Dafür reicht dein Gold nicht.',
   space: 'Dein Laderaum ist voll.',
   nothing: 'Davon hast du nichts an Bord.',
+  closed: 'Der Handelsposten ist geplündert und noch geschlossen.',
 };
 
 const ECONOMY_TEXT: Record<EconomyProblem, string> = {
@@ -64,6 +66,16 @@ const QUEST_TEXT: Record<QuestProblem, string> = {
   far: 'Ihr seid zu weit auseinander. Fahrt näher zusammen.',
   incomplete: 'Zum Graben brauchst du alle drei Teile der Karte.',
   wrongPlace: 'Hier ist nichts vergraben. Sieh noch einmal auf deine Karte.',
+};
+
+const DIPLOMACY_TEXT: Record<DiplomacyProblem, string> = {
+  offline: 'Du bist gerade nicht auf See.',
+  noGovernor: 'Das geht nur in einem Hafen, in dem eine Nation Kaperbriefe ausstellt.',
+  reputation: 'Dein Ansehen hier ist im Minus. Lass dich zuerst begnadigen.',
+  hasLetter: 'Diesen Kaperbrief hast du schon.',
+  enemyLetter: 'Du fährst schon für die Feinde dieser Nation.',
+  gold: 'Dafür reicht dein Gold nicht.',
+  notNeeded: 'Du hast hier nichts zu büßen.',
 };
 
 /** Mehr Nachrichten pro Sekunde werden verworfen. */
@@ -135,6 +147,8 @@ export function attachNet(httpServer: HttpServer, game: Game, log: (line: string
     let baysChanged = false;
     let islandChanged = false;
     let questsChanged = false;
+    let bossChanged = false;
+    let rankingChanged = false;
     const youChanged = new Set<number>();
     for (const event of game.drainEvents()) {
       switch (event.type) {
@@ -149,6 +163,12 @@ export function attachNet(httpServer: HttpServer, game: Game, log: (line: string
           break;
         case 'quests':
           questsChanged = true;
+          break;
+        case 'boss':
+          bossChanged = true;
+          break;
+        case 'ranking':
+          rankingChanged = true;
           break;
         case 'you':
           youChanged.add(event.playerId);
@@ -179,6 +199,9 @@ export function attachNet(httpServer: HttpServer, game: Game, log: (line: string
     const island = islandChanged ? game.economy.islandInfo() : null;
     if (island) broadcast({ type: 'island', island });
     if (questsChanged) broadcast({ type: 'quests', quests: game.quests.info() });
+    if (bossChanged) broadcast({ type: 'boss', boss: game.boss.info() });
+    // Auch Bauen und Einzahlen bringen Ruhm.
+    if (rankingChanged || baysChanged || islandChanged) broadcast({ type: 'ranking', ranking: game.ranking() });
     for (const id of youChanged) {
       const player = game.getPlayer(id);
       if (player) sendTo(id, { type: 'you', you: game.youState(player) });
@@ -240,6 +263,17 @@ export function attachNet(httpServer: HttpServer, game: Game, log: (line: string
               ? quests.givePiece(player, msg.piece, msg.to)
               : quests.dig(player);
       if (!result.ok) send(ws, { type: 'failed', text: QUEST_TEXT[result.problem] });
+      return;
+    }
+
+    if (msg.type === 'buyLetter' || msg.type === 'pardon') {
+      const player = conn.playerId === null ? undefined : game.getPlayer(conn.playerId);
+      if (!player) {
+        stats.dropped++;
+        return;
+      }
+      const result = msg.type === 'buyLetter' ? game.diplomacy.buyLetter(player) : game.diplomacy.pardon(player);
+      if (!result.ok) send(ws, { type: 'failed', text: DIPLOMACY_TEXT[result.problem] });
       return;
     }
 
@@ -313,6 +347,9 @@ export function attachNet(httpServer: HttpServer, game: Game, log: (line: string
       bays: game.economy.bayInfos(),
       island: game.economy.islandInfo(),
       quests: game.quests.info(),
+      diplomacy: game.diplomacy.info,
+      boss: game.boss.info(),
+      ranking: game.ranking(),
       you: game.youState(player),
       ships: game.shipInfos(),
     });

@@ -2,7 +2,7 @@
 
 Ein Multiplayer-Piratenspiel für die Familie im Heimnetz. Jeder steuert im Browser sein eigenes Schiff, der Server läuft auf einem Rechner im Haus. Die ganze Idee steht in [KONZEPT.md](KONZEPT.md).
 
-**Stand: Etappe 5.** Segeln mit Wind, in drei Häfen handeln, mit Breitseiten kämpfen, das Schiff ausbauen, Crew anheuern, die eigene Bucht ausbauen und gemeinsam die Pirateninsel verstärken. Dazu die gemeinsamen Aufgaben: eine Schatzkarte in drei Teilen, die Schatzflotte und Gerüchte in den Tavernen. Auf dem Meer fahren Handelsschiffe, Piraten und Patrouillen. Der Server speichert den Spielstand. Der böse Pirat und Ton kommen in späteren Etappen.
+**Stand: Etappe 6.** Segeln mit Wind, in drei Häfen handeln, mit Breitseiten kämpfen, das Schiff ausbauen, Crew anheuern, die eigene Bucht ausbauen und gemeinsam die Pirateninsel verstärken. Dazu die gemeinsamen Aufgaben: eine Schatzkarte in drei Teilen, die Schatzflotte und Gerüchte in den Tavernen. Dazu Ansehen und Kaperbriefe bei den Nationen und der böse Pirat Blackbeard, den man am Ende nur gemeinsam besiegt. Auf dem Meer fahren Handelsschiffe, Piraten und Patrouillen. Der Server speichert den Spielstand. Ton und ein Einstellungsmenü kommen später.
 
 Die Karte zeigt einen echten Ausschnitt der Karibik um das Jahr 1700: Jamaika, den Osten Kubas und Hispaniola.
 
@@ -62,6 +62,7 @@ PORT=8080 npm start
 | Leertaste | Beide Breitseiten feuern |
 | `H` | Im Hafenbecken oder in der eigenen Bucht an Land gehen und wieder ablegen. Vor einem Schatzort: graben |
 | `K` | Schatzkarte öffnen und schließen |
+| `R` | Rangliste öffnen und schließen |
 | `Esc` | An Land einen Schritt zurück: Tafel zuklappen, zurück zur Stadt, aufs Schiff. Schließt auch Schatzkarte und Szenenbild |
 | `Enter` | Szenenbild schließen |
 
@@ -89,8 +90,8 @@ Vor jedem Hafen liegt ein heller Kreis im Wasser, das Hafenbecken. Wer hineinfä
 
 - **Hafen:** Ein Klick auf das Schild am großen Schiff klappt die Werft auf (Schiffe kaufen und ausbauen), ein Klick auf das Schild am Handelsposten das Kaufen und Verkaufen.
 - **Taverne:** Schild „Crew anheuern“ und Schild „Gerüchte“: was man sich erzählt, dazu Kartenteile kaufen und verkaufen.
-- **Gouverneur:** Er lässt ausrichten, wenn seine Stadt eine Ware dringend sucht. Aufträge gibt es hier später.
-- **Piratenkönig** (nur auf Tortuga, dort gibt es keinen Gouverneur): die Aufgaben der Bande auf einen Blick.
+- **Gouverneur:** Er lässt ausrichten, wenn seine Stadt eine Ware dringend sucht. Hier sieht man sein Ansehen bei den Nationen, kauft einen Kaperbrief und lässt sich begnadigen.
+- **Piratenkönig** (nur auf Tortuga, dort gibt es keinen Gouverneur): die Aufgaben der Bande auf einen Blick. Ein Gesandter stellt dort Kaperbriefe von Frankreich aus.
 - **Festung der Piratenbande** (nur auf Tortuga): die gemeinsame Pirateninsel, siehe unten.
 
 Die Tafeln klappen erst nach dem Klick auf. So bleibt das Bild frei, und man öffnet nur, was man gerade braucht. Das Kreuz oben rechts an einer Tafel oder `Esc` klappt sie wieder zu. In der eigenen Bucht geht es genauso: Schild „Gebäude bauen“ bei den Hütten, Schild „Lager“ am Steg.
@@ -125,6 +126,40 @@ Jeder Hafen hat eigene Preise. Billig einkaufen, woanders teurer verkaufen: Welc
 - Nach einer Pause kommt die nächste Karte, mit einem neuen Ort.
 
 **Die Schatzflotte.** Ab und zu zieht eine spanische Schatzgaleone mit Geleit über die Karte. Alle bekommen eine Meldung, auf der Seekarte ist die Galeone ein goldener Punkt. Sie kommt von Osten, liegt vor Santiago de Cuba eine Weile vor Anker und segelt dann durch die Windward-Passage nach Norden davon. Je mehr Kapitäne mitspielen, desto stärker ist sie: ein Geleitschiff je Kapitän und ein dickerer Rumpf. Allein ist sie ein harter Brocken. Die Beute teilen sich alle, die getroffen haben, und sie wächst mit der Zahl der Kapitäne.
+
+## Ansehen und Kaperbriefe
+
+Bei jeder Nation hat man ein Ansehen von -100 bis 100. Man sieht es beim Gouverneur.
+
+- **Im Minus** greifen die Patrouillen dieser Nation sofort an. Ins Minus kommt, wer ihre Schiffe versenkt: Handelsschiffe fahren unter der Flagge des Hafens, aus dem sie auslaufen.
+- **Ansehen gewinnt,** wer Piraten versenkt (bei allen Nationen) oder einer Stadt die Ware bringt, die sie dringend sucht.
+- **Begnadigung:** Beim Gouverneur der Nation, gegen Gold. Danach steht das Ansehen wieder auf 0. Im Hafenbecken ist man auch mit schlechtem Ansehen sicher.
+- **Kaperbrief:** Für 150 Gold beim Gouverneur. Dann zahlt die Nation 25 Gold Prisengeld für jedes versenkte Schiff ihrer Feinde, und das Ansehen bei ihr steigt. Wer Schiffe des Ausstellers angreift, verliert den Brief.
+
+| Kaperbrief von | Gibt es in | Feinde |
+|---|---|---|
+| England | Port Royal | Spanien und Frankreich |
+| Spanien | Santiago de Cuba | England und Holland |
+| Frankreich | Tortuga (beim Piratenkönig) | England und Holland |
+
+Die Bündnisse folgen dem Spanischen Erbfolgekrieg (1701 bis 1714). Wer für eine Seite fährt, bekommt keinen Brief der anderen.
+
+## Der böse Pirat
+
+Blackbeard macht die See unsicher. (Den gab es wirklich: Edward Teach, genannt Blackbeard, war von 1716 bis 1718 der gefürchtetste Pirat der Karibik.)
+
+- **Er kommt erst, wenn es etwas zu verteidigen gibt:** Ein Kapitän, der gerade spielt, muss seine Bucht zur Burg ausgebaut haben, also mit Mauer und Turm. Zehn Minuten danach taucht er zum ersten Mal auf. Buchten ohne Mauer und Turm lässt er in Ruhe.
+
+- **Überfall:** Er nimmt Kurs auf die Burg eines Kapitäns, der gerade spielt, oder auf einen Hafen. Alle sehen sein Bild und danach oben einen roten Streifen, auf der Seekarte blinkt das Ziel rot, er selbst ist der schwarze Punkt.
+- **Abwehren:** Vor dem Ziel schießt er 45 Sekunden lang. Wer ihn in dieser Zeit versenkt, bekommt Beute und Ruhm, und alle sehen das Siegerbild. Die Türme der Bucht schießen mit, die Patrouille eines Hafens auch.
+- **Wenn es nicht klappt:** In einer Bucht nimmt er die Hälfte der Waren aus dem Lager, in einem Hafen bleibt der Handelsposten vier Minuten zu. Gold und Gebäude verliert man nie.
+- **Die Mauer hilft:** Jede Stufe gibt 15 Sekunden mehr Zeit und senkt den Verlust deutlich.
+- **Er wird stärker:** mit jedem Auftritt und mit jedem weiteren Kapitän im Spiel.
+- **Der große Angriff:** Nach drei Überfällen greift er die Pirateninsel an, aber erst, wenn dort die Festung mindestens Stufe 1 hat. Bis dahin überfällt er weiter Burgen und Häfen. Die Festung auf Tortuga hält je Ausbaustufe eine Minute länger und schießt zurück. Versenkt ihr ihn dort, habt ihr gewonnen. Fällt die Festung, geht ein Teil des Eingezahlten verloren, und er kommt wieder.
+
+Die **Rangliste** (Taste `R`) zeigt, wer wie viel Ruhm gesammelt hat: Beute, versenkte Piraten, Schätze, gerettete Verwandte, die Schatzgaleone, Siege über Blackbeard, der Ausbau der Bucht und Beiträge zur Pirateninsel.
+
+Nach dem Sieg läuft das Spiel als freies Spiel weiter. Für ein neues Spiel den Spielstand löschen (siehe unten).
 
 ## Schiff, Crew und eigene Bucht
 
@@ -175,7 +210,7 @@ Die Buchten liegen an echten Orten: Bluefields Bay (Jamaika), Bucht von Guantán
 - Neues Spiel beginnen: Server beenden, die Datei löschen, Server starten.
 - Ist die Datei beschädigt, legt der Server sie unter einem Namen mit `kaputt` zur Seite und beginnt ein neues Spiel.
 - Anderer Speicherort: `SAVE_FILE=/pfad/spielstand.json npm start`
-- Im Spielstand stehen die Kapitäne mit Schiff, Gold, Ladung und Bucht, die Pirateninsel und die laufende Schatzkarte. Gesuchte Waren und die Schatzflotte beginnen nach einem Neustart von vorn.
+- Im Spielstand stehen die Kapitäne mit Schiff, Gold, Ladung, Bucht, Ansehen, Kaperbriefen und Taten, die Pirateninsel, die laufende Schatzkarte und wie weit der böse Pirat ist. Gesuchte Waren und die Schatzflotte beginnen nach einem Neustart von vorn.
 
 ## Einstellen
 
@@ -186,6 +221,8 @@ Spielwerte stehen in `data/` und nicht im Code. Nach einer Änderung den Server 
 | `data/game.json` | Port, Höchstzahl der Spieler (`maxPlayers`, zurzeit 3), Startgold, Reichweite zum Handeln, Abstand der Speicherungen, Kampf unter Spielern (`pvp`), Kampfwerte (`combat`), Wind (`wind`), Crew (`crew`), Wirkung der Gebäude (`bay`) |
 | `data/ships.json` | Geschwindigkeit, Wendigkeit, Größe, Laderaum, Rumpf, Kanonen, Nachladezeit und Crew der Schiffe. Schiffe mit `price` gibt es in der Werft zu kaufen. |
 | `data/npcs.json` | Computerschiffe: Art, Schiffstyp, Anzahl, Sichtweite, Beute. Mehr Patrouillen (`count`, je Hafen) machen das Kapern schwerer. |
+| `data/nations.json` | Wer mit wem im Krieg liegt, Preis für Kaperbrief und Begnadigung, Prisengeld, wie stark sich das Ansehen ändert |
+| `data/campaign.json` | Der böse Pirat: Name, ab wann eine Bucht als Burg gilt (`minWall`, `minTowers`), wann er kommt, wie stark er je Stufe ist, wie lange er schießt, was er plündert, wie lange die Festung hält. Dazu die Gewichte für den Ruhm in der Rangliste |
 | `data/events.json` | Gemeinsame Aufgaben: wie oft und wie stark eine Ware gesucht wird, Preise und Reichweiten rund um die Schatzkarte, Gold im Schatz, Weg, Stärke und Beute der Schatzflotte |
 | `data/upgrades.json` | Ausbau fürs Schiff: Wirkung und Kosten je Stufe |
 | `data/buildings.json` | Gebäude der Bucht: Kosten je Stufe |
@@ -241,6 +278,6 @@ Der Server entscheidet alles (Positionen, Kollisionen, Handel, Treffer, Beute). 
 - Küstenlinien: Made with Natural Earth, gemeinfrei.
 - Schaluppe, Fregatte, Handelsschiff, Gebäude, Landschaft, Symbole und Effekte: Paket Piratenspiel-Assets vom Projektinhaber, Lizenz CC0, in `client/public/assets/piratenspiel/`.
 - Schiffe und Flaggen der vier Nationen: Ergänzungspaket vom Projektinhaber, in `client/public/assets/piratenspiel/nationen/`.
-- Startbild und Szenenbilder (Städte, Piratennest, Hafen, Taverne, Gouverneur, Piratenbucht): vom Projektinhaber bereitgestellt, in `client/public/assets/szenen/`.
+- Startbild und Szenenbilder (Städte, Piratennest, Hafen, Taverne, Gouverneur, Piratenbucht, Piratenkönig, Schatzsuche, Verwandte, Schatzgaleone, Piratenangriff, Steckbrief, Kaperbriefe) und die Symbole in `client/public/assets/symbole/`: vom Projektinhaber bereitgestellt, in `client/public/assets/szenen/`.
 - Engine: [Phaser](https://phaser.io) 4, MIT-Lizenz.
 - Der eigene Code steht unter der Lizenz in [LICENSE](LICENSE).

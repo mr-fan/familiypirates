@@ -7,6 +7,7 @@ import { Session, loadLastName } from './session.ts';
 import { BayPanel } from './bayPanel.ts';
 import { MapPanel } from './mapPanel.ts';
 import { PortPanel } from './portPanel.ts';
+import { RankPanel } from './rankPanel.ts';
 import { ScenePanel } from './scenePanel.ts';
 
 function element<T extends HTMLElement>(id: string): T {
@@ -30,6 +31,7 @@ const session = new Session({
   onStart() {
     login.hidden = true;
     map.start();
+    rank.start();
     game = new Phaser.Game({
       type: Phaser.AUTO,
       parent: 'game',
@@ -43,7 +45,7 @@ const session = new Session({
       audio: { noAudio: true },
       banner: false,
       disableContextMenu: true,
-      scene: [new SeaScene(session, trade, bay, map, scene)],
+      scene: [new SeaScene(session, trade, bay, map, scene, rank)],
     });
   },
   onLoginError(text) {
@@ -58,6 +60,7 @@ const session = new Session({
       trade.close();
       bay.close();
       map.close();
+      rank.close();
     }
     notice.hidden = text === null;
     noticeText.textContent = text ?? '';
@@ -65,10 +68,11 @@ const session = new Session({
   },
 });
 
-const trade = new PortPanel(session);
+const scene = new ScenePanel(session);
+const trade = new PortPanel(session, scene);
 const bay = new BayPanel(session);
 const map = new MapPanel(session);
-const scene = new ScenePanel(session);
+const rank = new RankPanel(session);
 
 // Kurze Meldungen vom Server (Beute, versenkt, gesucht) oben in der Mitte.
 const toasts = element<HTMLDivElement>('toasts');
@@ -78,7 +82,7 @@ session.onToast = (text) => {
   toast.className = 'toast';
   toast.textContent = text;
   toasts.append(toast);
-  while (toasts.children.length > 4) toasts.firstElementChild?.remove();
+  while (toasts.querySelectorAll('.toast').length > 4) toasts.querySelector('.toast')?.remove();
   window.setTimeout(() => toast.remove(), TOAST_MS);
 };
 

@@ -1124,11 +1124,21 @@ body {
   text-align: left;
 }
 
-#scene-text {
+#scene-foot p {
   flex: 1;
   margin: 0;
   font-size: clamp(15px, 1.5vw, 19px);
   line-height: 1.4;
+}
+
+/* Bilder mit eigenem Spruchband: keine Tafel mit Überschrift, der Text weicht dem Band aus. */
+#scene-card.own-banner #scene-title {
+  display: none;
+}
+
+#scene-card.text-on-top #scene-foot {
+  top: 3%;
+  bottom: auto;
 }
 
 #scene-next {
@@ -1206,4 +1216,259 @@ tr.wanted td.good::after {
   font-size: 12px;
   font-weight: 700;
   color: #fff;
+}
+
+/* Der böse Pirat ist unterwegs */
+#boss-banner {
+  max-width: min(86vw, 720px);
+  padding: 8px 20px;
+  border: 3px solid #5c0f0a;
+  border-radius: 10px;
+  background: #a3211a;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+  font-size: 17px;
+  font-weight: 700;
+  text-align: center;
+  color: #fff3d6;
+}
+
+#boss-banner[hidden] {
+  display: none;
+}
+
+/* Rangliste: Knopf über dem Knopf für die Schatzkarte, und das Fenster */
+#rank-button {
+  position: fixed;
+  right: 14px;
+  bottom: 68px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 8px;
+  border: 3px solid #8a5a2b;
+  border-radius: 12px;
+  background: rgba(251, 233, 198, 0.95);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  color: #3b2a1a;
+  cursor: pointer;
+}
+
+#rank-button[hidden] {
+  display: none;
+}
+
+#rank-button:hover {
+  background: #fff3d6;
+}
+
+#rank-button img {
+  width: 30px;
+  height: 30px;
+}
+
+#rank-button kbd {
+  padding: 1px 7px;
+  border: 2px solid #8a5a2b;
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+}
+
+#map-button img {
+  width: 38px;
+  height: 38px;
+  margin: -4px 0;
+}
+
+#ranking {
+  background: rgba(10, 30, 45, 0.82);
+  z-index: 6;
+}
+
+#rank-card {
+  position: relative;
+  width: min(96vw, 980px);
+  max-height: calc(100vh - 28px);
+  overflow-y: auto;
+  padding: 18px 22px 20px;
+}
+
+#rank-card h2 {
+  margin: 0 0 6px;
+  font-size: 26px;
+}
+
+#rank-threat {
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #8c1f14;
+}
+
+#rank-card table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+#rank-card th {
+  padding: 4px 8px;
+  border-bottom: 2px solid #8a5a2b;
+  font-size: 14px;
+}
+
+#rank-card td {
+  padding: 7px 8px;
+  border-bottom: 1px solid #e2c99a;
+  font-size: 16px;
+}
+
+#rank-card tr.self td {
+  background: #fff3a6;
+}
+
+#rank-card .rank-name {
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+}
+
+#rank-card .rank-name img {
+  height: 26px;
+  margin-right: 8px;
+  vertical-align: -7px;
+}
+
+#rank-card .rank-fame {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+#rank-card .rank-deeds {
+  font-size: 14px;
+  text-align: left;
+}
+
+/* Gouverneur: Ansehen, Kaperbrief, Begnadigung */
+#port-governor {
+  max-height: 80%;
+  overflow-y: auto;
+}
+
+.reputation {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 10px 0 4px;
+  font-size: 15px;
+  text-align: left;
+}
+
+.reputation .bar {
+  position: relative;
+  height: 14px;
+  border: 2px solid #8a5a2b;
+  border-radius: 7px;
+  background: linear-gradient(90deg, #e9b3a9 0 50%, #cfe8c4 50% 100%);
+}
+
+.reputation .bar i {
+  position: absolute;
+  top: -5px;
+  width: 6px;
+  height: 20px;
+  margin-left: -3px;
+  border: 2px solid #3b2a1a;
+  border-radius: 3px;
+  background: #fff3a6;
+}
+
+.reputation .bad {
+  font-weight: 700;
+  color: #a12514;
+}
+
+.reputation .good {
+  font-weight: 700;
+  color: #1f6e3a;
+}
+
+/* Szenenbild hochkant (Kaperbriefe): Bild links, Text rechts */
+#scene-image[hidden] {
+  display: none;
+}
+
+#scene-card.portrait {
+  /* Feste Höhe, an der sich das Bild ausrichtet. Sonst schaukeln sich Bild und Text gegenseitig hoch. */
+  --scene-height: min(calc(100vh - 36px), 900px);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: min(96vw, 1040px);
+  height: var(--scene-height);
+  aspect-ratio: auto;
+  background: #f3deb0;
+}
+
+#scene-card.portrait #scene-image {
+  grid-row: 1 / 4;
+  width: auto;
+  height: var(--scene-height);
+  max-width: 58vw;
+  object-fit: cover;
+  border-right: 4px solid #8a5a2b;
+}
+
+#scene-card.portrait #scene-title,
+#scene-card.portrait #scene-foot {
+  position: static;
+  transform: none;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+#scene-card.portrait #scene-title {
+  grid-column: 2;
+  grid-row: 1;
+  margin: 24px 18px 0;
+  white-space: normal;
+  font-size: clamp(22px, 2.6vw, 32px);
+}
+
+#scene-card.portrait #scene-foot {
+  grid-column: 2;
+  grid-row: 3;
+  flex-direction: column;
+  align-items: stretch;
+  margin: 0 6px 14px;
+}
+
+/* Steckbrief des bösen Piraten über der Rangliste */
+#rank-wanted {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border: 2px solid #8c1f14;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.35);
+  text-align: left;
+}
+
+#rank-wanted img {
+  flex: none;
+  height: 96px;
+  border: 2px solid #3b2a1a;
+  border-radius: 6px;
+}
+
+#rank-wanted #rank-threat {
+  margin: 0;
 }

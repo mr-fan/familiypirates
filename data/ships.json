@@ -127,6 +127,23 @@
     "reloadSeconds": 4,
     "crew": 14
   },
+  "schreckensschiff": {
+    "name": "Schreckensschiff",
+    "model": "piratenkoenig",
+    "radius": 40,
+    "maxSpeed": 80,
+    "acceleration": 40,
+    "deceleration": 80,
+    "turnRate": 0.9,
+    "minTurnFactor": 0.5,
+    "sailSpeedFactors": [0, 0.5, 1],
+    "groundingDrag": 320,
+    "cargoCapacity": 0,
+    "hull": 180,
+    "cannons": 4,
+    "reloadSeconds": 4,
+    "crew": 30
+  },
   "schatzgaleone": {
     "name": "Schatzgaleone",
     "model": "schatzgaleone",

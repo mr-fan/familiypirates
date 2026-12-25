@@ -32,6 +32,7 @@ export function buildPorts(ports: Record<string, PortData>, world: World): PortI
       info: port.info,
       view: port.view,
       governor: port.governor,
+      letters: port.letters,
       fort: { x: fx, y: fy },
       dock: { x: dx * world.tileSize, y: dy * world.tileSize },
       prices: Object.fromEntries(Object.entries(port.prices).map(([good, p]) => [good, { ...p }])),

@@ -1,30 +1,52 @@
 // Szenenbilder: ein großes Bild mit kurzem Text, wenn etwas Besonderes
-// passiert ist (Schatz gefunden, Verwandte gerettet). Alles ist überspringbar.
-// Das Spiel läuft auf dem Server weiter, deshalb schützt er das Schiff so lange.
+// passiert ist (Schatz gefunden, Schatzflotte gesichtet, Kaperbrief erhalten).
+// Alles ist überspringbar. Das Spiel läuft auf dem Server weiter, deshalb
+// schützt er das Schiff so lange.
 
-import type { SceneMsg } from '../../shared/protocol.ts';
+import type { ScenePicture } from '../../shared/protocol.ts';
 import type { Session } from './session.ts';
 import { element } from './ui.ts';
+
+export interface Scene {
+  picture: ScenePicture;
+  title: string;
+  text: string;
+}
+
+/**
+ * Bilder, die schon ein eigenes Spruchband tragen. Dort entfällt die Tafel mit
+ * der Überschrift, und der Text steht auf der anderen Seite des Bildes.
+ */
+const OWN_BANNER: Partial<Record<ScenePicture, 'top' | 'bottom'>> = {
+  schatzflotte: 'top',
+  piratenangriff: 'bottom',
+  sieg: 'bottom',
+};
 
 export class ScenePanel {
   private readonly panel = element<HTMLDivElement>('scene');
   private readonly card = element<HTMLDivElement>('scene-card');
+  private readonly image = element<HTMLImageElement>('scene-image');
   private readonly title = element<HTMLHeadingElement>('scene-title');
-  private readonly text = element<HTMLParagraphElement>('scene-text');
+  private readonly text = element<HTMLSpanElement>('scene-text');
+  private readonly lead = element<HTMLElement>('scene-lead');
   /** Kommen mehrere Szenen kurz nacheinander, warten sie hier. */
-  private readonly waiting: SceneMsg[] = [];
+  private readonly waiting: Scene[] = [];
   private open = false;
 
   constructor(session: Session) {
-    session.onScene = (scene) => {
-      this.waiting.push(scene);
-      if (!this.open) this.next();
-    };
+    session.onScene = (scene) => this.show(scene);
     element<HTMLButtonElement>('scene-next').addEventListener('click', () => this.next());
   }
 
   get isOpen(): boolean {
     return this.open;
+  }
+
+  /** Zeigt eine Szene. Läuft schon eine, kommt sie danach. */
+  show(scene: Scene): void {
+    this.waiting.push(scene);
+    if (!this.open) this.next();
   }
 
   /** Zeigt die nächste Szene oder schließt das Bild. */
@@ -33,8 +55,19 @@ export class ScenePanel {
     this.open = scene !== undefined;
     this.panel.hidden = !scene;
     if (!scene) return;
-    this.card.style.backgroundImage = `url("assets/szenen/${scene.picture}.jpg")`;
+    const picture = `assets/szenen/${scene.picture}.jpg`;
+    // Kaperbriefe und der Steckbrief sind hochkant: Das Bild steht links, der Text daneben.
+    const portrait = scene.picture.startsWith('kaperbrief_') || scene.picture === 'blackbeard';
+    this.card.classList.toggle('portrait', portrait);
+    this.card.style.backgroundImage = portrait ? 'none' : `url("${picture}")`;
+    this.image.hidden = !portrait;
+    if (portrait) this.image.src = picture;
+    const banner = OWN_BANNER[scene.picture];
+    this.card.classList.toggle('own-banner', banner !== undefined);
+    this.card.classList.toggle('text-on-top', banner === 'bottom');
     this.title.textContent = scene.title;
+    // Ohne eigene Tafel steht die Überschrift fett vor dem Text.
+    this.lead.textContent = banner ? `${scene.title} ` : '';
     this.text.textContent = scene.text;
   }
 }

@@ -19,6 +19,7 @@ import { createMapLayers, createWaterTexture } from '../mapArt.ts';
 import type { MapPanel } from '../mapPanel.ts';
 import type { ScenePanel } from '../scenePanel.ts';
 import type { PortPanel } from '../portPanel.ts';
+import type { RankPanel } from '../rankPanel.ts';
 import { buildScenery, pier, type Prop } from '../scenery.ts';
 import type { Session } from '../session.ts';
 import { EXTRA_SHIPS, KENNEY_SHIPS, NATION_SHIPS, WRECK, colorOf, damageState, playerColorName, shipFrame } from '../shipArt.ts';
@@ -92,6 +93,7 @@ export class SeaScene extends Phaser.Scene {
   private readonly bay: BayPanel;
   private readonly map: MapPanel;
   private readonly scenes: ScenePanel;
+  private readonly rank: RankPanel;
   private readonly ships = new Map<number, ShipView>();
   /** Flaschenpost im Meer und das Kreuz am Schatzort. Wird neu aufgebaut, wenn sich etwas ändert. */
   private questObjects: Phaser.GameObjects.GameObject[] = [];
@@ -124,13 +126,14 @@ export class SeaScene extends Phaser.Scene {
   private shownRosterVersion = -1;
   private shownStatus = '';
 
-  constructor(session: Session, trade: PortPanel, bay: BayPanel, map: MapPanel, scenes: ScenePanel) {
+  constructor(session: Session, trade: PortPanel, bay: BayPanel, map: MapPanel, scenes: ScenePanel, rank: RankPanel) {
     super('sea');
     this.session = session;
     this.trade = trade;
     this.bay = bay;
     this.map = map;
     this.scenes = scenes;
+    this.rank = rank;
   }
 
   preload(): void {
@@ -318,12 +321,16 @@ export class SeaScene extends Phaser.Scene {
         case 'KeyK':
           this.map.toggle();
           break;
+        case 'KeyR':
+          this.rank.toggle();
+          break;
         case 'Enter':
           if (this.scenes.isOpen) this.scenes.next();
           break;
         case 'Escape':
           if (this.scenes.isOpen) this.scenes.next();
           else if (this.map.isOpen) this.map.close();
+          else if (this.rank.isOpen) this.rank.close();
           else {
             this.trade.back();
             this.bay.back();
@@ -335,6 +342,7 @@ export class SeaScene extends Phaser.Scene {
           this.trade.close();
           this.bay.close();
           this.map.close();
+          this.rank.close();
           this.session.changeSails(1);
           break;
         case 'ArrowDown':
@@ -486,6 +494,17 @@ export class SeaScene extends Phaser.Scene {
           .setScale(0.58)
           .setDepth(DEPTH_PROPS + (plotY + 1) / 1_000_000);
         this.bayObjects.push(tower);
+      }
+
+      // Nach einem Überfall des bösen Piraten: Trümmer und Rauch, bis aufgeräumt ist.
+      if (bay.ruins) {
+        const rubble = this.add
+          .image(plotX + ts * 0.3, plotY + 14, 'gebaeude', 'truemmer_klein')
+          .setScale(0.8)
+          .setDepth(DEPTH_PROPS + (plotY + 3) / 1_000_000);
+        const smoke = this.add.sprite(plotX + ts * 0.3, plotY - 26, 'effekte', 'rauch_1').setDepth(DEPTH_PROPS + 1);
+        smoke.play({ key: 'rauch', repeat: -1 });
+        this.bayObjects.push(rubble, smoke);
       }
 
       // Flagge in der Farbe des Besitzers.
@@ -751,7 +770,7 @@ export class SeaScene extends Phaser.Scene {
       this.add.text(
         0,
         0,
-        'Ruder: ← → oder A D     Segel: ↑ ↓ oder W S     Feuern: Q links, E rechts, Leertaste beide     An Land gehen: H     Schatzkarte: K',
+        'Ruder: ← → oder A D     Segel: ↑ ↓ oder W S     Feuern: Q links, E rechts, Leertaste beide     An Land gehen: H     Schatzkarte: K     Rangliste: R',
         { ...TEXT_STYLE, fontSize: '15px', strokeThickness: 3 },
       ),
     ).setOrigin(0.5, 1);
@@ -807,7 +826,7 @@ export class SeaScene extends Phaser.Scene {
     this.playersDots.setPosition(MARGIN, MARGIN);
     this.statusText.setPosition(MARGIN, height - MARGIN);
     this.wantedText.setPosition(MARGIN, height - MARGIN - 190);
-    const showHelp = width >= 1400;
+    const showHelp = width >= 1560;
     this.helpText.setPosition(width / 2, height - MARGIN).setVisible(showHelp);
     const reloadY = height - MARGIN - (showHelp ? 30 : 4);
     this.reloadBars.setPosition(width / 2, reloadY);
@@ -879,6 +898,14 @@ export class SeaScene extends Phaser.Scene {
       this.mapDots.lineStyle(4, 0xffffff, 1).lineBetween(x - 5, y - 5, x + 5, y + 5).lineBetween(x - 5, y + 5, x + 5, y - 5);
       this.mapDots.lineStyle(2.4, 0xd0261e, 1).lineBetween(x - 5, y - 5, x + 5, y + 5).lineBetween(x - 5, y + 5, x + 5, y - 5);
     }
+    // Der böse Pirat: sein Ziel blinkt rot, er selbst ist ein schwarzer Punkt mit rotem Rand.
+    const boss = this.session.boss;
+    if (boss.target && (boss.state === 'sailing' || boss.state === 'raiding')) {
+      const x = boss.target.x * this.mapScale;
+      const y = boss.target.y * this.mapScale;
+      const pulse = 0.5 + 0.5 * Math.sin(this.time.now / 180);
+      this.mapDots.lineStyle(2.5, 0xd0261e, 0.4 + 0.6 * pulse).strokeCircle(x, y, 6 + 3 * pulse);
+    }
     const galleonId = this.session.quests.fleet?.galleonId ?? -1;
     for (const state of states) {
       const info = this.session.ships.get(state.id);
@@ -886,6 +913,11 @@ export class SeaScene extends Phaser.Scene {
       const own = state.id === this.session.selfId;
       const x = state.x * this.mapScale;
       const y = state.y * this.mapScale;
+      if (state.id === boss.shipId) {
+        this.mapDots.fillStyle(0xd0261e, 1).fillCircle(x, y, 5.5);
+        this.mapDots.fillStyle(0x1b1b1b, 1).fillCircle(x, y, 3.8);
+        continue;
+      }
       if (state.id === galleonId) {
         // Die Schatzgaleone: ein goldener Punkt, den man nicht übersieht.
         this.mapDots.fillStyle(0x6b4420, 1).fillCircle(x, y, 5.5);

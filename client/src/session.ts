@@ -5,7 +5,9 @@ import {
   PROTOCOL_VERSION,
   nameKey,
   type BayInfo,
+  type BossInfo,
   type BuildOption,
+  type DiplomacyInfo,
   type ClientMsg,
   type FireSide,
   type FxMsg,
@@ -14,6 +16,7 @@ import {
   type PortInfo,
   type PortPrice,
   type QuestsInfo,
+  type RankEntry,
   type Rudder,
   type SceneMsg,
   type Sails,
@@ -93,7 +96,27 @@ export class Session {
     storage: {},
     storageCapacity: 0,
     map: { hints: [], target: null },
+    reputation: { england: 0, spanien: 0, frankreich: 0, holland: 0 },
+    letters: [],
   };
+  /** Nationen, ihre Feinde und was Kaperbrief und Begnadigung kosten. */
+  diplomacy: DiplomacyInfo = { nations: [], letterPrice: 0, pardonGoldPerPoint: 0, bounty: 0 };
+  /** Der böse Pirat. bossAt: wann (eigene Uhr) die letzte Meldung über ihn kam. */
+  boss: BossInfo = {
+    name: '',
+    level: 0,
+    maxLevel: 0,
+    state: 'quiet',
+    final: false,
+    shipId: 0,
+    target: null,
+    secondsLeft: 0,
+    closedPorts: [],
+    ruinedBays: [],
+    waitsFor: null,
+  };
+  bossAt = 0;
+  ranking: RankEntry[] = [];
   /** Die gemeinsamen Aufgaben: Schatzkarte, gesuchte Ware, Schatzflotte, Gerüchte. */
   quests: QuestsInfo = {
     hunt: null,
@@ -123,8 +146,10 @@ export class Session {
     you: (() => void)[];
     island: (() => void)[];
     quests: (() => void)[];
+    boss: (() => void)[];
+    ranking: (() => void)[];
     failed: ((text: string) => void)[];
-  } = { you: [], island: [], quests: [], failed: [] };
+  } = { you: [], island: [], quests: [], boss: [], ranking: [], failed: [] };
   /** Wird aufgerufen, wenn der Server ein Szenenbild zeigen lässt (z. B. Schatz gefunden). */
   onScene: (scene: SceneMsg) => void = () => {};
   /** Bis wann (eigene Uhr) die linke und rechte Breitseite nachladen, und wie lange das dauert. */
@@ -156,6 +181,24 @@ export class Session {
   /** Meldet sich, wenn sich bei Schatzkarte, Gerüchten oder Schatzflotte etwas getan hat. */
   onQuests(listener: () => void): void {
     this.listeners.quests.push(listener);
+  }
+
+  /** Meldet sich, wenn sich beim bösen Piraten etwas getan hat. */
+  onBoss(listener: () => void): void {
+    this.listeners.boss.push(listener);
+  }
+
+  /** Meldet sich, wenn sich die Rangliste geändert hat. */
+  onRanking(listener: () => void): void {
+    this.listeners.ranking.push(listener);
+  }
+
+  buyLetter(): void {
+    if (this.phase === 'playing') this.send({ type: 'buyLetter' });
+  }
+
+  pardon(): void {
+    if (this.phase === 'playing') this.send({ type: 'pardon' });
   }
 
   /** Der Preis, der in diesem Hafen gerade gilt: Eine gesuchte Ware bringt mehr. */
@@ -323,6 +366,10 @@ export class Session {
         this.island = msg.island;
         this.quests = msg.quests;
         this.questsVersion++;
+        this.diplomacy = msg.diplomacy;
+        this.boss = msg.boss;
+        this.bossAt = performance.now();
+        this.ranking = msg.ranking;
         this.you = msg.you;
         this.setShips(msg.ships);
         const stepMs = 1000 / msg.tickRate;
@@ -342,8 +389,19 @@ export class Session {
         this.events.onNotice(null, false);
         for (const listener of this.listeners.you) listener();
         for (const listener of this.listeners.quests) listener();
+        for (const listener of this.listeners.boss) listener();
+        for (const listener of this.listeners.ranking) listener();
         break;
       }
+      case 'boss':
+        this.boss = msg.boss;
+        this.bossAt = performance.now();
+        for (const listener of this.listeners.boss) listener();
+        break;
+      case 'ranking':
+        this.ranking = msg.ranking;
+        for (const listener of this.listeners.ranking) listener();
+        break;
       case 'quests':
         this.quests = msg.quests;
         this.questsVersion++;

@@ -20,7 +20,10 @@
       </form>
     </div>
 
-    <div id="toasts" aria-live="polite"></div>
+    <div id="toasts" aria-live="polite">
+      <!-- Der böse Pirat ist unterwegs: bleibt stehen, solange die Gefahr anhält. -->
+      <div id="boss-banner" hidden></div>
+    </div>
 
     <div id="port-hint" class="hint" hidden>
       <button id="port-hint-button" type="button"></button>
@@ -33,8 +36,13 @@
     </div>
 
     <!-- Knopf am Bildrand: öffnet die Schatzkarte -->
+    <button id="rank-button" type="button" hidden>
+      <img src="assets/piratenspiel/einzeln/PNG/symbole/symbol_ruhm.png" alt="" />
+      <span>Rangliste</span>
+      <kbd>R</kbd>
+    </button>
     <button id="map-button" type="button" hidden>
-      <img src="assets/piratenspiel/einzeln/PNG/symbole/symbol_karte.png" alt="" />
+      <img src="assets/symbole/schatzkarte.webp" alt="" />
       <span id="map-button-label">Schatzkarte</span>
       <kbd>K</kbd>
     </button>
@@ -109,9 +117,9 @@
 
         <div id="port-governor" class="parchment port-text" hidden>
           <button class="panel-close" type="button" data-close="audience" aria-label="Schließen">×</button>
-          <h3>Empfang beim Gouverneur</h3>
+          <h3 id="governor-title">Empfang beim Gouverneur</h3>
           <p id="governor-text"></p>
-          <p class="later">Später bekommst du hier Aufträge und erfährst, wie du bei dieser Nation angesehen bist.</p>
+          <div id="governor-box"></div>
         </div>
       </div>
     </div>
@@ -149,12 +157,41 @@
       </div>
     </div>
 
+    <!-- Rangliste nach Ruhm -->
+    <div id="ranking" class="overlay" hidden>
+      <div id="rank-card" class="parchment">
+        <button id="rank-close" class="panel-close" type="button" aria-label="Schließen">×</button>
+        <h2>Rangliste der Piratenbande</h2>
+        <div id="rank-wanted">
+          <img src="assets/szenen/blackbeard.jpg" alt="" />
+          <p id="rank-threat"></p>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th></th>
+              <th>Kapitän</th>
+              <th>Ruhm</th>
+              <th>Beute</th>
+              <th>Taten</th>
+              <th>Bucht</th>
+              <th>Insel</th>
+              <th>Was er geschafft hat</th>
+            </tr>
+          </thead>
+          <tbody id="rank-rows"></tbody>
+        </table>
+        <p class="later">Ruhm gibt es für Beute, versenkte Piraten, Schätze, gerettete Verwandte, die Schatzgaleone, den Ausbau der Bucht und Beiträge zur Pirateninsel.</p>
+      </div>
+    </div>
+
     <!-- Szenenbild bei besonderen Ereignissen -->
     <div id="scene" class="overlay" hidden>
       <div id="scene-card">
+        <img id="scene-image" alt="" hidden />
         <h2 id="scene-title" class="parchment"></h2>
         <div id="scene-foot" class="parchment">
-          <p id="scene-text"></p>
+          <p><strong id="scene-lead"></strong><span id="scene-text"></span></p>
           <button id="scene-next" type="button">Weiter</button>
         </div>
       </div>

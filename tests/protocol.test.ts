@@ -64,6 +64,8 @@ describe('parseClientMsg', () => {
   it('nimmt die Nachrichten zur Schatzkarte an und übernimmt nichts Zusätzliches', () => {
     expect(parseClientMsg('{"type":"buyPiece","gold":0}')).toEqual({ type: 'buyPiece' });
     expect(parseClientMsg('{"type":"dig","x":5,"y":7}')).toEqual({ type: 'dig' });
+    expect(parseClientMsg('{"type":"buyLetter","nation":"spanien"}')).toEqual({ type: 'buyLetter' });
+    expect(parseClientMsg('{"type":"pardon","gold":0}')).toEqual({ type: 'pardon' });
     expect(parseClientMsg('{"type":"sellPiece","piece":2,"to":4}')).toEqual({ type: 'sellPiece', piece: 2 });
     expect(parseClientMsg('{"type":"givePiece","piece":0,"to":3}')).toEqual({ type: 'givePiece', piece: 0, to: 3 });
   });

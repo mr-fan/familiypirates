@@ -44,8 +44,9 @@ Wer in einem Hafen anlegt, sieht zuerst ein Bild der Stadt, passend zur Nation (
 | Taverne | Gerüchte, Kartenteile kaufen und verkaufen | 5 (gebaut) |
 | Empfang beim Gouverneur | Der Gouverneur lässt ausrichten, welche Ware seine Stadt gerade sucht | 5 (gebaut) |
 | Piratenkönig und Piratenkönigin | Im Piratennest statt des Gouverneurs: die Aufgaben der Bande (Schatzkarte, Schatzflotte, Festung) | 5 (gebaut) |
-| Empfang beim Gouverneur | Aufträge, Kaperbriefe, Ansehen bei der Nation | 6 |
-| Piratenkönig und Piratenkönigin | Statusereignisse | 6 |
+| Empfang beim Gouverneur | Ansehen bei den Nationen, Kaperbrief, Begnadigung | 6 (gebaut) |
+| Piratenkönig und Piratenkönigin | Im Piratennest stellt ein Gesandter Kaperbriefe von Frankreich aus | 6 (gebaut) |
+| Empfang beim Gouverneur | Eigene Aufträge über den Kaperbrief hinaus | offen |
 
 In jedem Bild sitzen Schilder auf den passenden Stellen (z. B. Werft am großen Schiff, Handel am Handelsposten). Die Tafeln mit den Formularen klappen erst nach einem Klick auf das Schild auf, damit die Bilder nicht verdeckt sind und man nur öffnet, was man braucht. Das gilt auch für die eigene Bucht (Gebäude bauen, Lager).
 
@@ -78,7 +79,17 @@ So ist es in Etappe 5 gebaut (alles **[Vorschlag]**, die Werte stehen in `data/e
 - Handelsschiffe greifen nie an. Sie wehren sich nur eine Weile gegen den, der sie beschossen hat. (Erkenntnis aus dem Test von Etappe 3.)
 - Patrouillen jagen einen Spieler nur, wenn sie seinen Angriff auf ein Handelsschiff oder eine Patrouille in ihrer Sichtweite gesehen haben. Ohne Zeugen bleibt ein Angriff ohne Folgen. (Erkenntnis aus dem Test von Etappe 3.)
 - Schwierigkeit: Die Zahl der Patrouillen je Hafen steht in `data/npcs.json` (`count`). Mehr Patrouillen machen das Kapern schwerer.
-- **Kaperbriefe und Ansehen [für später, Etappe 6]:** Jeder Spieler hat bei jeder Nation ein Ansehen. Ist es im Minus, greifen deren Patrouillen sofort an. Ist es im Plus, lassen sie ihn in Ruhe. Kaperbriefe der Nationen bestimmen, wen man angreifen darf, ohne Ansehen zu verlieren.
+- **Kaperbriefe und Ansehen:** Jeder Spieler hat bei jeder Nation ein Ansehen. Ist es im Minus, greifen deren Patrouillen sofort an. Ist es im Plus, lassen sie ihn in Ruhe. Kaperbriefe der Nationen bestimmen, wen man angreifen darf, ohne Ansehen zu verlieren.
+
+So ist es in Etappe 6 gebaut (alles **[Vorschlag]**, die Werte stehen in `data/nations.json`):
+
+- Ansehen von -100 bis 100 bei England, Spanien, Frankreich und Holland, zu Beginn 0. Handelsschiffe fahren jetzt unter der Flagge des Hafens, aus dem sie auslaufen.
+- Wer ein Schiff einer Nation versenkt, verliert dort Ansehen (Handelsschiff 12, Patrouille 20, Schatzgaleone 30). Im Minus greifen die Patrouillen dieser Nation sofort an. Die Regel aus Etappe 3 gilt weiter: Wer bei einem Angriff gesehen wird, ist für eine Weile gesucht.
+- Ansehen gewinnt, wer Piraten versenkt (bei allen Nationen) und wer einer Stadt bringt, was sie dringend sucht. Beim Gouverneur kann man sich gegen Gold begnadigen lassen, dann steht das Ansehen wieder auf 0.
+- Kaperbrief: beim Gouverneur für 150 Gold, wenn das Ansehen dort nicht im Minus ist. Die Nation zahlt dann 25 Gold Prisengeld für jedes versenkte Schiff ihrer Feinde, und das Ansehen bei ihr steigt. Bei der Nation des versenkten Schiffs sinkt es trotzdem. Fällt das Ansehen beim Aussteller ins Minus, ist der Brief weg. Wer für eine Nation fährt, bekommt keinen Brief ihrer Feinde.
+- Wer mit wem im Krieg liegt, folgt dem Spanischen Erbfolgekrieg (1701 bis 1714): England und Holland gegen Frankreich und Spanien.
+- Briefe gibt es in Port Royal (England), Santiago de Cuba (Spanien) und auf Tortuga (Frankreich, dort durch einen Gesandten: Die französischen Gouverneure von Tortuga stellten den Bukanieren im 17. Jahrhundert Kaperbriefe aus). Der holländische Kaperbrief liegt als Bild bereit, bis die Karte einen holländischen Hafen hat.
+- Noch nicht gebaut: Ansehen, das mehr bringt als Ruhe vor den Patrouillen (z. B. bessere Preise), und eigene Aufträge vom Gouverneur.
 - Beute von einem versenkten Computerschiff wird gleichmäßig unter allen Spielern geteilt, die getroffen haben. Ein Rest kommt in die Kasse der Pirateninsel („Beutekasse“).
 - Wer versenkt wird, verliert die halbe Ladung, behält sein Gold und startet repariert im nächsten Hafen. **[Vorschlag]**
 
@@ -124,6 +135,21 @@ Stand nach dem Zwischenschritt vor Etappe 5:
 - Zieht über die Karte, wird mit der Zeit stärker und greift Häfen und Basen an.
 - Der Endkampf ist nur gemeinsam zu schaffen.
 
+So ist es in Etappe 6 gebaut (alles **[Vorschlag]**, die Werte stehen in `data/campaign.json`):
+
+- Der böse Pirat ist Blackbeard (Entscheidung des Projektinhabers, der Name steht in der Datei). Geschichtlich: Edward Teach, genannt Blackbeard, machte von 1716 bis 1718 die Karibik und die Küste Nordamerikas unsicher. Er fährt das Schiff mit den schwarzen Segeln aus dem Grafikpaket.
+- Er kommt erst, wenn es etwas zu verteidigen gibt (Wunsch des Projektinhabers): Ein Kapitän an Bord muss seine Bucht zur Burg ausgebaut haben, also Mauer und Turm besitzen. Nur Burgen sind Ziele, nie eine Bucht ohne Mauer und Turm. Solange niemand eine Burg hat, läuft seine Zeit nicht.
+- Auch der große Angriff wartet: Er kommt erst, wenn die Festung auf der Pirateninsel mindestens Stufe 1 hat. Bis dahin überfällt er weiter Burgen und Häfen, wird aber nicht stärker.
+- Er taucht immer wieder auf, zum ersten Mal zehn Minuten, nachdem die erste Burg steht, und nimmt Kurs auf ein Ziel: die Burg eines Kapitäns, der gerade spielt, oder einen Hafen. Alle bekommen eine Meldung, oben steht ein roter Streifen, auf der Seekarte blinkt das Ziel.
+- Vor dem Ziel beschießt er es eine Weile (45 Sekunden). Wer ihn in dieser Zeit versenkt, hat den Überfall abgewehrt und bekommt Beute und Ruhm. Die Türme der Bucht und die Patrouille des Hafens helfen mit.
+- Schafft es niemand, plündert er: In einer Bucht nimmt er die Hälfte der Waren aus dem Lager, in einem Hafen bleibt der Handelsposten vier Minuten geschlossen. Gold und Gebäude sind nie in Gefahr. An der Bucht liegen danach eine Weile Trümmer.
+- Die Mauer bekommt damit ihre Wirkung: Jede Stufe gibt 15 Sekunden mehr Zeit zum Verteidigen und senkt den Verlust (mit Stufe 3 bleibt fast alles im Lager).
+- Mit jedem Auftritt wird er stärker (mehr Rumpf, Begleiter), und mit jedem weiteren Kapitän im Spiel ebenfalls. Nach drei Überfällen kommt der große Angriff auf die Pirateninsel.
+- Endkampf vor Tortuga: Die Festung der Piratenbande hält je Ausbaustufe eine Minute länger stand und schießt mit einer Kanone je Stufe zurück. Sinkt er dort, haben alle gewonnen: Siegerbild für alle, und er kommt nicht wieder. Fällt die Festung, geht die Hälfte dessen verloren, was für die nächste Stufe schon eingezahlt war. Fertige Stufen bleiben. Er versucht es dann nach einer Pause erneut.
+- Wer nicht im Spiel ist, verliert nichts: Seine Bucht ist kein Ziel, und seine Zeit läuft nicht weiter, solange niemand spielt.
+- Szenenbilder: Bei seinem ersten Auftritt sehen alle seinen Steckbrief (`blackbeard.jpg`, hochkant), bei jedem weiteren das Bild „Piratenangriff“ (`piratenangriff.jpg`). Wird er versenkt, sehen alle das Siegerbild (`sieg.jpg`): nach einem abgewehrten Überfall und beim endgültigen Sieg. Der Steckbrief hängt auch über der Rangliste.
+- Noch nicht gebaut: 3D-Sequenzen (es gibt weder 3D-Modelle noch eine 3D-Anzeige im Projekt).
+
 ### Basen
 - **Eigene Bucht:** Jeder baut seine eigene aus, etwa Steg, Mauer, Türme mit Kanonen, Werft (bessere Schiffe) und Taverne (mehr Crew).
 - **Gemeinsame Pirateninsel:** Alle zahlen Gold, Holz und Kanonen ein. Nur sie schützt gegen den großen Angriff des bösen Piraten. Die Beiträge sind für alle sichtbar. **[Vorschlag]**
@@ -162,6 +188,11 @@ Stand nach dem Zwischenschritt vor Etappe 5:
 ### Spielende **[Vorschlag]**
 - Wird der böse Pirat besiegt, gewinnen alle.
 - Zusätzlich gibt es eine Rangliste nach Ruhm: Beute, Basis, Beiträge zur Insel, gefundene Verwandte.
+
+So ist es in Etappe 6 gebaut: Die Rangliste (Taste `R`) zählt Ruhm aus Beute, Taten (versenkte Piraten, Schätze, gerettete Verwandte, Schatzgaleonen, Siege über den bösen Piraten), dem Ausbau der Bucht und den Beiträgen zur Pirateninsel. Die Gewichte stehen in `data/campaign.json` unter `fame`. Nach dem Sieg läuft das Spiel als freies Spiel weiter. Ein neues Spiel beginnt, wenn man den Spielstand löscht.
+
+### Einstellungsmenü **[für später]**
+Am Ende kommt ein Einstellungsmenü dazu. Das Symbol dafür (Steuerrad) liegt schon bereit: `client/public/assets/symbole/einstellungen.webp`.
 
 ## 3. Technik
 
@@ -221,7 +252,7 @@ tests/
 - Für 3D-Sequenzen: Kenney Pirate Kit (3D-Modelle, CC0), https://kenney.nl/assets/pirate-kit
 - Eigene Ergänzung `Piratenspiel-Assets` im gleichen Stil: Landschaften, Schatzorte, Schiffe, Gebäude mit Ausbaustufen, Symbole, Oberfläche und animierte Effekte. Liegt entpackt in `client/public/assets/piratenspiel/`, die `LIESMICH.md` darin beachten. Zuordnung der Ausbaustufen in `ausbau.json`, Animationen in `animationen.json`. Getestet mit Phaser 4.3.0.
 - Aus dem Paket werden bisher benutzt: Schiffe, Gebäude, Landschaftsflächen, Bäume und Berge, Stege und Kais, Flaggen, Windrose, Warensymbole und die Animationen für Kielwasser, Mündungsfeuer, Treffer, Einschlag, Explosion, Untergang und Feuer. Seit Etappe 5 auch Landmarken, Flaschenpost, Kartenteile, Schatzkreuz und Truhe. Noch nicht benutzt: Ereignisse auf See (Strudel, Krake, Treibgut), Wege, Tafeln und Knöpfe.
-- Szenenbilder: eigene Grafiken im Format 16:9 in `client/public/assets/szenen/`, vom Projektinhaber bereitgestellt. Vorhanden: Startbild, Stadtbilder der Nationen, Piratennest, Hafen, Taverne, Empfang beim Gouverneur, Piratenbucht, Piratenkönig, Schatzsuche, Verwandte gefunden (weiblich und männlich). Schaltflächen und Aktionen legt das Spiel als eigene Ebene über das Bild.
+- Szenenbilder: eigene Grafiken im Format 16:9 in `client/public/assets/szenen/`, vom Projektinhaber bereitgestellt. Vorhanden: Startbild, Stadtbilder der Nationen, Piratennest, Hafen, Taverne, Empfang beim Gouverneur, Piratenbucht, Piratenkönig, Schatzsuche, Verwandte gefunden (weiblich und männlich), Schatzgaleone, Piratenangriff, dazu hochkant der Steckbrief von Blackbeard und je ein Kaperbrief für England, Spanien, Frankreich und Holland. Eigene Symbole (Schatzkarte, Einstellungen) liegen in `client/public/assets/symbole/`. Schaltflächen und Aktionen legt das Spiel als eigene Ebene über das Bild.
 
 ### Ton **[Vorschlag]**
 
@@ -259,6 +290,8 @@ Gebaut: Schatzkarte in drei Teilen mit Schatzorten und Graben, Hilferuf verschol
 
 ### Etappe 6: Der böse Pirat
 Wachsende Bedrohung, Angriffe auf Basen, Endkampf, Rangliste, 3D-Sequenzen.
+
+Gebaut: Blackbeard mit Überfällen auf Buchten und Häfen, Endkampf vor der Pirateninsel, Rangliste, Ansehen und Kaperbriefe, Szenenbild für die Schatzflotte. Nicht gebaut: 3D-Sequenzen. Offen für danach: Einstellungsmenü, Ton, eigene Aufträge vom Gouverneur, mehr Häfen (auch ein holländischer).
 
 ## 6. Offene Fragen
 
