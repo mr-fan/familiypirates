@@ -1555,3 +1555,463 @@ tr.wanted td.good::after {
   font: inherit;
   font-size: 13px;
 }
+
+/* ------------------------------------------------------------------------- */
+/* Einstellungsmenü                                                           */
+/* ------------------------------------------------------------------------- */
+
+#menu-button {
+  position: fixed;
+  right: 14px;
+  bottom: 164px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 8px;
+  border: 3px solid #8a5a2b;
+  border-radius: 12px;
+  background: rgba(251, 233, 198, 0.95);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  color: #3b2a1a;
+  cursor: pointer;
+}
+
+#menu-button[hidden] {
+  display: none;
+}
+
+#menu-button:hover {
+  background: #fff3d6;
+}
+
+#menu-button img {
+  width: 34px;
+  height: 34px;
+  margin: -3px 0;
+}
+
+#menu-button kbd {
+  padding: 1px 7px;
+  border: 2px solid #8a5a2b;
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+}
+
+#settings {
+  background: rgba(10, 30, 45, 0.82);
+  z-index: 12;
+}
+
+#settings-card {
+  position: relative;
+  width: min(96vw, 900px);
+  height: min(calc(100vh - 28px), 760px);
+  display: flex;
+  flex-direction: column;
+  padding: 16px 22px 18px;
+  text-align: left;
+}
+
+#settings-card h2 {
+  margin: 0 0 10px;
+  font-size: 26px;
+  text-align: center;
+}
+
+#settings-card h2 img {
+  width: 40px;
+  height: 40px;
+  margin-right: 10px;
+  vertical-align: -10px;
+}
+
+#settings-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+  border-bottom: 3px solid #8a5a2b;
+}
+
+#settings-card button {
+  padding: 7px 14px;
+  border: 2px solid #8a5a2b;
+  border-radius: 9px;
+  background: #fff8e6;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  color: #3b2a1a;
+  cursor: pointer;
+}
+
+#settings-card button:enabled:hover {
+  background: #fff3a6;
+}
+
+#settings-card button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+#settings-tabs button {
+  margin-bottom: -3px;
+  border-width: 3px;
+  border-bottom-color: #8a5a2b;
+  border-radius: 10px 10px 0 0;
+  background: #ead3a4;
+}
+
+#settings-tabs button.active {
+  border-bottom-color: #fbe9c6;
+  background: #fbe9c6;
+}
+
+#settings-card .panel-close {
+  padding: 0;
+  border-radius: 50%;
+  font-size: 20px;
+}
+
+#settings-gm {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding: 8px 12px;
+  border: 2px dashed #8a5a2b;
+  border-radius: 10px;
+  background: #fff3d6;
+  font-size: 15px;
+}
+
+#settings-gm[hidden] {
+  display: none;
+}
+
+#settings-gm.unlocked {
+  border-style: solid;
+  border-color: #3f7d3a;
+  background: #e6f2d6;
+}
+
+#settings-gm-text {
+  flex: 1;
+}
+
+#settings-pin {
+  width: 76px;
+  padding: 6px 8px;
+  border: 2px solid #8a5a2b;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 18px;
+  letter-spacing: 4px;
+  text-align: center;
+  /* Die Zahl soll nicht jeder mitlesen. */
+  -webkit-text-security: disc;
+}
+
+#settings-pin[hidden] {
+  display: none;
+}
+
+#settings-message {
+  margin: 0 0 10px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: #f8d9cf;
+  font-weight: 700;
+  color: #8c1f14;
+}
+
+#settings-body {
+  flex: 1;
+  overflow-y: auto;
+  padding-right: 6px;
+}
+
+#settings-body section {
+  margin-bottom: 16px;
+}
+
+#settings-body h3 {
+  margin: 0 0 6px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid #c9a56a;
+  font-size: 19px;
+}
+
+#settings-body p {
+  margin: 0 0 8px;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+#settings-body small {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 400;
+  line-height: 1.3;
+  color: #5c4630;
+}
+
+.set-intro {
+  font-weight: 600;
+}
+
+.set-note {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #fff3a6;
+}
+
+.set-check,
+.set-choice label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 5px 4px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.set-check:hover,
+.set-choice label:hover {
+  background: #fff3d6;
+}
+
+.set-check input,
+.set-choice input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 1px 0 0;
+  accent-color: #8a5a2b;
+}
+
+.set-check strong,
+.set-choice strong {
+  font-size: 16px;
+}
+
+.set-slider {
+  display: grid;
+  grid-template-columns: 130px 1fr 150px;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 4px;
+}
+
+.set-slider.wide {
+  grid-template-columns: minmax(200px, 1.1fr) 1fr 150px;
+}
+
+.set-slider input {
+  width: 100%;
+  accent-color: #8a5a2b;
+}
+
+.set-slider output {
+  font-weight: 700;
+  text-align: right;
+}
+
+.set-levels {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+#settings-card .set-levels button {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-width: 3px;
+  text-align: left;
+}
+
+#settings-card .set-levels button strong {
+  font-size: 18px;
+}
+
+#settings-card .set-levels button.active {
+  border-color: #3f7d3a;
+  background: #e6f2d6;
+  opacity: 1;
+}
+
+.set-captains {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 2px 12px;
+}
+
+.set-captains img {
+  height: 24px;
+}
+
+.set-facts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.set-facts div {
+  padding: 7px 10px;
+  border: 1px solid #c9a56a;
+  border-radius: 9px;
+  background: #fff8e6;
+}
+
+.set-facts strong {
+  font-size: 17px;
+}
+
+.set-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.set-table th,
+.set-table td {
+  padding: 5px 8px;
+  border-bottom: 1px solid #e2c99a;
+  text-align: left;
+  vertical-align: top;
+}
+
+.set-table thead th {
+  border-bottom: 2px solid #8a5a2b;
+  white-space: nowrap;
+}
+
+.set-table thead img {
+  height: 22px;
+  margin-right: 6px;
+  vertical-align: -5px;
+}
+
+.set-table tbody th {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.set-table .self {
+  background: #fff3a6;
+}
+
+.set-actions {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+
+.set-actions small {
+  margin-bottom: 8px;
+}
+
+.set-question {
+  padding: 14px 16px;
+  border: 3px solid #b3261e;
+  border-radius: 12px;
+  background: #fff3d6;
+}
+
+.set-question button {
+  margin: 4px 10px 0 0;
+}
+
+.set-save {
+  display: flex;
+  gap: 10px;
+}
+
+.set-save input {
+  flex: 1;
+  padding: 7px 10px;
+  border: 2px solid #8a5a2b;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 16px;
+}
+
+.set-slot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 6px;
+  border-bottom: 1px solid #e2c99a;
+}
+
+.set-slot div {
+  flex: 1;
+}
+
+.set-slot.auto strong {
+  font-weight: 600;
+  color: #5c4630;
+}
+
+/* Große Schrift (Menü, Bereich Anzeige): Meldungen, Hinweise und Fenster wachsen mit. */
+html.big-text .toast,
+html.big-text #boss-banner {
+  font-size: 21px;
+}
+
+html.big-text .hint button,
+html.big-text #dig-hint button {
+  font-size: 21px;
+}
+
+html.big-text #scene-foot p {
+  font-size: 21px;
+  line-height: 1.35;
+}
+
+html.big-text #rank-card,
+html.big-text #map-card {
+  zoom: 1.15;
+  max-height: calc((100vh - 28px) / 1.15);
+}
+
+html.big-text #settings-card {
+  zoom: 1.15;
+  width: min(calc(96vw / 1.15), 900px);
+  height: min(calc((100vh - 28px) / 1.15), 760px);
+}
+
+/* Weniger Effekte: Die Szenenbilder stehen still. */
+html.few-effects #scene-card,
+html.few-effects #scene-image {
+  animation: none !important;
+}
+
+@media (max-width: 760px) {
+  .set-facts {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .set-levels {
+    grid-template-columns: 1fr;
+  }
+
+  .set-slider,
+  .set-slider.wide {
+    grid-template-columns: 1fr 110px;
+  }
+
+  .set-slider input {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

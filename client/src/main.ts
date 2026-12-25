@@ -7,6 +7,8 @@ import { Session, loadLastName } from './session.ts';
 import { Sound } from './sound.ts';
 import { BayPanel } from './bayPanel.ts';
 import { MapPanel } from './mapPanel.ts';
+import { MenuPanel } from './menuPanel.ts';
+import { applyPrefs, prefs } from './prefs.ts';
 import { PortPanel } from './portPanel.ts';
 import { RankPanel } from './rankPanel.ts';
 import { ScenePanel } from './scenePanel.ts';
@@ -33,6 +35,7 @@ const session = new Session({
     login.hidden = true;
     map.start();
     rank.start();
+    menu.start();
     // Das Spiel beginnt nach einem Klick auf "In See stechen": Jetzt darf der Browser Ton abspielen.
     sound.start(session.music);
     soundButton.hidden = false;
@@ -50,7 +53,7 @@ const session = new Session({
       audio: { noAudio: true },
       banner: false,
       disableContextMenu: true,
-      scene: [new SeaScene(session, trade, bay, map, scene, rank, sound)],
+      scene: [new SeaScene(session, trade, bay, map, scene, rank, sound, menu)],
     });
   },
   onLoginError(text) {
@@ -66,6 +69,7 @@ const session = new Session({
       bay.close();
       map.close();
       rank.close();
+      menu.close();
     }
     notice.hidden = text === null;
     noticeText.textContent = text ?? '';
@@ -81,6 +85,9 @@ const rank = new RankPanel(session);
 
 // Ton: Musik je nach Anlass und Geräusche. Der Knopf schaltet alles stumm.
 const sound = new Sound();
+// Das Einstellungsmenü. Was dort für diesen Rechner gewählt ist, gilt von Anfang an.
+const menu = new MenuPanel(session, sound);
+applyPrefs();
 const soundButton = element<HTMLButtonElement>('sound-button');
 const soundLabel = element<HTMLSpanElement>('sound-label');
 function showSound(): void {
@@ -113,6 +120,8 @@ session.onBoss(() => {
 // Kurze Meldungen vom Server (Beute, versenkt, gesucht) oben in der Mitte.
 const toasts = element<HTMLDivElement>('toasts');
 const TOAST_MS = 7000;
+/** Lange Meldungen (ein Szenentext ohne Bild) bleiben länger stehen. */
+const LONG_TOAST_LENGTH = 140;
 session.onToast = (text) => {
   sound.play('notice');
   const toast = document.createElement('div');
@@ -120,7 +129,8 @@ session.onToast = (text) => {
   toast.textContent = text;
   toasts.append(toast);
   while (toasts.querySelectorAll('.toast').length > 4) toasts.querySelector('.toast')?.remove();
-  window.setTimeout(() => toast.remove(), TOAST_MS);
+  const factor = (prefs.longToasts ? 2 : 1) * (text.length > LONG_TOAST_LENGTH ? 2 : 1);
+  window.setTimeout(() => toast.remove(), TOAST_MS * factor);
 };
 
 nameInput.maxLength = NAME_MAX_LENGTH;
@@ -143,4 +153,4 @@ form.addEventListener('submit', (event) => {
 noticeReload.addEventListener('click', () => window.location.reload());
 
 // Zum Nachsehen in der Browser-Konsole und für automatische Tests.
-Object.assign(window, { piraten: { session, sound, game: () => game } });
+Object.assign(window, { piraten: { session, sound, menu, prefs, game: () => game } });

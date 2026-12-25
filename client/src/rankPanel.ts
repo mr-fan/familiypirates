@@ -82,7 +82,9 @@ export class RankPanel {
     this.threat.textContent =
       boss.state === 'defeated'
         ? `${boss.name} ist besiegt. Die Karibik gehört der Piratenbande!`
-        : boss.waitsFor === 'fortress'
+        : boss.waitsFor === 'off'
+          ? `${boss.name} lässt sich zurzeit nicht blicken. Der Spielleiter hat ihn im Menü abgeschaltet.`
+          : boss.waitsFor === 'fortress'
           ? `${boss.name} wartet ab. Er kommt erst, wenn die Festung der Piratenbande auf der Pirateninsel steht.`
           : boss.level >= boss.maxLevel
             ? `${boss.name} sammelt seine Flotte für den großen Angriff auf die Pirateninsel. Baut die Festung aus!`

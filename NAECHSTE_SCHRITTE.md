@@ -78,55 +78,23 @@ Zu Nummer 3 schlage ich vor: Wer bei einer Nation geachtet ist (ab +30), bekommt
 - Zuschauer-Ansicht für den Fernseher im Wohnzimmer, die allen folgt.
 - Enterkampf als kleines Spiel im Spiel. Das wäre ein großer Brocken, und der Kampf mit Breitseiten trägt bisher gut.
 
-## 4. Einstellungsmenü: Entwurf
+## 4. Einstellungsmenü
 
-So könnte es aussehen. Die Bilder sind gezeichnet, nicht gebaut. Die Werte für „Seebär" im ersten Bild stammen von vor der Entscheidung, Blackbeard erst einmal leichter zu machen.
+Das Menü ist gebaut, auf dem Zweig `claude/einstellungen`. So sieht es aus:
 
-![Entwurf: Schwierigkeit](docs/entwurf-einstellungen-1.png)
+![Schwierigkeit und Schonmodus](docs/menue-schwierigkeit.png)
 
-![Entwurf: Spielstände und Statistik](docs/entwurf-einstellungen-2.png)
+![Statistik](docs/menue-statistik.png)
 
-Geöffnet wird es mit dem Steuerrad-Symbol unten rechts neben Rangliste und Schatzkarte.
+Was es kann, steht in `README.md` unter „Das Menü“. Wie es gebaut ist, steht in `KONZEPT.md` unter „Einstellungsmenü“.
 
-### Wer darf was?
+Gegenüber dem Entwurf anders gelöst:
 
-Entschieden: eine vierstellige Spielleiter-Zahl, die beim Start des Servers festgelegt wird. Ansehen darf jeder, ändern nur, wer die Zahl kennt. Man tippt sie einmal je Rechner ein.
+- Die Szenenbilder stellt jeder Kapitän für seinen eigenen Rechner ein, nicht der Spielleiter für alle. So kann ein Kind sie behalten, während ein Erwachsener sie abschaltet.
+- „Große Schrift“ wirkt auf Meldungen, Hinweise, Szenentexte, Rangliste, Schatzkarte und das Menü. Die Tafeln im Hafen und in der Bucht und die Anzeige auf See (Gold, Laderaum, Namen über den Schiffen) wachsen noch nicht mit.
+- Ein Logbuch ist nicht dabei. Es gehört zu den Hilfen für Kinder (Schritt 3 der Reihenfolge).
 
-### Die fünf Bereiche
-
-**Schwierigkeit** (gilt für alle, jederzeit änderbar)
-
-- Drei Stufen: Leichtmatrose, Seebär (so wie jetzt), Piratenschreck. Was sie ändern, steht im ersten Bild.
-- **Schonmodus je Kapitän.** Wer ihn hat, nimmt weniger Schaden und verliert beim Versenken keine Ladung. So können ein Achtjähriger und ein Erwachsener zusammen spielen, ohne dass einer sich langweilt oder der andere untergeht. Das halte ich für die wichtigste einzelne Einstellung.
-- Schalter: Kämpfe unter Spielern, Szenenbilder (immer, nur beim ersten Mal, aus: so entschieden), Blackbeard an oder aus.
-
-**Neues Spiel** (Startbedingungen)
-
-- Startgold: 100, 300 oder 1000.
-- Startschiff: Schaluppe oder Brigg.
-- Länge der Kampagne: kurz (zwei Überfälle, erster nach fünf Minuten), mittel (so wie jetzt), lang (fünf Überfälle).
-- „Alles neu" oder „Neue Kampagne, Kapitäne behalten Schiff und Bucht".
-- Vor dem Neustart wird der laufende Stand von selbst gesichert.
-
-**Spielstände**
-
-- Der Server sichert weiter von selbst. Dazu kommen feste Stände mit Namen, höchstens zehn.
-- Jede Zeile zeigt: Datum, Kapitäne, Blackbeards Stand, Festung.
-- Laden ersetzt das Spiel für alle. Deshalb nur mit Spielleiter-Zahl und Rückfrage, und der laufende Stand wird vorher gesichert.
-
-**Statistik**
-
-- Je Kapitän: Spielzeit, gesegelte Strecke, abgefeuerte Kugeln und Trefferquote, versenkte Schiffe nach Art, wie oft selbst versenkt, Gewinn aus Handel, Schätze, Verwandte, Beiträge zur Insel.
-- Für die Bande zusammen: Spielzeit, Festung, Schätze, abgewehrte Überfälle.
-- Einiges davon wird schon gezählt (für die Rangliste). Strecke, Kugeln, Treffer und Handelsgewinn kämen neu dazu und zählen erst ab dem Einbau.
-
-**Anzeige** (nur für den eigenen Rechner, ohne Spielleiter-Zahl)
-
-- Schriftgröße: normal oder groß.
-- Meldungen bleiben länger stehen.
-- Weniger Effekte für schwache Rechner.
-- Tastenhilfe ein oder aus.
-- Später: Lautstärke für Musik und Geräusche.
+Noch nicht von einem Menschen gespielt: Die Werte der Stufen „Leichtmatrose“ und „Piratenschreck“ sind geschätzt. Sie stehen in `data/settings.json` und lassen sich dort ändern.
 
 ### Entschieden zum Menü
 
@@ -145,7 +113,7 @@ Entschieden: eine vierstellige Spielleiter-Zahl, die beim Start des Servers fest
 
 So hat es der Projektinhaber festgelegt:
 
-1. **Einstellungsmenü,** in drei Schritten, jeder für sich testbar:
+1. **Einstellungsmenü** (gebaut, wartet auf den Test des Projektinhabers). Geplant waren drei Schritte:
    1. Fenster, Anzeige, Lautstärke und Statistik. Ändert nichts am Spiel selbst.
    2. Spielleiter-Zahl, Schwierigkeit mit Stufen und einzelnen Reglern, Schonmodus, Schalter für Szenenbilder und Kämpfe unter Spielern. Die gewählten Werte stehen im Spielstand, die Dateien in `data/` bleiben die Vorgabe.
    3. Neues Spiel mit Startbedingungen, neue Kampagne, Spielstände. Der Server muss dafür ein laufendes Spiel austauschen können. Das ist der aufwendigste Teil.

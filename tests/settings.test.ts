@@ -21,6 +21,7 @@ import {
   type ServerMsg,
   type WelcomeMsg,
 } from '../shared/protocol.ts';
+import { dateText, durationText, milesText, settingValueText, shotsText } from '../client/src/menuText.ts';
 import { projectRoot, realConfig, seededRandom, testConfig } from './helpers.ts';
 
 // Freies Wasser südlich der Testinsel und das Hafenbecken.
@@ -97,6 +98,28 @@ describe('Nachrichten fürs Einstellungsmenü', () => {
     for (const bad of ['../spielstand', 'Stand', '', 'a/b', 7]) expect(parse({ type: 'deleteSlot', id: bad })).toBeNull();
     expect(parse({ type: 'stats' })).toEqual({ type: 'stats' });
     expect(parse({ type: 'slots' })).toEqual({ type: 'slots' });
+  });
+});
+
+describe('Texte im Menü', () => {
+  it('schreibt Zeiten, Strecken und Trefferquoten so, dass Kinder sie lesen können', () => {
+    expect([0, 59, 60, 125, 3599, 3600, 7500].map(durationText)).toEqual(['unter 1 Minute', 'unter 1 Minute', '1 Minute', '2 Minuten', '59 Minuten', '1 Std. 0 Min.', '2 Std. 5 Min.']);
+    expect([0, 10, 4123].map(milesText)).toEqual(['0 Seemeilen', '1 Seemeile', '412 Seemeilen']);
+    expect(shotsText(0, 0)).toBe('noch keine');
+    expect(shotsText(120, 45)).toBe('120, davon 45 Treffer (38 %)');
+    // Türme und Zufälle dürfen die Quote nicht über 100 treiben.
+    expect(shotsText(3, 5)).toBe('3, davon 5 Treffer (100 %)');
+    expect(dateText(0)).toBe('unbekannt');
+    expect(dateText(new Date(2026, 11, 25, 9, 5).getTime())).toBe('25.12.2026, 09:05');
+  });
+
+  it('nennt jede Stufe jedes Reglers beim Namen', () => {
+    expect([0, 0.5, 1, 1.5, 2].map((v) => settingValueText('pirates', v))).toEqual(['keine', 'wenige', 'normal', 'viele', 'sehr viele']);
+    expect(settingValueText('sinkLoss', 0)).toBe('nichts');
+    expect(settingValueText('enemyDamage', 0.5)).toBe('weniger (50 %)');
+    expect(settingValueText('bossHull', 1.5)).toBe('stärker (150 %)');
+    expect(settingValueText('bossPace', 0.75)).toBe('seltener (75 %)');
+    for (const key of SETTING_KEYS) expect(settingValueText(key, 1)).toBe('normal');
   });
 });
 

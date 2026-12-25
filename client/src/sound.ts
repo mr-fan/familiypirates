@@ -127,14 +127,25 @@ export class Sound {
     }
   }
 
-  /** Ton an oder aus. Die Wahl merkt sich der Browser. */
-  toggle(): void {
-    this.prefs.on = !this.prefs.on;
+  private save(): void {
     try {
       window.localStorage.setItem('piraten.ton', JSON.stringify(this.prefs));
     } catch {
       // Dann eben ohne Merken.
     }
+  }
+
+  /** Lautstärke für Musik oder Geräusche, von 0 bis 1. */
+  setVolume(kind: 'music' | 'effects', value: number): void {
+    this.prefs[kind] = Math.min(1, Math.max(0, value));
+    this.save();
+    if (kind === 'music' && this.current && this.prefs.on) this.current.volume = this.prefs.music;
+  }
+
+  /** Ton an oder aus. Die Wahl merkt sich der Browser. */
+  toggle(): void {
+    this.prefs.on = !this.prefs.on;
+    this.save();
     if (this.current) this.current.volume = this.prefs.on ? this.prefs.music : 0;
     if (this.prefs.on && this.current?.paused) void this.current.play().catch(() => {});
     if (!this.prefs.on) this.current?.pause();

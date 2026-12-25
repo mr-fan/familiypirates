@@ -47,7 +47,7 @@ variant('data7', (edit) => {
   edit('npcs.json', (d) => { d.pirat.count = 0; d.handelsschiff.count = 0; });
 });
 
-const all = ['handel', 'hafen', 'kampf', 'bucht', 'schatzsuche', 'blackbeard', 'ueberfall', 'drei_kapitaene', 'szenenbilder', 'ton'];
+const all = ['handel', 'hafen', 'kampf', 'bucht', 'schatzsuche', 'blackbeard', 'ueberfall', 'drei_kapitaene', 'szenenbilder', 'ton', 'menue'];
 const wanted = process.argv.slice(2);
 const runs = wanted.length > 0 ? all.filter((name) => wanted.includes(name)) : all;
 if (runs.length === 0) {

@@ -304,6 +304,7 @@ export function attachNet(
       msg.type === 'stats' ||
       msg.type === 'slots' ||
       msg.type === 'gm' ||
+      msg.type === 'gmOff' ||
       msg.type === 'setting' ||
       msg.type === 'gentle' ||
       msg.type === 'newGame' ||
@@ -330,6 +331,11 @@ export function attachNet(
         conn.gm = result.ok;
         send(ws, { type: 'gm', ok: result.ok, text: result.text });
         if (result.ok) log(`${player.name} ist jetzt Spielleiter.`);
+        return;
+      }
+      if (msg.type === 'gmOff') {
+        conn.gm = false;
+        send(ws, { type: 'gm', ok: false, text: '' });
         return;
       }
       if (!conn.gm) {

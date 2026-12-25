@@ -273,6 +273,11 @@ export interface GmMsg {
   pin: string;
 }
 
+/** Auf dieser Verbindung nicht mehr Spielleiter sein. */
+export interface GmOffMsg {
+  type: 'gmOff';
+}
+
 /** Eine Einstellung ändern. level: eine Stufe wählen. Sonst ein Regler oder ein Schalter. */
 export interface SettingMsg {
   type: 'setting';
@@ -338,6 +343,7 @@ export type ClientMsg =
   | PardonMsg
   | StatsRequestMsg
   | GmMsg
+  | GmOffMsg
   | SettingMsg
   | GentleMsg
   | NewGameMsg
@@ -991,7 +997,7 @@ export function parseClientMsg(raw: string): ClientMsg | null {
     return { type: data.type };
   }
 
-  if (data.type === 'stats' || data.type === 'slots') return { type: data.type };
+  if (data.type === 'stats' || data.type === 'slots' || data.type === 'gmOff') return { type: data.type };
 
   if (data.type === 'gm') {
     const { pin } = data;

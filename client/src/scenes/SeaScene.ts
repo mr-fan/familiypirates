@@ -23,6 +23,8 @@ import type { RankPanel } from '../rankPanel.ts';
 import { buildScenery, pier, type Prop } from '../scenery.ts';
 import type { Session } from '../session.ts';
 import type { Sound } from '../sound.ts';
+import type { MenuPanel } from '../menuPanel.ts';
+import { prefs } from '../prefs.ts';
 import { chooseOccasion } from '../musicChoice.ts';
 import { EXTRA_SHIPS, KENNEY_SHIPS, NATION_SHIPS, WRECK, colorOf, damageState, playerColorName, shipFrame } from '../shipArt.ts';
 import { FORT_TILES, buildMapTiles, landGrid, sheetPosition, type Grid } from '../tiles.ts';
@@ -97,6 +99,10 @@ export class SeaScene extends Phaser.Scene {
   private readonly scenes: ScenePanel;
   private readonly rank: RankPanel;
   private readonly sounds: Sound;
+  private readonly menu: MenuPanel;
+  /** Solange das Menü offen ist, gehören die Tasten dem Menü. */
+  private keysOff = false;
+  private shownKeyHelp = prefs.keyHelp;
   /** Wann das eigene Schiff zuletzt getroffen wurde und wie viel Rumpf es da hatte. Für die Kampfmusik. */
   private hitAt = -Infinity;
   private lastOwnHp = -1;
@@ -134,7 +140,7 @@ export class SeaScene extends Phaser.Scene {
   private shownRosterVersion = -1;
   private shownStatus = '';
 
-  constructor(session: Session, trade: PortPanel, bay: BayPanel, map: MapPanel, scenes: ScenePanel, rank: RankPanel, sound: Sound) {
+  constructor(session: Session, trade: PortPanel, bay: BayPanel, map: MapPanel, scenes: ScenePanel, rank: RankPanel, sound: Sound, menu: MenuPanel) {
     super('sea');
     this.session = session;
     this.trade = trade;
@@ -143,6 +149,7 @@ export class SeaScene extends Phaser.Scene {
     this.scenes = scenes;
     this.rank = rank;
     this.sounds = sound;
+    this.menu = menu;
   }
 
   preload(): void {
@@ -253,6 +260,12 @@ export class SeaScene extends Phaser.Scene {
   }
 
   override update(): void {
+    this.syncKeyboard();
+    // Die Tastenhilfe lässt sich im Menü ein- und ausschalten.
+    if (prefs.keyHelp !== this.shownKeyHelp) {
+      this.shownKeyHelp = prefs.keyHelp;
+      this.layoutHud();
+    }
     this.readRudder();
 
     const view = this.session.sampleView();
@@ -356,10 +369,10 @@ export class SeaScene extends Phaser.Scene {
           if (this.scenes.isOpen) this.scenes.next();
           else if (this.map.isOpen) this.map.close();
           else if (this.rank.isOpen) this.rank.close();
-          else {
+          else if (this.trade.isOpen || this.bay.isOpen) {
             this.trade.back();
             this.bay.back();
-          }
+          } else this.menu.toggle();
           break;
         case 'ArrowUp':
         case 'KeyW':
@@ -384,6 +397,22 @@ export class SeaScene extends Phaser.Scene {
     };
     this.game.events.on(Phaser.Core.Events.BLUR, release);
     this.game.events.on(Phaser.Core.Events.HIDDEN, release);
+  }
+
+  /**
+   * Ist das Menü offen, bekommt das Spiel keine Tasten: Sonst würde beim Tippen
+   * eines Namens das Schiff steuern, und manche Buchstaben kämen gar nicht an.
+   */
+  private syncKeyboard(): void {
+    const keyboard = this.input.keyboard;
+    const off = this.menu.isOpen;
+    if (!keyboard || off === this.keysOff) return;
+    this.keysOff = off;
+    keyboard.manager.enabled = !off;
+    if (off) {
+      keyboard.resetKeys();
+      this.session.setRudder(0);
+    }
   }
 
   private readRudder(): void {
@@ -654,7 +683,7 @@ export class SeaScene extends Phaser.Scene {
       view.wake
         .setPosition(state.x - Math.cos(state.h) * behind, state.y - Math.sin(state.h) * behind)
         .setRotation(rotation)
-        .setVisible(state.v > 25)
+        .setVisible(state.v > 25 && !prefs.fewEffects)
         .setAlpha(Math.min(0.9, state.v / 160));
       view.fire?.setPosition(state.x, state.y - 6);
       view.bar.setPosition(state.x, state.y - half - 12);
@@ -734,9 +763,9 @@ export class SeaScene extends Phaser.Scene {
     if (fx.kind === 'hit') {
       this.playOnce('holzsplitter', fx.x, fx.y, 0, 0.9);
     } else if (fx.kind === 'splash') {
-      this.playOnce('wassertreffer', fx.x, fx.y);
+      if (!prefs.fewEffects) this.playOnce('wassertreffer', fx.x, fx.y);
     } else if (fx.kind === 'land') {
-      this.playOnce('baustaub', fx.x, fx.y, 0, 0.45);
+      if (!prefs.fewEffects) this.playOnce('baustaub', fx.x, fx.y, 0, 0.45);
     } else if (fx.kind === 'dig') {
       // Am Schatzort wird gegraben: erst die Schaufel, dann steht die offene Truhe da.
       const y = fx.y + 44;
@@ -800,7 +829,7 @@ export class SeaScene extends Phaser.Scene {
       this.add.text(
         0,
         0,
-        'Ruder: ← → oder A D     Segel: ↑ ↓ oder W S     Feuern: Q links, E rechts, Leertaste beide     An Land gehen: H     Schatzkarte: K     Rangliste: R     Ton: T',
+        'Ruder: ← → oder A D     Segel: ↑ ↓ oder W S     Feuern: Q links, E rechts, Leertaste beide     An Land gehen: H     Schatzkarte: K     Rangliste: R     Ton: T     Menü: Esc',
         { ...TEXT_STYLE, fontSize: '15px', strokeThickness: 3 },
       ),
     ).setOrigin(0.5, 1);
@@ -856,7 +885,7 @@ export class SeaScene extends Phaser.Scene {
     this.playersDots.setPosition(MARGIN, MARGIN);
     this.statusText.setPosition(MARGIN, height - MARGIN);
     this.wantedText.setPosition(MARGIN, height - MARGIN - 190);
-    const showHelp = width >= 1660;
+    const showHelp = width >= 1760 && prefs.keyHelp;
     this.helpText.setPosition(width / 2, height - MARGIN).setVisible(showHelp);
     const reloadY = height - MARGIN - (showHelp ? 30 : 4);
     this.reloadBars.setPosition(width / 2, reloadY);

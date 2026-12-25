@@ -2,7 +2,7 @@
 
 Ein Multiplayer-Piratenspiel für die Familie im Heimnetz. Jeder steuert im Browser sein eigenes Schiff, der Server läuft auf einem Rechner im Haus. Die ganze Idee steht in [KONZEPT.md](KONZEPT.md).
 
-**Stand: Etappe 6.** Segeln mit Wind, in drei Häfen handeln, mit Breitseiten kämpfen, das Schiff ausbauen, Crew anheuern, die eigene Bucht ausbauen und gemeinsam die Pirateninsel verstärken. Dazu die gemeinsamen Aufgaben: eine Schatzkarte in drei Teilen, die Schatzflotte und Gerüchte in den Tavernen. Dazu Ansehen und Kaperbriefe bei den Nationen und der böse Pirat Blackbeard, den man am Ende nur gemeinsam besiegt. Auf dem Meer fahren Handelsschiffe, Piraten und Patrouillen. Der Server speichert den Spielstand. Es gibt Geräusche und Musik (die Musik muss man selbst in den Ordner `musik/` legen, siehe unten). Ein Einstellungsmenü kommt später.
+**Stand: Etappe 6.** Segeln mit Wind, in drei Häfen handeln, mit Breitseiten kämpfen, das Schiff ausbauen, Crew anheuern, die eigene Bucht ausbauen und gemeinsam die Pirateninsel verstärken. Dazu die gemeinsamen Aufgaben: eine Schatzkarte in drei Teilen, die Schatzflotte und Gerüchte in den Tavernen. Dazu Ansehen und Kaperbriefe bei den Nationen und der böse Pirat Blackbeard, den man am Ende nur gemeinsam besiegt. Auf dem Meer fahren Handelsschiffe, Piraten und Patrouillen. Der Server speichert den Spielstand. Es gibt Geräusche und Musik (die Musik muss man selbst in den Ordner `musik/` legen, siehe unten). Im Einstellungsmenü lassen sich Schwierigkeit, Schonmodus, neues Spiel und Spielstände wählen, dazu gibt es eine Statistik.
 
 Die Karte zeigt einen echten Ausschnitt der Karibik am Anfang des 18. Jahrhunderts: Jamaika, den Osten Kubas und Hispaniola.
 
@@ -64,7 +64,7 @@ PORT=8080 npm start
 | `K` | Schatzkarte öffnen und schließen |
 | `R` | Rangliste öffnen und schließen |
 | `T` | Ton an oder aus |
-| `Esc` | An Land einen Schritt zurück: Tafel zuklappen, zurück zur Stadt, aufs Schiff. Schließt auch Schatzkarte und Szenenbild |
+| `Esc` | Auf See: das Menü öffnen und schließen. An Land einen Schritt zurück: Tafel zuklappen, zurück zur Stadt, aufs Schiff. Schließt auch Schatzkarte und Szenenbild |
 | `Enter` | Szenenbild schließen |
 
 Ein Schiff dreht sich auch im Stand ein wenig. So kommt man von einer Küste wieder weg.
@@ -208,6 +208,39 @@ Die Musik wechselt mit dem Anlass: offene See, Hafen, Taverne, eigene Bucht, Kam
 
 Ohne die Dateien läuft das Spiel genauso, nur ohne Musik. Welches Stück zu welchem Anlass spielt, steht in `data/music.json`. Anderer Ordner: `MUSIK_DIR=/pfad npm start`.
 
+## Das Menü
+
+Das Steuerrad unten rechts oder die Taste `Esc` öffnet das Menü. Es hat fünf Bereiche.
+
+**Anzeige und Ton** gilt nur für den eigenen Rechner, jeder stellt es für sich ein:
+
+- Lautstärke für Musik und Geräusche
+- große Schrift, Meldungen bleiben länger stehen, Tastenhilfe, weniger Effekte für ältere Rechner
+- Szenenbilder: immer, nur beim ersten Mal oder nie. Wer sie abwählt, bekommt den Text als kurze Meldung.
+
+**Statistik** zeigt Zahlen zur ganzen Bande und zu jedem Kapitän: Spielzeit, gesegelte Strecke, Kugeln und Treffer, versenkte Schiffe, Schätze, Gewinn aus dem Handel, und auch, wie oft jemand versenkt wurde oder auf Grund lief.
+
+Die anderen drei Bereiche darf jeder ansehen. Ändern kann nur der **Spielleiter**, also wer die vierstellige Spielleiter-Zahl kennt:
+
+- **Schwierigkeit:** drei Stufen (Leichtmatrose, Seebär, Piratenschreck) und dazu einzelne Regler: wie viele Piraten und Patrouillen unterwegs sind, wie hart Gegner treffen, wie viel beim Versenken verloren geht, wie viel Blackbeard aushält und wie oft er kommt. Dazu zwei Schalter: Blackbeard an oder aus, Kämpfe unter Kapitänen an oder aus.
+- **Schonmodus** für einzelne Kapitäne: Ihr Schiff nimmt nur halb so viel Schaden, und beim Versenken geht nichts verloren. So können Kinder und Erwachsene im selben Meer spielen.
+- **Neues Spiel:** entweder alles neu, mit wählbarem Startgold, Startschiff und Länge der Kampagne. Oder eine neue Kampagne, bei der die Kapitäne alles behalten und Blackbeard stärker zurückkommt.
+- **Spielstände:** bis zu zehn feste Stände mit Namen sichern, laden und löschen. Laden ersetzt das Spiel für alle.
+
+Bevor ein neues Spiel beginnt oder ein Stand geladen wird, sichert der Server den laufenden Stand von selbst. Die letzten drei dieser Sicherungen stehen mit in der Liste.
+
+### Die Spielleiter-Zahl
+
+Der Server würfelt sie beim ersten Start und zeigt sie bei jedem Start an:
+
+```
+  Spielleiter-Zahl: 4821  (für das Einstellungsmenü im Spiel, steht in …/save/spielleiter.txt)
+```
+
+- Eine andere Zahl: in die Datei `save/spielleiter.txt` schreiben (genau vier Ziffern) und den Server neu starten. Oder für einen Start: `SPIELLEITER=4711 npm start`.
+- Im Spiel gibt man sie einmal je Rechner ein. Der Browser merkt sie sich, bis man im Menü auf „Abmelden“ klickt.
+- Nach acht falschen Versuchen nimmt der Server fünf Minuten lang keine Zahl an.
+
 ## Aussteigen und wieder einsteigen
 
 - Wer das Fenster schließt oder die Verbindung verliert, verschwindet vom Meer. Schiff und Position merkt sich der Server.
@@ -223,6 +256,7 @@ Ohne die Dateien läuft das Spiel genauso, nur ohne Musik. Welches Stück zu wel
 - Neues Spiel beginnen: Server beenden, die Datei löschen, Server starten.
 - Ist die Datei beschädigt, legt der Server sie unter einem Namen mit `kaputt` zur Seite und beginnt ein neues Spiel.
 - Anderer Speicherort: `SAVE_FILE=/pfad/spielstand.json npm start`
+- Die festen Spielstände aus dem Menü liegen daneben im Ordner `save/staende/`, die Spielleiter-Zahl in `save/spielleiter.txt`. Wer den Ordner `save/` sichert, hat alles.
 - Im Spielstand stehen die Kapitäne mit Schiff, Gold, Ladung, Bucht, Ansehen, Kaperbriefen und Taten, die Pirateninsel, die laufende Schatzkarte und wie weit der böse Pirat ist. Gesuchte Waren und die Schatzflotte beginnen nach einem Neustart von vorn.
 
 ## Einstellen
@@ -236,6 +270,7 @@ Spielwerte stehen in `data/` und nicht im Code. Nach einer Änderung den Server 
 | `data/npcs.json` | Computerschiffe: Art, Schiffstyp, Anzahl, Sichtweite, Beute. Mehr Patrouillen (`count`, je Hafen) machen das Kapern schwerer. |
 | `data/nations.json` | Wer mit wem im Krieg liegt, Preis für Kaperbrief und Begnadigung, Prisengeld, wie stark sich das Ansehen ändert |
 | `data/campaign.json` | Der böse Pirat: Name, ab welcher Stufe der Festung er kommt (`fortress.minLevel`), welche Buchten er überfällt (`minWall`, `minTowers`), wann er kommt, wie stark er je Stufe ist, wie lange er schießt, was er plündert, wie lange die Festung hält. Dazu die Gewichte für den Ruhm in der Rangliste |
+| `data/settings.json` | Was das Menü zur Auswahl hat: die drei Stufen der Schwierigkeit mit ihren Reglern, der Schonmodus, Startgold und Startschiffe, die Längen der Kampagne |
 | `data/music.json` | Welche Musikdatei zu welchem Anlass spielt. Mehrere Dateien wechseln sich ab. |
 | `data/events.json` | Gemeinsame Aufgaben: wie oft und wie stark eine Ware gesucht wird, Preise und Reichweiten rund um die Schatzkarte, Gold im Schatz, Weg, Stärke und Beute der Schatzflotte |
 | `data/upgrades.json` | Ausbau fürs Schiff: Wirkung und Kosten je Stufe |

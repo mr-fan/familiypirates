@@ -35,7 +35,12 @@
       <button id="dig-hint-button" type="button"></button>
     </div>
 
-    <!-- Knopf am Bildrand: öffnet die Schatzkarte -->
+    <!-- Knöpfe am Bildrand: Menü, Ton, Rangliste, Schatzkarte -->
+    <button id="menu-button" type="button" hidden>
+      <img src="assets/symbole/einstellungen.webp" alt="" />
+      <span>Menü</span>
+      <kbd>Esc</kbd>
+    </button>
     <button id="sound-button" type="button" hidden>
       <span id="sound-label">Ton an</span>
       <kbd>T</kbd>
@@ -186,6 +191,22 @@
           <tbody id="rank-rows"></tbody>
         </table>
         <p class="later">Ruhm gibt es für Beute, versenkte Piraten, Schätze, gerettete Verwandte, die Schatzgaleone, den Ausbau der Bucht und Beiträge zur Pirateninsel.</p>
+      </div>
+    </div>
+
+    <!-- Einstellungsmenü: Anzeige und Ton, Statistik, Schwierigkeit, neues Spiel, Spielstände -->
+    <div id="settings" class="overlay" hidden>
+      <div id="settings-card" class="parchment">
+        <button id="settings-close" class="panel-close" type="button" aria-label="Schließen">×</button>
+        <h2><img src="assets/symbole/einstellungen.webp" alt="" />Einstellungen</h2>
+        <div id="settings-tabs"></div>
+        <form id="settings-gm" autocomplete="off" hidden>
+          <span id="settings-gm-text"></span>
+          <input id="settings-pin" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Zahl" aria-label="Spielleiter-Zahl" />
+          <button id="settings-gm-button" type="submit">Freischalten</button>
+        </form>
+        <p id="settings-message" class="error" role="alert" hidden></p>
+        <div id="settings-body"></div>
       </div>
     </div>
 
