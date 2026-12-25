@@ -6,7 +6,9 @@ import { buildingPicture, shipPicture } from '../client/src/ui.ts';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Game } from '../server/src/game.ts';
-import { MAP_PIECES, NATIONS, SCENE_PICTURES, type ShipInfo } from '../shared/protocol.ts';
+import { MAP_PIECES, MUSIC_OCCASIONS, NATIONS, SCENE_PICTURES, type ShipInfo } from '../shared/protocol.ts';
+import { chooseOccasion } from '../client/src/musicChoice.ts';
+import { MUSIC_FILE_PATTERN } from '../server/src/config.ts';
 import { projectRoot, realConfig, seededRandom } from './helpers.ts';
 
 const game = new Game(realConfig(), seededRandom(1));
@@ -255,5 +257,36 @@ describe('Bilder', () => {
     for (const symbol of ['karte', 'fernrohr', 'piratenkoenig']) {
       expect(existsSync(join(assets, 'piratenspiel', 'einzeln', 'PNG', 'symbole', `symbol_${symbol}.png`)), symbol).toBe(true);
     }
+  });
+});
+
+describe('Ton', () => {
+  it('wählt die Musik nach dem Dringendsten: Überfall, Kampf, Landgang, böser Pirat, See', () => {
+    const calm = { boss: 'quiet', fighting: false, ashore: null } as const;
+    expect(chooseOccasion(calm)).toBe('sea');
+    expect(chooseOccasion({ ...calm, ashore: 'tavern' })).toBe('tavern');
+    expect(chooseOccasion({ ...calm, ashore: 'port' })).toBe('port');
+    expect(chooseOccasion({ ...calm, ashore: 'bay' })).toBe('bay');
+    expect(chooseOccasion({ ...calm, boss: 'sailing' })).toBe('boss');
+    // Wer im Hafen ist, hört den Hafen, auch wenn draußen der böse Pirat segelt.
+    expect(chooseOccasion({ boss: 'sailing', fighting: false, ashore: 'port' })).toBe('port');
+    expect(chooseOccasion({ boss: 'sailing', fighting: true, ashore: null })).toBe('battle');
+    expect(chooseOccasion({ boss: 'raiding', fighting: true, ashore: 'tavern' })).toBe('raid');
+    expect(chooseOccasion({ ...calm, boss: 'defeated' })).toBe('sea');
+  });
+
+  it('hat für jeden Anlass Musik eingetragen, und die Geräusche liegen im Projekt', () => {
+    const music = realConfig().music;
+    for (const occasion of MUSIC_OCCASIONS) {
+      expect(music[occasion].length, occasion).toBeGreaterThan(0);
+      for (const name of music[occasion]) expect(MUSIC_FILE_PATTERN.test(name), name).toBe(true);
+    }
+    const source = readFileSync(join(projectRoot, 'client', 'src', 'sound.ts'), 'utf8');
+    const files = [...source.matchAll(/'((?:impact|click|open|close|error|confirmation|pluck)[A-Za-z_]*_\d{3})'/g)].map((m) => m[1] ?? '');
+    expect(files.length).toBeGreaterThan(20);
+    for (const file of files) expect(existsSync(join(assets, 'ton', 'kenney', `${file}.ogg`)), file).toBe(true);
+    // Die Musikdateien selbst gehören nicht ins Repository (Lizenz), nur der Hinweis dazu.
+    expect(readFileSync(join(projectRoot, '.gitignore'), 'utf8')).toContain('musik/*');
+    expect(existsSync(join(projectRoot, 'musik', 'LIESMICH.md'))).toBe(true);
   });
 });

@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   ID_PATTERN,
+  MUSIC_OCCASIONS,
   NATIONS,
   PORT_VIEWS,
   SAIL_LEVELS,
@@ -12,6 +13,7 @@ import {
   type Cost,
   type FeatureInfo,
   type LandmarkInfo,
+  type MusicList,
   type Nation,
   type PortPrice,
   type PortView,
@@ -431,6 +433,8 @@ export interface Config {
   diplomacy: DiplomacyConfig;
   boss: BossConfig;
   fame: FameConfig;
+  /** Welche Musikdatei zu welchem Anlass spielt. Die Dateien selbst liegen im Ordner musik/. */
+  music: MusicList;
 }
 
 export class ConfigError extends Error {}
@@ -1072,6 +1076,26 @@ function parseCampaign(raw: unknown, ships: Record<string, ShipType>): { boss: B
   return { boss, fame };
 }
 
+/** Erlaubte Namen für Musikdateien: keine Pfade, nur MP3 oder OGG. */
+export const MUSIC_FILE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9 _.()'-]{0,79}\.(mp3|ogg)$/;
+
+function parseMusic(raw: unknown): MusicList {
+  const file = 'music.json';
+  if (!isObject(raw)) return fail(file, 'erwartet ein Objekt.');
+  const music = {} as MusicList;
+  for (const occasion of MUSIC_OCCASIONS) {
+    const list = raw[occasion] ?? [];
+    if (!Array.isArray(list) || list.length > 20) return fail(file, `"${occasion}" muss eine Liste mit höchstens 20 Dateinamen sein.`);
+    music[occasion] = list.map((name) => {
+      if (typeof name !== 'string' || !MUSIC_FILE_PATTERN.test(name)) {
+        return fail(file, `"${occasion}": "${String(name)}" ist kein gültiger Dateiname (nur MP3 oder OGG, ohne Ordner).`);
+      }
+      return name;
+    });
+  }
+  return music;
+}
+
 export function loadConfig(dataDir: string): Config {
   const game = parseGame(readJson(dataDir, 'game.json'));
   const ships = parseShips(readJson(dataDir, 'ships.json'));
@@ -1091,5 +1115,6 @@ export function loadConfig(dataDir: string): Config {
   const events = parseEvents(readJson(dataDir, 'events.json'), ships);
   const diplomacy = parseDiplomacy(readJson(dataDir, 'nations.json'));
   const campaign = parseCampaign(readJson(dataDir, 'campaign.json'), ships);
-  return { game, ships, world, goods, ports, npcs, upgrades, buildings, island, events, diplomacy, ...campaign };
+  const music = parseMusic(readJson(dataDir, 'music.json'));
+  return { game, ships, world, goods, ports, npcs, upgrades, buildings, island, events, diplomacy, ...campaign, music };
 }

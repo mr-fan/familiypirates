@@ -124,6 +124,14 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 - Animationen kommen aus `animationen.json` und heißen dort z. B. `kielwasser`, `holzsplitter`, `wassertreffer`, `explosion`, `untergang`. Der Atlas muss in Phaser den Schlüssel `effekte` haben.
 - Der Client wird nicht verkleinert gebaut (`minify: false` in `vite.config.ts`): Der Verkleinerer von Vite 8.4 hat beim Zusammenziehen von Funktionen fehlerhaften Code erzeugt.
 
+## Ton
+
+- Alles dazu steht in `client/src/sound.ts`. Welches Geräusch aus welchen Dateien besteht, steht dort in der Tabelle `EFFECTS`. Welche Musik zu welchem Anlass passt, rechnet `client/src/musicChoice.ts`.
+- Die Musik darf nicht ins Repository: Die Lizenz von AlkaKrab verbietet die Weitergabe der Dateien und verlangt für quelloffene Spiele seine Erlaubnis. Sie liegt im Ordner `musik/` (von Git ausgelassen), der Server liefert sie unter `/musik/` aus und meldet den Clients nur Stücke, die wirklich da sind. Nie Musikdateien einchecken, auch nicht in Tests.
+- Die Geräusche (Kenney, CC0) liegen in `client/public/assets/ton/kenney/`. Nur Dateien ablegen, die benutzt werden.
+- Ton ist immer freiwillig: Fehlt die Musik oder kann der Browser keinen Ton, läuft das Spiel ohne. Ton beginnt erst nach einem Klick des Spielers (Anmeldung), sonst sperren ihn die Browser.
+- Phasers eigener Ton bleibt abgeschaltet (`noAudio`). In einer Phaser-Szene heißt das Feld deshalb `sounds`, weil `sound` schon vergeben ist.
+
 ## Hafenansicht und Szenenbilder
 
 - Die Bilder liegen in `client/public/assets/szenen/`: `titel.jpg`, `stadt_<view>.jpg` je Stadtbild, dazu `hafen.jpg`, `taverne.jpg`, `gouverneur.jpg`, `piratenkoenig.jpg` (Empfang im Piratennest) und `bucht.jpg` (Fenster der eigenen Bucht). Für Ereignisse: `schatzsuche.jpg`, `verwandte_frau.jpg`, `verwandter_mann.jpg`, `schatzflotte.jpg`, `piratenangriff.jpg` und hochkant `blackbeard.jpg` und `kaperbrief_<nation>.jpg` (`client/src/scenePanel.ts`). Eigene Symbole des Projektinhabers liegen in `client/public/assets/symbole/` (`schatzkarte.webp` für den Knopf der Schatzkarte, `einstellungen.webp` für das spätere Einstellungsmenü). Die erlaubten Werte für `view` stehen als `PORT_VIEWS` in `shared/protocol.ts`.

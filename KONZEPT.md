@@ -254,11 +254,15 @@ tests/
 - Aus dem Paket werden bisher benutzt: Schiffe, Gebäude, Landschaftsflächen, Bäume und Berge, Stege und Kais, Flaggen, Windrose, Warensymbole und die Animationen für Kielwasser, Mündungsfeuer, Treffer, Einschlag, Explosion, Untergang und Feuer. Seit Etappe 5 auch Landmarken, Flaschenpost, Kartenteile, Schatzkreuz und Truhe. Noch nicht benutzt: Ereignisse auf See (Strudel, Krake, Treibgut), Wege, Tafeln und Knöpfe.
 - Szenenbilder: eigene Grafiken im Format 16:9 in `client/public/assets/szenen/`, vom Projektinhaber bereitgestellt. Vorhanden: Startbild, Stadtbilder der Nationen, Piratennest, Hafen, Taverne, Empfang beim Gouverneur, Piratenbucht, Piratenkönig, Schatzsuche, Verwandte gefunden (weiblich und männlich), Schatzgaleone, Piratenangriff, dazu hochkant der Steckbrief von Blackbeard und je ein Kaperbrief für England, Spanien, Frankreich und Holland. Eigene Symbole (Schatzkarte, Einstellungen) liegen in `client/public/assets/symbole/`. Schaltflächen und Aktionen legt das Spiel als eigene Ebene über das Bild.
 
-### Ton **[Vorschlag]**
+### Ton
 
-- Musik: Free Pirate Game Music Pack von alkakrab, https://alkakrab.itch.io/free-pirate-game-music-pack. Lizenz vor dem Einbau auf der Seite prüfen (Nutzung, Namensnennung, Weitergabe im Repo).
-- Geräusche (Kanone, Wellen, Münzen, Treffer): frei verwendbare Pakete suchen, am liebsten CC0 wie bei den Grafiken.
-- Ton gehört zu keiner Etappe fest dazu. Sinnvoll frühestens mit Etappe 3 (Kampf). Dateien selbst herunterladen und nach `client/public/assets/` legen, nichts wird aus dem Internet nachgeladen.
+- Musik: Free Pirate Game Music Pack von AlkaKrab, https://alkakrab.itch.io/free-pirate-game-music-pack. Acht Stücke, je eines oder zwei für jeden Anlass: offene See, Hafen, Taverne, eigene Bucht, Kampf, Blackbeard unterwegs, Überfall.
+- Die Lizenz erlaubt die Nutzung in Spielen, aber nicht die Weitergabe der Dateien, und verlangt für quelloffene Spiele eine Erlaubnis des Urhebers. Deshalb liegt die Musik nicht im Repository, sondern im Ordner `musik/`, den Git auslässt. Wer das Spiel aufsetzt, legt die Dateien selbst dort hinein (`musik/LIESMICH.md`). Ohne Dateien läuft das Spiel ohne Musik.
+- Geräusche: Kenney Interface Sounds und Kenney Impact Sounds (beide CC0), im Repository unter `client/public/assets/ton/kenney/`. Kanonen, Treffer, Einschläge, sinkende Schiffe, Graben, Schiffsglocke bei Gefahr, Münzen, Klicks.
+- Geräusche auf See sind umso leiser, je weiter sie vom eigenen Schiff entfernt sind.
+- Ton an oder aus: Knopf unten rechts oder Taste `T`. Die Wahl merkt sich der Browser. Getrennte Lautstärke für Musik und Geräusche kommt mit dem Einstellungsmenü.
+- Nichts wird aus dem Internet nachgeladen.
+- Noch nicht gebaut: Wellen und Wind als Dauergeräusch, eigene Geräusche für Wasser (das Paket hat keine).
 
 ## 5. Etappen
 

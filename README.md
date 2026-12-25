@@ -2,7 +2,7 @@
 
 Ein Multiplayer-Piratenspiel für die Familie im Heimnetz. Jeder steuert im Browser sein eigenes Schiff, der Server läuft auf einem Rechner im Haus. Die ganze Idee steht in [KONZEPT.md](KONZEPT.md).
 
-**Stand: Etappe 6.** Segeln mit Wind, in drei Häfen handeln, mit Breitseiten kämpfen, das Schiff ausbauen, Crew anheuern, die eigene Bucht ausbauen und gemeinsam die Pirateninsel verstärken. Dazu die gemeinsamen Aufgaben: eine Schatzkarte in drei Teilen, die Schatzflotte und Gerüchte in den Tavernen. Dazu Ansehen und Kaperbriefe bei den Nationen und der böse Pirat Blackbeard, den man am Ende nur gemeinsam besiegt. Auf dem Meer fahren Handelsschiffe, Piraten und Patrouillen. Der Server speichert den Spielstand. Ton und ein Einstellungsmenü kommen später.
+**Stand: Etappe 6.** Segeln mit Wind, in drei Häfen handeln, mit Breitseiten kämpfen, das Schiff ausbauen, Crew anheuern, die eigene Bucht ausbauen und gemeinsam die Pirateninsel verstärken. Dazu die gemeinsamen Aufgaben: eine Schatzkarte in drei Teilen, die Schatzflotte und Gerüchte in den Tavernen. Dazu Ansehen und Kaperbriefe bei den Nationen und der böse Pirat Blackbeard, den man am Ende nur gemeinsam besiegt. Auf dem Meer fahren Handelsschiffe, Piraten und Patrouillen. Der Server speichert den Spielstand. Es gibt Geräusche und Musik (die Musik muss man selbst in den Ordner `musik/` legen, siehe unten). Ein Einstellungsmenü kommt später.
 
 Die Karte zeigt einen echten Ausschnitt der Karibik am Anfang des 18. Jahrhunderts: Jamaika, den Osten Kubas und Hispaniola.
 
@@ -63,6 +63,7 @@ PORT=8080 npm start
 | `H` | Im Hafenbecken oder in der eigenen Bucht an Land gehen und wieder ablegen. Vor einem Schatzort: graben |
 | `K` | Schatzkarte öffnen und schließen |
 | `R` | Rangliste öffnen und schließen |
+| `T` | Ton an oder aus |
 | `Esc` | An Land einen Schritt zurück: Tafel zuklappen, zurück zur Stadt, aufs Schiff. Schließt auch Schatzkarte und Szenenbild |
 | `Enter` | Szenenbild schließen |
 
@@ -195,6 +196,18 @@ Die Buchten liegen an echten Orten: Bluefields Bay (Jamaika), Bucht von Guantán
 
 **Die Pirateninsel** ist Tortuga. In der Festung zahlen alle gemeinsam Gold, Holz und Kanonen ein. Ist genug beisammen, wächst die Festung um eine Stufe: Palisade, Steinfestung, Große Festung. Auf der Karte wächst sie mit. Jeder sieht, wer wie viel beigetragen hat. Ihre Schutzwirkung kommt später mit dem bösen Piraten.
 
+## Ton und Musik
+
+Geräusche sind immer dabei: Kanonen, Treffer, die Schiffsglocke bei Gefahr, Münzen und Klicks. Was weiter weg passiert, klingt leiser. Mit `T` oder dem Knopf unten rechts schaltet jeder an seinem Rechner den Ton aus und wieder an.
+
+Die Musik wechselt mit dem Anlass: offene See, Hafen, Taverne, eigene Bucht, Kampf, Blackbeard unterwegs, Überfall. Sie stammt von AlkaKrab und liegt nicht im Repository, weil ihre Lizenz die Weitergabe der Dateien nicht erlaubt. So kommt sie ins Spiel:
+
+1. Das [Free Pirate Game Music Pack](https://alkakrab.itch.io/free-pirate-game-music-pack) herunterladen.
+2. Die Dateien `Pirate_1.mp3` bis `Pirate_8.mp3` auf dem Server in den Ordner `musik/` legen.
+3. Den Server neu starten. In der Ausgabe steht dann „Musik: 8 Stücke gefunden."
+
+Ohne die Dateien läuft das Spiel genauso, nur ohne Musik. Welches Stück zu welchem Anlass spielt, steht in `data/music.json`. Anderer Ordner: `MUSIK_DIR=/pfad npm start`.
+
 ## Aussteigen und wieder einsteigen
 
 - Wer das Fenster schließt oder die Verbindung verliert, verschwindet vom Meer. Schiff und Position merkt sich der Server.
@@ -223,6 +236,7 @@ Spielwerte stehen in `data/` und nicht im Code. Nach einer Änderung den Server 
 | `data/npcs.json` | Computerschiffe: Art, Schiffstyp, Anzahl, Sichtweite, Beute. Mehr Patrouillen (`count`, je Hafen) machen das Kapern schwerer. |
 | `data/nations.json` | Wer mit wem im Krieg liegt, Preis für Kaperbrief und Begnadigung, Prisengeld, wie stark sich das Ansehen ändert |
 | `data/campaign.json` | Der böse Pirat: Name, ab welcher Stufe der Festung er kommt (`fortress.minLevel`), welche Buchten er überfällt (`minWall`, `minTowers`), wann er kommt, wie stark er je Stufe ist, wie lange er schießt, was er plündert, wie lange die Festung hält. Dazu die Gewichte für den Ruhm in der Rangliste |
+| `data/music.json` | Welche Musikdatei zu welchem Anlass spielt. Mehrere Dateien wechseln sich ab. |
 | `data/events.json` | Gemeinsame Aufgaben: wie oft und wie stark eine Ware gesucht wird, Preise und Reichweiten rund um die Schatzkarte, Gold im Schatz, Weg, Stärke und Beute der Schatzflotte |
 | `data/upgrades.json` | Ausbau fürs Schiff: Wirkung und Kosten je Stufe |
 | `data/buildings.json` | Gebäude der Bucht: Kosten je Stufe |
@@ -275,7 +289,10 @@ tests/         Automatische Tests
 
 Der Server entscheidet alles (Positionen, Kollisionen, Handel, Treffer, Beute). Die Browser schicken nur Ruder und Segel und zeigen an, was der Server meldet. Die Regeln dazu stehen in [CLAUDE.md](CLAUDE.md).
 
-## Grafik und Lizenzen
+## Grafik, Ton und Lizenzen
+
+- Geräusche: [Interface Sounds](https://kenney.nl/assets/interface-sounds) und [Impact Sounds](https://kenney.nl/assets/impact-sounds) von Kenney, Lizenz CC0, in `client/public/assets/ton/kenney/`.
+- Musik: [AlkaKrab](https://alkakrab.itch.io/free-pirate-game-music-pack). Nicht im Repository, siehe „Ton und Musik".
 
 - Schiffe, Inseln und Festungen: [Kenney Pirate Pack](https://kenney.nl/assets/pirate-pack) von Kenney Vleugels, Lizenz CC0. Danke, Kenney!
 - Küstenlinien: Made with Natural Earth, gemeinfrei.

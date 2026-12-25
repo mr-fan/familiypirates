@@ -228,6 +228,7 @@ export function testConfig(overrides: Partial<Config['game']> = {}): Config {
       raid: { minWall: 0, minTowers: 0, bombardSeconds: 10, secondsPerWallLevel: 5, storageLoss: 0.5, lossPerWallLevel: 0.5, portClosedSeconds: 20, ruinsSeconds: 15 },
       fortress: { minLevel: 0, baseSeconds: 10, secondsPerLevel: 10, reloadSeconds: 2, haveLoss: 0.5 },
     },
+    music: { sea: ['meer.mp3', 'fehlt.mp3'], port: [], tavern: [], bay: [], battle: ['kampf.ogg'], boss: [], raid: [] },
     fame: { lootPerGold: 0.1, pirate: 5, treasure: 30, relative: 40, galleon: 50, boss: 60, buildingLevel: 10, islandGold: 0.1, islandGood: 2, victory: 100 },
     island: {
       port: 'testhafen',

@@ -4,3 +4,7 @@ client/dist/
 .DS_Store
 save/
 tests/browser/ausgabe/
+
+# Musik: Die Lizenz erlaubt keine Weitergabe der Dateien (siehe musik/LIESMICH.md).
+musik/*
+!musik/LIESMICH.md

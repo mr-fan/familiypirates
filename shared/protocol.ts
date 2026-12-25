@@ -3,7 +3,7 @@
 // Browser- noch Node-Funktionen verwenden.
 
 /** Wird erhöht, sobald sich das Nachrichtenformat ändert. */
-export const PROTOCOL_VERSION = 7;
+export const PROTOCOL_VERSION = 8;
 
 export const NAME_MAX_LENGTH = 16;
 /** Längste Nachricht, die der Server von einem Client annimmt (Zeichen). */
@@ -321,6 +321,13 @@ export interface RankEntry {
   boss: number;
 }
 
+/** Anlässe, zu denen Musik spielt. */
+export const MUSIC_OCCASIONS = ['sea', 'port', 'tavern', 'bay', 'battle', 'boss', 'raid'] as const;
+export type MusicOccasion = (typeof MUSIC_OCCASIONS)[number];
+
+/** Dateinamen der Musikstücke je Anlass. Nur Stücke, die auf dem Server wirklich vorhanden sind. */
+export type MusicList = Record<MusicOccasion, string[]>;
+
 /** Was etwas kostet: Gold und Waren aus dem Laderaum. */
 export interface Cost {
   gold: number;
@@ -532,6 +539,8 @@ export interface WelcomeMsg {
   diplomacy: DiplomacyInfo;
   boss: BossInfo;
   ranking: RankEntry[];
+  /** Musik, die der Server unter /musik/<Datei> ausliefert. */
+  music: MusicList;
   you: YouState;
   ships: ShipInfo[];
 }

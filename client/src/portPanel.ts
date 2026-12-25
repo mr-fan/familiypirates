@@ -139,6 +139,12 @@ export class PortPanel {
     return this.open !== null;
   }
 
+  /** Wo der Kapitän gerade an Land ist. Danach richtet sich die Musik. */
+  get place(): 'port' | 'tavern' | null {
+    if (!this.open) return null;
+    return this.room === 'tavern' ? 'tavern' : 'port';
+  }
+
   /** Von der Szene in jedem Bild gemeldet: Welcher Hafen ist in Reichweite? */
   setNearby(port: PortInfo | null): void {
     if (port?.id === this.nearby?.id) return;

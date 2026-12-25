@@ -13,6 +13,7 @@ import {
   type FxMsg,
   type GoodInfo,
   type IslandInfo,
+  type MusicList,
   type PortInfo,
   type PortPrice,
   type QuestsInfo,
@@ -117,6 +118,10 @@ export class Session {
   };
   bossAt = 0;
   ranking: RankEntry[] = [];
+  /** Musikstücke je Anlass, die der Server bereithält. */
+  music: MusicList = { sea: [], port: [], tavern: [], bay: [], battle: [], boss: [], raid: [] };
+  /** Wann (eigene Uhr) das eigene Schiff zuletzt geschossen hat. Für die Kampfmusik. */
+  firedAt = -Infinity;
   /** Die gemeinsamen Aufgaben: Schatzkarte, gesuchte Ware, Schatzflotte, Gerüchte. */
   quests: QuestsInfo = {
     hunt: null,
@@ -370,6 +375,7 @@ export class Session {
         this.boss = msg.boss;
         this.bossAt = performance.now();
         this.ranking = msg.ranking;
+        this.music = msg.music;
         this.you = msg.you;
         this.setShips(msg.ships);
         const stepMs = 1000 / msg.tickRate;
@@ -432,6 +438,7 @@ export class Session {
         this.buffer?.push(msg.tick, msg.ships, performance.now(), msg.balls, msg.wind);
         break;
       case 'fired':
+        this.firedAt = performance.now();
         this.reload[msg.side] = performance.now() + msg.reloadMs;
         this.reload.durationMs = msg.reloadMs;
         break;

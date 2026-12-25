@@ -22,6 +22,8 @@ import type { PortPanel } from '../portPanel.ts';
 import type { RankPanel } from '../rankPanel.ts';
 import { buildScenery, pier, type Prop } from '../scenery.ts';
 import type { Session } from '../session.ts';
+import type { Sound } from '../sound.ts';
+import { chooseOccasion } from '../musicChoice.ts';
 import { EXTRA_SHIPS, KENNEY_SHIPS, NATION_SHIPS, WRECK, colorOf, damageState, playerColorName, shipFrame } from '../shipArt.ts';
 import { FORT_TILES, buildMapTiles, landGrid, sheetPosition, type Grid } from '../tiles.ts';
 
@@ -94,6 +96,12 @@ export class SeaScene extends Phaser.Scene {
   private readonly map: MapPanel;
   private readonly scenes: ScenePanel;
   private readonly rank: RankPanel;
+  private readonly sounds: Sound;
+  /** Wann das eigene Schiff zuletzt getroffen wurde und wie viel Rumpf es da hatte. Für die Kampfmusik. */
+  private hitAt = -Infinity;
+  private lastOwnHp = -1;
+  /** Wo das eigene Schiff zuletzt war: Von dort aus hört man die Geräusche. */
+  private ear = { x: 0, y: 0 };
   private readonly ships = new Map<number, ShipView>();
   /** Flaschenpost im Meer und das Kreuz am Schatzort. Wird neu aufgebaut, wenn sich etwas ändert. */
   private questObjects: Phaser.GameObjects.GameObject[] = [];
@@ -126,7 +134,7 @@ export class SeaScene extends Phaser.Scene {
   private shownRosterVersion = -1;
   private shownStatus = '';
 
-  constructor(session: Session, trade: PortPanel, bay: BayPanel, map: MapPanel, scenes: ScenePanel, rank: RankPanel) {
+  constructor(session: Session, trade: PortPanel, bay: BayPanel, map: MapPanel, scenes: ScenePanel, rank: RankPanel, sound: Sound) {
     super('sea');
     this.session = session;
     this.trade = trade;
@@ -134,6 +142,7 @@ export class SeaScene extends Phaser.Scene {
     this.map = map;
     this.scenes = scenes;
     this.rank = rank;
+    this.sounds = sound;
   }
 
   preload(): void {
@@ -252,6 +261,9 @@ export class SeaScene extends Phaser.Scene {
 
     const own = view.ships.find((s) => s.id === this.session.selfId);
     if (own) {
+      this.ear = { x: own.x, y: own.y };
+      if (this.lastOwnHp >= 0 && own.hp < this.lastOwnHp) this.hitAt = performance.now();
+      this.lastOwnHp = own.hp;
       this.cameras.main.centerOn(own.x, own.y);
       const { gold, cargo, capacity } = this.session.you;
       const used = Object.values(cargo).reduce((sum, n) => sum + n, 0);
@@ -278,6 +290,16 @@ export class SeaScene extends Phaser.Scene {
     const target = this.session.you.map.target;
     const targetKey = target ? `${target.x},${target.y}` : '';
     if (this.shownQuestsVersion !== this.session.questsVersion || this.shownTarget !== targetKey) this.drawQuests(targetKey);
+
+    // Musik: Kampf, solange in den letzten Sekunden geschossen oder getroffen wurde.
+    const now = performance.now();
+    this.sounds.setOccasion(
+      chooseOccasion({
+        boss: this.session.boss.state,
+        fighting: now - Math.max(this.session.firedAt, this.hitAt) < 12_000,
+        ashore: this.trade.place ?? (this.bay.isOpen ? 'bay' : null),
+      }),
+    );
 
     // Der Windpfeil zeigt nach oben, Winkel 0 heißt im Spiel aber "nach Osten".
     this.windArrow.setRotation(view.wind + Math.PI / 2);
@@ -323,6 +345,9 @@ export class SeaScene extends Phaser.Scene {
           break;
         case 'KeyR':
           this.rank.toggle();
+          break;
+        case 'KeyT':
+          this.sounds.toggle();
           break;
         case 'Enter':
           if (this.scenes.isOpen) this.scenes.next();
@@ -681,6 +706,7 @@ export class SeaScene extends Phaser.Scene {
       }
     }
     if (!nearest) return;
+    this.sounds.playAt('cannon', x, y, this.ear);
     // Das Bild zeigt nach rechts und wird in Schussrichtung gedreht.
     this.playOnce('muendungsfeuer', x, y, Math.atan2(y - nearest.y, x - nearest.x), 0.6);
   }
@@ -697,6 +723,10 @@ export class SeaScene extends Phaser.Scene {
   }
 
   private showFx(fx: FxMsg): void {
+    // Hören kann man weiter, als man sieht.
+    const noise = fx.kind === 'hit' ? 'hit' : fx.kind === 'splash' ? 'splash' : fx.kind === 'land' ? 'land' : fx.kind === 'dig' ? 'dig' : 'sunk';
+    this.sounds.playAt(noise, fx.x, fx.y, this.ear);
+
     // Nur zeigen, was in der Nähe des Bildausschnitts liegt.
     const cam = this.cameras.main;
     if (Math.abs(fx.x - cam.midPoint.x) > cam.width || Math.abs(fx.y - cam.midPoint.y) > cam.height) return;
@@ -770,7 +800,7 @@ export class SeaScene extends Phaser.Scene {
       this.add.text(
         0,
         0,
-        'Ruder: ← → oder A D     Segel: ↑ ↓ oder W S     Feuern: Q links, E rechts, Leertaste beide     An Land gehen: H     Schatzkarte: K     Rangliste: R',
+        'Ruder: ← → oder A D     Segel: ↑ ↓ oder W S     Feuern: Q links, E rechts, Leertaste beide     An Land gehen: H     Schatzkarte: K     Rangliste: R     Ton: T',
         { ...TEXT_STYLE, fontSize: '15px', strokeThickness: 3 },
       ),
     ).setOrigin(0.5, 1);
@@ -826,7 +856,7 @@ export class SeaScene extends Phaser.Scene {
     this.playersDots.setPosition(MARGIN, MARGIN);
     this.statusText.setPosition(MARGIN, height - MARGIN);
     this.wantedText.setPosition(MARGIN, height - MARGIN - 190);
-    const showHelp = width >= 1560;
+    const showHelp = width >= 1660;
     this.helpText.setPosition(width / 2, height - MARGIN).setVisible(showHelp);
     const reloadY = height - MARGIN - (showHelp ? 30 : 4);
     this.reloadBars.setPosition(width / 2, reloadY);

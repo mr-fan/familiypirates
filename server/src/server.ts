@@ -1,7 +1,10 @@
 // Baut Webserver, WebSocket und Simulation zusammen.
 // Von main.ts gestartet und in den Tests direkt benutzt.
 
+import { existsSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { join } from 'node:path';
+import { MUSIC_OCCASIONS, type MusicList } from '../../shared/protocol.ts';
 import type { AddressInfo } from 'node:net';
 import type { Config } from './config.ts';
 import { Game } from './game.ts';
@@ -17,6 +20,8 @@ export interface ServerOptions {
   port: number;
   /** Datei für den Speicherstand. Ohne Angabe wird nichts gespeichert. */
   saveFile?: string;
+  /** Ordner mit den Musikdateien. Ohne Angabe gibt es keine Musik. */
+  musicDir?: string;
   log?: (line: string) => void;
 }
 
@@ -27,6 +32,15 @@ export interface RunningServer {
   /** Speichert sofort, falls sich etwas geändert hat. */
   save(): void;
   stop(): Promise<void>;
+}
+
+/** Lässt von der Liste aus music.json nur die Stücke übrig, die im Musikordner wirklich liegen. */
+export function availableMusic(wanted: MusicList, musicDir: string | undefined): MusicList {
+  const music = {} as MusicList;
+  for (const occasion of MUSIC_OCCASIONS) {
+    music[occasion] = musicDir ? wanted[occasion].filter((name) => existsSync(join(musicDir, name))) : [];
+  }
+  return music;
 }
 
 /** Bei einem Hänger höchstens so viele Schritte auf einmal nachholen. */
@@ -59,8 +73,14 @@ export async function startServer(options: ServerOptions): Promise<RunningServer
     }
   };
   const saveTimer = setInterval(save, options.config.game.saveIntervalSeconds * 1000);
-  const httpServer = createServer(createStaticHandler(options.clientDir));
-  const net = attachNet(httpServer, game, log);
+  const music = availableMusic(options.config.music, options.musicDir);
+  const pieces = new Set(Object.values(music).flat()).size;
+  if (options.musicDir) {
+    log(pieces > 0 ? `Musik: ${pieces} Stücke gefunden.` : 'Musik: keine Dateien gefunden. Wie sie ins Spiel kommt, steht in musik/LIESMICH.md.');
+  }
+  const mounts: Record<string, string> = options.musicDir ? { '/musik/': options.musicDir } : {};
+  const httpServer = createServer(createStaticHandler(options.clientDir, mounts));
+  const net = attachNet(httpServer, game, log, music);
 
   await new Promise<void>((resolve, reject) => {
     httpServer.once('error', reject);

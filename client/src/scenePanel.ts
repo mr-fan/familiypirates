@@ -24,6 +24,8 @@ const OWN_BANNER: Partial<Record<ScenePicture, 'top' | 'bottom'>> = {
 };
 
 export class ScenePanel {
+  /** Wird aufgerufen, sobald eine Szene erscheint (für den Ton). */
+  onShow: (scene: Scene) => void = () => {};
   private readonly panel = element<HTMLDivElement>('scene');
   private readonly card = element<HTMLDivElement>('scene-card');
   private readonly image = element<HTMLImageElement>('scene-image');
@@ -55,6 +57,7 @@ export class ScenePanel {
     this.open = scene !== undefined;
     this.panel.hidden = !scene;
     if (!scene) return;
+    this.onShow(scene);
     const picture = `assets/szenen/${scene.picture}.jpg`;
     // Kaperbriefe und der Steckbrief sind hochkant: Das Bild steht links, der Text daneben.
     const portrait = scene.picture.startsWith('kaperbrief_') || scene.picture === 'blackbeard';

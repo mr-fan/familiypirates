@@ -8,6 +8,7 @@ import {
   PROTOCOL_VERSION,
   parseClientMsg,
   type ErrorCode,
+  type MusicList,
   type ServerMsg,
 } from '../../shared/protocol.ts';
 import type { DiplomacyProblem } from './diplomacy.ts';
@@ -101,7 +102,7 @@ export interface Net {
   readonly stats: { dropped: number };
 }
 
-export function attachNet(httpServer: HttpServer, game: Game, log: (line: string) => void): Net {
+export function attachNet(httpServer: HttpServer, game: Game, log: (line: string) => void, music: MusicList): Net {
   const wss = new WebSocketServer({
     server: httpServer,
     path: '/ws',
@@ -350,6 +351,7 @@ export function attachNet(httpServer: HttpServer, game: Game, log: (line: string
       diplomacy: game.diplomacy.info,
       boss: game.boss.info(),
       ranking: game.ranking(),
+      music,
       you: game.youState(player),
       ships: game.shipInfos(),
     });

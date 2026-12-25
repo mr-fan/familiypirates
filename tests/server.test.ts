@@ -1,6 +1,8 @@
 // Startet den echten Server und spricht über WebSocket mit ihm.
 
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { get } from 'node:http';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
@@ -298,6 +300,39 @@ describe('Server', () => {
     client.send({ type: 'givePiece', piece, to: watcher.welcome.id });
     const got = await watcher.client.next('you', seen);
     expect(got.you.map.hints[piece]).not.toBe('');
+  });
+
+  it('liefert Musik nur aus dem Musikordner, meldet nur vorhandene Stücke und kann Teilabrufe', async () => {
+    await server.stop();
+    const musicDir = mkdtempSync(join(tmpdir(), 'piraten-musik-'));
+    writeFileSync(join(musicDir, 'meer.mp3'), 'abcdefghij');
+    writeFileSync(join(musicDir, 'geheim.txt'), 'nicht in der Liste');
+    server = await startServer({ config: testConfig(), clientDir: join(projectRoot, 'client', 'dist'), host: '127.0.0.1', port: 0, musicDir });
+
+    // In music.json stehen drei Stücke, nur eines liegt im Ordner.
+    const { welcome } = await joinAs('Anna');
+    expect(welcome.music).toEqual({ sea: ['meer.mp3'], port: [], tavern: [], bay: [], battle: [], boss: [], raid: [] });
+
+    const base = `http://127.0.0.1:${server.port}`;
+    const whole = await fetch(`${base}/musik/meer.mp3`);
+    expect([whole.status, whole.headers.get('content-type'), await whole.text()]).toEqual([200, 'audio/mpeg', 'abcdefghij']);
+    const part = await fetch(`${base}/musik/meer.mp3`, { headers: { Range: 'bytes=2-5' } });
+    expect([part.status, part.headers.get('content-range'), await part.text()]).toEqual([206, 'bytes 2-5/10', 'cdef']);
+    const tail = await fetch(`${base}/musik/meer.mp3`, { headers: { Range: 'bytes=-3' } });
+    expect([tail.status, await tail.text()]).toEqual([206, 'hij']);
+    expect((await fetch(`${base}/musik/meer.mp3`, { headers: { Range: 'bytes=50-60' } })).status).toBe(416);
+    expect((await fetch(`${base}/musik/fehlt.mp3`)).status).toBe(404);
+
+    // Nichts außerhalb des Musikordners, auch nicht mit Tricks in der Adresse.
+    for (const path of ['/musik/../package.json', '/musik/%2e%2e/package.json', '/musik/..%2fpackage.json']) {
+      const status = await new Promise<number>((resolve, reject) => {
+        get({ host: '127.0.0.1', port: server.port, path }, (res) => {
+          res.resume();
+          resolve(res.statusCode ?? 0);
+        }).on('error', reject);
+      });
+      expect([403, 404], path).toContain(status);
+    }
   });
 
   it('liefert die Webseite aus und nichts außerhalb davon', async () => {
