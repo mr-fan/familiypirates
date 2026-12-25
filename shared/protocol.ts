@@ -3,7 +3,7 @@
 // Browser- noch Node-Funktionen verwenden.
 
 /** Wird erhöht, sobald sich das Nachrichtenformat ändert. */
-export const PROTOCOL_VERSION = 10;
+export const PROTOCOL_VERSION = 11;
 
 export const NAME_MAX_LENGTH = 16;
 /** Längste Nachricht, die der Server von einem Client annimmt (Zeichen). */
@@ -478,6 +478,8 @@ export interface DiplomacyInfo {
   pardonGoldPerPoint: number;
   /** Prisengeld je versenktem Feind des Ausstellers. */
   bounty: number;
+  /** Ab diesem Ansehen gilt man bei einer Nation als Verbündeter. */
+  allyAt: number;
 }
 
 /** Der böse Pirat. Das dürfen alle wissen. */

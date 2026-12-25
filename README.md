@@ -144,9 +144,12 @@ Jeder Hafen hat eigene Preise. Billig einkaufen, woanders teurer verkaufen: Welc
 Bei jeder Nation hat man ein Ansehen von -100 bis 100. Man sieht es beim Gouverneur.
 
 - **Im Minus** greifen die Patrouillen dieser Nation sofort an. Ins Minus kommt, wer ihre Schiffe versenkt: Handelsschiffe fahren unter der Flagge des Hafens, aus dem sie auslaufen.
-- **Ansehen gewinnt,** wer Piraten versenkt (bei allen Nationen) oder einer Stadt die Ware bringt, die sie dringend sucht.
+- **Ansehen gewinnt,** wer Piraten versenkt (bei allen Nationen, je Pirat 3 Punkte), wer einer Stadt die Ware bringt, die sie dringend sucht, und wer einen Hafen vor Blackbeard rettet (20 Punkte bei der Nation des Hafens). So kommt auch ein Pirat wieder ins Reine, und wer mag, macht Karriere als Piratenjäger.
+- **Patrouillen** jagen jeden, den sie bei einem Angriff auf ein Handelsschiff oder eine Patrouille sehen. Sie schützen ihre eigenen Schiffe und die ihrer Verbündeten immer.
+- **Verbündeter** einer Nation ist, wer ihren Kaperbrief hat oder bei ihr mindestens 80 Punkte Ansehen. Bei Verbündeten sehen ihre Patrouillen weg, wenn es ein Schiff ihrer Feinde trifft: Ein englischer Kaperfahrer darf vor den Augen der Engländer spanische und französische Schiffe angreifen, aber keine englischen und keine holländischen.
 - **Begnadigung:** Beim Gouverneur der Nation, gegen Gold. Danach steht das Ansehen wieder auf 0. Im Hafenbecken ist man auch mit schlechtem Ansehen sicher.
-- **Kaperbrief:** Für 150 Gold beim Gouverneur. Dann zahlt die Nation 25 Gold Prisengeld für jedes versenkte Schiff ihrer Feinde, und das Ansehen bei ihr steigt. Wer Schiffe des Ausstellers angreift, verliert den Brief.
+- **Kaperbrief:** Für 150 Gold beim Gouverneur. Dann zahlt die Nation 25 Gold Prisengeld für jedes versenkte Schiff ihrer Feinde, und das Ansehen bei ihr steigt. Wer Schiffe des Ausstellers angreift, wird von seinen Patrouillen gejagt und verliert den Brief, sobald das Ansehen dort ins Minus fällt.
+- **Wer mit wem:** England und Holland stehen gegen Spanien und Frankreich, wie im Spanischen Erbfolgekrieg (1701 bis 1714).
 
 | Kaperbrief von | Gibt es in | Feinde |
 |---|---|---|

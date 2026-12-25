@@ -124,7 +124,7 @@ export class Session {
     letters: [],
   };
   /** Nationen, ihre Feinde und was Kaperbrief und Begnadigung kosten. */
-  diplomacy: DiplomacyInfo = { nations: [], letterPrice: 0, pardonGoldPerPoint: 0, bounty: 0 };
+  diplomacy: DiplomacyInfo = { nations: [], letterPrice: 0, pardonGoldPerPoint: 0, bounty: 0, allyAt: 100 };
   /** Der böse Pirat. bossAt: wann (eigene Uhr) die letzte Meldung über ihn kam. */
   boss: BossInfo = {
     name: '',

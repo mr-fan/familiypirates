@@ -237,6 +237,8 @@ export class NpcDirector {
     for (const patrol of this.list) {
       if (!patrol.alive || patrol.kind !== 'patrol' || patrol === victim) continue;
       if (Math.hypot(patrol.x - victim.x, patrol.y - victim.y) > patrol.def.sightRange) continue;
+      // Schiffe ihrer Feinde schützt eine Patrouille nicht vor ihren eigenen Verbündeten und Kaperfahrern.
+      if (!this.game.diplomacy.defends(patrol.nation, victim.nation, attackerId)) continue;
       patrol.grudges.set(attackerId, combat.wantedSeconds);
     }
   }

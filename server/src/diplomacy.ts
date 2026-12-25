@@ -33,6 +33,7 @@ export class Diplomacy {
       letterPrice: this.config.letterPrice,
       pardonGoldPerPoint: this.config.pardonGoldPerPoint,
       bounty: this.config.bounty,
+      allyAt: this.config.allyAt,
     };
   }
 
@@ -44,6 +45,24 @@ export class Diplomacy {
   hostile(nation: Nation, playerId: number): boolean {
     const player = this.game.getPlayer(playerId);
     return player !== undefined && player.reputation[nation] < 0;
+  }
+
+  /** Verbündeter einer Nation ist, wer ihren Kaperbrief hat oder bei ihr hoch genug angesehen ist. */
+  allied(nation: Nation, playerId: number): boolean {
+    const player = this.game.getPlayer(playerId);
+    return player !== undefined && (player.letters.includes(nation) || player.reputation[nation] >= this.config.allyAt);
+  }
+
+  /**
+   * Setzt eine Patrouille dieser Nation dem Angreifer nach, wenn sie den Angriff
+   * auf ein Schiff sieht? Eigene Schiffe und die ihrer Verbündeten schützt sie
+   * immer. Bei Schiffen ihrer Feinde sieht sie weg, wenn der Angreifer ihr
+   * Verbündeter ist: Das ist Kaperei im Dienst der Nation.
+   */
+  defends(patrol: Nation | '', victim: Nation | '', attackerId: number): boolean {
+    if (patrol === '' || victim === '') return true;
+    if (!this.config.nations[patrol].enemies.includes(victim)) return true;
+    return !this.allied(patrol, attackerId);
   }
 
   /** Ändert das Ansehen und zieht Kaperbriefe ein, wenn es beim Aussteller ins Minus fällt. */
@@ -66,6 +85,14 @@ export class Diplomacy {
     } else if (before < 0 && after >= 0) {
       game.emit({ type: 'toast', playerId: player.id, text: `${name} hat dir vergeben. Die Patrouillen lassen dich wieder in Ruhe.` });
     }
+    // Verbündeter wird man auch ohne Kaperbrief, wenn das Ansehen hoch genug ist.
+    const allyAt = this.config.allyAt;
+    const enemies = this.config.nations[nation].enemies.map((enemy) => this.nameOf(enemy)).join(' und ');
+    if (before < allyAt && after >= allyAt && !player.letters.includes(nation)) {
+      game.emit({ type: 'toast', playerId: player.id, text: `Du bist jetzt ein Verbündeter von ${name}. Seine Patrouillen sehen weg, wenn du Schiffe aus ${enemies} angreifst.` });
+    } else if (before >= allyAt && after < allyAt && !player.letters.includes(nation)) {
+      game.emit({ type: 'toast', playerId: player.id, text: `Du bist kein Verbündeter von ${name} mehr.` });
+    }
   }
 
   /** Ein Computerschiff ist versenkt: Das ändert das Ansehen aller, die getroffen haben. */
@@ -76,7 +103,12 @@ export class Diplomacy {
       if (npc.kind === 'pirate') {
         // Wer Piraten jagt, ist überall gern gesehen.
         const gain = npc.fleet?.group === 'boss' && npc.fleet.role === 'leader' ? config.sinkBoss : config.sinkPirate;
+        const before = NATIONS.map((nation) => player.reputation[nation]);
         for (const nation of NATIONS) this.change(player, nation, gain);
+        // Damit man es merkt: Piratenjäger sind überall gern gesehen.
+        if (gain > 0 && NATIONS.some((nation, index) => player.reputation[nation] !== before[index])) {
+          game.emit({ type: 'toast', playerId: player.id, text: `Ein Pirat weniger: Dein Ansehen steigt bei allen Nationen um ${gain}.` });
+        }
         continue;
       }
       const victim = npc.nation;
@@ -92,6 +124,11 @@ export class Diplomacy {
       this.change(player, victim, loss);
       game.emit({ type: 'you', playerId: player.id });
     }
+  }
+
+  /** Der böse Pirat ist versenkt, bevor er diesen Hafen plündern konnte: Die Nation dankt es allen, die geholfen haben. */
+  onPortDefended(players: Player[], nation: Nation): void {
+    for (const player of players) this.change(player, nation, this.config.defendPort);
   }
 
   /** Wer eine gesuchte Ware liefert, macht sich bei der Nation des Hafens beliebt. */
@@ -135,7 +172,8 @@ export class Diplomacy {
       text:
         `Du fährst jetzt im Auftrag von ${this.nameOf(nation)}. Für jedes versenkte Schiff seiner Feinde ` +
         `(${enemies.join(' und ')}) gibt es ${this.config.bounty} Gold Prisengeld und mehr Ansehen. ` +
-        `Greifst du Schiffe von ${this.nameOf(nation)} an, ist der Brief wieder weg.`,
+        `Die Patrouillen von ${this.nameOf(nation)} sehen dabei weg. ` +
+        `Greifst du aber Schiffe von ${this.nameOf(nation)} an, jagen sie dich, und bald ist der Brief wieder weg.`,
     });
     return { ok: true };
   }
