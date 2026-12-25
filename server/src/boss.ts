@@ -187,7 +187,7 @@ export class Boss {
     if (this.final) {
       if (!islandPort || !island) return null;
       const raid = this.raidPoint(islandPort.dock, game.tradeRange + NEAR, game.tradeRange + FAR);
-      return { kind: 'island', bayId: 0, portId: islandPort.id, name: island.name, x: islandPort.dock.x, y: islandPort.dock.y, raid };
+      return { kind: 'island', bayId: 0, portId: islandPort.id, name: `die ${island.name}`, x: islandPort.dock.x, y: islandPort.dock.y, raid };
     }
 
     // Nur Burgen von Kapitänen, die gerade spielen: Dort gibt es etwas zu verteidigen.
@@ -373,6 +373,16 @@ export class Boss {
     }
   }
 
+  /** Was nach diesem Auftritt kommt, in einem Satz für die Meldung an alle. */
+  private outlook(): string {
+    const config = this.config;
+    if (this.level + 1 < config.levels.length) return 'Beim nächsten Mal ist er stärker.';
+    const fortress = this.game.economy.islandInfo()?.level ?? 0;
+    return fortress >= config.fortress.minLevel
+      ? 'Als Nächstes greift er die Pirateninsel an!'
+      : 'Für den großen Angriff wartet er nur noch, bis eure Festung auf der Pirateninsel steht.';
+  }
+
   /** Die Zeit ist um, und niemand hat ihn versenkt: Er nimmt sich, was er kriegen kann, und zieht ab. */
   private plunder(target: Target): void {
     const game = this.game;
@@ -399,7 +409,7 @@ export class Boss {
       }
       this.ruins.set(target.bayId, config.raid.ruinsSeconds);
       game.emit({ type: 'bays' });
-      this.all(`${config.name} hat ${target.name} geplündert und zieht ab. Beim nächsten Mal ist er stärker.`);
+      this.all(`${config.name} hat ${target.name} geplündert und zieht ab. ${this.outlook()}`);
     } else if (target.kind === 'port') {
       this.closed.set(target.portId, config.raid.portClosedSeconds);
       this.all(`${config.name} hat ${target.name} geplündert. Der Handelsposten dort bleibt eine Weile geschlossen.`);
@@ -473,7 +483,7 @@ export class Boss {
       return;
     }
 
-    const text = `${config.name} ist versenkt! ${heroes} ${names.length > 1 ? 'haben' : 'hat'} den Überfall abgewehrt. Aber er kommt wieder, und dann ist er stärker.`;
+    const text = `${config.name} ist versenkt! ${heroes} ${names.length > 1 ? 'haben' : 'hat'} den Überfall abgewehrt. Aber er kommt wieder. ${this.outlook()}`;
     this.all(text);
     if (config.scene) {
       // Ein gemeinsamer Erfolg: Alle sehen das Siegerbild.

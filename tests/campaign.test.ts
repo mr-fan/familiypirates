@@ -359,7 +359,7 @@ describe('Der böse Pirat', () => {
       again.importState(state);
       join(again, 'Anna', 1100, 1100).buildings = { haupthaus: 1 };
       let events = runUntil(again, () => again.boss.info().state === 'raiding', 120);
-      expect(again.boss.info()).toMatchObject({ state: 'raiding', final: true, secondsLeft: seconds, target: { kind: 'island', name: 'Testfestung' } });
+      expect(again.boss.info()).toMatchObject({ state: 'raiding', final: true, secondsLeft: seconds, target: { kind: 'island', name: 'die Testfestung' } });
       expect(events.some((e) => e.type === 'toastAll' && e.text.includes('greift mit allem an'))).toBe(true);
       // Großer Angriff: anderthalbfacher Rumpf und ein Begleiter.
       expect(bossShip(again)?.maxHp).toBe(300);
