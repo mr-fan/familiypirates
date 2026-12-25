@@ -240,7 +240,7 @@
     "view": "holland",
     "governor": true,
     "letters": true,
-    "info": "Die kleine Insel Sint Eustatius gehört seit 1636 den Holländern. Hier wird gehandelt, was die Schiffe aus Europa bringen.",
+    "info": "Auf der kleinen Insel Sint Eustatius ließen sich 1636 Holländer nieder. Hier wird gehandelt, was die Schiffe aus Europa bringen.",
     "fort": [206, 76],
     "dock": [204.6, 77],
     "prices": {
