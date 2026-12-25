@@ -101,7 +101,8 @@ await anna.waitForFunction(() => window.piraten.session.boss.state !== 'raiding'
 await sleep(1500);
 b = await boss(anna);
 log('Danach:', b.state, '| Trümmer:', b.ruinedBays, '| geschlossen:', b.closedPorts, '| Lager:', JSON.stringify((await you(anna)).storage));
-await lookAt(anna, b.target ? b.target.x : 1088, b.target ? b.target.y : 2030, 'e6-nach-ueberfall', 1.3);
+// Ohne Ziel: die Bluefields Bay (auf der kleinen Karte bei 1088, 2030, auf der großen 72 und 40 Kacheln weiter).
+await lookAt(anna, b.target ? b.target.x : 1088 + 72 * 64, b.target ? b.target.y : 2030 + 40 * 64, 'e6-nach-ueberfall', 1.3);
 log('Fehler:', errors.length, [...new Set(errors)].slice(0, 5));
 if (errors.length) process.exitCode = 1;
 await browser.close();

@@ -29,7 +29,11 @@ const you = () => page.evaluate(() => window.piraten.session.you);
 const me = () => page.evaluate(() => { const s = window.piraten.session; return s.sampleShips().find((x) => x.id === s.selfId); });
 const bossShip = () => page.evaluate(() => { const s = window.piraten.session; return s.sampleShips().find((x) => x.id === s.boss.shipId) ?? null; });
 const closeScene = async () => { while (await page.isVisible('#scene')) { log('Szene:', await page.textContent('#scene-title'), '| Bildklassen:', await page.getAttribute('#scene-card', 'class')); await page.keyboard.press('Enter'); await sleep(200); } };
-const lookAt = async (x, y, name, zoom = 1) => {
+// Die Orte in diesem Durchlauf stehen in den Koordinaten der ersten, kleinen Karte, so wie im alten Spielstand oben.
+// Der Server rückt den Spielstand beim Laden an seinen Platz auf der großen Karte, diese Verschiebung tut dasselbe für die Ziele.
+const MAP_SHIFT = { x: 72 * 64, y: 40 * 64 };
+const lookAt = async (oldX, oldY, name, zoom = 1) => {
+  const x = oldX + MAP_SHIFT.x; const y = oldY + MAP_SHIFT.y;
   await page.evaluate(([x, y, zoom]) => { const sc = window.piraten.game().scene.getScene('sea'); sc.scene.pause(); sc.cameras.main.setZoom(zoom); sc.cameras.main.centerOn(x, y); }, [x, y, zoom]);
   await sleep(400); await page.screenshot({ path: `${OUT}/${name}.png` });
   await page.evaluate(() => { const sc = window.piraten.game().scene.getScene('sea'); sc.cameras.main.setZoom(1); sc.scene.resume(); });

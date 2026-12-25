@@ -76,7 +76,7 @@ if (withMusic) await waitFor('sea', 'Pirate_5.mp3');
 // Eine Breitseite auf offener See: Danach läuft die Kampfmusik.
 if (withMusic) {
   await page.keyboard.press('ArrowUp'); await page.keyboard.press('ArrowUp');
-  await page.waitForFunction(() => { const s = window.piraten.session; const me = s.sampleShips().find((x) => x.id === s.selfId); return me && Math.hypot(me.x - 1600, me.y - 2253) > 260; }, null, { timeout: 30000 });
+  await page.waitForFunction(() => { const s = window.piraten.session; const me = s.sampleShips().find((x) => x.id === s.selfId); return me && Math.hypot(me.x - (1600 + 72 * 64), me.y - (2253 + 40 * 64)) > 260; }, null, { timeout: 30000 });
   await page.keyboard.press('Space');
   await waitFor('battle', 'Pirate_8.mp3');
   log('Kampfmusik nach der ersten Breitseite.');
