@@ -13,15 +13,18 @@ import { startServer, type RunningServer } from '../server/src/server.ts';
 import { Slots } from '../server/src/slots.ts';
 import {
   DIFFICULTIES,
+  EXAM_TASKS,
   MAX_SLOTS,
   PROTOCOL_VERSION,
   SETTING_KEYS,
   isSettingValue,
   parseClientMsg,
+  type PortInfo,
   type ServerMsg,
   type WelcomeMsg,
 } from '../shared/protocol.ts';
 import { dateText, durationText, milesText, settingValueText, shotsText } from '../client/src/menuText.ts';
+import { EXAM_TEXT, agoText, bestPrices, priceTip } from '../client/src/helpText.ts';
 import { projectRoot, realConfig, seededRandom, testConfig } from './helpers.ts';
 
 // Freies Wasser südlich der Testinsel und das Hafenbecken.
@@ -903,5 +906,55 @@ describe('Schonmodus, wie er im Spiel eingestellt ist', () => {
     expect(shotAt).toBe(true);
     run(game, 3);
     expect(anna.hp).toBe(100);
+  });
+});
+
+describe('Hilfen: Preisbuch und Logbuch', () => {
+  const port = (id: string, name: string, prices: Record<string, [number, number]>): PortInfo => ({
+    id,
+    name,
+    nation: 'Testland',
+    flag: 'england',
+    info: '',
+    view: 'england',
+    governor: true,
+    letters: true,
+    fort: { x: 0, y: 0 },
+    dock: { x: 0, y: 0 },
+    prices: Object.fromEntries(Object.entries(prices).map(([good, [buy, sell]]) => [good, { buy, sell }])),
+  });
+  const ports = [
+    port('a', 'Port Royal', { zucker: [10, 8], tuch: [22, 18] }),
+    port('b', 'Tortuga', { zucker: [24, 20], tuch: [30, 25] }),
+    port('c', 'Willemstad', { zucker: [22, 18], tuch: [18, 15] }),
+    port('d', 'Portobelo', { zucker: [26, 22], tuch: [44, 38] }),
+  ];
+  const here = ports[0] as PortInfo;
+
+  it('rät nur zu Häfen, in denen der Kapitän schon war', () => {
+    // Nur der eigene Hafen ist bekannt: kein Vergleich.
+    expect(priceTip(ports, ['a'], here, 'zucker')).toEqual({ buy: null, sell: null });
+    // Zucker ist hier am billigsten, in Tortuga bringt er mehr.
+    expect(priceTip(ports, ['a', 'b'], here, 'zucker')).toEqual({ buy: null, sell: { port: 'Tortuga', price: 20 } });
+    // Portobelo zahlt am meisten, aber dort war der Kapitän noch nicht.
+    expect(priceTip(ports, ['a', 'b', 'c'], here, 'zucker').sell).toEqual({ port: 'Tortuga', price: 20 });
+    expect(priceTip(ports, ['a', 'b', 'c', 'd'], here, 'zucker').sell).toEqual({ port: 'Portobelo', price: 22 });
+    // Tuch gibt es in Willemstad billiger, in Portobelo bringt es am meisten.
+    expect(priceTip(ports, ['a', 'b', 'c', 'd'], here, 'tuch')).toEqual({ buy: { port: 'Willemstad', price: 18 }, sell: { port: 'Portobelo', price: 38 } });
+    // Eine Ware, die es hier nicht gibt.
+    expect(priceTip(ports, ['a', 'b'], here, 'holz')).toEqual({ buy: null, sell: null });
+    expect(bestPrices(ports, ['a', 'c'], 'tuch')).toEqual({ buy: 18, sell: 18 });
+    expect(bestPrices(ports, ['a', 'b', 'c', 'd'], 'tuch')).toEqual({ buy: 18, sell: 38 });
+  });
+
+  it('schreibt im Logbuch, wie lange etwas her ist', () => {
+    expect([0, 59_000, 60_000, 12 * 60_000, 60 * 60_000, 3 * 3600_000].map(agoText)).toEqual(['gerade eben', 'gerade eben', 'vor 1 Minute', 'vor 12 Minuten', 'vor 1 Stunde', 'vor 3 Stunden']);
+  });
+
+  it('erklärt jede Aufgabe der Kapitänsprüfung', () => {
+    for (const task of EXAM_TASKS) {
+      expect(EXAM_TEXT[task].name.length, task).toBeGreaterThan(5);
+      expect(EXAM_TEXT[task].how.length, task).toBeGreaterThan(30);
+    }
   });
 });

@@ -139,6 +139,13 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 - Für den eigenen Rechner: `client/src/prefs.ts` (Anzeige, Szenenbilder) und `sound.prefs` (Ton). Beides liegt im Speicher des Browsers, der Server weiß nichts davon.
 - Solange das Menü offen ist, schaltet `SeaScene.syncKeyboard` die Tasten des Spiels ab. Sonst steuert das Schiff beim Tippen mit, und Buchstaben wie A und D kommen im Eingabefeld nicht an.
 
+## Hilfen für junge Kapitäne
+
+- Kapitänsprüfung: Aufgaben fest im Code (`EXAM_TASKS` in `shared/protocol.ts`), Belohnungen in `data/game.json` unter `exam`. Der Server hakt ab (`passExam` in `game.ts`), entweder direkt beim Handeln oder einmal in der Sekunde in `lookAround`. Die Erklärungen stehen in `client/src/helpText.ts`.
+- Preisbuch: `player.visited` sind die besuchten Häfen. Wer in einem Hafen einsteigt, hat ihn ohne Meldung im Buch (`notePort`), sonst gäbe es beim Anmelden eine überflüssige Nachricht.
+- Seekarte und Preisbuch: `client/src/chartPanel.ts` (ein HTML-Canvas, das Land wird einmal gemalt). Logbuch: `client/src/logPanel.ts`, Tafel der Prüfung: `client/src/examCard.ts`.
+- Jede Meldung an den Spieler (`toast`) und jedes Szenenbild landet im Logbuch. Neue Wege, dem Spieler etwas mitzuteilen, müssen dort auch ankommen.
+
 ## Ton
 
 - Alles dazu steht in `client/src/sound.ts`. Welches Geräusch aus welchen Dateien besteht, steht dort in der Tabelle `EFFECTS`. Welche Musik zu welchem Anlass passt, rechnet `client/src/musicChoice.ts`.

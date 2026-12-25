@@ -38,7 +38,22 @@
       <button id="hideout-hint-button" type="button"></button>
     </div>
 
-    <!-- Knöpfe am Bildrand: Menü, Ton, Rangliste, Schatzkarte -->
+    <!-- Kapitänsprüfung: fünf Aufgaben für den Einstieg. Ein Klick auf die Überschrift klappt sie zu. -->
+    <div id="exam" hidden>
+      <button id="exam-title" type="button"></button>
+      <div id="exam-body"></div>
+    </div>
+
+    <!-- Knöpfe am Bildrand: Seekarte, Menü, Logbuch, Ton, Rangliste, Fracht -->
+    <button id="chart-button" type="button" hidden>
+      <img src="assets/piratenspiel/einzeln/PNG/symbole/symbol_karte.png" alt="" />
+      <span>Seekarte</span>
+      <kbd>M</kbd>
+    </button>
+    <button id="log-button" type="button" hidden>
+      <span>Logbuch</span>
+      <kbd>L</kbd>
+    </button>
     <button id="menu-button" type="button" hidden>
       <img src="assets/symbole/einstellungen.webp" alt="" />
       <span>Menü</span>
@@ -97,6 +112,7 @@
                 <th>Ware</th>
                 <th>An Bord</th>
                 <th colspan="2">Preis je Stück in Gold</th>
+                <th>Preisbuch</th>
               </tr>
             </thead>
             <tbody id="trade-rows"></tbody>
@@ -170,6 +186,33 @@
         <p id="map-message" class="error" role="alert" hidden></p>
         <div id="map-pieces"></div>
         <p id="map-goal"></p>
+      </div>
+    </div>
+
+    <!-- Große Seekarte mit Namen, darunter das Preisbuch -->
+    <div id="chart" class="overlay" hidden>
+      <div id="chart-card" class="parchment">
+        <button id="chart-close" class="panel-close" type="button" aria-label="Schließen">×</button>
+        <h2>Seekarte der Karibik</h2>
+        <div id="chart-map"><canvas id="chart-canvas"></canvas></div>
+        <p id="chart-legend">
+          <span><i class="dot port"></i>Hafen (✔ = im Preisbuch)</span>
+          <span><i class="square own"></i>deine Bucht und deine Verstecke</span>
+          <span><i class="dot free"></i>freies Versteck</span>
+          <span><i class="cross"></i>Schatzort</span>
+          <span><i class="dot boss"></i>Blackbeard</span>
+        </p>
+        <h2>Preisbuch</h2>
+        <div id="chart-prices"></div>
+      </div>
+    </div>
+
+    <!-- Logbuch: alle Meldungen zum Nachlesen -->
+    <div id="logbook" class="overlay" hidden>
+      <div id="log-card" class="parchment">
+        <button id="log-close" class="panel-close" type="button" aria-label="Schließen">×</button>
+        <h2>Logbuch</h2>
+        <div id="log-list"></div>
       </div>
     </div>
 

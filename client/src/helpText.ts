@@ -1,0 +1,62 @@
+// Texte und kleine Rechnungen für die Hilfen: Kapitänsprüfung, Preisbuch, Logbuch.
+// Ohne Browser, damit sie sich testen lassen.
+
+import type { ExamTask, PortInfo } from '../../shared/protocol.ts';
+
+/** Wie eine Aufgabe der Kapitänsprüfung heißt und wie man sie schafft. */
+export const EXAM_TEXT: Record<ExamTask, { name: string; how: string }> = {
+  sea: { name: 'Stich in See', how: 'Setze die Segel mit dem Pfeil nach oben und fahr aus dem Hafenbecken hinaus.' },
+  buy: { name: 'Kaufe eine Ware', how: 'Geh im Hafen mit der Taste H an Land und kaufe am Handelsposten etwas.' },
+  sell: { name: 'Verkaufe in einem anderen Hafen', how: 'Fahr mit deiner Ware in einen anderen Hafen und verkaufe sie dort. Die große Seekarte (Taste M) zeigt dir den Weg.' },
+  build: { name: 'Baue dein Haupthaus', how: 'Deine Bucht ist das gelbe Viereck auf der Seekarte. Fahr hin, geh mit H an Land und baue das Haupthaus.' },
+  pirate: { name: 'Versenke einen Piraten', how: 'Piraten haben schwarze Segel. Leg dich quer zu ihnen und feuere mit Q, E oder der Leertaste.' },
+};
+
+export interface PriceTip {
+  /** Der Hafen, in dem es am günstigsten zu kaufen ist, wenn es dort billiger ist als hier. */
+  buy: { port: string; price: number } | null;
+  /** Der Hafen, der beim Verkauf am meisten zahlt, wenn er mehr zahlt als hier. */
+  sell: { port: string; price: number } | null;
+}
+
+/**
+ * Was das Preisbuch zu einer Ware sagt: Wo ist sie billiger als hier, wo bringt sie mehr?
+ * Es zählen nur Häfen, in denen der Kapitän schon war.
+ */
+export function priceTip(ports: PortInfo[], visited: string[], here: PortInfo, goodId: string): PriceTip {
+  const mine = Object.hasOwn(here.prices, goodId) ? here.prices[goodId] : undefined;
+  let buy: PriceTip['buy'] = null;
+  let sell: PriceTip['sell'] = null;
+  for (const port of ports) {
+    if (port.id === here.id || !visited.includes(port.id)) continue;
+    const price = Object.hasOwn(port.prices, goodId) ? port.prices[goodId] : undefined;
+    if (!price) continue;
+    if ((!mine || price.buy < mine.buy) && (!buy || price.buy < buy.price)) buy = { port: port.name, price: price.buy };
+    if ((!mine || price.sell > mine.sell) && (!sell || price.sell > sell.price)) sell = { port: port.name, price: price.sell };
+  }
+  return { buy, sell };
+}
+
+/** Für die Tabelle im Preisbuch: der niedrigste Kaufpreis und der höchste Verkaufspreis je Ware unter den besuchten Häfen. */
+export function bestPrices(ports: PortInfo[], visited: string[], goodId: string): { buy: number; sell: number } {
+  let buy = Infinity;
+  let sell = -Infinity;
+  for (const port of ports) {
+    if (!visited.includes(port.id)) continue;
+    const price = Object.hasOwn(port.prices, goodId) ? port.prices[goodId] : undefined;
+    if (!price) continue;
+    buy = Math.min(buy, price.buy);
+    sell = Math.max(sell, price.sell);
+  }
+  return { buy, sell };
+}
+
+/** "gerade eben", "vor 1 Minute", "vor 12 Minuten", "vor 2 Stunden" */
+export function agoText(ms: number): string {
+  const minutes = Math.floor(ms / 60_000);
+  if (minutes < 1) return 'gerade eben';
+  if (minutes === 1) return 'vor 1 Minute';
+  if (minutes < 60) return `vor ${minutes} Minuten`;
+  const hours = Math.floor(minutes / 60);
+  return hours === 1 ? 'vor 1 Stunde' : `vor ${hours} Stunden`;
+}

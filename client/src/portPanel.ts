@@ -6,6 +6,7 @@
 // Das Fenster zeigt nur an und schickt Wünsche an den Server. Ob etwas
 // klappt und was es kostet, entscheidet der Server.
 
+import { priceTip } from './helpText.ts';
 import type { Nation, PortInfo, ScenePicture, TradeAction } from '../../shared/protocol.ts';
 import type { ScenePanel } from './scenePanel.ts';
 import type { Session } from './session.ts';
@@ -315,7 +316,13 @@ export class PortPanel {
       const icon = symbol(good.symbol);
       if (icon) name.append(icon);
       name.append(good.name);
-      tr.append(name, make('td', String(owned), 'owned'), buy, sell);
+      // Was das Preisbuch aus den anderen besuchten Häfen weiß.
+      const tip = priceTip(this.session.ports, this.session.you.visited, port, good.id);
+      const hint = make('td', '', 'tip');
+      if (tip.buy) hint.append(make('small', `billiger: ${tip.buy.port} ${tip.buy.price}`));
+      if (tip.sell) hint.append(make('small', `bringt mehr: ${tip.sell.port} ${tip.sell.price}`));
+      if (!tip.buy && !tip.sell) hint.append(make('small', this.session.you.visited.length > 1 ? 'hier am besten' : 'noch kein Vergleich'));
+      tr.append(name, make('td', String(owned), 'owned'), buy, sell, hint);
       rows.push(tr);
     }
     this.rows.replaceChildren(...rows);
