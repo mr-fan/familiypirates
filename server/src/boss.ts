@@ -4,7 +4,7 @@
 // Kindgerecht: Ein Überfall kostet Waren aus dem Lager, nie Gebäude oder Gold.
 
 import type { BossInfo } from '../../shared/protocol.ts';
-import type { BossConfig, BossLevel, Config, NpcDef } from './config.ts';
+import type { BossConfig, BossLevel, CampaignDef, Config, NpcDef, SettingsConfig } from './config.ts';
 import { PLOT_TILES } from './economy.ts';
 import type { Game, Player } from './game.ts';
 import type { Point } from './nav.ts';
@@ -64,11 +64,64 @@ export class Boss {
   private introduced = false;
   private readonly closed = new Map<string, number>();
   private readonly ruins = new Map<number, number>();
+  private readonly options: SettingsConfig;
+  /** Die Stufen der laufenden Kampagne, berechnet aus campaign.json und ihrer Länge. */
+  private levelCache: { campaign: string; levels: BossLevel[] } | null = null;
 
   constructor(game: Game, config: Config) {
     this.game = game;
     this.config = config.boss;
-    this.timer = config.boss.firstAfterSeconds;
+    this.options = config.settings;
+    this.timer = this.firstSeconds();
+  }
+
+  get name(): string {
+    return this.config.name;
+  }
+
+  private get campaign(): CampaignDef {
+    return this.options.campaigns[this.game.settings.campaign];
+  }
+
+  /**
+   * Die Überfälle vor dem großen Angriff. Eine kurze Kampagne lässt welche aus,
+   * eine lange wiederholt welche, immer von leicht nach schwer.
+   */
+  private get levels(): BossLevel[] {
+    const campaign = this.game.settings.campaign;
+    if (this.levelCache?.campaign === campaign) return this.levelCache.levels;
+    const base = this.config.levels;
+    const count = Math.max(1, base.length + this.campaign.extraRaids);
+    const levels =
+      count === base.length
+        ? base
+        : Array.from({ length: count }, (_, i) => base[count > 1 ? Math.round((i * (base.length - 1)) / (count - 1)) : 0] ?? this.config.final);
+    this.levelCache = { campaign, levels };
+    return levels;
+  }
+
+  /** Pause zwischen zwei Auftritten: je nach Länge der Kampagne und dem Regler "wie oft er kommt". */
+  private restSeconds(): number {
+    return (this.config.restSeconds * this.campaign.pause) / this.game.settings.bossPace;
+  }
+
+  private firstSeconds(): number {
+    return (this.config.firstAfterSeconds * this.campaign.first) / this.game.settings.bossPace;
+  }
+
+  /** Eine neue Kampagne: Er verschwindet vom Meer und beginnt von vorn. */
+  restart(): void {
+    this.game.npcs.removeFleetShips('boss');
+    this.ship = null;
+    this.target = null;
+    this.final = false;
+    this.plundered = false;
+    this.level = 0;
+    this.state = 'quiet';
+    this.timer = this.firstSeconds();
+    this.introduced = false;
+    this.game.dirty = true;
+    this.changed();
   }
 
   get defeated(): boolean {
@@ -103,7 +156,7 @@ export class Boss {
     if (this.state === 'quiet') {
       // Er kommt erst, wenn die Festung der Pirateninsel steht. Bis dahin läuft seine Zeit nicht.
       const fortress = this.game.economy.islandInfo()?.level ?? 0;
-      const waits = fortress < this.config.fortress.minLevel ? 'fortress' : null;
+      const waits = !this.game.settings.boss ? 'off' : fortress < this.config.fortress.minLevel ? 'fortress' : null;
       if (waits !== this.waitsFor) {
         this.waitsFor = waits;
         this.changed();
@@ -214,7 +267,7 @@ export class Boss {
   }
 
   private currentLevel(): BossLevel {
-    const levels = this.config.levels;
+    const levels = this.levels;
     return this.final ? this.config.final : (levels[Math.min(this.level, levels.length - 1)] ?? this.config.final);
   }
 
@@ -223,7 +276,7 @@ export class Boss {
     const game = this.game;
     const config = this.config;
     const players = game.onlinePlayers();
-    this.final = this.level >= config.levels.length;
+    this.final = this.level >= this.levels.length;
     const first = this.level === 0 && !this.introduced;
     this.introduced = true;
     const target = this.pickTarget();
@@ -258,7 +311,13 @@ export class Boss {
       lootCargo: [0, 0],
     };
     const escortDef: NpcDef = { ...def, name: config.escortName, ship: config.escortShip, lootGold: [20, 40] };
-    const hullFactor = level.hullFactor * (1 + config.hullPerExtraPlayer * Math.max(0, players.length - 1));
+    // Mit jeder weiteren Kampagne hält er mehr aus. Dazu kommt der Regler aus dem Menü.
+    const settings = game.settings;
+    const hullFactor =
+      level.hullFactor *
+      (1 + config.hullPerExtraPlayer * Math.max(0, players.length - 1)) *
+      settings.bossHull *
+      (1 + this.options.roundHull * (settings.round - 1));
     const ship = game.npcs.addFleetShip({
       def,
       name: config.name,
@@ -378,7 +437,7 @@ export class Boss {
   /** Was nach diesem Auftritt kommt, in einem Satz für die Meldung an alle. */
   private outlook(): string {
     const config = this.config;
-    return this.level + 1 < config.levels.length ? 'Beim nächsten Mal ist er stärker.' : 'Als Nächstes greift er die Pirateninsel an!';
+    return this.level + 1 < this.levels.length ? 'Beim nächsten Mal ist er stärker.' : 'Als Nächstes greift er die Pirateninsel an!';
   }
 
   /** Die Zeit ist um, und niemand hat ihn versenkt: Er nimmt sich, was er kriegen kann, und zieht ab. */
@@ -420,6 +479,7 @@ export class Boss {
     }
     game.dirty = true;
     this.plundered = true;
+    game.chronicle.raidsSuffered++;
 
     // Er segelt davon. Die Stufe steigt, außer beim großen Angriff: Den wiederholt er.
     const ship = this.ship;
@@ -442,9 +502,9 @@ export class Boss {
     this.ship = null;
     this.target = null;
     this.state = 'quiet';
-    this.timer = this.config.restSeconds;
+    this.timer = this.restSeconds();
     // Mehr als "bereit für den großen Angriff" gibt es nicht.
-    if (!this.final) this.level = Math.min(this.level + 1, this.config.levels.length);
+    if (!this.final) this.level = Math.min(this.level + 1, this.levels.length);
     this.game.dirty = true;
     this.changed();
   }
@@ -466,6 +526,7 @@ export class Boss {
       this.ship = null;
       this.target = null;
       this.state = 'defeated';
+      game.chronicle.victories++;
       game.dirty = true;
       for (const player of game.onlinePlayers()) {
         player.protectedFor = Math.max(player.protectedFor, game.combat.protectSeconds);
@@ -491,6 +552,7 @@ export class Boss {
         ? `${heroes} ${have} ${config.name} auf der Flucht versenkt! Aber er kommt wieder. ${this.outlook()}`
         : `${config.name} ist versenkt! ${heroes} ${have} den Überfall abgewehrt. Aber er kommt wieder. ${this.outlook()}`;
     const title = this.plundered ? `${config.name} versenkt!` : 'Überfall abgewehrt!';
+    if (!this.plundered) game.chronicle.raidsRepelled++;
     this.all(text);
     if (config.scene && heroes) {
       // Ein gemeinsamer Erfolg: Alle sehen das Siegerbild.
@@ -513,8 +575,8 @@ export class Boss {
     const target = this.target;
     return {
       name: this.config.name,
-      level: Math.min(this.level, this.config.levels.length),
-      maxLevel: this.config.levels.length,
+      level: Math.min(this.level, this.levels.length),
+      maxLevel: this.levels.length,
       state: this.state,
       final: this.final && this.state !== 'quiet',
       shipId: ship ? ship.id : 0,
@@ -531,7 +593,7 @@ export class Boss {
       level: this.level,
       defeated: this.state === 'defeated',
       // Mitten in einem Überfall gespeichert: Danach beginnt er mit einer Pause.
-      nextIn: this.state === 'quiet' ? Math.max(1, Math.round(this.timer)) : this.config.restSeconds,
+      nextIn: this.state === 'quiet' ? Math.max(1, Math.round(this.timer)) : Math.round(this.restSeconds()),
     };
   }
 
@@ -539,11 +601,11 @@ export class Boss {
     if (typeof raw !== 'object' || raw === null) return;
     const data = raw as Partial<SavedBoss>;
     if (typeof data.level === 'number' && Number.isInteger(data.level) && data.level >= 0) {
-      this.level = Math.min(data.level, this.config.levels.length);
+      this.level = Math.min(data.level, this.levels.length);
     }
     if (data.defeated === true) this.state = 'defeated';
     if (typeof data.nextIn === 'number' && Number.isFinite(data.nextIn) && data.nextIn > 0) {
-      this.timer = Math.min(data.nextIn, Math.max(this.config.firstAfterSeconds, this.config.restSeconds));
+      this.timer = Math.min(data.nextIn, Math.max(this.firstSeconds(), this.restSeconds()));
     }
   }
 }

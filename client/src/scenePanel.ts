@@ -4,6 +4,7 @@
 // schützt er das Schiff so lange.
 
 import type { ScenePicture } from '../../shared/protocol.ts';
+import { wantsScene } from './prefs.ts';
 import type { Session } from './session.ts';
 import { element } from './ui.ts';
 
@@ -37,7 +38,11 @@ export class ScenePanel {
   private open = false;
 
   constructor(session: Session) {
-    session.onScene = (scene) => this.show(scene);
+    // Wer im Menü Szenenbilder abgewählt hat, bekommt den Text als gewöhnliche Meldung.
+    session.onScene = (scene) => {
+      if (wantsScene(scene.picture)) this.show(scene);
+      else session.onToast(`${scene.title} ${scene.text}`);
+    };
     element<HTMLButtonElement>('scene-next').addEventListener('click', () => this.next());
   }
 

@@ -192,8 +192,20 @@ Stand nach dem Zwischenschritt vor Etappe 5:
 
 So ist es in Etappe 6 gebaut: Die Rangliste (Taste `R`) zählt Ruhm aus Beute, Taten (versenkte Piraten, Schätze, gerettete Verwandte, Schatzgaleonen, Siege über den bösen Piraten), dem Ausbau der Bucht und den Beiträgen zur Pirateninsel. Die Gewichte stehen in `data/campaign.json` unter `fame`. Nach dem Sieg läuft das Spiel als freies Spiel weiter. Ein neues Spiel beginnt, wenn man den Spielstand löscht.
 
-### Einstellungsmenü **[als Nächstes]**
-Nach Etappe 6 kommt ein Einstellungsmenü dazu. Was hinein soll, ist entschieden und steht in `NAECHSTE_SCHRITTE.md`. Das Symbol dafür (Steuerrad) liegt schon bereit: `client/public/assets/symbole/einstellungen.webp`.
+### Einstellungsmenü
+
+So ist es gebaut:
+
+- Geöffnet wird es mit dem Steuerrad unten rechts oder mit `Esc`. Solange es offen ist, gehören die Tasten dem Menü: Das Schiff steuert nicht mit.
+- **Anzeige und Ton** gelten nur für den eigenen Rechner: Lautstärke für Musik und Geräusche, große Schrift, längere Meldungen, Tastenhilfe, weniger Effekte, Szenenbilder (immer, nur beim ersten Mal, nie).
+- **Statistik:** Zahlen zur Bande und zu jedem Kapitän. Strecke, Kugeln, Handel und Pannen zählt das Spiel erst seit dem Einbau des Menüs.
+- **Spielleiter-Zahl:** vier Ziffern, die der Server beim ersten Start würfelt und bei jedem Start anzeigt. Ansehen darf jeder alles. Ändern kann nur, wer die Zahl auf seinem Rechner eingegeben hat. Der Server prüft das bei jeder Änderung.
+- **Schwierigkeit:** drei Stufen als Vorgabe (Leichtmatrose, Seebär, Piratenschreck) und sechs einzelne Regler. „Seebär“ heißt immer: so wie in den Dateien in `data/`. Die Regler vervielfachen diese Werte nur. Dazu Schalter für Blackbeard und für Kämpfe unter Kapitänen (Vorgabe aus).
+- **Schonmodus** je Kapitän: halber Schaden, beim Versenken geht nichts verloren.
+- **Neues Spiel:** alles neu mit Startgold, Startschiff und Länge der Kampagne (kurz zwei Überfälle, mittel drei, lang fünf). Die Schwierigkeit bleibt dabei erhalten. Oder eine neue Kampagne: Die Kapitäne behalten alles, Blackbeard beginnt von vorn und hält mit jeder Kampagne ein Viertel mehr aus.
+- **Spielstände:** bis zu zehn mit Namen. Vor dem Laden und vor einem neuen Spiel sichert der Server den laufenden Stand von selbst, die letzten drei solcher Sicherungen bleiben liegen.
+- Nach einem neuen Spiel oder dem Laden melden sich alle Kapitäne von selbst wieder an, niemand muss die Seite neu laden.
+- Die Einstellungen stehen im Spielstand. Was es zur Auswahl gibt, steht in `data/settings.json`.
 
 ## 3. Technik
 

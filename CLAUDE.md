@@ -6,7 +6,7 @@ Piratenbande der Karibik: ein Piratenspiel fürs Heim-LAN. Die Idee, die Etappen
 
 - Es wird Etappe für Etappe gebaut. Die nächste Etappe beginnt erst, wenn der Nutzer die vorige selbst getestet hat. Nichts aus späteren Etappen vorziehen.
 - Punkte mit **[Vorschlag]** in `KONZEPT.md` sind nicht entschieden. Vor dem Umsetzen nachfragen oder die Annahme klar benennen.
-- Stand: Etappe 1 (segeln, sich sehen, Wiedereinstieg), Etappe 2 (Häfen, Handel, Gold, Speicherstand), Etappe 3 (Breitseiten, Schaden, Computerschiffe, Beute, Wind) und Etappe 4 (Schiffsausbau, Crew, eigene Bucht, Pirateninsel) sind umgesetzt. Dazu Startbild und Hafenansicht mit Hafen, Taverne und Gouverneur. Ein Zwischenschritt vor Etappe 5 hat die Grafiken aus dem Paket Piratenspiel-Assets eingebaut: Schiffsklassen, Gebäudebilder, Landschaft, Städte und Effekte. Etappe 5 (Schatzkarte in drei Teilen, Schatzflotte, Gerüchte und gesuchte Waren, Szenenbilder) und Etappe 6 (Ansehen und Kaperbriefe, der böse Pirat mit Überfällen und Endkampf, Rangliste) sind umgesetzt. Was als Nächstes kommt und was dazu entschieden ist, steht in `NAECHSTE_SCHRITTE.md`.
+- Stand: Etappe 1 (segeln, sich sehen, Wiedereinstieg), Etappe 2 (Häfen, Handel, Gold, Speicherstand), Etappe 3 (Breitseiten, Schaden, Computerschiffe, Beute, Wind) und Etappe 4 (Schiffsausbau, Crew, eigene Bucht, Pirateninsel) sind umgesetzt. Dazu Startbild und Hafenansicht mit Hafen, Taverne und Gouverneur. Ein Zwischenschritt vor Etappe 5 hat die Grafiken aus dem Paket Piratenspiel-Assets eingebaut: Schiffsklassen, Gebäudebilder, Landschaft, Städte und Effekte. Etappe 5 (Schatzkarte in drei Teilen, Schatzflotte, Gerüchte und gesuchte Waren, Szenenbilder) und Etappe 6 (Ansehen und Kaperbriefe, der böse Pirat mit Überfällen und Endkampf, Rangliste) sind umgesetzt, dazu Ton und das Einstellungsmenü. Was als Nächstes kommt und was dazu entschieden ist, steht in `NAECHSTE_SCHRITTE.md`.
 - Welcher Bereich der Hafenansicht in welcher Etappe Inhalt bekommt, steht in `KONZEPT.md` unter „Hafenansicht“.
 
 ## Befehle
@@ -123,6 +123,17 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 - Bäume, Häuser und Kais berechnet `client/src/scenery.ts` aus der Karte, ohne Zufall zur Laufzeit. So sieht die Welt bei allen gleich aus. Landschaft und Städte sind nur zum Ansehen: Der Server kennt sie nicht, Kollision gibt es nur mit der Küste.
 - Animationen kommen aus `animationen.json` und heißen dort z. B. `kielwasser`, `holzsplitter`, `wassertreffer`, `explosion`, `untergang`. Der Atlas muss in Phaser den Schlüssel `effekte` haben.
 - Der Client wird nicht verkleinert gebaut (`minify: false` in `vite.config.ts`): Der Verkleinerer von Vite 8.4 hat beim Zusammenziehen von Funktionen fehlerhaften Code erzeugt.
+
+## Einstellungsmenü
+
+- Für das ganze Spiel: `GameSettings` in `shared/protocol.ts`, verwaltet in `server/src/settings.ts` und `game.settings`. Ändern nur über `game.setSetting`, `game.setGentle` und `game.newCampaign`: Dort gehen die Meldungen raus, und die Zahl der Computerschiffe wird angepasst (`npcs.applyCounts`).
+- Ein Regler steht bei 1 für „so wie in den Dateien in `data/`“. Die Stufe „mittel“ muss deshalb überall 1 haben (wird beim Start geprüft). Neue Regler kommen in `SETTING_RANGES`, in `data/settings.json` und in `SETTING_LABELS` (`client/src/menuText.ts`).
+- Ansehen darf jeder, ändern nur der Spielleiter. Ob eine Verbindung Spielleiter ist, weiß allein der Server (`conn.gm` in `net.ts`). Der Client schaltet Knöpfe nur passend ein und aus. Neue Aktionen des Spielleiters gehören in den Block in `net.ts`, der `conn.gm` prüft.
+- Neues Spiel und Laden tauschen das `Game` aus (`replaceGame` in `server.ts`). Vorher wird der laufende Stand gesichert. Die Clients bekommen `restart` und melden sich auf derselben Verbindung neu an. Deshalb nie ein `Game` in einer Variablen festhalten, die den Tausch überlebt: `server.game` ist ein Getter.
+- Feste Spielstände: `server/src/slots.ts`, Dateien in `save/staende/`. Die Spielleiter-Zahl steht in `save/spielleiter.txt` (`main.ts`).
+- Statistik: `player.tally` (je Kapitän) und `game.chronicle` (die Bande). Beides ist nur zum Ansehen und bringt keinen Ruhm. `player.stats` ist etwas anderes: die Werte des Schiffs.
+- Für den eigenen Rechner: `client/src/prefs.ts` (Anzeige, Szenenbilder) und `sound.prefs` (Ton). Beides liegt im Speicher des Browsers, der Server weiß nichts davon.
+- Solange das Menü offen ist, schaltet `SeaScene.syncKeyboard` die Tasten des Spiels ab. Sonst steuert das Schiff beim Tippen mit, und Buchstaben wie A und D kommen im Eingabefeld nicht an.
 
 ## Ton
 

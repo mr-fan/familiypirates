@@ -8,9 +8,12 @@ import {
   type BossInfo,
   type BuildOption,
   type DiplomacyInfo,
+  type CampaignLength,
   type ClientMsg,
+  type Difficulty,
   type FireSide,
   type FxMsg,
+  type GameSettings,
   type GoodInfo,
   type IslandInfo,
   type MusicList,
@@ -22,6 +25,10 @@ import {
   type SceneMsg,
   type Sails,
   type ServerMsg,
+  type SettingKey,
+  type SettingsOptions,
+  type SlotListMsg,
+  type StatsMsg,
   type ShipInfo,
   type ShipOffer,
   type ShipState,
@@ -43,6 +50,8 @@ export interface SessionEvents {
 }
 
 const RECONNECT_MS = 1500;
+/** So lange steht der Hinweis "Ein neues Spiel beginnt", bevor es weitergeht. */
+const RESTART_MS = 2500;
 /** Die Anzeige läuft so viele Server-Takte hinterher (siehe interpolation.ts). */
 const DELAY_TICKS = 2;
 
@@ -62,6 +71,16 @@ function storageSet(key: string, value: string): void {
     // Dann eben ohne Merken.
   }
 }
+
+function storageRemove(key: string): void {
+  try {
+    window.localStorage.removeItem(key);
+  } catch {
+    // Dann eben nicht.
+  }
+}
+
+const PIN_KEY = 'piraten.spielleiter';
 
 export function loadLastName(): string {
   return storageGet('piraten.name') ?? '';
@@ -120,6 +139,32 @@ export class Session {
   ranking: RankEntry[] = [];
   /** Musikstücke je Anlass, die der Server bereithält. */
   music: MusicList = { sea: [], port: [], tavern: [], bay: [], battle: [], boss: [], raid: [] };
+  /** Was für das ganze Spiel eingestellt ist, und was es im Menü zur Auswahl gibt. */
+  settings: GameSettings = {
+    level: 'mittel',
+    pirates: 1,
+    patrols: 1,
+    enemyDamage: 1,
+    sinkLoss: 1,
+    bossHull: 1,
+    bossPace: 1,
+    pvp: false,
+    boss: true,
+    gentle: [],
+    startGold: 0,
+    startShip: '',
+    campaign: 'mittel',
+    round: 1,
+  };
+  options: SettingsOptions = { levels: [], campaigns: [], startGold: [], startShips: [] };
+  /** true, wenn der Server diesen Rechner als Spielleiter kennt. gmText: seine letzte Antwort dazu. */
+  gm = false;
+  gmText = '';
+  /** Die zuletzt geholte Statistik und die Liste der Spielstände. */
+  stats: StatsMsg | null = null;
+  slots: SlotListMsg | null = null;
+  /** Die Zahl, die gerade geprüft wird. Stimmt sie, merkt sie sich der Browser. */
+  private pendingPin = '';
   /** Wann (eigene Uhr) das eigene Schiff zuletzt geschossen hat. Für die Kampfmusik. */
   firedAt = -Infinity;
   /** Die gemeinsamen Aufgaben: Schatzkarte, gesuchte Ware, Schatzflotte, Gerüchte. */
@@ -153,8 +198,9 @@ export class Session {
     quests: (() => void)[];
     boss: (() => void)[];
     ranking: (() => void)[];
+    menu: (() => void)[];
     failed: ((text: string) => void)[];
-  } = { you: [], island: [], quests: [], boss: [], ranking: [], failed: [] };
+  } = { you: [], island: [], quests: [], boss: [], ranking: [], menu: [], failed: [] };
   /** Wird aufgerufen, wenn der Server ein Szenenbild zeigen lässt (z. B. Schatz gefunden). */
   onScene: (scene: SceneMsg) => void = () => {};
   /** Bis wann (eigene Uhr) die linke und rechte Breitseite nachladen, und wie lange das dauert. */
@@ -196,6 +242,61 @@ export class Session {
   /** Meldet sich, wenn sich die Rangliste geändert hat. */
   onRanking(listener: () => void): void {
     this.listeners.ranking.push(listener);
+  }
+
+  /** Meldet sich, wenn sich fürs Menü etwas getan hat: Einstellungen, Spielleiter, Statistik, Spielstände. */
+  onMenu(listener: () => void): void {
+    this.listeners.menu.push(listener);
+  }
+
+  private menuChanged(): void {
+    for (const listener of this.listeners.menu) listener();
+  }
+
+  requestStats(): void {
+    if (this.phase === 'playing') this.send({ type: 'stats' });
+  }
+
+  requestSlots(): void {
+    if (this.phase === 'playing') this.send({ type: 'slots' });
+  }
+
+  /** Schickt die Spielleiter-Zahl. Die Antwort kommt über onMenu. */
+  unlock(pin: string): void {
+    if (this.phase !== 'playing') return;
+    this.pendingPin = pin;
+    this.send({ type: 'gm', pin });
+  }
+
+  /** Auf diesem Rechner nicht mehr Spielleiter sein. */
+  lock(): void {
+    storageRemove(PIN_KEY);
+    this.pendingPin = '';
+    if (this.phase === 'playing') this.send({ type: 'gmOff' });
+  }
+
+  setSetting(key: SettingKey | 'level' | 'pvp' | 'boss', value: number | boolean | Difficulty): void {
+    if (this.phase === 'playing') this.send({ type: 'setting', key, value });
+  }
+
+  setGentle(id: number, on: boolean): void {
+    if (this.phase === 'playing') this.send({ type: 'gentle', id, on });
+  }
+
+  newGame(mode: 'fresh' | 'campaign', startGold: number, startShip: string, campaign: CampaignLength): void {
+    if (this.phase === 'playing') this.send({ type: 'newGame', mode, startGold, startShip, campaign });
+  }
+
+  saveSlot(name: string): void {
+    if (this.phase === 'playing') this.send({ type: 'saveSlot', name });
+  }
+
+  loadSlot(id: string): void {
+    if (this.phase === 'playing') this.send({ type: 'loadSlot', id });
+  }
+
+  deleteSlot(id: string): void {
+    if (this.phase === 'playing') this.send({ type: 'deleteSlot', id });
   }
 
   buyLetter(): void {
@@ -318,14 +419,7 @@ export class Session {
     const ws = new WebSocket(`${scheme}://${window.location.host}/ws`);
     this.ws = ws;
 
-    ws.onopen = () => {
-      const token = storageGet(`piraten.token.${nameKey(this.name)}`);
-      this.send(
-        token
-          ? { type: 'join', protocol: PROTOCOL_VERSION, name: this.name, token }
-          : { type: 'join', protocol: PROTOCOL_VERSION, name: this.name },
-      );
-    };
+    ws.onopen = () => this.join();
 
     ws.onmessage = (event) => {
       if (ws !== this.ws || typeof event.data !== 'string') return;
@@ -343,6 +437,16 @@ export class Session {
       this.ws = null;
       this.handleClose();
     };
+  }
+
+  /** Meldet den Kapitän an. Mit dem Kennzeichen vom letzten Mal bekommt er sein Schiff zurück. */
+  private join(): void {
+    const token = storageGet(`piraten.token.${nameKey(this.name)}`);
+    this.send(
+      token
+        ? { type: 'join', protocol: PROTOCOL_VERSION, name: this.name, token }
+        : { type: 'join', protocol: PROTOCOL_VERSION, name: this.name },
+    );
   }
 
   private handle(msg: ServerMsg): void {
@@ -376,6 +480,10 @@ export class Session {
         this.bossAt = performance.now();
         this.ranking = msg.ranking;
         this.music = msg.music;
+        this.settings = msg.settings;
+        this.options = msg.options;
+        this.stats = null;
+        this.slots = null;
         this.you = msg.you;
         this.setShips(msg.ships);
         const stepMs = 1000 / msg.tickRate;
@@ -397,6 +505,41 @@ export class Session {
         for (const listener of this.listeners.quests) listener();
         for (const listener of this.listeners.boss) listener();
         for (const listener of this.listeners.ranking) listener();
+        // Wer auf diesem Rechner schon Spielleiter war, ist es nach dem Wiedereinstieg wieder.
+        const pin = storageGet(PIN_KEY);
+        if (pin && /^[0-9]{4}$/.test(pin)) this.unlock(pin);
+        this.menuChanged();
+        break;
+      }
+      case 'settings':
+        this.settings = msg.settings;
+        this.menuChanged();
+        break;
+      case 'gm':
+        this.gm = msg.ok;
+        this.gmText = msg.text;
+        if (msg.ok && this.pendingPin) storageSet(PIN_KEY, this.pendingPin);
+        // Eine gemerkte Zahl, die nicht mehr stimmt, wird vergessen.
+        else if (!msg.ok && this.pendingPin && storageGet(PIN_KEY) === this.pendingPin) storageRemove(PIN_KEY);
+        this.pendingPin = '';
+        this.menuChanged();
+        break;
+      case 'stats':
+        this.stats = msg;
+        this.menuChanged();
+        break;
+      case 'slots':
+        this.slots = msg;
+        this.menuChanged();
+        break;
+      case 'restart': {
+        // Ein neues Spiel oder ein geladener Stand: kurz Bescheid sagen, dann neu anmelden.
+        const ws = this.ws;
+        this.phase = 'reconnecting';
+        this.events.onNotice(msg.text, false);
+        window.setTimeout(() => {
+          if (this.ws === ws && this.phase === 'reconnecting') this.join();
+        }, RESTART_MS);
         break;
       }
       case 'boss':

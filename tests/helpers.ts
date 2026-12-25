@@ -228,6 +228,22 @@ export function testConfig(overrides: Partial<Config['game']> = {}): Config {
       raid: { minWall: 0, minTowers: 0, bombardSeconds: 10, secondsPerWallLevel: 5, storageLoss: 0.5, lossPerWallLevel: 0.5, portClosedSeconds: 20, ruinsSeconds: 15 },
       fortress: { minLevel: 0, baseSeconds: 10, secondsPerLevel: 10, reloadSeconds: 2, haveLoss: 0.5 },
     },
+    settings: {
+      levels: {
+        leicht: { name: 'Leicht', text: 'Leichter.', values: { pirates: 0.5, patrols: 0.5, enemyDamage: 0.5, sinkLoss: 0.5, bossHull: 0.75, bossPace: 0.75 } },
+        mittel: { name: 'Mittel', text: 'Wie in den Dateien.', values: { pirates: 1, patrols: 1, enemyDamage: 1, sinkLoss: 1, bossHull: 1, bossPace: 1 } },
+        schwer: { name: 'Schwer', text: 'Schwerer.', values: { pirates: 1.5, patrols: 1.5, enemyDamage: 1.5, sinkLoss: 1.5, bossHull: 1.5, bossPace: 1.25 } },
+      },
+      gentle: { damage: 0.5, sinkLoss: 0 },
+      startGold: [100, 300, 1000],
+      startShips: ['test', 'gross'],
+      campaigns: {
+        kurz: { name: 'Kurz', text: 'Kurz.', extraRaids: -1, pause: 0.5, first: 0.5 },
+        mittel: { name: 'Mittel', text: 'Mittel.', extraRaids: 0, pause: 1, first: 1 },
+        lang: { name: 'Lang', text: 'Lang.', extraRaids: 2, pause: 2, first: 1 },
+      },
+      roundHull: 0.25,
+    },
     music: { sea: ['meer.mp3', 'fehlt.mp3'], port: [], tavern: [], bay: [], battle: ['kampf.ogg'], boss: [], raid: [] },
     fame: { lootPerGold: 0.1, pirate: 5, treasure: 30, relative: 40, galleon: 50, boss: 60, buildingLevel: 10, islandGold: 0.1, islandGood: 2, victory: 100 },
     island: {

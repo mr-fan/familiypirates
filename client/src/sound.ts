@@ -40,6 +40,9 @@ export type EffectName = keyof typeof EFFECTS;
 const HEARING_RANGE = 1500;
 /** So lange dauert der Übergang von einem Musikstück zum nächsten (Millisekunden). */
 const FADE_MS = 1500;
+/** Nach einem Abbruch der Musik: so lange warten und so oft neu versuchen. */
+const MUSIC_RETRY_MS = 5000;
+const MAX_MUSIC_RETRIES = 5;
 /** Dasselbe Geräusch höchstens so oft hintereinander (Millisekunden), sonst wird es bei einer Breitseite zu laut. */
 const MIN_GAP_MS = 45;
 
@@ -74,6 +77,7 @@ export class Sound {
   private readonly nextTrack = new Map<MusicOccasion, number>();
   private occasion: MusicOccasion | null = null;
   private current: HTMLAudioElement | null = null;
+  private musicFailures = 0;
   private started = false;
 
   /** Zum Nachsehen in Tests und in der Browser-Konsole. */
@@ -127,14 +131,25 @@ export class Sound {
     }
   }
 
-  /** Ton an oder aus. Die Wahl merkt sich der Browser. */
-  toggle(): void {
-    this.prefs.on = !this.prefs.on;
+  private save(): void {
     try {
       window.localStorage.setItem('piraten.ton', JSON.stringify(this.prefs));
     } catch {
       // Dann eben ohne Merken.
     }
+  }
+
+  /** Lautstärke für Musik oder Geräusche, von 0 bis 1. */
+  setVolume(kind: 'music' | 'effects', value: number): void {
+    this.prefs[kind] = Math.min(1, Math.max(0, value));
+    this.save();
+    if (kind === 'music' && this.current && this.prefs.on) this.current.volume = this.prefs.music;
+  }
+
+  /** Ton an oder aus. Die Wahl merkt sich der Browser. */
+  toggle(): void {
+    this.prefs.on = !this.prefs.on;
+    this.save();
     if (this.current) this.current.volume = this.prefs.on ? this.prefs.music : 0;
     if (this.prefs.on && this.current?.paused) void this.current.play().catch(() => {});
     if (!this.prefs.on) this.current?.pause();
@@ -175,6 +190,7 @@ export class Sound {
     const wanted = this.tracks[occasion].length > 0 ? occasion : 'sea';
     if (wanted === this.occasion) return;
     this.occasion = wanted;
+    this.musicFailures = 0;
     this.playNext(wanted);
   }
 
@@ -194,6 +210,15 @@ export class Sound {
     // Ist das Stück zu Ende, kommt das nächste für denselben Anlass.
     audio.addEventListener('ended', () => {
       if (this.current === audio) this.playNext(occasion);
+    });
+    audio.addEventListener('playing', () => (this.musicFailures = 0));
+    // Reißt die Musik ab (z. B. weil der Server kurz weg war), geht es nach einer Pause weiter.
+    // Nach ein paar Fehlschlägen hintereinander ist Schluss, bis der Anlass wechselt.
+    audio.addEventListener('error', () => {
+      if (this.current !== audio || ++this.musicFailures > MAX_MUSIC_RETRIES) return;
+      window.setTimeout(() => {
+        if (this.current === audio) this.playNext(occasion);
+      }, MUSIC_RETRY_MS);
     });
     this.current = audio;
     if (!this.prefs.on) return;

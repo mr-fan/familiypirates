@@ -25,7 +25,8 @@ async function open(name, ctx) {
   ctx ??= await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(`${name}: ${m.text()}`); });
+  // Der Server wird in diesem Durchlauf absichtlich neu gestartet: Solange er weg ist, darf das Laden (z. B. der Musik) scheitern.
+  page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('ERR_CONNECTION_REFUSED')) errors.push(`${name}: ${m.text()}`); });
   await page.goto(URL); await page.fill('#name', name); await page.click('#login-button');
   await page.waitForFunction(() => window.piraten.session.phase === 'playing' && window.piraten.session.sampleShips().length > 0, null, { timeout: 10000 });
   return page;
