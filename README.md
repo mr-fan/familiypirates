@@ -270,6 +270,12 @@ Unten rechts stehen vier Bilder, von oben nach unten:
 
 Links unten liegen vier **Signale** an die anderen Kapitäne: „Ahoi!“, „Hilfe!“, „Komm her!“ und „Danke!“. Ein Klick oder die Tasten `1` bis `4` genügen, tippen muss niemand. Alle bekommen eine Meldung, über dem Schiff steht eine Sprechblase, und auf beiden Seekarten blinkt ein Ring an der Stelle, auf der großen mit Ausrufezeichen. Bei „Hilfe!“ läutet die Glocke. Zwischen zwei Signalen liegen zwei Sekunden Pause.
 
+![Signale links unten, Symbole rechts unten, die kleine Seekarte im Seilrahmen](docs/signale.png)
+
+Hinweise unten in der Mitte stehen auf einem Banner aus Pergament:
+
+![Ein Hinweis auf dem Banner](docs/banner.png)
+
 ## Fracht
 
 Die Schatztruhe unten rechts (Taste `F`) zeigt auf einen Blick, was an Bord ist: Gold, Crew, jede Ware mit ihrer Menge und das Lager der eigenen Bucht. So sieht man vor dem Bauen, ob Holz und Kanonen reichen. Darunter steht die Schatzkarte.
