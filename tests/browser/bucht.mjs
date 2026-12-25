@@ -34,10 +34,9 @@ async function open(name) {
 const you = (page) => page.evaluate(() => window.piraten.session.you);
 const me = (page) => page.evaluate(() => { const s = window.piraten.session; return s.sampleShips().find((x) => x.id === s.selfId); });
 // Die Orte in diesem Durchlauf stehen in den Koordinaten der ersten, kleinen Karte, so wie im alten Spielstand oben.
-// Der Server rückt den Spielstand beim Laden an seinen Platz auf der großen Karte, diese Verschiebung tut dasselbe für die Ziele.
+// Der Server rückt den Spielstand beim Laden an seinen Platz auf der großen Karte. Feste Ziele bekommen hier dieselbe Verschiebung.
 const MAP_SHIFT = { x: 72 * 64, y: 40 * 64 };
-async function sailTo(page, oldX, oldY, reach = 90, timeoutMs = 90000) {
-  const tx = oldX + MAP_SHIFT.x; const ty = oldY + MAP_SHIFT.y;
+async function sailTo(page, tx, ty, reach = 90, timeoutMs = 90000) {
   const t0 = Date.now(); let held = null; let sails = 0;
   const hold = async (key) => { if (held === key) return; if (held) await page.keyboard.up(held); if (key) await page.keyboard.down(key); held = key; };
   for (;;) {
@@ -87,7 +86,7 @@ await anna.click('#port-leave');
 const bays = await anna.evaluate(() => window.piraten.session.bays);
 const home = bays.find((b) => b.id === y.bayId);
 log('Annas Bucht:', home.name, '| Besitzer laut Karte:', bays.map((b) => `${b.name}=${b.ownerName || 'frei'}`).join(', '));
-await sailTo(anna, 1500, 2420, 80); // erst nach Süden aus dem Hafen, dann nach Westen
+await sailTo(anna, 1500 + MAP_SHIFT.x, 2420 + MAP_SHIFT.y, 80); // erst nach Süden aus dem Hafen, dann nach Westen
 await sailTo(anna, home.dock.x, home.dock.y, 70);
 await anna.waitForSelector('#bay-hint:not([hidden])', { timeout: 5000 });
 log('Hinweis:', await anna.textContent('#bay-hint-button'));
