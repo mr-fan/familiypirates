@@ -343,8 +343,8 @@ export interface BossConfig {
   final: BossLevel;
   raid: {
     /**
-     * Eine Bucht gilt als Burg, wenn Mauer und Türme mindestens so hoch ausgebaut
-     * sind. Er kommt erst, wenn ein Kapitän an Bord eine Burg hat, und überfällt nur Burgen.
+     * Er überfällt nur Buchten, deren Mauer und Türme mindestens so hoch ausgebaut
+     * sind. 0 = jede Bucht mit Haupthaus.
      */
     minWall: number;
     minTowers: number;
@@ -360,7 +360,7 @@ export interface BossConfig {
     ruinsSeconds: number;
   };
   fortress: {
-    /** Der große Angriff kommt erst, wenn die Festung der Pirateninsel mindestens diese Stufe hat. */
+    /** Er taucht erst auf, wenn die Festung der Pirateninsel mindestens diese Stufe hat. */
     minLevel: number;
     /** So lange hält die Pirateninsel dem großen Angriff stand: Grundwert und je Stufe der Festung. */
     baseSeconds: number;

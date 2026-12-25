@@ -4,7 +4,7 @@ Ein Multiplayer-Piratenspiel für die Familie im Heimnetz. Jeder steuert im Brow
 
 **Stand: Etappe 6.** Segeln mit Wind, in drei Häfen handeln, mit Breitseiten kämpfen, das Schiff ausbauen, Crew anheuern, die eigene Bucht ausbauen und gemeinsam die Pirateninsel verstärken. Dazu die gemeinsamen Aufgaben: eine Schatzkarte in drei Teilen, die Schatzflotte und Gerüchte in den Tavernen. Dazu Ansehen und Kaperbriefe bei den Nationen und der böse Pirat Blackbeard, den man am Ende nur gemeinsam besiegt. Auf dem Meer fahren Handelsschiffe, Piraten und Patrouillen. Der Server speichert den Spielstand. Ton und ein Einstellungsmenü kommen später.
 
-Die Karte zeigt einen echten Ausschnitt der Karibik um das Jahr 1700: Jamaika, den Osten Kubas und Hispaniola.
+Die Karte zeigt einen echten Ausschnitt der Karibik am Anfang des 18. Jahrhunderts: Jamaika, den Osten Kubas und Hispaniola.
 
 ## Starten
 
@@ -98,7 +98,7 @@ Die Tafeln klappen erst nach dem Klick auf. So bleibt das Bild frei, und man öf
 
 Neue Kapitäne starten im Hafenbecken von Port Royal.
 
-| Hafen | Gehört um 1700 zu | Lage |
+| Hafen | Gehört in dieser Zeit zu | Lage |
 |---|---|---|
 | Port Royal | England | Südküste von Jamaika |
 | Santiago de Cuba | Spanien | Südküste von Kuba |
@@ -148,14 +148,14 @@ Die Bündnisse folgen dem Spanischen Erbfolgekrieg (1701 bis 1714). Wer für ein
 
 Blackbeard macht die See unsicher. (Den gab es wirklich: Edward Teach, genannt Blackbeard, war von 1716 bis 1718 der gefürchtetste Pirat der Karibik.)
 
-- **Er kommt erst, wenn es etwas zu verteidigen gibt:** Ein Kapitän, der gerade spielt, muss seine Bucht zur Burg ausgebaut haben, also mit Mauer und Turm. Zehn Minuten danach taucht er zum ersten Mal auf. Buchten ohne Mauer und Turm lässt er in Ruhe.
+- **Er kommt erst, wenn eure Festung steht:** Solange die Festung der Piratenbande auf Tortuga noch nicht Stufe 1 hat, lässt er sich nicht blicken. Zehn Minuten danach taucht er zum ersten Mal auf.
 
-- **Überfall:** Er nimmt Kurs auf die Burg eines Kapitäns, der gerade spielt, oder auf einen Hafen. Alle sehen sein Bild und danach oben einen roten Streifen, auf der Seekarte blinkt das Ziel rot, er selbst ist der schwarze Punkt.
-- **Abwehren:** Vor dem Ziel schießt er 45 Sekunden lang. Wer ihn in dieser Zeit versenkt, bekommt Beute und Ruhm, und alle sehen das Siegerbild. Die Türme der Bucht schießen mit, die Patrouille eines Hafens auch.
+- **Überfall:** Er nimmt Kurs auf die Bucht eines Kapitäns, der gerade spielt, oder auf einen Hafen. Alle sehen sein Bild und danach oben einen roten Streifen, auf der Seekarte blinkt das Ziel rot, er selbst ist der schwarze Punkt.
+- **Abwehren:** Vor dem Ziel schießt er 60 Sekunden lang. Wer ihn in dieser Zeit versenkt, bekommt Beute und Ruhm, und alle sehen das Siegerbild. Die Türme der Bucht schießen mit, die Patrouille eines Hafens auch.
 - **Wenn es nicht klappt:** In einer Bucht nimmt er die Hälfte der Waren aus dem Lager, in einem Hafen bleibt der Handelsposten vier Minuten zu. Gold und Gebäude verliert man nie.
 - **Die Mauer hilft:** Jede Stufe gibt 15 Sekunden mehr Zeit und senkt den Verlust deutlich.
 - **Er wird stärker:** mit jedem Auftritt und mit jedem weiteren Kapitän im Spiel.
-- **Der große Angriff:** Nach drei Überfällen greift er die Pirateninsel an, aber erst, wenn dort die Festung mindestens Stufe 1 hat. Bis dahin überfällt er weiter Burgen und Häfen. Die Festung auf Tortuga hält je Ausbaustufe eine Minute länger und schießt zurück. Versenkt ihr ihn dort, habt ihr gewonnen. Fällt die Festung, geht ein Teil des Eingezahlten verloren, und er kommt wieder.
+- **Der große Angriff:** Nach drei Überfällen greift er die Pirateninsel an. Die Festung auf Tortuga hält je Ausbaustufe eine Minute länger und schießt zurück. Versenkt ihr ihn dort, habt ihr gewonnen. Fällt die Festung, geht ein Teil des Eingezahlten verloren, und er kommt wieder.
 
 Die **Rangliste** (Taste `R`) zeigt, wer wie viel Ruhm gesammelt hat: Beute, versenkte Piraten, Schätze, gerettete Verwandte, die Schatzgaleone, Siege über Blackbeard, der Ausbau der Bucht und Beiträge zur Pirateninsel.
 
@@ -218,11 +218,11 @@ Spielwerte stehen in `data/` und nicht im Code. Nach einer Änderung den Server 
 
 | Datei | Inhalt |
 |---|---|
-| `data/game.json` | Port, Höchstzahl der Spieler (`maxPlayers`, zurzeit 3), Startgold, Reichweite zum Handeln, Abstand der Speicherungen, Kampf unter Spielern (`pvp`), Kampfwerte (`combat`), Wind (`wind`), Crew (`crew`), Wirkung der Gebäude (`bay`) |
+| `data/game.json` | Port, Höchstzahl der Spieler (`maxPlayers`, zurzeit 4), Startgold, Reichweite zum Handeln, Abstand der Speicherungen, Kampf unter Spielern (`pvp`), Kampfwerte (`combat`), Wind (`wind`), Crew (`crew`), Wirkung der Gebäude (`bay`) |
 | `data/ships.json` | Geschwindigkeit, Wendigkeit, Größe, Laderaum, Rumpf, Kanonen, Nachladezeit und Crew der Schiffe. Schiffe mit `price` gibt es in der Werft zu kaufen. |
 | `data/npcs.json` | Computerschiffe: Art, Schiffstyp, Anzahl, Sichtweite, Beute. Mehr Patrouillen (`count`, je Hafen) machen das Kapern schwerer. |
 | `data/nations.json` | Wer mit wem im Krieg liegt, Preis für Kaperbrief und Begnadigung, Prisengeld, wie stark sich das Ansehen ändert |
-| `data/campaign.json` | Der böse Pirat: Name, ab wann eine Bucht als Burg gilt (`minWall`, `minTowers`), wann er kommt, wie stark er je Stufe ist, wie lange er schießt, was er plündert, wie lange die Festung hält. Dazu die Gewichte für den Ruhm in der Rangliste |
+| `data/campaign.json` | Der böse Pirat: Name, ab welcher Stufe der Festung er kommt (`fortress.minLevel`), welche Buchten er überfällt (`minWall`, `minTowers`), wann er kommt, wie stark er je Stufe ist, wie lange er schießt, was er plündert, wie lange die Festung hält. Dazu die Gewichte für den Ruhm in der Rangliste |
 | `data/events.json` | Gemeinsame Aufgaben: wie oft und wie stark eine Ware gesucht wird, Preise und Reichweiten rund um die Schatzkarte, Gold im Schatz, Weg, Stärke und Beute der Schatzflotte |
 | `data/upgrades.json` | Ausbau fürs Schiff: Wirkung und Kosten je Stufe |
 | `data/buildings.json` | Gebäude der Bucht: Kosten je Stufe |
@@ -255,7 +255,10 @@ Die Landschaft ist an die echte angelehnt: die Sierra Maestra bei Santiago de Cu
 npm run dev        # Server und Webseite mit automatischem Neuladen, Seite unter http://localhost:5173
 npm test           # Tests für Spielregeln, Nachrichtenprüfung und Server
 npm run typecheck  # TypeScript prüfen
+npm run test:browser  # spielt das Spiel im Browser durch (siehe unten)
 ```
+
+`npm run test:browser` startet nacheinander eigene Server auf Port 3100 und spielt Handel, Hafen, Kampf, Bucht, Schatzsuche und Blackbeard im Browser durch. Das dauert etwa eine Viertelstunde. Ein einzelner Durchlauf: `npm run test:browser -- handel`. Dafür muss Playwright mit Chromium installiert sein. Zum Spielen braucht man es nicht.
 
 Aufbau:
 

@@ -382,56 +382,40 @@ describe('Der böse Pirat', () => {
     }
   });
 
-  it('kommt erst, wenn ein Kapitän an Bord eine Burg hat, und überfällt nur Burgen', () => {
+  it('kommt erst, wenn die Festung der Pirateninsel steht', () => {
+    const game = new Game(bossConfig((config) => {
+      config.boss.fortress.minLevel = 1;
+    }), seededRandom(8));
+    const anna = withBay(game, 2);
+    // Ohne Festung wartet er, so lange es auch dauert, egal wie die Buchten ausgebaut sind.
+    const events = run(game, 60);
+    expect(game.boss.info()).toMatchObject({ state: 'quiet', level: 0, waitsFor: 'fortress' });
+    expect(events.some((e) => e.type === 'boss')).toBe(true);
+
+    // Die Bande baut die erste Stufe: Jetzt läuft seine Zeit.
+    anna.gold = 100;
+    anna.cargo = { holz: 3 };
+    game.economy.donate(anna, 'gold', 50);
+    game.economy.donate(anna, 'holz', 3);
+    expect(game.economy.islandInfo()?.level).toBe(1);
+    runUntil(game, () => game.boss.info().state === 'sailing', 5);
+    expect(game.boss.info()).toMatchObject({ state: 'sailing', final: false, waitsFor: null, target: { kind: 'bay' } });
+  });
+
+  it('überfällt nur Buchten, die so weit ausgebaut sind, wie die Einstellung verlangt', () => {
     const game = new Game(bossConfig((config) => {
       config.boss.raid.minWall = 1;
       config.boss.raid.minTowers = 1;
     }), seededRandom(8));
+    // Auf der Testkarte ist der einzige Hafen der der Pirateninsel. Ziele sind also nur Buchten.
     const anna = withBay(game);
     const ben = join(game, 'Ben', PORT.x + 40, PORT.y);
     ben.buildings = { haupthaus: 3, lager: 2 };
-    // Haupthaus und Lager allein sind keine Burg: Er wartet, so lange es auch dauert.
-    run(game, 60);
-    expect(game.boss.info()).toMatchObject({ state: 'quiet', level: 0, waitsFor: 'castle' });
-    anna.buildings = { haupthaus: 1, lager: 1, mauer: 1 };
-    run(game, 30);
-    expect(game.boss.info().state).toBe('quiet');
-
-    // Mauer und Turm stehen: Jetzt läuft seine Zeit, und Annas Burg ist das Ziel, nie Bens Bucht.
+    run(game, 70);
+    expect(game.boss.info()).toMatchObject({ state: 'quiet', level: 0 });
     anna.buildings = { haupthaus: 1, lager: 1, mauer: 1, tuerme: 1 };
-    runUntil(game, () => game.boss.info().state === 'sailing', 5);
-    expect(game.boss.info()).toMatchObject({ state: 'sailing', waitsFor: null, target: { kind: 'bay', name: 'die Bucht von Anna' } });
-
-    // Geht die Kapitänin von Bord, kommt er danach nicht wieder.
-    runUntil(game, () => game.boss.info().state === 'quiet', 200);
-    game.leave(anna.id);
-    run(game, 60);
-    expect(game.boss.info()).toMatchObject({ state: 'quiet', waitsFor: 'castle' });
-  });
-
-  it('wartet mit dem großen Angriff, bis die Festung der Pirateninsel steht', () => {
-    const config = bossConfig((c) => {
-      c.boss.fortress.minLevel = 1;
-    });
-    const game = new Game(config, seededRandom(8));
-    game.importState({ version: 1, nextId: 1, players: [], boss: { level: 2, defeated: false, nextIn: 1 } });
-    const anna = withBay(game);
-    // Ohne Festung: ein gewöhnlicher Überfall, so stark wie der letzte.
-    runUntil(game, () => game.boss.info().state === 'sailing', 5);
-    expect(game.boss.info()).toMatchObject({ final: false, waitsFor: 'fortress', level: 2, target: { kind: 'bay' } });
-    expect(bossShip(game)?.maxHp).toBe(200);
-    runUntil(game, () => game.boss.info().state === 'quiet', 200);
-    expect(game.boss.info().level).toBe(2);
-
-    // Die Bande baut die Festung: Beim nächsten Mal kommt der große Angriff.
-    anna.gold = 100;
-    anna.cargo = { holz: 3 };
-    Object.assign(anna, PORT);
-    game.economy.donate(anna, 'gold', 50);
-    game.economy.donate(anna, 'holz', 3);
-    expect(game.economy.islandInfo()?.level).toBe(1);
-    runUntil(game, () => game.boss.info().state === 'sailing', 10);
-    expect(game.boss.info()).toMatchObject({ final: true, waitsFor: null, target: { kind: 'island' } });
+    runUntil(game, () => game.boss.info().state === 'sailing', 70);
+    expect(game.boss.info()).toMatchObject({ state: 'sailing', target: { kind: 'bay', name: 'die Bucht von Anna' } });
   });
 
   it('stellt sich beim ersten Auftritt mit seinem Steckbrief vor, danach mit dem Bild vom Angriff', () => {
@@ -455,6 +439,48 @@ describe('Der böse Pirat', () => {
     const scenes = events.filter((e) => e.type === 'scene');
     expect(scenes.map((e) => e.playerId).sort()).toEqual([anna.id, ben.id].sort());
     expect(scenes[0]).toMatchObject({ picture: 'sieg', title: 'Überfall abgewehrt!' });
+  });
+
+  it('feiert keine Abwehr, wenn er erst nach dem Plündern oder ohne Zutun der Kapitäne sinkt', () => {
+    // Auf der echten Karte, weil er nur dort nach dem Plündern einen Fluchtweg findet.
+    const config = realConfig();
+    config.npcs = {};
+    config.boss.firstAfterSeconds = 1;
+    config.boss.restSeconds = 20;
+    config.boss.raid.bombardSeconds = 5;
+    config.events.hunt.pauseSeconds = 86400;
+    config.events.fleet.firstAfterSeconds = 86400;
+    const game = new Game(config, seededRandom(8));
+    game.importState({ version: 1, nextId: 9, players: [], island: { level: 1, have: { gold: 0, goods: {} }, contributions: {} } });
+    const anna = join(game, 'Anna', game.ports[0]?.dock.x, game.ports[0]?.dock.y);
+    anna.buildings = { haupthaus: 1, lager: 1 };
+    anna.storage = { holz: 10 };
+    runUntil(game, () => game.boss.info().state === 'leaving', 400);
+    const ship = bossShip(game);
+    if (!ship) throw new Error('Schiff fehlt');
+    expect(game.boss.info()).toMatchObject({ state: 'leaving', final: false });
+
+    // Auf der Flucht erwischt: ein Sieg, aber geplündert ist schon.
+    const stored = { ...anna.storage };
+    let events = sink(game, anna, ship);
+    expect(anna.storage).toEqual(stored);
+    expect(events.some((e) => e.type === 'toastAll' && e.text.includes('abgewehrt'))).toBe(false);
+    expect(events.some((e) => e.type === 'toastAll' && e.text.includes('Anna hat Blackbeard auf der Flucht versenkt'))).toBe(true);
+    expect(events.find((e) => e.type === 'scene' && e.picture === 'sieg')).toMatchObject({ title: 'Blackbeard versenkt!' });
+
+    // Zweiter Auftritt: Er sinkt ohne Zutun eines Kapitäns. Meldung ja, Siegerbild nein.
+    runUntil(game, () => game.boss.info().state === 'sailing', 80);
+    const second = bossShip(game);
+    if (!second) throw new Error('Schiff fehlt');
+    expect(game.inBasin(second)).toBe(false);
+    game.drainEvents();
+    second.hp = 1;
+    game.shootFrom(second.x - 60, second.y, 0, 200, 0);
+    events = run(game, 1);
+    expect(second.alive).toBe(false);
+    expect(events.some((e) => e.type === 'toastAll' && e.text.includes('Blackbeard ist versenkt worden! Der Überfall ist abgewehrt.'))).toBe(true);
+    expect(events.some((e) => e.type === 'scene' && e.picture === 'sieg')).toBe(false);
+    expect(anna.deeds.boss).toBe(1);
   });
 
   it('ist besiegt, wenn er vor der Pirateninsel sinkt: Alle sehen das Siegerbild, und er kommt nicht wieder', () => {
@@ -489,7 +515,7 @@ describe('Der böse Pirat', () => {
   });
 
   it('plündert Häfen: Der Handelsposten bleibt eine Weile geschlossen', () => {
-    // Es gibt eine Burg, aber manchmal trifft es stattdessen einen Hafen. Nie den der Pirateninsel.
+    // Es gibt eine ausgebaute Bucht, aber manchmal trifft es stattdessen einen Hafen. Nie den der Pirateninsel.
     let game: Game | undefined;
     let anna: Player | undefined;
     for (let seed = 1; seed <= 30 && !game; seed++) {
@@ -499,8 +525,9 @@ describe('Der böse Pirat', () => {
       config.boss.raid.bombardSeconds = 5;
       config.boss.raid.portClosedSeconds = 20;
       const candidate = new Game(config, seededRandom(seed));
+      candidate.importState({ version: 1, nextId: 9, players: [], island: { level: 1, have: { gold: 0, goods: {} }, contributions: {} } });
       const player = join(candidate, 'Anna', candidate.ports[0]?.dock.x, candidate.ports[0]?.dock.y);
-      player.buildings = { haupthaus: 1, mauer: 1, tuerme: 1 };
+      player.buildings = { haupthaus: 1 };
       runUntil(candidate, () => candidate.boss.info().state === 'sailing', 5);
       if (candidate.boss.info().target?.kind === 'port') {
         game = candidate;
@@ -533,18 +560,16 @@ describe('Der böse Pirat', () => {
       // Drei Kapitäne mit ausgebauten Buchten: Ziele sind ihre Buchten oder ein Hafen.
       for (const name of ['Anna', 'Ben', 'Papa']) {
         const player = join(game, name, game.ports[0]?.dock.x, game.ports[0]?.dock.y);
-        player.buildings = { haupthaus: 1, mauer: 1, tuerme: 1 };
+        player.buildings = { haupthaus: 1 };
       }
-      // Ab dem siebten Durchlauf der große Angriff auf Tortuga. Dafür muss die Festung stehen.
-      if (seed > 6) {
-        game.importState({
-          version: 1,
-          nextId: 9,
-          players: [],
-          island: { level: 1, have: { gold: 0, goods: {} }, contributions: {} },
-          boss: { level: 3, defeated: false, nextIn: 1 },
-        });
-      }
+      // Die Festung steht, sonst käme er nicht. Ab dem siebten Durchlauf der große Angriff auf Tortuga.
+      game.importState({
+        version: 1,
+        nextId: 9,
+        players: [],
+        island: { level: 1, have: { gold: 0, goods: {} }, contributions: {} },
+        boss: { level: seed > 6 ? 3 : 0, defeated: false, nextIn: 1 },
+      });
       runUntil(game, () => game.boss.info().state === 'sailing', 5);
       const target = game.boss.info().target;
       if (!target) throw new Error('kein Ziel');

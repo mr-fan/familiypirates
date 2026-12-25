@@ -1,6 +1,6 @@
 # Nächste Schritte
 
-Stand nach Etappe 6. Diese Datei ist eine Vorlage zum Entscheiden: offene Fragen, Ideen für Verbesserungen und ein Entwurf für das Einstellungsmenü. Nichts davon ist gebaut. Zu jedem Punkt steht, was ich empfehle.
+Stand nach Etappe 6. Diese Datei hält fest, was entschieden ist, was noch offen ist, welche Ideen es gibt und wie das Einstellungsmenü aussehen könnte. Zu jedem offenen Punkt steht, was ich empfehle.
 
 ## 1. Zielgruppe: 8 bis 99 Jahre
 
@@ -14,34 +14,37 @@ Das ist jetzt im Konzept und in den Projektregeln vermerkt. Daraus folgt für mi
 
 ## 2. Offene Fragen
 
-### Aus dem Konzept
+### Noch offen: aus dem Konzept
 
 | Frage | Meine Empfehlung |
 |---|---|
-| Wie lang soll eine Partie sein? | Kampagne über mehrere Abende. Mit den jetzigen Werten dauert es etwa 35 Minuten reine Spielzeit von der ersten Burg bis zum großen Angriff, wenn die Festung dann schon steht. Die Länge sollte man im Menü wählen können (kurz, mittel, lang). |
+| Wie lang soll eine Partie sein? | Kampagne über mehrere Abende. Mit den jetzigen Werten dauert es etwa 40 Minuten reine Spielzeit von der fertigen Festung bis zum großen Angriff. Die Länge sollte man im Menü wählen können (kurz, mittel, lang). |
 | Dürfen Spieler sich gegenseitig angreifen, auch in der Bucht? | Bleibt aus. Wenn es jemand einschaltet, dann nie in Buchten und Häfen. Das ist schon so gebaut. |
 | Was passiert nach dem Sieg über Blackbeard? | Zurzeit freies Spiel. Besser: Im Menü „Neue Kampagne" anbieten, bei der die Kapitäne Schiff und Bucht behalten und Blackbeard stärker zurückkommt. |
 
-### Annahmen aus Etappe 5 und 6, die du bestätigen oder ändern solltest
+### Entschieden am 25. Dezember
 
-1. **„Burg ausgebaut".** Ich habe es doppelt umgesetzt: Blackbeard kommt erst, wenn ein Kapitän Mauer und Turm hat, und der große Angriff wartet auf Stufe 1 der Festung auf Tortuga. Stimmt das so, oder meintest du nur eines von beiden?
-2. **Szenenbilder bei jedem Angriff.** Im zweistündigen Probelauf gab es etwa alle fünf Minuten ein Vollbild (Blackbeard und Schatzflotte). Beim ersten Mal ist das spannend, später stört es vielleicht. Empfehlung: einstellbar machen (immer, nur beim ersten Mal, aus).
-3. **Ansehen.** Wer ein Schiff versenkt, verliert nur bei dessen Nation Ansehen. Gutes Ansehen bringt bisher nichts außer Ruhe vor den Patrouillen. Soll gutes Ansehen etwas bringen, zum Beispiel bessere Preise?
-4. **Blackbeard und die Zeit.** Er lebte 1716 bis 1718, das Spiel spielt „um 1700". Die Bündnisse folgen dem Krieg ab 1701. Mir scheint das stimmig genug. Wenn du es genau willst, nennen wir die Zeit „Anfang des 18. Jahrhunderts".
-5. **Holländischer Kaperbrief.** Das Bild liegt bereit, aber es gibt keinen holländischen Hafen. Dafür müsste die Karte wachsen (siehe Abschnitt 3).
-6. **Verschollene Familie.** Jede Rettung ist ein einzelnes Ereignis mit Gold. Soll die Familie nach und nach zusammenkommen und etwas Bleibendes bringen, zum Beispiel einen Verwandten, der in der Bucht hilft?
-7. **Überfall auf eine Bucht.** Er kostet nur Waren aus dem Lager, die Trümmer sind nur Schmuck. Reicht das, oder soll ein Gebäude danach repariert werden müssen?
-8. **Preise.** Nur die gesuchte Ware ändert ihren Preis. Sollen alle Preise mit der Zeit schwanken?
-9. **3D-Sequenzen.** Deine Szenenbilder erfüllen diesen Zweck. Empfehlung: aus dem Konzept streichen.
+Der Projektinhaber hat die 15 Fragen zu Etappe 5 und 6 und zum Ablauf einzeln beantwortet.
 
-### Technik und Ablauf
+| Nr. | Frage | Entscheidung | Stand |
+|---|---|---|---|
+| 1 | Was gilt als „Burg", bevor Blackbeard kommt? | Nur die Festung der Piratenbande auf Tortuga (Stufe 1). Die Buchten spielen dafür keine Rolle. | umgesetzt |
+| 2 | Wie oft kommen Szenenbilder? | Einstellbar im Menü: immer, nur beim ersten Mal, aus. Bis dahin immer. | kommt mit dem Menü |
+| 3 | Was bringt gutes Ansehen? | Drei Dinge: 10 Prozent bessere Preise in den Häfen der Nation, Hilfe ihrer Patrouillen, und der Gouverneur gibt öfter Hinweise oder Kartenteile. | geplant |
+| 4 | Welche Zeit? | „Anfang des 18. Jahrhunderts" statt „um 1700". | umgesetzt |
+| 5 | Holländischer Hafen, größere Karte? | Die Karte bald erweitern. | geplant, eigener großer Schritt |
+| 6 | Was bringt die gerettete Familie? | Gerettete helfen in der Bucht, dazu eine Übersicht als Stammbaum (Großeltern, Tante, Onkel, Schwester, Bruder). Bilder dafür kommen vom Projektinhaber. | geplant |
+| 7 | Soll ein Überfall mehr kosten? | Nein. Nur Waren aus dem Lager, nie Gold, nie Gebäude. | bleibt so |
+| 8 | Sollen Preise schwanken? | Nein. Feste Preise, dafür mehr Gerüchte: öfter, mehrere zugleich, auch „billig zu haben". | geplant |
+| 9 | 3D-Sequenzen? | Gestrichen. Die Szenenbilder bewegen sich leicht. | langsames Heranfahren umgesetzt, Funkeln und Wolken offen |
+| 10 | Wie stark ist Blackbeard am Anfang? | Erst einmal leichter. | umgesetzt (weniger Rumpf, weniger Begleiter, 60 statt 45 Sekunden zum Abwehren, längere Pause) |
+| 11 | Ton? | Der Projektinhaber lädt Musik und Geräusche hoch. | wartet auf die Dateien |
+| 12 | Wer darf einstellen? | Eine vierstellige Spielleiter-Zahl. Ansehen darf jeder. | kommt mit dem Menü |
+| 13 | Stand nach `main`? | Ja, nach dem Test von Etappe 6. | wartet auf den Test |
+| 14 | Wie viele Kapitäne? | Bis zu vier. Die vierte Farbe ist Grün. | umgesetzt |
+| 15 | Browsertests ins Projekt? | Ja. | umgesetzt: `npm run test:browser` |
 
-10. **Balance.** Alle Stärken und Zeiten sind geschätzt und nur mit Computer-Kapitänen erprobt, die planlos fahren. Ob Blackbeard für echte Spieler zu leicht oder zu schwer ist, zeigt erst euer Test. Bitte notieren, wo es hakt.
-11. **Ton.** Die Lizenz des Musikpakets konnte ich nicht prüfen, weil die Seite von hier aus nicht erreichbar ist. Wenn du die Dateien herunterlädst und die Lizenz passt, baue ich Musik und Geräusche ein.
-12. **Wer darf einstellen?** Siehe Abschnitt 4. Das ist die wichtigste Frage fürs Menü.
-13. **Zweige in Git.** Jede Etappe liegt auf einem eigenen Zweig, `main` enthält nur den Anfang. Soll ich den Stand nach deinem Test nach `main` übernehmen?
-14. **Mehr als drei Spieler.** Die Zahl ist einstellbar, aber es gibt nur drei Schiffsfarben und sechs Buchten. Wie viele sollen es höchstens werden?
-15. **Browsertests.** Meine Durchläufe im Browser liegen nur bei mir und nicht im Projekt. Soll ich sie ins Projekt übernehmen, damit sie bei jeder Änderung mitlaufen?
+Zu Nummer 3 schlage ich vor: Wer bei einer Nation geachtet ist (ab +30), bekommt beim Gouverneur ab und zu einen Hinweis geschenkt, zum Beispiel wo genau die Flaschenpost treibt oder welche Ware als Nächstes gesucht wird. Liegt in seiner Stadt ein Kartenteil in der Taverne, gibt es das zum halben Preis.
 
 ## 3. Ideen für Verbesserungen
 
@@ -64,7 +67,7 @@ Das ist jetzt im Konzept und in den Projektregeln vermerkt. Daraus folgt für mi
 | **Ton** | Kanonen, Wellen, Münzen, Musik. Macht mehr aus als jede andere einzelne Änderung. Hängt an den Dateien (Frage 11). |
 | **Ereignisse auf See** | Strudel, Krake, Treibgut und Haiflosse liegen im Grafikpaket bereit. Treibgut zum Einsammeln, ein Strudel, der Schiffe dreht, eine Krake als seltener Schreck. |
 | **Aufträge** | Beim Gouverneur und beim Piratenkönig: „Bring 10 Holz nach Santiago", „Versenke zwei Piraten", „Begleite ein Handelsschiff". Kurze Ziele für zwischendurch, mit Ansehen als Lohn. |
-| **Mehr Karte** | Havanna und Santo Domingo (Spanien), ein französischer und ein holländischer Hafen. Dann sind alle vier Kaperbriefe zu haben. Aufwand: neue Karte, alte Spielstände passen danach nicht mehr. |
+| **Mehr Karte** (entschieden: bald) | Havanna und Santo Domingo (Spanien), ein französischer und ein holländischer Hafen. Dann sind alle vier Kaperbriefe zu haben. Aufwand: neue Karte, alte Spielstände passen danach nicht mehr. |
 | **Wetter** | Flaute und Sturm. Flaute macht langsam, Sturm schiebt Schiffe und versteckt sie. Baut auf dem Wind auf, den es schon gibt. |
 | **Linienschiff und Handelsschiffe der Nationen** | Liegen im Grafikpaket bereit. Das Linienschiff als Geleit der Schatzflotte auf hoher Schwierigkeit. |
 
@@ -77,7 +80,7 @@ Das ist jetzt im Konzept und in den Projektregeln vermerkt. Daraus folgt für mi
 
 ## 4. Einstellungsmenü: Entwurf
 
-So könnte es aussehen. Die Bilder sind gezeichnet, nicht gebaut.
+So könnte es aussehen. Die Bilder sind gezeichnet, nicht gebaut. Die Werte für „Seebär" im ersten Bild stammen von vor der Entscheidung, Blackbeard erst einmal leichter zu machen.
 
 ![Entwurf: Schwierigkeit](docs/entwurf-einstellungen-1.png)
 
@@ -87,13 +90,7 @@ Geöffnet wird es mit dem Steuerrad-Symbol unten rechts neben Rangliste und Scha
 
 ### Wer darf was?
 
-Das Spiel läuft auf einem Server ohne Bildschirm, also kann „wer am Server sitzt" nicht die Regel sein. Drei Möglichkeiten:
-
-| Möglichkeit | Vorteil | Nachteil |
-|---|---|---|
-| **A. Spielleiter-Zahl** (empfohlen) | Eine vierstellige Zahl, die du beim Start des Servers festlegst. Ansehen darf jeder, ändern nur, wer die Zahl kennt. | Man muss sie einmal je Rechner eintippen. |
-| B. Jeder darf alles | Am einfachsten. | Ein Klick auf „Neues Spiel" löscht den Abend. |
-| C. Abstimmung | Lehrreich und fair. | Umständlich, wenn nur zwei spielen. |
+Entschieden: eine vierstellige Spielleiter-Zahl, die beim Start des Servers festgelegt wird. Ansehen darf jeder, ändern nur, wer die Zahl kennt. Man tippt sie einmal je Rechner ein.
 
 ### Die fünf Bereiche
 
@@ -101,7 +98,7 @@ Das Spiel läuft auf einem Server ohne Bildschirm, also kann „wer am Server si
 
 - Drei Stufen: Leichtmatrose, Seebär (so wie jetzt), Piratenschreck. Was sie ändern, steht im ersten Bild.
 - **Schonmodus je Kapitän.** Wer ihn hat, nimmt weniger Schaden und verliert beim Versenken keine Ladung. So können ein Achtjähriger und ein Erwachsener zusammen spielen, ohne dass einer sich langweilt oder der andere untergeht. Das halte ich für die wichtigste einzelne Einstellung.
-- Schalter: Kämpfe unter Spielern, Szenenbilder (immer, nur beim ersten Mal, aus), Blackbeard an oder aus.
+- Schalter: Kämpfe unter Spielern, Szenenbilder (immer, nur beim ersten Mal, aus: so entschieden), Blackbeard an oder aus.
 
 **Neues Spiel** (Startbedingungen)
 
@@ -143,7 +140,7 @@ Das Logbuch aus Abschnitt 3 würde ich in Schritt 1 gleich mitbauen, weil es die
 
 ### Was du dafür entscheiden müsstest
 
-1. Wer darf einstellen: A, B oder C?
+1. ~~Wer darf einstellen?~~ Entschieden: Spielleiter-Zahl.
 2. Passen die drei Stufen und ihre Werte, oder willst du andere Regler?
 3. Schonmodus je Kapitän: ja oder nein? Wenn ja, wie stark?
 4. Welche Startbedingungen sollen wählbar sein?

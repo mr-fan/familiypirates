@@ -204,6 +204,24 @@ describe('Bilder', () => {
     expect(sea.shipInfos().filter((ship) => ship.kind === 'pirate').every((ship) => ship.nation === '')).toBe(true);
   });
 
+  it('hat für vier Kapitäne vier Farben', () => {
+    const config = realConfig();
+    expect(config.game.maxPlayers).toBe(4);
+    const sea = new Game(config, seededRandom(2));
+    const looks = ['Anna', 'Ben', 'Carla', 'Papa'].map((name) => {
+      const result = sea.join(name);
+      if (!result.ok) throw new Error(`Anmeldung abgelehnt: ${result.code}`);
+      return result.player.look;
+    });
+    expect(looks).toEqual([0, 1, 2, 3]);
+    expect(sea.join('Fünfter')).toEqual({ ok: false, code: 'full' });
+    const frames = looks.map((look) => shipFrame(info('schaluppe', 'player', look), 0).frame);
+    expect(frames).toEqual(['schaluppe_rot', 'schaluppe_blau', 'schaluppe_gelb', 'schaluppe_gruen']);
+    for (const frame of frames) expect(schiffe.has(frame), frame).toBe(true);
+    // Für jeden gibt es eine Bucht.
+    expect(new Set(sea.economy.bayInfos().filter((bay) => bay.ownerId !== 0).map((bay) => bay.id)).size).toBe(4);
+  });
+
   it('zeigt mit dem Schaden den passenden Zustand', () => {
     expect([1, 0.7, 0.5, 0.2].map(damageState)).toEqual([0, 0, 1, 2]);
   });

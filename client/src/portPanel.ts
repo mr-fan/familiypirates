@@ -184,7 +184,7 @@ export class PortPanel {
     // Im Hafen wird angelegt: Segel runter, damit das Schiff nicht davonfährt.
     this.session.dropSails();
     this.title.textContent = port.name;
-    this.nation.textContent = `gehört um 1700 zu ${port.nation}`;
+    this.nation.textContent = `${port.nation} · Anfang des 18. Jahrhunderts`;
     this.info.textContent = port.info;
     this.panel.hidden = false;
     this.enter('overview');
@@ -574,8 +574,8 @@ export class PortPanel {
         'li',
         boss.state === 'defeated'
           ? `„${boss.name} ist besiegt. Die Karibik gehört uns!“`
-          : boss.waitsFor === 'castle'
-            ? `„${boss.name} lauert draußen auf See. Noch lohnt sich für ihn kein Überfall. Sobald einer von euch Mauer und Turm gebaut hat, kommt er.“`
+          : boss.waitsFor === 'fortress'
+            ? `„${boss.name} lauert draußen auf See. Noch sind wir ihm zu unbedeutend. Sobald unsere Festung steht, kommt er.“`
             : boss.level >= boss.maxLevel
             ? `„${boss.name} sammelt seine Flotte für den großen Angriff auf unsere Insel. Nur eine starke Festung hält ihm stand.“`
             : `„${boss.name} macht die See unsicher und wird mit jedem Überfall stärker. Baut Mauern und Türme, und kommt einander zu Hilfe!“`,

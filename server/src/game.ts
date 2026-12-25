@@ -33,8 +33,8 @@ import { Quests, type SavedQuests } from './quests.ts';
 import { Wind, normalizeAngle } from './wind.ts';
 import { World } from './world.ts';
 
-/** Anzahl der Schiffsfarben für Spieler (Rot, Blau, Gelb). */
-const PLAYER_LOOKS = 3;
+/** Anzahl der Schiffsfarben für Spieler (Rot, Blau, Gelb, Grün). */
+const PLAYER_LOOKS = 4;
 /** So viele abgemeldete Kapitäne merkt sich der Server höchstens. */
 const MAX_REMEMBERED_PLAYERS = 64;
 /** Abstand der Kanonen einer Breitseite entlang des Rumpfs (Pixel). */

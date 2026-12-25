@@ -23,13 +23,17 @@ interface Color {
   label: string;
 }
 
-/** Spieler fahren Rot, Blau oder Gelb (look vom Server). */
+/** Spieler fahren Rot, Blau, Gelb oder Grün (look vom Server). */
 const PLAYER_COLORS: Color[] = [
   { name: 'rot', kenney: 3, color: 0xe2574c, label: '#ffffff' },
   { name: 'blau', kenney: 5, color: 0x5d8fc9, label: '#ffffff' },
   { name: 'gelb', kenney: 6, color: 0xf2b81f, label: '#ffffff' },
+  { name: 'gruen', kenney: 4, color: 0x6fc144, label: '#ffffff' },
 ];
-/** Computerschiffe erkennt man an der Farbe: Händler weiß, Piraten schwarz, Patrouillen grün. */
+/**
+ * Computerschiffe erkennt man an der Farbe: Piraten schwarz, alle anderen an
+ * den Segeln ihrer Nation. Weiß und Grün gelten nur, wenn ein Schiff keine Nation hat.
+ */
 const NPC_COLORS: Record<Exclude<ShipKind, 'player'>, Color> = {
   merchant: { name: 'weiss', kenney: 1, color: 0xf7ecd4, label: '#f4ecd8' },
   pirate: { name: 'schwarz', kenney: 2, color: 0x3a4347, label: '#ffb3a8' },

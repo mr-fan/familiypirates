@@ -6,7 +6,7 @@ Piratenbande der Karibik: ein Piratenspiel fürs Heim-LAN. Die Idee, die Etappen
 
 - Es wird Etappe für Etappe gebaut. Die nächste Etappe beginnt erst, wenn der Nutzer die vorige selbst getestet hat. Nichts aus späteren Etappen vorziehen.
 - Punkte mit **[Vorschlag]** in `KONZEPT.md` sind nicht entschieden. Vor dem Umsetzen nachfragen oder die Annahme klar benennen.
-- Stand: Etappe 1 (segeln, sich sehen, Wiedereinstieg), Etappe 2 (Häfen, Handel, Gold, Speicherstand), Etappe 3 (Breitseiten, Schaden, Computerschiffe, Beute, Wind) und Etappe 4 (Schiffsausbau, Crew, eigene Bucht, Pirateninsel) sind umgesetzt. Dazu Startbild und Hafenansicht mit Hafen, Taverne und Gouverneur. Ein Zwischenschritt vor Etappe 5 hat die Grafiken aus dem Paket Piratenspiel-Assets eingebaut: Schiffsklassen, Gebäudebilder, Landschaft, Städte und Effekte. Etappe 5 (Schatzkarte in drei Teilen, Schatzflotte, Gerüchte und gesuchte Waren, Szenenbilder) und Etappe 6 (Ansehen und Kaperbriefe, der böse Pirat mit Überfällen und Endkampf, Rangliste) sind umgesetzt. Offen: Einstellungsmenü, Ton, 3D-Sequenzen, eigene Aufträge vom Gouverneur.
+- Stand: Etappe 1 (segeln, sich sehen, Wiedereinstieg), Etappe 2 (Häfen, Handel, Gold, Speicherstand), Etappe 3 (Breitseiten, Schaden, Computerschiffe, Beute, Wind) und Etappe 4 (Schiffsausbau, Crew, eigene Bucht, Pirateninsel) sind umgesetzt. Dazu Startbild und Hafenansicht mit Hafen, Taverne und Gouverneur. Ein Zwischenschritt vor Etappe 5 hat die Grafiken aus dem Paket Piratenspiel-Assets eingebaut: Schiffsklassen, Gebäudebilder, Landschaft, Städte und Effekte. Etappe 5 (Schatzkarte in drei Teilen, Schatzflotte, Gerüchte und gesuchte Waren, Szenenbilder) und Etappe 6 (Ansehen und Kaperbriefe, der böse Pirat mit Überfällen und Endkampf, Rangliste) sind umgesetzt. Was als Nächstes kommt und was dazu entschieden ist, steht in `NAECHSTE_SCHRITTE.md`.
 - Welcher Bereich der Hafenansicht in welcher Etappe Inhalt bekommt, steht in `KONZEPT.md` unter „Hafenansicht“.
 
 ## Befehle
@@ -19,6 +19,8 @@ npm run typecheck  # tsc --noEmit
 ```
 
 Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchlaufen.
+
+`npm run test:browser` spielt das Spiel zusätzlich im Browser durch (`tests/browser/`, etwa eine Viertelstunde, braucht Playwright mit Chromium). Vor dem Abschluss einer Etappe laufen lassen. Neue Abläufe bekommen dort einen eigenen Durchlauf und einen Eintrag in `alle.mjs`.
 
 ## Netzwerkregeln (nicht verhandelbar)
 
@@ -43,7 +45,7 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 
 ## Karte und Grafik
 
-- Die Karte zeigt die echte Karibik um 1700 mit echten Insel- und Hafennamen, keine Fantasienamen. Zurzeit der Ausschnitt Jamaika, Ostkuba, Hispaniola.
+- Die Karte zeigt die echte Karibik am Anfang des 18. Jahrhunderts mit echten Insel- und Hafennamen, keine Fantasienamen. Zurzeit der Ausschnitt Jamaika, Ostkuba, Hispaniola.
 - Geschichtliche Angaben (Nation, Gründungsjahr, Ereignisse) in `data/ports.json` müssen stimmen. Nur schreiben, was sicher belegt ist, lieber einen Satz weniger.
 - Grafiken: Kenney Pirate Pack (CC0) in `client/public/assets/kenney_pirate_pack/`. Keine Grafiken, Figuren oder Texte aus Sid Meier's Pirates! oder anderen Spielen.
 - Die Karte ist ein Raster aus 64-Pixel-Kacheln. In `data/world.json` steht ein Zeichen in `rows` für einen Block aus `blockTiles` × `blockTiles` Kacheln (mindestens 2), weil die Küstenkacheln nur für mindestens zwei Kacheln breites Land passen.
@@ -108,7 +110,7 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 - Er muss vor dem sicheren Becken liegen bleiben, sonst kann ihn niemand treffen (`raidPoint` in `boss.ts`). `tests/campaign.test.ts` prüft auf der echten Karte, dass er jedes Ziel erreicht.
 - Ruhm für die Rangliste rechnet `game.ranking()` aus den Taten (`player.deeds`), der Bucht und den Beiträgen zur Insel. Neue Taten dort und in `emptyDeeds` eintragen.
 - Der böse Pirat ist Blackbeard (Entscheidung des Projektinhabers). Er ist eine geschichtliche Figur, keine aus einem anderen Spiel: Edward Teach, aktiv 1716 bis 1718. Angaben zu ihm müssen stimmen.
-- Wunsch des Projektinhabers: Er greift erst an, wenn es etwas zu verteidigen gibt. Seine Zeit läuft nur, solange ein Kapitän an Bord eine Burg hat (Mauer und Turm, `raid.minWall` und `raid.minTowers`), und nur Burgen sind Ziele. Der große Angriff wartet, bis die Festung der Pirateninsel `fortress.minLevel` erreicht hat. Worauf er wartet, steht in `BossInfo.waitsFor`.
+- Entscheidung des Projektinhabers: Er kommt erst, wenn die Festung der Pirateninsel steht (`fortress.minLevel` in `data/campaign.json`). Bis dahin läuft seine Zeit nicht, und `BossInfo.waitsFor` ist `fortress`. Welche Buchten er überfällt, regeln `raid.minWall` und `raid.minTowers` (Vorgabe 0: jede Bucht mit Haupthaus, deren Kapitän spielt).
 - Szenenbilder: beim ersten Auftritt der Steckbrief (`blackbeard.jpg`, hochkant), danach `piratenangriff.jpg`, und `sieg.jpg`, wenn er versenkt ist. Abschalten mit `"scene": false` in `data/campaign.json`.
 
 ## Grafiken aus dem Paket Piratenspiel-Assets
@@ -132,5 +134,5 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 
 - Texte im Spiel, Kommentare, Dokumentation und Testnamen auf Deutsch. Bezeichner im Code auf Englisch.
 - Zielgruppe: 8 bis 99 Jahre. Texte müssen für Achtjährige lesbar sein: kurze, freundliche Sätze, das Wichtigste zuerst, keine Fachbegriffe in Meldungen an die Spieler. Erwachsene sollen sich trotzdem nicht langweilen.
-- Was als Nächstes ansteht und was noch zu entscheiden ist, steht in `NAECHSTE_SCHRITTE.md` (offene Fragen, Ideen, Entwurf fürs Einstellungsmenü). Davon ist nichts gebaut und nichts entschieden.
+- In `NAECHSTE_SCHRITTE.md` stehen die Entscheidungen des Projektinhabers zu den offenen Fragen, die Ideen für Verbesserungen und der Entwurf fürs Einstellungsmenü. Was dort als entschieden steht, gilt. Der Rest ist Vorschlag.
 - Kindgerecht bleibt auch die Spielregel: Wer verliert, verliert etwas, aber nie den ganzen Fortschritt.

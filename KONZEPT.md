@@ -12,7 +12,7 @@ Ein Multiplayer-Piratenspiel für die Familie im Heimnetz, im Geist von Sid Meie
 
 - Eigener Name, eigene Figuren, eigene Texte. Keine Grafiken, Namen oder Daten aus dem Original.
 - 2D, Blick von oben.
-- Zielgröße fürs Erste: 3 Spieler an 3 PCs. Die Spielerzahl ist ein Einstellwert, nicht fest im Code.
+- Zielgröße: bis zu 4 Spieler an 4 PCs (zuerst 3, auf 4 erhöht). Die Spielerzahl ist ein Einstellwert, nicht fest im Code. Die Farben der Kapitäne sind Rot, Blau, Gelb und Grün.
 - Nur LAN: keine Konten, kein Internetzwang.
 - Kindgerecht: Wer versenkt wird, verliert etwas Ladung, aber nie den ganzen Fortschritt.
 - Zielgruppe: 8 bis 99 Jahre. Kinder und Erwachsene spielen im selben Meer.
@@ -20,8 +20,8 @@ Ein Multiplayer-Piratenspiel für die Familie im Heimnetz, im Geist von Sid Meie
 ## 2. Spielelemente
 
 ### Karte
-- Die Karte zeigt die echte Karibik um das Jahr 1700: echte Inseln, echte Hafenstädte, echte Namen. Keine Fantasienamen. So lernt man beim Spielen etwas.
-- Jeder Hafen nennt die Nation, zu der er um 1700 gehört, und einen kurzen Satz Geschichte.
+- Die Karte zeigt die echte Karibik am Anfang des 18. Jahrhunderts: echte Inseln, echte Hafenstädte, echte Namen. Keine Fantasienamen. So lernt man beim Spielen etwas.
+- Jeder Hafen nennt die Nation, zu der er in dieser Zeit gehört, und einen kurzen Satz Geschichte. Die Zeit heißt im Spiel „Anfang des 18. Jahrhunderts“ (Entscheidung des Projektinhabers): Dazu passen der Krieg ab 1701 und Blackbeard, der 1716 bis 1718 aktiv war.
 - Begonnen wird mit einem kleinen Ausschnitt: Jamaika, Ostkuba und Hispaniola mit Port Royal (England), Santiago de Cuba (Spanien) und Tortuga (Frankreich). Der Ausschnitt wird später erweitert, wenn es passt.
 - Die Küsten stammen aus den gemeinfreien Daten von Natural Earth und werden mit `tools/karte_erzeugen.py` ins Raster des Spiels übertragen.
 
@@ -63,7 +63,7 @@ Ein Piratennest hat keinen Gouverneur. Dort empfangen Piratenkönig und Piratenk
 ### Gerüchte und wechselnde Preise **[Vorschlag]**
 - Preise bleiben nicht fest, sondern wechseln mit der Zeit.
 - Ab und zu wird in einem Hafen eine bestimmte Ware gerade gesucht. Wer sie hinbringt, verdient gut. So entstehen kleine Handelsaufträge mit Gewinn, ganz ohne Entern.
-- Davon erfährt man passend zur Zeit um 1700: als Gerücht in der Taverne. Jeder Hafen bekommt dafür ein Tavernenbild.
+- Davon erfährt man passend zur Zeit: als Gerücht in der Taverne. Jeder Hafen bekommt dafür ein Tavernenbild.
 - Ein Zufallsgenerator bestimmt ganz simpel, ob es gerade ein Gerücht gibt, um welche Ware es geht und in welchem Hafen. Jedes Mal ein wenig anders.
 
 So ist es in Etappe 5 gebaut (alles **[Vorschlag]**, die Werte stehen in `data/events.json`):
@@ -139,17 +139,17 @@ Stand nach dem Zwischenschritt vor Etappe 5:
 So ist es in Etappe 6 gebaut (alles **[Vorschlag]**, die Werte stehen in `data/campaign.json`):
 
 - Der böse Pirat ist Blackbeard (Entscheidung des Projektinhabers, der Name steht in der Datei). Geschichtlich: Edward Teach, genannt Blackbeard, machte von 1716 bis 1718 die Karibik und die Küste Nordamerikas unsicher. Er fährt das Schiff mit den schwarzen Segeln aus dem Grafikpaket.
-- Er kommt erst, wenn es etwas zu verteidigen gibt (Wunsch des Projektinhabers): Ein Kapitän an Bord muss seine Bucht zur Burg ausgebaut haben, also Mauer und Turm besitzen. Nur Burgen sind Ziele, nie eine Bucht ohne Mauer und Turm. Solange niemand eine Burg hat, läuft seine Zeit nicht.
-- Auch der große Angriff wartet: Er kommt erst, wenn die Festung auf der Pirateninsel mindestens Stufe 1 hat. Bis dahin überfällt er weiter Burgen und Häfen, wird aber nicht stärker.
-- Er taucht immer wieder auf, zum ersten Mal zehn Minuten, nachdem die erste Burg steht, und nimmt Kurs auf ein Ziel: die Burg eines Kapitäns, der gerade spielt, oder einen Hafen. Alle bekommen eine Meldung, oben steht ein roter Streifen, auf der Seekarte blinkt das Ziel.
-- Vor dem Ziel beschießt er es eine Weile (45 Sekunden). Wer ihn in dieser Zeit versenkt, hat den Überfall abgewehrt und bekommt Beute und Ruhm. Die Türme der Bucht und die Patrouille des Hafens helfen mit.
+- Er kommt erst, wenn die Festung der Piratenbande auf Tortuga mindestens Stufe 1 hat (Entscheidung des Projektinhabers). Bis dahin läuft seine Zeit nicht. Wie die Buchten ausgebaut sind, spielt dafür keine Rolle.
+- Ziele sind Buchten mit Haupthaus, deren Kapitän gerade spielt, und Häfen. Ob eine Bucht dafür auch Mauer und Turm braucht, lässt sich einstellen (`minWall`, `minTowers`, Vorgabe: nein).
+- Er taucht immer wieder auf, zum ersten Mal zehn Minuten, nachdem die Festung steht, und nimmt Kurs auf sein Ziel. Alle bekommen eine Meldung, oben steht ein roter Streifen, auf der Seekarte blinkt das Ziel.
+- Vor dem Ziel beschießt er es eine Weile (60 Sekunden). Wer ihn in dieser Zeit versenkt, hat den Überfall abgewehrt und bekommt Beute und Ruhm. Die Türme der Bucht und die Patrouille des Hafens helfen mit.
 - Schafft es niemand, plündert er: In einer Bucht nimmt er die Hälfte der Waren aus dem Lager, in einem Hafen bleibt der Handelsposten vier Minuten geschlossen. Gold und Gebäude sind nie in Gefahr. An der Bucht liegen danach eine Weile Trümmer.
 - Die Mauer bekommt damit ihre Wirkung: Jede Stufe gibt 15 Sekunden mehr Zeit zum Verteidigen und senkt den Verlust (mit Stufe 3 bleibt fast alles im Lager).
 - Mit jedem Auftritt wird er stärker (mehr Rumpf, Begleiter), und mit jedem weiteren Kapitän im Spiel ebenfalls. Nach drei Überfällen kommt der große Angriff auf die Pirateninsel.
 - Endkampf vor Tortuga: Die Festung der Piratenbande hält je Ausbaustufe eine Minute länger stand und schießt mit einer Kanone je Stufe zurück. Sinkt er dort, haben alle gewonnen: Siegerbild für alle, und er kommt nicht wieder. Fällt die Festung, geht die Hälfte dessen verloren, was für die nächste Stufe schon eingezahlt war. Fertige Stufen bleiben. Er versucht es dann nach einer Pause erneut.
 - Wer nicht im Spiel ist, verliert nichts: Seine Bucht ist kein Ziel, und seine Zeit läuft nicht weiter, solange niemand spielt.
 - Szenenbilder: Bei seinem ersten Auftritt sehen alle seinen Steckbrief (`blackbeard.jpg`, hochkant), bei jedem weiteren das Bild „Piratenangriff“ (`piratenangriff.jpg`). Wird er versenkt, sehen alle das Siegerbild (`sieg.jpg`): nach einem abgewehrten Überfall und beim endgültigen Sieg. Der Steckbrief hängt auch über der Rangliste.
-- Noch nicht gebaut: 3D-Sequenzen (es gibt weder 3D-Modelle noch eine 3D-Anzeige im Projekt).
+- Fürs Erste ist er bewusst etwas schwächer eingestellt (Entscheidung des Projektinhabers), bis der Schwierigkeitsgrad im Einstellungsmenü wählbar ist.
 
 ### Basen
 - **Eigene Bucht:** Jeder baut seine eigene aus, etwa Steg, Mauer, Türme mit Kanonen, Werft (bessere Schiffe) und Taverne (mehr Crew).
@@ -182,7 +182,7 @@ Stand nach dem Zwischenschritt vor Etappe 5:
 
 ### Szenenbilder und Zwischensequenzen **[Vorschlag]**
 - **Szenenbilder:** Bei Ereignissen erscheint ein großes Bild mit kurzem Text, z. B. Schatz gefunden, Schatzflotte gesichtet, Verwandter gerettet, Basis angegriffen. Leichte Bewegung durch verschobene Bildebenen, Zoom und Partikel.
-- **3D-Sequenzen:** Nur für wenige große Momente, z. B. Auftritt des bösen Piraten, Endkampf, Sieg. Kurz, etwa 5 bis 15 Sekunden.
+- ~~3D-Sequenzen~~ Gestrichen (Entscheidung des Projektinhabers). Stattdessen bewegen sich die Szenenbilder leicht. Gebaut ist ein langsames Heranfahren, Funkeln und treibende Wolken können noch dazukommen.
 - Alles ist überspringbar. Das Spiel läuft auf dem Server weiter, deshalb ist ein Schiff geschützt, solange sein Spieler eine Szene sieht.
 - Bei gemeinsamen Ereignissen sehen alle Beteiligten die Szene gleichzeitig.
 
@@ -202,7 +202,7 @@ Am Ende kommt ein Einstellungsmenü dazu. Das Symbol dafür (Steuerrad) liegt sc
 | Engine | Phaser (Open Source, MIT-Lizenz), aktuelle stabile Version |
 | Sprache | TypeScript für Client und Server |
 | Build | Vite für den Client |
-| 3D-Sequenzen | Three.js in einer eigenen Ebene über dem Phaser-Spiel, erst ab Etappe 6 |
+| ~~3D-Sequenzen~~ | Gestrichen, siehe „Szenenbilder und Zwischensequenzen“ |
 | Netzwerk | WebSocket mit dem Paket `ws`, Nachrichten als JSON |
 | Server | Node.js (LTS) unter Linux im Homelab, liefert auch die Webseite aus |
 | Clients | Browser, vor allem Firefox, unter Windows und Linux |
@@ -250,7 +250,6 @@ tests/
 - Über 190 Sprites von oben: Schiffe, Landkacheln, Objekte und Teile für Forts.
 - Lizenz CC0. Namensnennung ist nicht nötig, wir nennen Kenney trotzdem im Abspann.
 - Das Paket selbst herunterladen und nach `client/public/assets/kenney_pirate_pack/` entpacken.
-- Für 3D-Sequenzen: Kenney Pirate Kit (3D-Modelle, CC0), https://kenney.nl/assets/pirate-kit
 - Eigene Ergänzung `Piratenspiel-Assets` im gleichen Stil: Landschaften, Schatzorte, Schiffe, Gebäude mit Ausbaustufen, Symbole, Oberfläche und animierte Effekte. Liegt entpackt in `client/public/assets/piratenspiel/`, die `LIESMICH.md` darin beachten. Zuordnung der Ausbaustufen in `ausbau.json`, Animationen in `animationen.json`. Getestet mit Phaser 4.3.0.
 - Aus dem Paket werden bisher benutzt: Schiffe, Gebäude, Landschaftsflächen, Bäume und Berge, Stege und Kais, Flaggen, Windrose, Warensymbole und die Animationen für Kielwasser, Mündungsfeuer, Treffer, Einschlag, Explosion, Untergang und Feuer. Seit Etappe 5 auch Landmarken, Flaschenpost, Kartenteile, Schatzkreuz und Truhe. Noch nicht benutzt: Ereignisse auf See (Strudel, Krake, Treibgut), Wege, Tafeln und Knöpfe.
 - Szenenbilder: eigene Grafiken im Format 16:9 in `client/public/assets/szenen/`, vom Projektinhaber bereitgestellt. Vorhanden: Startbild, Stadtbilder der Nationen, Piratennest, Hafen, Taverne, Empfang beim Gouverneur, Piratenbucht, Piratenkönig, Schatzsuche, Verwandte gefunden (weiblich und männlich), Schatzgaleone, Piratenangriff, dazu hochkant der Steckbrief von Blackbeard und je ein Kaperbrief für England, Spanien, Frankreich und Holland. Eigene Symbole (Schatzkarte, Einstellungen) liegen in `client/public/assets/symbole/`. Schaltflächen und Aktionen legt das Spiel als eigene Ebene über das Bild.
@@ -290,9 +289,9 @@ Schatzflotte, Kartenteile, gleichmäßige Beuteteilung, erste Szenenbilder.
 Gebaut: Schatzkarte in drei Teilen mit Schatzorten und Graben, Hilferuf verschollener Verwandter, Schatzflotte, Gerüchte und gesuchte Waren, Szenenbilder „Schatz gefunden“ und „Verwandte gefunden“, Piratenkönig im Piratennest. Auf Etappe 6 verschoben: Kaperbriefe und Ansehen bei den Nationen, Aufträge vom Gouverneur.
 
 ### Etappe 6: Der böse Pirat
-Wachsende Bedrohung, Angriffe auf Basen, Endkampf, Rangliste, 3D-Sequenzen.
+Wachsende Bedrohung, Angriffe auf Basen, Endkampf, Rangliste.
 
-Gebaut: Blackbeard mit Überfällen auf Buchten und Häfen, Endkampf vor der Pirateninsel, Rangliste, Ansehen und Kaperbriefe, Szenenbild für die Schatzflotte. Nicht gebaut: 3D-Sequenzen. Offen für danach: Einstellungsmenü, Ton, eigene Aufträge vom Gouverneur, mehr Häfen (auch ein holländischer).
+Gebaut: Blackbeard mit Überfällen auf Buchten und Häfen, Endkampf vor der Pirateninsel, Rangliste, Ansehen und Kaperbriefe, Szenenbild für die Schatzflotte. Die 3D-Sequenzen sind gestrichen. Offen für danach: Einstellungsmenü, Ton, eigene Aufträge vom Gouverneur, mehr Häfen (auch ein holländischer).
 
 ## 6. Offene Fragen
 

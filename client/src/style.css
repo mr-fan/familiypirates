@@ -1472,3 +1472,43 @@ tr.wanted td.good::after {
 #rank-wanted #rank-threat {
   margin: 0;
 }
+
+/* Szenenbilder leben ein wenig: Das Bild fährt ganz langsam heran. */
+#scene-card:not(.portrait) {
+  animation: scene-drift 26s ease-in-out infinite alternate;
+}
+
+#scene-card.portrait #scene-image {
+  animation: scene-breathe 20s ease-in-out infinite alternate;
+  transform-origin: 50% 35%;
+}
+
+@keyframes scene-drift {
+  from {
+    background-size: 100% auto;
+    background-position: 50% 50%;
+  }
+
+  to {
+    background-size: 108% auto;
+    background-position: 46% 42%;
+  }
+}
+
+@keyframes scene-breathe {
+  from {
+    transform: scale(1);
+  }
+
+  to {
+    transform: scale(1.05);
+  }
+}
+
+/* Wer im Betriebssystem weniger Bewegung eingestellt hat, bekommt ruhige Bilder. */
+@media (prefers-reduced-motion: reduce) {
+  #scene-card,
+  #scene-card.portrait #scene-image {
+    animation: none;
+  }
+}

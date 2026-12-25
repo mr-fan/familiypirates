@@ -236,7 +236,7 @@ export type Nation = (typeof NATIONS)[number];
 export interface PortInfo {
   id: string;
   name: string;
-  /** Wem der Hafen um 1700 gehört, z. B. "Spanien". */
+  /** Wem der Hafen Anfang des 18. Jahrhunderts gehört, z. B. "Spanien". */
   nation: string;
   /** Unter welcher Flagge die Patrouillen des Hafens fahren. */
   flag: Nation;
@@ -296,11 +296,8 @@ export interface BossInfo {
   closedPorts: string[];
   /** Buchten, die gerade in Trümmern liegen. */
   ruinedBays: number[];
-  /**
-   * Worauf er noch wartet: castle = Noch hat kein Kapitän an Bord eine Burg (Mauer und Turm).
-   * fortress = Für den großen Angriff muss erst die Festung der Pirateninsel stehen.
-   */
-  waitsFor: 'castle' | 'fortress' | null;
+  /** fortress = Er kommt erst, wenn die Festung der Pirateninsel steht. */
+  waitsFor: 'fortress' | null;
 }
 
 /** Ein Platz in der Rangliste. */

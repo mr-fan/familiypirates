@@ -82,13 +82,11 @@ export class RankPanel {
     this.threat.textContent =
       boss.state === 'defeated'
         ? `${boss.name} ist besiegt. Die Karibik gehört der Piratenbande!`
-        : boss.waitsFor === 'castle'
-          ? `${boss.name} wartet ab. Er kommt erst, wenn ein Kapitän an Bord seine Bucht zur Burg ausgebaut hat: mit Mauer und Turm.`
-          : boss.waitsFor === 'fortress'
-            ? `${boss.name} ist bereit für den großen Angriff. Er wartet, bis die Festung auf der Pirateninsel steht. Bis dahin überfällt er weiter Burgen und Häfen.`
-            : boss.level >= boss.maxLevel
-              ? `${boss.name} sammelt seine Flotte für den großen Angriff auf die Pirateninsel. Baut die Festung aus!`
-              : `${boss.name} hat ${boss.level} von ${boss.maxLevel} Überfällen hinter sich. Danach greift er die Pirateninsel an.`;
+        : boss.waitsFor === 'fortress'
+          ? `${boss.name} wartet ab. Er kommt erst, wenn die Festung der Piratenbande auf der Pirateninsel steht.`
+          : boss.level >= boss.maxLevel
+            ? `${boss.name} sammelt seine Flotte für den großen Angriff auf die Pirateninsel. Baut die Festung aus!`
+            : `${boss.name} hat ${boss.level} von ${boss.maxLevel} Überfällen hinter sich. Danach greift er die Pirateninsel an.`;
 
     const rows = session.ranking.map((entry, index) => {
       const row = make('tr', '', entry.id === session.selfId ? 'self' : '');

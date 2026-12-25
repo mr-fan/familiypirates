@@ -57,6 +57,8 @@ export class Boss {
   private raidLeft = 0;
   private reportIn = 0;
   private fortressReload = 0;
+  /** Hat er bei diesem Auftritt schon geplündert? Dann ist ein Sieg über ihn keine Abwehr mehr. */
+  private plundered = false;
   private waitsFor: BossInfo['waitsFor'] = null;
   /** Hat er sich in dieser Sitzung des Servers schon mit seinem Steckbrief vorgestellt? */
   private introduced = false;
@@ -99,14 +101,16 @@ export class Boss {
     if (this.state === 'defeated') return;
 
     if (this.state === 'quiet') {
-      // Die Zeit läuft nur, solange jemand spielt, der eine Burg zu verteidigen hat.
-      const waits = this.castles().length === 0 ? 'castle' : null;
+      // Er kommt erst, wenn die Festung der Pirateninsel steht. Bis dahin läuft seine Zeit nicht.
+      const fortress = this.game.economy.islandInfo()?.level ?? 0;
+      const waits = fortress < this.config.fortress.minLevel ? 'fortress' : null;
       if (waits !== this.waitsFor) {
         this.waitsFor = waits;
         this.changed();
       }
       if (waits) return;
-      this.timer -= dt;
+      // Und sie läuft nur, solange jemand spielt.
+      if (this.game.onlinePlayers().length > 0) this.timer -= dt;
       if (this.timer <= 0) this.appear();
       return;
     }
@@ -143,7 +147,10 @@ export class Boss {
     }
   }
 
-  /** Buchten, die eine Burg sind (Mauer und Türme) und deren Kapitän gerade spielt. */
+  /**
+   * Buchten, die er überfallen kann: Ihr Kapitän spielt gerade, das Haupthaus
+   * steht, und Mauer und Türme sind mindestens so hoch wie in campaign.json verlangt.
+   */
   private castles(): Game['economy']['bays'] {
     const game = this.game;
     const raid = this.config.raid;
@@ -190,7 +197,6 @@ export class Boss {
       return { kind: 'island', bayId: 0, portId: islandPort.id, name: `die ${island.name}`, x: islandPort.dock.x, y: islandPort.dock.y, raid };
     }
 
-    // Nur Burgen von Kapitänen, die gerade spielen: Dort gibt es etwas zu verteidigen.
     const bays = this.castles();
     const ports = game.ports.filter((port) => port.id !== islandPort?.id);
     const bay = bays[Math.floor(game.random() * bays.length)];
@@ -209,7 +215,6 @@ export class Boss {
 
   private currentLevel(): BossLevel {
     const levels = this.config.levels;
-    // Wartet er noch auf die Festung, bleibt er so stark wie bei seinem letzten Überfall.
     return this.final ? this.config.final : (levels[Math.min(this.level, levels.length - 1)] ?? this.config.final);
   }
 
@@ -218,11 +223,7 @@ export class Boss {
     const game = this.game;
     const config = this.config;
     const players = game.onlinePlayers();
-    // Der große Angriff kommt erst, wenn die Festung der Pirateninsel steht.
-    const fortress = game.economy.islandInfo()?.level ?? 0;
-    const ready = this.level >= config.levels.length;
-    this.final = ready && fortress >= config.fortress.minLevel;
-    this.waitsFor = ready && !this.final ? 'fortress' : null;
+    this.final = this.level >= config.levels.length;
     const first = this.level === 0 && !this.introduced;
     this.introduced = true;
     const target = this.pickTarget();
@@ -283,6 +284,7 @@ export class Boss {
 
     this.ship = ship;
     this.target = target;
+    this.plundered = false;
     this.state = 'sailing';
     const text = this.final
       ? `${config.name} greift mit allem an, was er hat! Sein Ziel: ${target.name}. Alle Mann nach ${game.ports.find((p) => p.id === target.portId)?.name ?? 'Hause'}!`
@@ -376,11 +378,7 @@ export class Boss {
   /** Was nach diesem Auftritt kommt, in einem Satz für die Meldung an alle. */
   private outlook(): string {
     const config = this.config;
-    if (this.level + 1 < config.levels.length) return 'Beim nächsten Mal ist er stärker.';
-    const fortress = this.game.economy.islandInfo()?.level ?? 0;
-    return fortress >= config.fortress.minLevel
-      ? 'Als Nächstes greift er die Pirateninsel an!'
-      : 'Für den großen Angriff wartet er nur noch, bis eure Festung auf der Pirateninsel steht.';
+    return this.level + 1 < config.levels.length ? 'Beim nächsten Mal ist er stärker.' : 'Als Nächstes greift er die Pirateninsel an!';
   }
 
   /** Die Zeit ist um, und niemand hat ihn versenkt: Er nimmt sich, was er kriegen kann, und zieht ab. */
@@ -421,6 +419,7 @@ export class Boss {
       );
     }
     game.dirty = true;
+    this.plundered = true;
 
     // Er segelt davon. Die Stufe steigt, außer beim großen Angriff: Den wiederholt er.
     const ship = this.ship;
@@ -456,7 +455,8 @@ export class Boss {
     const game = this.game;
     const config = this.config;
     const names = sharers.map((p) => p.name);
-    const heroes = names.length > 1 ? `${names.slice(0, -1).join(', ')} und ${names[names.length - 1] ?? ''}` : (names[0] ?? 'Die Türme');
+    const have = names.length > 1 ? 'haben' : 'hat';
+    const heroes = names.length > 1 ? `${names.slice(0, -1).join(', ')} und ${names[names.length - 1] ?? ''}` : (names[0] ?? '');
     for (const player of sharers) player.deeds.boss++;
     game.emit({ type: 'ranking' });
 
@@ -475,7 +475,7 @@ export class Boss {
           picture: 'sieg',
           title: 'Die Piratenbande hat gesiegt!',
           text:
-            `${config.name} ist besiegt. ${heroes} ${names.length > 1 ? 'haben' : 'hat'} sein Schiff vor der Pirateninsel versenkt. ` +
+            `${config.name} ist besiegt. ${heroes ? `${heroes} ${have}` : 'Die Kanonen der Festung haben'} sein Schiff vor der Pirateninsel versenkt. ` +
             'Die Karibik gehört wieder der Piratenbande. In der Rangliste (Taste R) steht, wer wie viel Ruhm gesammelt hat.',
         });
       }
@@ -483,13 +483,20 @@ export class Boss {
       return;
     }
 
-    const text = `${config.name} ist versenkt! ${heroes} ${names.length > 1 ? 'haben' : 'hat'} den Überfall abgewehrt. Aber er kommt wieder. ${this.outlook()}`;
+    // Hat er schon geplündert, war es keine Abwehr mehr, sondern ein Sieg auf seiner Flucht.
+    // Ohne Kapitän unter den Schützen (z. B. nur eine Patrouille) gibt es eine Meldung, aber kein Siegerbild.
+    const text = !heroes
+      ? `${config.name} ist versenkt worden! ${this.plundered ? '' : 'Der Überfall ist abgewehrt. '}Aber er kommt wieder. ${this.outlook()}`
+      : this.plundered
+        ? `${heroes} ${have} ${config.name} auf der Flucht versenkt! Aber er kommt wieder. ${this.outlook()}`
+        : `${config.name} ist versenkt! ${heroes} ${have} den Überfall abgewehrt. Aber er kommt wieder. ${this.outlook()}`;
+    const title = this.plundered ? `${config.name} versenkt!` : 'Überfall abgewehrt!';
     this.all(text);
-    if (config.scene) {
+    if (config.scene && heroes) {
       // Ein gemeinsamer Erfolg: Alle sehen das Siegerbild.
       for (const player of game.onlinePlayers()) {
         player.protectedFor = Math.max(player.protectedFor, game.combat.protectSeconds);
-        game.emit({ type: 'scene', playerId: player.id, picture: 'sieg', title: 'Überfall abgewehrt!', text });
+        game.emit({ type: 'scene', playerId: player.id, picture: 'sieg', title, text });
       }
     }
     this.state = 'leaving';
