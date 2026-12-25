@@ -12,13 +12,11 @@ export class LogPanel {
   private readonly session: Session;
   private readonly panel = element<HTMLDivElement>('logbook');
   private readonly list = element<HTMLDivElement>('log-list');
-  private readonly openButton = element<HTMLButtonElement>('log-button');
   private readonly entries: { at: number; text: string }[] = [];
   private open = false;
 
   constructor(session: Session) {
     this.session = session;
-    this.openButton.addEventListener('click', () => this.toggle());
     element<HTMLButtonElement>('log-close').addEventListener('click', () => this.close());
     // Solange es offen ist, zählen die Zeitangaben weiter.
     window.setInterval(() => this.render(), 20_000);
@@ -26,11 +24,6 @@ export class LogPanel {
 
   get isOpen(): boolean {
     return this.open;
-  }
-
-  /** Erst sichtbar, wenn das Spiel läuft. */
-  start(): void {
-    this.openButton.hidden = false;
   }
 
   /** Trägt eine Meldung ein. Dieselbe Meldung zweimal hintereinander steht nur einmal da. */

@@ -39,13 +39,9 @@ const session = new Session({
     login.hidden = true;
     map.start();
     rank.start();
-    menu.start();
-    chart.start();
-    logbook.start();
+    toolbar.hidden = false;
     // Das Spiel beginnt nach einem Klick auf "In See stechen": Jetzt darf der Browser Ton abspielen.
     sound.start(session.music);
-    soundButton.hidden = false;
-    showSound();
     game = new Phaser.Game({
       type: Phaser.AUTO,
       parent: 'game',
@@ -94,6 +90,28 @@ const hideout = new HideoutHint(session);
 const chart = new ChartPanel(session);
 const logbook = new LogPanel(session);
 new ExamCard(session);
+
+// Logbuch und Rangliste teilen sich ein Symbol und zwei Reiter. Das Symbol öffnet, was zuletzt zu sehen war.
+let journalTab: 'rank' | 'log' = 'rank';
+function showJournal(tab: 'rank' | 'log'): void {
+  journalTab = tab;
+  if (tab === 'rank') {
+    logbook.close();
+    if (!rank.isOpen) rank.toggle();
+  } else {
+    rank.close();
+    if (!logbook.isOpen) logbook.toggle();
+  }
+}
+element<HTMLButtonElement>('journal-button').addEventListener('click', () => {
+  if (rank.isOpen || logbook.isOpen) {
+    rank.close();
+    logbook.close();
+  } else showJournal(journalTab);
+});
+for (const tab of document.querySelectorAll<HTMLButtonElement>('.journal-tabs button')) {
+  tab.addEventListener('click', () => showJournal(tab.dataset.journal === 'log' ? 'log' : 'rank'));
+}
 const rank = new RankPanel(session);
 
 // Ton: Musik je nach Anlass und Geräusche. Der Knopf schaltet alles stumm.
@@ -101,20 +119,14 @@ const sound = new Sound();
 // Das Einstellungsmenü. Was dort für diesen Rechner gewählt ist, gilt von Anfang an.
 const menu = new MenuPanel(session, sound);
 applyPrefs();
-const soundButton = element<HTMLButtonElement>('sound-button');
-const soundLabel = element<HTMLSpanElement>('sound-label');
-function showSound(): void {
-  soundLabel.textContent = sound.prefs.on ? 'Ton an' : 'Ton aus';
-  soundButton.classList.toggle('off', !sound.prefs.on);
-}
-sound.onChange = showSound;
+// Die Symbolleiste unten rechts. Ton an und aus gibt es nur noch im Menü.
+const toolbar = element<HTMLDivElement>('toolbar');
 // Szenenbilder: Gefahr läutet die Glocke, alles andere bekommt einen Tusch.
 scene.onShow = (shown) => {
   // Auch was auf einem Szenenbild stand, lässt sich im Logbuch nachlesen.
   logbook.add(`${shown.title} ${shown.text}`);
   sound.play(shown.picture === 'piratenangriff' || shown.picture === 'blackbeard' || shown.picture === 'schatzflotte' ? 'bell' : 'success');
 };
-soundButton.addEventListener('click', () => sound.toggle());
 // Jeder Klick auf einen Knopf klickt auch hörbar.
 document.addEventListener('click', (event) => {
   const target = event.target instanceof Element ? event.target.closest('button') : null;

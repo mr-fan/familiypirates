@@ -28,7 +28,7 @@ describe('Die ganze Karibik', () => {
   const home = game.ports.find((port) => port.id === 'port_royal');
   if (!home) throw new Error('Port Royal fehlt');
 
-  it('reicht von Yucatán bis Barbados und hat zwölf Häfen aller vier Nationen', () => {
+  it('reicht von Yucatán bis Barbados und hat fünfzehn Häfen aller vier Nationen', () => {
     expect([game.world.width, game.world.height]).toEqual([248, 144]);
     expect(game.world.region).toEqual({ west: -89, north: 27, degreesPerBlock: 0.25 });
     expect(game.ports.map((port) => port.id)).toEqual([
@@ -44,6 +44,9 @@ describe('Die ganze Karibik', () => {
       'willemstad',
       'fort_royal',
       'bridgetown',
+      'trujillo',
+      'oranjestad',
+      'cumana',
     ]);
     expect(game.ports.find((port) => port.id === 'willemstad')).toMatchObject({ nation: 'Holland', flag: 'holland', view: 'holland', governor: true, letters: true });
     // Jeder Hafen liegt dort, wo er auf der Erde liegt: höchstens anderthalb Grad daneben.
@@ -60,6 +63,9 @@ describe('Die ganze Karibik', () => {
       willemstad: [-68.93, 12.11],
       fort_royal: [-61.07, 14.6],
       bridgetown: [-59.62, 13.1],
+      trujillo: [-86.0, 15.9],
+      oranjestad: [-62.98, 17.48],
+      cumana: [-64.2, 10.45],
     };
     for (const port of game.ports) {
       const lon = -89 + port.dock.x / 64 / 8;

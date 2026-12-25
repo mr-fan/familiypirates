@@ -101,11 +101,6 @@ export class MenuPanel {
     return this.open;
   }
 
-  /** Erst sichtbar, wenn das Spiel läuft. */
-  start(): void {
-    this.openButton.hidden = false;
-  }
-
   /** Taste Esc auf See oder Klick auf das Steuerrad. */
   toggle(): void {
     if (this.open) {

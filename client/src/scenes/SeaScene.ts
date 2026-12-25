@@ -409,9 +409,6 @@ export class SeaScene extends Phaser.Scene {
         case 'KeyL':
           this.logbook.toggle();
           break;
-        case 'KeyT':
-          this.sounds.toggle();
-          break;
         case 'Enter':
           if (this.scenes.isOpen) this.scenes.next();
           break;
@@ -965,7 +962,7 @@ export class SeaScene extends Phaser.Scene {
       this.add.text(
         0,
         0,
-        'Ruder: ← → oder A D     Segel: ↑ ↓ oder W S     Feuern: Q links, E rechts, Leertaste beide     An Land gehen: H     Fracht: F     Seekarte: M     Logbuch: L     Rangliste: R     Ton: T     Menü: Esc',
+        'Ruder: ← → oder A D     Segel: ↑ ↓ oder W S     Feuern: Q links, E rechts, Leertaste beide     An Land gehen: H     Fracht: F     Seekarte: M     Logbuch: L     Rangliste: R     Menü: Esc',
         { ...TEXT_STYLE, fontSize: '15px', strokeThickness: 3 },
       ),
     ).setOrigin(0.5, 1);
@@ -1037,6 +1034,13 @@ export class SeaScene extends Phaser.Scene {
     this.reloadLeftText.setPosition(width / 2 - RELOAD_WIDTH - 22, reloadY + 4);
     this.reloadRightText.setPosition(width / 2 + RELOAD_WIDTH + 22, reloadY + 4);
     this.mapBack.setPosition(width - MAP_WIDTH - MARGIN - 4, MARGIN - 4);
+    // Der verzierte Rahmen ist ein HTML-Element genau über der kleinen Seekarte.
+    const frame = document.getElementById('minimap-frame');
+    if (frame) {
+      frame.hidden = false;
+      frame.style.width = `${MAP_WIDTH + 8}px`;
+      frame.style.height = `${Math.ceil(this.mapHeight) + 8}px`;
+    }
     this.mapDots.setPosition(width - MAP_WIDTH - MARGIN, MARGIN);
     const windX = width - MARGIN - 40;
     const windY = MARGIN + this.mapHeight + 50;

@@ -44,35 +44,28 @@
       <div id="exam-body"></div>
     </div>
 
-    <!-- Knöpfe am Bildrand: Seekarte, Menü, Logbuch, Ton, Rangliste, Fracht -->
-    <button id="chart-button" type="button" hidden>
-      <img src="assets/piratenspiel/einzeln/PNG/symbole/symbol_karte.png" alt="" />
-      <span>Seekarte</span>
-      <kbd>M</kbd>
-    </button>
-    <button id="log-button" type="button" hidden>
-      <span>Logbuch</span>
-      <kbd>L</kbd>
-    </button>
-    <button id="menu-button" type="button" hidden>
-      <img src="assets/symbole/einstellungen.webp" alt="" />
-      <span>Menü</span>
-      <kbd>Esc</kbd>
-    </button>
-    <button id="sound-button" type="button" hidden>
-      <span id="sound-label">Ton an</span>
-      <kbd>T</kbd>
-    </button>
-    <button id="rank-button" type="button" hidden>
-      <img src="assets/piratenspiel/einzeln/PNG/symbole/symbol_ruhm.png" alt="" />
-      <span>Rangliste</span>
-      <kbd>R</kbd>
-    </button>
-    <button id="map-button" type="button" hidden>
-      <img src="assets/symbole/schatzkarte.webp" alt="" />
-      <span id="map-button-label">Fracht</span>
-      <kbd>F</kbd>
-    </button>
+    <!--
+      Symbolleiste unten rechts, von oben nach unten: Seekarte, Logbuch mit Rangliste,
+      Fracht mit Schatzkarte, Einstellungen. Die Bilder stehen für sich, ohne Text und Rand.
+    -->
+    <div id="toolbar" hidden>
+      <button id="chart-button" type="button" title="Seekarte und Preisbuch (Taste M)" aria-label="Seekarte und Preisbuch">
+        <img src="assets/oberflaeche/symbol_seekarte.webp" alt="" />
+      </button>
+      <button id="journal-button" type="button" title="Logbuch und Rangliste (Tasten L und R)" aria-label="Logbuch und Rangliste">
+        <img src="assets/oberflaeche/symbol_logbuch.webp" alt="" />
+      </button>
+      <button id="map-button" type="button" title="Fracht und Schatzkarte (Taste F)" aria-label="Fracht und Schatzkarte">
+        <img src="assets/oberflaeche/symbol_fracht.webp" alt="" />
+        <span id="map-button-label" class="unseen">Fracht</span>
+      </button>
+      <button id="menu-button" type="button" title="Einstellungen (Taste Esc)" aria-label="Einstellungen">
+        <img src="assets/oberflaeche/symbol_einstellungen.webp" alt="" />
+      </button>
+    </div>
+
+    <!-- Verzierter Rahmen um die kleine Seekarte oben rechts. Größe und Platz setzt das Spiel. -->
+    <div id="minimap-frame" hidden></div>
 
     <!-- Hafenansicht: Überblick über die Stadt, von dort in Hafen, Taverne und zum Gouverneur -->
     <div id="port" class="overlay" hidden>
@@ -211,6 +204,10 @@
     <div id="logbook" class="overlay" hidden>
       <div id="log-card" class="parchment">
         <button id="log-close" class="panel-close" type="button" aria-label="Schließen">×</button>
+        <div class="journal-tabs">
+          <button type="button" data-journal="rank">Rangliste</button>
+          <button type="button" data-journal="log" class="active">Logbuch</button>
+        </div>
         <h2>Logbuch</h2>
         <div id="log-list"></div>
       </div>
@@ -220,6 +217,10 @@
     <div id="ranking" class="overlay" hidden>
       <div id="rank-card" class="parchment">
         <button id="rank-close" class="panel-close" type="button" aria-label="Schließen">×</button>
+        <div class="journal-tabs">
+          <button type="button" data-journal="rank" class="active">Rangliste</button>
+          <button type="button" data-journal="log">Logbuch</button>
+        </div>
         <h2>Rangliste der Piratenbande</h2>
         <div id="rank-wanted">
           <img src="assets/szenen/blackbeard.jpg" alt="" />

@@ -103,7 +103,7 @@ describe('Handel', () => {
 describe('Häfen in den Spieldaten', () => {
   it('lädt die echten Häfen und Waren', () => {
     const game = new Game(realConfig());
-    expect(game.ports).toHaveLength(12);
+    expect(game.ports).toHaveLength(15);
     // Jede der vier Nationen hat mindestens einen Hafen.
     expect([...new Set(game.ports.map((port) => port.flag))].sort()).toEqual(['england', 'frankreich', 'holland', 'spanien']);
     expect(game.goods.length).toBeGreaterThanOrEqual(3);

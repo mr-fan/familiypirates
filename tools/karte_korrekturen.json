@@ -298,5 +298,59 @@
     "lat": 17.875,
     "land": true,
     "grund": "Puerto Rico"
+  },
+  {
+    "lon": -63.125,
+    "lat": 17.625,
+    "land": true,
+    "grund": "Sint Eustatius. Die Insel mit Oranjestad ist in Wirklichkeit so klein, dass sie durchs Raster fällt. Für Festung und Stadt ist sie vergrößert."
+  },
+  {
+    "lon": -62.875,
+    "lat": 17.625,
+    "land": true,
+    "grund": "Sint Eustatius"
+  },
+  {
+    "lon": -62.625,
+    "lat": 17.625,
+    "land": true,
+    "grund": "Sint Eustatius"
+  },
+  {
+    "lon": -63.125,
+    "lat": 17.375,
+    "land": true,
+    "grund": "Sint Eustatius"
+  },
+  {
+    "lon": -62.875,
+    "lat": 17.375,
+    "land": true,
+    "grund": "Sint Eustatius"
+  },
+  {
+    "lon": -62.625,
+    "lat": 17.375,
+    "land": true,
+    "grund": "Sint Eustatius"
+  },
+  {
+    "lon": -63.125,
+    "lat": 17.125,
+    "land": true,
+    "grund": "Sint Eustatius"
+  },
+  {
+    "lon": -62.875,
+    "lat": 17.125,
+    "land": true,
+    "grund": "Sint Eustatius"
+  },
+  {
+    "lon": -62.625,
+    "lat": 17.125,
+    "land": true,
+    "grund": "Sint Eustatius"
   }
 ]

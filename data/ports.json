@@ -214,5 +214,59 @@
       "holz": { "buy": 20, "sell": 17 },
       "kanonen": { "buy": 62, "sell": 52 }
     }
+  },
+  "trujillo": {
+    "name": "Trujillo",
+    "nation": "Spanien",
+    "flag": "spanien",
+    "view": "spanien",
+    "governor": true,
+    "letters": true,
+    "info": "Trujillo an der Küste von Honduras wurde 1525 gegründet. Aus den Wäldern dahinter kommt viel Holz.",
+    "fort": [26, 88],
+    "dock": [27, 86.6],
+    "prices": {
+      "zucker": { "buy": 20, "sell": 17 },
+      "tabak": { "buy": 14, "sell": 11 },
+      "tuch": { "buy": 40, "sell": 34 },
+      "holz": { "buy": 7, "sell": 5 },
+      "kanonen": { "buy": 92, "sell": 79 }
+    }
+  },
+  "oranjestad": {
+    "name": "Oranjestad",
+    "nation": "Holland",
+    "flag": "holland",
+    "view": "holland",
+    "governor": true,
+    "letters": true,
+    "info": "Die kleine Insel Sint Eustatius gehört seit 1636 den Holländern. Hier wird gehandelt, was die Schiffe aus Europa bringen.",
+    "fort": [206, 76],
+    "dock": [204.6, 77],
+    "prices": {
+      "zucker": { "buy": 16, "sell": 13 },
+      "tabak": { "buy": 20, "sell": 17 },
+      "tuch": { "buy": 19, "sell": 16 },
+      "holz": { "buy": 19, "sell": 16 },
+      "kanonen": { "buy": 58, "sell": 49 }
+    }
+  },
+  "cumana": {
+    "name": "Cumaná",
+    "nation": "Spanien",
+    "flag": "spanien",
+    "view": "spanien",
+    "governor": true,
+    "letters": true,
+    "info": "Cumaná an der Küste Venezuelas ist eine der ältesten Städte, die Europäer auf dem Festland Südamerikas gegründet haben.",
+    "fort": [196, 132],
+    "dock": [194.6, 133],
+    "prices": {
+      "zucker": { "buy": 18, "sell": 15 },
+      "tabak": { "buy": 11, "sell": 9 },
+      "tuch": { "buy": 40, "sell": 34 },
+      "holz": { "buy": 13, "sell": 10 },
+      "kanonen": { "buy": 90, "sell": 77 }
+    }
   }
 }

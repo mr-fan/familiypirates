@@ -51,7 +51,6 @@ export class MapPanel {
 
   /** Erst sichtbar, wenn das Spiel läuft. */
   start(): void {
-    this.openButton.hidden = false;
     this.render();
   }
 
@@ -150,7 +149,9 @@ export class MapPanel {
     const session = this.session;
     const hunt = session.quests.hunt;
     const mine = this.mine();
+    // Der Knopf zeigt nur ein Bild. Der Text steht für Vorleseprogramme da und als Hinweis beim Überfahren.
     this.openLabel.textContent = hunt ? `Fracht · Karte ${mine} von ${MAP_PIECES}` : 'Fracht';
+    this.openButton.title = hunt ? `Fracht und Schatzkarte (Taste F): ${mine} von ${MAP_PIECES} Kartenteilen` : 'Fracht und Schatzkarte (Taste F)';
     this.openButton.classList.toggle('complete', hunt !== null && mine === MAP_PIECES);
     this.renderHint();
     if (!this.open) return;

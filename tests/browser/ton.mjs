@@ -40,7 +40,7 @@ let s = await state();
 log('Nach dem Start:', JSON.stringify(s));
 if (!s.running) fail('Der Ton läuft nicht');
 if (s.loaded < 20) fail(`Nur ${s.loaded} Geräusche geladen`);
-if (await page.isHidden('#sound-button')) fail('Der Ton-Knopf fehlt');
+if (await page.isHidden('#toolbar')) fail('Die Symbolleiste fehlt');
 
 if (withMusic) {
   await waitFor('sea', 'Pirate_5.mp3');
@@ -60,17 +60,25 @@ if (withMusic) {
   if ((await state()).playing) fail('Es spielt Musik, obwohl keine da ist');
 }
 
-// Stumm schalten mit T und wieder an.
-await page.keyboard.press('KeyT'); await sleep(300);
-log('Nach T:', await page.textContent('#sound-label'), JSON.stringify(await state()));
-if ((await page.textContent('#sound-label')) !== 'Ton aus') fail('T schaltet nicht stumm');
+// Stumm schalten im Menü und wieder an. Einen eigenen Knopf für den Ton gibt es nicht mehr.
+const toggleSound = async () => {
+  await page.click('#menu-button'); await page.waitForSelector('#settings:not([hidden])');
+  await page.click('label.set-check:has-text("Ton an")'); await sleep(300);
+  await page.click('#settings-close'); await sleep(200);
+};
+const soundOn = () => page.evaluate(() => window.piraten.sound.prefs.on);
+await toggleSound();
+log('Nach dem Ausschalten im Menü:', await soundOn(), JSON.stringify(await state()));
+if (await soundOn()) fail('Das Menü schaltet nicht stumm');
 if ((await state()).playing) fail('Die Musik läuft trotz Stummschaltung weiter');
+await page.keyboard.press('KeyT'); await sleep(200);
+if (await soundOn()) fail('Die Taste T schaltet den Ton noch um');
 await page.reload(); await page.fill('#name', 'Anna'); await page.click('#login-button');
-await page.waitForFunction(() => window.piraten.session.phase === 'playing');
+await page.waitForFunction(() => window.piraten.session.phase === 'playing' && window.piraten.game()?.scene.isActive('sea') === true);
 await sleep(1500);
-if ((await page.textContent('#sound-label')) !== 'Ton aus') fail('Die Stummschaltung wird nicht gemerkt');
-await page.click('#sound-button'); await sleep(500);
-if ((await page.textContent('#sound-label')) !== 'Ton an') fail('Der Knopf schaltet nicht wieder an');
+if (await soundOn()) fail('Die Stummschaltung wird nicht gemerkt');
+await toggleSound();
+if (!(await soundOn())) fail('Das Menü schaltet nicht wieder an');
 if (withMusic) await waitFor('sea', 'Pirate_5.mp3');
 
 // Eine Breitseite auf offener See: Danach läuft die Kampfmusik.

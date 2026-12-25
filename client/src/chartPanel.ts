@@ -45,11 +45,6 @@ export class ChartPanel {
     return this.open;
   }
 
-  /** Erst sichtbar, wenn das Spiel läuft. */
-  start(): void {
-    this.openButton.hidden = false;
-  }
-
   /** Taste M oder Klick auf den Knopf am Bildrand. */
   toggle(): void {
     if (this.open) {

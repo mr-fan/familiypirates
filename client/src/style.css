@@ -246,7 +246,8 @@ body {
 /* Handelsposten: rechts im Hafenbild. */
 #port-harbor {
   right: 1.6%;
-  width: min(46%, 500px);
+  /* Breit genug für die Spalte mit dem Preisbuch, ohne seitwärts zu blättern. */
+  width: min(72%, 700px);
 }
 
 .parchment h3 {
@@ -344,16 +345,16 @@ body {
   background: #25653f;
 }
 
-.trade-panel td:last-child button {
+.trade-panel td:nth-child(4) button {
   background: #b0762a;
 }
 
-.trade-panel td:last-child button:hover {
+.trade-panel td:nth-child(4) button:hover {
   background: #8f5f20;
 }
 
 .trade-panel td button:disabled,
-.trade-panel td:last-child button:disabled {
+.trade-panel td:nth-child(4) button:disabled {
   background: #cdbfa8;
 }
 
@@ -883,55 +884,6 @@ body {
   width: min(46%, 600px);
 }
 
-/* Schatzkarte: Knopf am Bildrand */
-#map-button {
-  position: fixed;
-  right: 14px;
-  bottom: 14px;
-  z-index: 4;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 12px 6px 8px;
-  border: 3px solid #8a5a2b;
-  border-radius: 12px;
-  background: rgba(251, 233, 198, 0.95);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
-  font: inherit;
-  font-size: 16px;
-  font-weight: 700;
-  color: #3b2a1a;
-  cursor: pointer;
-}
-
-#map-button[hidden] {
-  display: none;
-}
-
-#map-button:hover {
-  background: #fff3d6;
-}
-
-#map-button.complete {
-  border-color: #b3261e;
-  background: #fff3a6;
-  animation: spot-glow 1.8s ease-in-out infinite;
-}
-
-#map-button img {
-  width: 30px;
-  height: 30px;
-}
-
-#map-button kbd {
-  padding: 1px 7px;
-  border: 2px solid #8a5a2b;
-  border-radius: 6px;
-  background: #fff;
-  font: inherit;
-  font-size: 13px;
-}
-
 /* Hinweis vor einem Schatzort: wie die Hinweise vor Hafen und Bucht */
 #dig-hint {
   position: fixed;
@@ -1236,55 +1188,6 @@ tr.wanted td.good::after {
   display: none;
 }
 
-/* Rangliste: Knopf über dem Knopf für die Schatzkarte, und das Fenster */
-#rank-button {
-  position: fixed;
-  right: 14px;
-  bottom: 68px;
-  z-index: 4;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 12px 6px 8px;
-  border: 3px solid #8a5a2b;
-  border-radius: 12px;
-  background: rgba(251, 233, 198, 0.95);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
-  font: inherit;
-  font-size: 16px;
-  font-weight: 700;
-  color: #3b2a1a;
-  cursor: pointer;
-}
-
-#rank-button[hidden] {
-  display: none;
-}
-
-#rank-button:hover {
-  background: #fff3d6;
-}
-
-#rank-button img {
-  width: 30px;
-  height: 30px;
-}
-
-#rank-button kbd {
-  padding: 1px 7px;
-  border: 2px solid #8a5a2b;
-  border-radius: 6px;
-  background: #fff;
-  font: inherit;
-  font-size: 13px;
-}
-
-#map-button img {
-  width: 38px;
-  height: 38px;
-  margin: -4px 0;
-}
-
 #ranking {
   background: rgba(10, 30, 45, 0.82);
   z-index: 6;
@@ -1513,96 +1416,8 @@ tr.wanted td.good::after {
   }
 }
 
-/* Ton an oder aus: kleiner Knopf über der Rangliste */
-#sound-button {
-  position: fixed;
-  right: 14px;
-  bottom: 122px;
-  z-index: 4;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 10px;
-  border: 3px solid #8a5a2b;
-  border-radius: 12px;
-  background: rgba(251, 233, 198, 0.95);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  color: #3b2a1a;
-  cursor: pointer;
-}
-
-#sound-button[hidden] {
-  display: none;
-}
-
-#sound-button:hover {
-  background: #fff3d6;
-}
-
-#sound-button.off {
-  opacity: 0.75;
-  color: #6d5a43;
-}
-
-#sound-button kbd {
-  padding: 1px 7px;
-  border: 2px solid #8a5a2b;
-  border-radius: 6px;
-  background: #fff;
-  font: inherit;
-  font-size: 13px;
-}
-
 /* ------------------------------------------------------------------------- */
 /* Einstellungsmenü                                                           */
-/* ------------------------------------------------------------------------- */
-
-#menu-button {
-  position: fixed;
-  right: 14px;
-  bottom: 164px;
-  z-index: 4;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 12px 6px 8px;
-  border: 3px solid #8a5a2b;
-  border-radius: 12px;
-  background: rgba(251, 233, 198, 0.95);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
-  font: inherit;
-  font-size: 16px;
-  font-weight: 700;
-  color: #3b2a1a;
-  cursor: pointer;
-}
-
-#menu-button[hidden] {
-  display: none;
-}
-
-#menu-button:hover {
-  background: #fff3d6;
-}
-
-#menu-button img {
-  width: 34px;
-  height: 34px;
-  margin: -3px 0;
-}
-
-#menu-button kbd {
-  padding: 1px 7px;
-  border: 2px solid #8a5a2b;
-  border-radius: 6px;
-  background: #fff;
-  font: inherit;
-  font-size: 13px;
-}
-
 #settings {
   background: rgba(10, 30, 45, 0.82);
   z-index: 12;
@@ -2117,65 +1932,6 @@ html.few-effects #scene-image {
 
 /* ------------------------------------------------------------------------- */
 /* Hilfen: Seekarte mit Preisbuch, Logbuch, Kapitänsprüfung                   */
-/* ------------------------------------------------------------------------- */
-
-#chart-button,
-#log-button {
-  position: fixed;
-  z-index: 4;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  border: 3px solid #8a5a2b;
-  border-radius: 12px;
-  background: rgba(251, 233, 198, 0.95);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
-  font: inherit;
-  font-weight: 700;
-  color: #3b2a1a;
-  cursor: pointer;
-}
-
-#chart-button {
-  right: 14px;
-  bottom: 218px;
-  padding: 6px 12px 6px 8px;
-  font-size: 16px;
-}
-
-#chart-button img {
-  width: 30px;
-  height: 30px;
-}
-
-/* Das Logbuch sitzt links neben dem Knopf für den Ton, genauso klein. */
-#log-button {
-  right: 126px;
-  bottom: 122px;
-  padding: 5px 10px;
-  font-size: 14px;
-}
-
-#chart-button[hidden],
-#log-button[hidden] {
-  display: none;
-}
-
-#chart-button:hover,
-#log-button:hover {
-  background: #fff3d6;
-}
-
-#chart-button kbd,
-#log-button kbd {
-  padding: 1px 7px;
-  border: 2px solid #8a5a2b;
-  border-radius: 6px;
-  background: #fff;
-  font: inherit;
-  font-size: 13px;
-}
-
 #chart,
 #logbook {
   background: rgba(10, 30, 45, 0.82);
@@ -2456,4 +2212,166 @@ html.big-text #chart-card {
 
 html.big-text #exam {
   zoom: 1.15;
+}
+
+/* ------------------------------------------------------------------------- */
+/* Symbolleiste, Rahmen der kleinen Seekarte und Banner für die Hinweise      */
+/* ------------------------------------------------------------------------- */
+
+/* Nur für Vorleseprogramme: Text, der nicht zu sehen ist. */
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+#toolbar {
+  position: fixed;
+  right: 10px;
+  bottom: 10px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+#toolbar[hidden] {
+  display: none;
+}
+
+/* Die Regeln der alten Knöpfe mit Rahmen und Text gelten hier nicht mehr. */
+#toolbar button {
+  position: static;
+  display: block;
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  cursor: pointer;
+  transition: transform 0.12s ease-out;
+}
+
+#toolbar button:hover {
+  background: none;
+  transform: scale(1.1);
+}
+
+#toolbar button img {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  /* Ein Schatten in der Form des Bildes hebt es vom Meer ab. */
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.55));
+}
+
+/* Die Schatzkarte ist vollständig: Das Symbol der Fracht leuchtet. */
+#toolbar #map-button.complete {
+  animation: toolbar-glow 1.6s ease-in-out infinite;
+}
+
+@keyframes toolbar-glow {
+  50% {
+    filter: drop-shadow(0 0 12px #ffe45c) drop-shadow(0 0 5px #b3261e);
+    transform: scale(1.08);
+  }
+}
+
+#minimap-frame {
+  position: fixed;
+  top: -2px;
+  right: -2px;
+  z-index: 2;
+  box-sizing: content-box;
+  border: 12px solid transparent;
+  border-image: url('/assets/oberflaeche/rahmen_seil.webp') 46 / 12px stretch;
+  pointer-events: none;
+}
+
+#minimap-frame[hidden] {
+  display: none;
+}
+
+/* Reiter, mit denen man zwischen Rangliste und Logbuch wechselt */
+.journal-tabs {
+  display: flex;
+  gap: 6px;
+  margin: 0 40px 12px 0;
+  border-bottom: 3px solid #8a5a2b;
+}
+
+.journal-tabs button {
+  margin-bottom: -3px;
+  padding: 7px 16px;
+  border: 3px solid #8a5a2b;
+  border-radius: 10px 10px 0 0;
+  background: #ead3a4;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  color: #3b2a1a;
+  cursor: pointer;
+}
+
+.journal-tabs button:hover {
+  background: #fff3a6;
+}
+
+.journal-tabs button.active {
+  border-bottom-color: #fbe9c6;
+  background: #fbe9c6;
+}
+
+#log-card {
+  width: min(96vw, 980px);
+}
+
+/* Hinweise unten in der Mitte: ein Banner aus Pergament. Die aufgerollten Enden bleiben, die Mitte dehnt sich. */
+#port-hint button,
+#bay-hint button,
+#dig-hint button,
+#hideout-hint button {
+  box-sizing: border-box;
+  height: 62px;
+  max-width: 98vw;
+  padding: 0 6px;
+  border: solid transparent;
+  border-width: 0 58px;
+  border-radius: 0;
+  border-image: url('/assets/oberflaeche/banner_gerade.webp') 0 300 0 293 fill / 0 58px stretch;
+  background: none;
+  box-shadow: none;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.4));
+  font-size: clamp(13px, 1.3vw, 18px);
+  font-weight: 700;
+  line-height: 62px;
+  white-space: nowrap;
+  color: #3b2a1a;
+}
+
+#port-hint button:hover,
+#bay-hint button:enabled:hover,
+#dig-hint button:enabled:hover,
+#hideout-hint button:enabled:hover {
+  background: none;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.4)) brightness(1.08);
+}
+
+#bay-hint button:disabled,
+#dig-hint button:disabled,
+#hideout-hint button:disabled {
+  opacity: 1;
+  color: #5c4630;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.4)) saturate(0.6);
+}
+
+html.big-text #port-hint button,
+html.big-text #bay-hint button,
+html.big-text #dig-hint button,
+html.big-text #hideout-hint button {
+  font-size: clamp(15px, 1.5vw, 21px);
 }

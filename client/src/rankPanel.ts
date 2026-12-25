@@ -12,13 +12,11 @@ export class RankPanel {
   private readonly panel = element<HTMLDivElement>('ranking');
   private readonly rows = element<HTMLTableSectionElement>('rank-rows');
   private readonly threat = element<HTMLParagraphElement>('rank-threat');
-  private readonly openButton = element<HTMLButtonElement>('rank-button');
   private readonly banner = element<HTMLDivElement>('boss-banner');
   private open = false;
 
   constructor(session: Session) {
     this.session = session;
-    this.openButton.addEventListener('click', () => this.toggle());
     element<HTMLButtonElement>('rank-close').addEventListener('click', () => this.close());
     session.onRanking(() => this.render());
     session.onBoss(() => {
@@ -35,7 +33,6 @@ export class RankPanel {
 
   /** Erst sichtbar, wenn das Spiel läuft. */
   start(): void {
-    this.openButton.hidden = false;
     this.renderBanner();
   }
 
