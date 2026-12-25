@@ -29,6 +29,7 @@ import {
   type ShipInfo,
   type ShipKind,
   type ShipState,
+  type SignalKind,
   type TradeAction,
   type YouState,
 } from '../../shared/protocol.ts';
@@ -122,6 +123,9 @@ const EXAM_NAMES: Record<ExamTask, string> = {
   pirate: 'Versenke einen Piraten',
 };
 
+/** Zwischen zwei Signalen eines Kapitäns müssen so viele Sekunden liegen. */
+const SIGNAL_PAUSE_SECONDS = 2;
+
 /** Ab dieser Fahrt (Pixel pro Sekunde) zählt eine Berührung mit dem Land als "auf Grund gelaufen". */
 const GROUNDING_SPEED = 25;
 
@@ -185,6 +189,8 @@ export interface Player extends Vessel {
   boughtAt: string;
   /** Tick, in dem der Spieler zuletzt verbunden war. */
   lastSeen: number;
+  /** Tick des letzten Signals, damit niemand die anderen zuschüttet. */
+  signalTick?: number;
 }
 
 interface Ball {
@@ -211,6 +217,7 @@ export type GameEvent =
   | { type: 'boss' }
   | { type: 'ranking' }
   | { type: 'settings' }
+  | { type: 'signal'; from: number; name: string; look: number; kind: SignalKind; x: number; y: number }
   | { type: 'you'; playerId: number }
   | { type: 'toast'; playerId: number; text: string }
   | { type: 'toastAll'; text: string }
@@ -784,6 +791,16 @@ export class Game {
     }
     this.dirty = true;
     this.emit({ type: 'you', playerId: player.id });
+  }
+
+  /** Ein Kapitän gibt ein Signal an alle. Gibt false zurück, wenn er zu schnell hintereinander ruft. */
+  signal(playerId: number, kind: SignalKind): boolean {
+    const player = this.players.get(playerId);
+    if (!player || !player.online) return false;
+    if (player.signalTick !== undefined && this.tick - player.signalTick < SIGNAL_PAUSE_SECONDS * this.tickRate) return false;
+    player.signalTick = this.tick;
+    this.emit({ type: 'signal', from: player.id, name: player.name, look: player.look, kind, x: Math.round(player.x), y: Math.round(player.y) });
+    return true;
   }
 
   /** Gilt für diesen Kapitän der Schonmodus? */

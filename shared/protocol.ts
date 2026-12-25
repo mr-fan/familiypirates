@@ -3,7 +3,7 @@
 // Browser- noch Node-Funktionen verwenden.
 
 /** Wird erhöht, sobald sich das Nachrichtenformat ändert. */
-export const PROTOCOL_VERSION = 12;
+export const PROTOCOL_VERSION = 13;
 
 export const NAME_MAX_LENGTH = 16;
 /** Längste Nachricht, die der Server von einem Client annimmt (Zeichen). */
@@ -121,6 +121,27 @@ export interface GivePieceMsg {
 /** Am Schatzort graben. Geht nur mit der ganzen Karte. */
 export interface DigMsg {
   type: 'dig';
+}
+
+/**
+ * Signale an die anderen Kapitäne: kurze Rufe ohne Tippen. Was gerufen wird,
+ * steht fest. So kann niemand etwas Unpassendes schreiben.
+ */
+export const SIGNALS = ['ahoy', 'help', 'come', 'thanks'] as const;
+export type SignalKind = (typeof SIGNALS)[number];
+
+/** Was bei einem Signal gerufen wird. */
+export const SIGNAL_TEXT: Record<SignalKind, string> = {
+  ahoy: 'Ahoi!',
+  help: 'Hilfe!',
+  come: 'Komm her!',
+  thanks: 'Danke!',
+};
+
+/** Ein Signal an alle geben. */
+export interface SignalMsg {
+  type: 'signal';
+  kind: SignalKind;
 }
 
 /** Das freie Versteck beanspruchen, in dessen Becken das Schiff liegt. */
@@ -347,6 +368,7 @@ export type ClientMsg =
   | BuyLetterMsg
   | PardonMsg
   | ClaimMsg
+  | SignalMsg
   | StatsRequestMsg
   | GmMsg
   | GmOffMsg
@@ -942,6 +964,17 @@ export interface FxMsg {
   id?: number;
 }
 
+/** Ein Kapitän hat ein Signal gegeben. Alle erfahren, wer es war und wo sein Schiff liegt. */
+export interface SignalledMsg {
+  type: 'signal';
+  from: number;
+  name: string;
+  look: number;
+  kind: SignalKind;
+  x: number;
+  y: number;
+}
+
 /** Kurze Meldung nur für diesen Spieler, z. B. über Beute. */
 export interface ToastMsg {
   type: 'toast';
@@ -971,6 +1004,7 @@ export type ServerMsg =
   | FiredMsg
   | FxMsg
   | ToastMsg
+  | SignalledMsg
   | SettingsMsg
   | GmResultMsg
   | StatsMsg
@@ -1056,6 +1090,11 @@ export function parseClientMsg(raw: string): ClientMsg | null {
   }
 
   if (data.type === 'stats' || data.type === 'slots' || data.type === 'gmOff') return { type: data.type };
+
+  if (data.type === 'signal') {
+    const kind = SIGNALS.find((one) => one === data.kind);
+    return kind ? { type: 'signal', kind } : null;
+  }
 
   if (data.type === 'gm') {
     const { pin } = data;

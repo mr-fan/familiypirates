@@ -462,3 +462,31 @@ describe('Preisbuch und Kapitänsprüfung', () => {
     for (const reward of Object.values(real?.rewards ?? {})) expect(reward).toBeGreaterThan(0);
   });
 });
+
+describe('Signale an die anderen', () => {
+  it('nimmt nur die vier festen Rufe an', () => {
+    for (const kind of ['ahoy', 'help', 'come', 'thanks']) expect(parseClientMsg(JSON.stringify({ type: 'signal', kind }))).toEqual({ type: 'signal', kind });
+    for (const bad of ['', 'Hilfe!', 'fluch', 7, null]) expect(parseClientMsg(JSON.stringify({ type: 'signal', kind: bad }))).toBeNull();
+    // Freier Text hat in der Nachricht keinen Platz.
+    expect(parseClientMsg(JSON.stringify({ type: 'signal', kind: 'help', text: 'irgendwas' }))).toEqual({ type: 'signal', kind: 'help' });
+  });
+
+  it('meldet allen, wer ruft und wo, und lässt niemanden die anderen zuschütten', () => {
+    const game = new Game(testConfig(), seededRandom(3));
+    const anna = join(game, 'Anna', 300, 1050);
+    game.drainEvents();
+    expect(game.signal(anna.id, 'help')).toBe(true);
+    expect(game.drainEvents()).toEqual([{ type: 'signal', from: anna.id, name: 'Anna', look: anna.look, kind: 'help', x: 300, y: 1050 }]);
+    // Gleich noch einmal: wird überhört.
+    expect(game.signal(anna.id, 'come')).toBe(false);
+    run(game, 1);
+    expect(game.signal(anna.id, 'come')).toBe(false);
+    run(game, 1.1);
+    expect(game.signal(anna.id, 'thanks')).toBe(true);
+    // Wer nicht an Bord ist, ruft nicht.
+    game.leave(anna.id);
+    run(game, 3);
+    expect(game.signal(anna.id, 'ahoy')).toBe(false);
+    expect(game.signal(999, 'ahoy')).toBe(false);
+  });
+});

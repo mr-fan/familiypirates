@@ -95,6 +95,45 @@ await page.screenshot({ path: `${OUT}/hilfen-logbuch.png` });
 await page.click('#log-close'); await sleep(200);
 if (!(await page.isHidden('#logbook'))) fail('Das Logbuch schließt nicht');
 
+// --- Symbolleiste: vier Bilder ohne Text, Logbuch und Rangliste teilen sich eines ---
+const bar = await page.evaluate(() => [...document.querySelectorAll('#toolbar button')].map((b) => ({ id: b.id, text: [...b.childNodes].filter((n) => !(n instanceof Element && n.classList.contains('unseen'))).map((n) => n.textContent.trim()).join(''), img: b.querySelector('img')?.naturalWidth ?? 0, w: b.getBoundingClientRect().width })));
+log('Symbolleiste:', JSON.stringify(bar));
+if (bar.map((b) => b.id).join() !== 'chart-button,journal-button,map-button,menu-button') fail('Die Symbolleiste hat nicht die vier Knöpfe in der gewünschten Reihenfolge');
+if (bar.some((b) => b.text !== '' || b.img < 100)) fail('Ein Knopf zeigt Text oder kein Bild');
+if (await page.locator('#sound-button, #rank-button, #log-button').count()) fail('Alte Knöpfe sind noch da');
+await page.click('#journal-button');
+await page.waitForSelector('#ranking:not([hidden])', { timeout: 3000 }).catch(() => fail('Das Buch-Symbol öffnet die Rangliste nicht'));
+await page.click('#rank-card .journal-tabs button[data-journal="log"]'); await sleep(200);
+if (!(await page.isVisible('#logbook')) || (await page.isVisible('#ranking'))) fail('Der Reiter wechselt nicht zum Logbuch');
+// Das Fenster liegt über der Symbolleiste: Zu geht es mit dem Kreuz oder mit Esc.
+await page.click('#log-close'); await sleep(200);
+if (await page.isVisible('#logbook')) fail('Das Kreuz schließt das Logbuch nicht');
+await page.click('#journal-button'); await sleep(200);
+if (!(await page.isVisible('#logbook'))) fail('Das Buch-Symbol merkt sich den letzten Reiter nicht');
+await page.keyboard.press('Escape'); await sleep(200);
+const frame = await page.evaluate(() => { const f = document.querySelector('#minimap-frame'); const r = f.getBoundingClientRect(); return { hidden: f.hidden, w: Math.round(r.width), h: Math.round(r.height), right: Math.round(window.innerWidth - r.right) }; });
+log('Rahmen der kleinen Seekarte:', JSON.stringify(frame));
+if (frame.hidden || frame.w < 330 || frame.h < 190) fail('Der Rahmen der kleinen Seekarte fehlt');
+
+// --- Signale: Ben kommt dazu, Anna ruft um Hilfe ---
+const ben = await (await browser.newContext({ viewport: { width: 1366, height: 768 } })).newPage();
+ben.on('pageerror', (e) => errors.push(`Ben: ${e.message}`));
+await ben.goto(`http://localhost:${PORT}`); await ben.fill('#name', 'Ben'); await ben.click('#login-button');
+await ben.waitForFunction(() => window.piraten.session.phase === 'playing' && window.piraten.game()?.scene.isActive('sea') === true);
+await sleep(800);
+await page.keyboard.press('Digit2');
+await ben.waitForFunction(() => window.piraten.session.signals.length === 1, null, { timeout: 4000 }).catch(() => fail('Das Signal kommt bei Ben nicht an'));
+const heard = await ben.evaluate(() => [...document.querySelectorAll('.toast')].map((t) => t.textContent));
+const said = await page.evaluate(() => [...document.querySelectorAll('.toast')].map((t) => t.textContent));
+log('Ben hört:', heard.at(-1), '| Anna sieht:', said.at(-1));
+if (!heard.includes('Anna ruft: Hilfe!')) fail('Ben bekommt keine Meldung zum Signal');
+if (!said.includes('Du rufst: Hilfe!')) fail('Anna sieht ihr eigenes Signal nicht');
+await sleep(2200);
+await ben.click('#signals button[data-signal="come"]');
+await page.waitForFunction(() => window.piraten.session.signals.some((s) => s.kind === 'come'), null, { timeout: 4000 }).catch(() => fail('Bens Signal per Knopf kommt nicht an'));
+await sleep(400);
+await page.screenshot({ path: `${OUT}/hilfen-signal.png` });
+
 // --- Die Tafel lässt sich zuklappen ---
 await page.click('#exam-title'); await sleep(200);
 if (!(await page.isHidden('#exam-body'))) fail('Die Tafel der Prüfung klappt nicht zu');

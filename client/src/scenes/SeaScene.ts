@@ -4,6 +4,8 @@
 
 import * as Phaser from 'phaser';
 import {
+  SIGNALS,
+  SIGNAL_TEXT,
   ZONE_KINDS,
   type BayInfo,
   type FxMsg,
@@ -44,6 +46,9 @@ const SAIL_TEXT = ['eingeholt', 'halb gesetzt', 'voll gesetzt'];
 const PIXELS_PER_KNOT = 24;
 
 const MAP_WIDTH = 320;
+/** So lange steht ein Ruf als Sprechblase über dem Schiff und blinkt auf der kleinen Seekarte (Millisekunden). */
+const SIGNAL_BUBBLE_MS = 6000;
+const SIGNAL_MAP_MS = 15_000;
 /** So weit neben der Schiffsmitte sitzen die Punkte, die zeigen, ob die Breitseiten geladen sind (Pixel). */
 const RELOAD_DOT_DISTANCE = 46;
 /**
@@ -119,6 +124,8 @@ export class SeaScene extends Phaser.Scene {
   /** Die Lade-Anzeige am eigenen Schiff: ein Punkt je Breitseite. */
   private reloadDots!: Phaser.GameObjects.Graphics;
   private ownHeading = 0;
+  /** Sprechblasen über Schiffen, deren Kapitän gerade etwas gerufen hat. */
+  private readonly bubbles = new Map<number, Phaser.GameObjects.Text>();
   private ownAfloat = false;
   /** Solange das Menü offen ist, gehören die Tasten dem Menü. */
   private keysOff = false;
@@ -406,6 +413,15 @@ export class SeaScene extends Phaser.Scene {
         case 'KeyM':
           this.chart.toggle();
           break;
+        case 'Digit1':
+        case 'Digit2':
+        case 'Digit3':
+        case 'Digit4': {
+          // Signale an die anderen Kapitäne.
+          const kind = SIGNALS[Number(event.code.slice(5)) - 1];
+          if (kind) this.session.signal(kind);
+          break;
+        }
         case 'KeyL':
           this.logbook.toggle();
           break;
@@ -819,8 +835,10 @@ export class SeaScene extends Phaser.Scene {
         .setVisible(state.v > 25 && !prefs.fewEffects)
         .setAlpha(Math.min(0.9, state.v / 160));
       view.fire?.setPosition(state.x, state.y - 6);
-      view.bar.setPosition(state.x, state.y - half - 12);
-      view.label.setPosition(state.x, state.y - half - 28);
+      // Beim eigenen Schiff sitzen Balken und Name etwas höher: Darunter liegen die Punkte der Lade-Anzeige.
+      const lift = state.id === this.session.selfId ? 14 : 0;
+      view.bar.setPosition(state.x, state.y - half - 12 - lift);
+      view.label.setPosition(state.x, state.y - half - 28 - lift);
     }
 
     for (const [id, view] of this.ships) {
@@ -962,7 +980,7 @@ export class SeaScene extends Phaser.Scene {
       this.add.text(
         0,
         0,
-        'Ruder: ← → oder A D     Segel: ↑ ↓ oder W S     Feuern: Q links, E rechts, Leertaste beide     An Land gehen: H     Fracht: F     Seekarte: M     Logbuch: L     Rangliste: R     Menü: Esc',
+        'Ruder: ← → oder A D     Segel: ↑ ↓ oder W S     Feuern: Q links, E rechts, Leertaste beide     An Land gehen: H     Fracht: F     Seekarte: M     Logbuch: L     Rangliste: R     Signale: 1 bis 4     Menü: Esc',
         { ...TEXT_STYLE, fontSize: '15px', strokeThickness: 3 },
       ),
     ).setOrigin(0.5, 1);
@@ -1087,6 +1105,48 @@ export class SeaScene extends Phaser.Scene {
     }
   }
 
+  /** Rufe der anderen: eine Sprechblase über dem Schiff und ein Zeichen auf der kleinen Seekarte. */
+  private drawSignals(states: ShipState[]): void {
+    const now = performance.now();
+    const recent = this.session.recentSignals(SIGNAL_MAP_MS);
+    for (const signal of recent) {
+      // Auf der Seekarte: ein Ring in der Farbe des Kapitäns, der auf- und zugeht.
+      const state = states.find((one) => one.id === signal.from);
+      const x = (state ? state.x : signal.x) * this.mapScale;
+      const y = (state ? state.y : signal.y) * this.mapScale;
+      const pulse = 5 + 4 * Math.abs(Math.sin((now - signal.at) / 260));
+      this.mapDots.lineStyle(2.5, signal.kind === 'help' ? 0xe2574c : 0xfff3a6, 1).strokeCircle(x, y, pulse);
+    }
+    // Sprechblasen: eine je Kapitän, solange der Ruf frisch ist.
+    const speaking = new Map(this.session.recentSignals(SIGNAL_BUBBLE_MS).map((signal) => [signal.from, signal]));
+    for (const [id, bubble] of this.bubbles) {
+      const signal = speaking.get(id);
+      const state = states.find((one) => one.id === id);
+      if (!signal || !state) {
+        bubble.destroy();
+        this.bubbles.delete(id);
+        continue;
+      }
+      bubble.setText(SIGNAL_TEXT[signal.kind]).setPosition(state.x, state.y - 92);
+    }
+    for (const [id, signal] of speaking) {
+      const state = states.find((one) => one.id === id);
+      if (!state || this.bubbles.has(id)) continue;
+      const bubble = this.add
+        .text(state.x, state.y - 92, SIGNAL_TEXT[signal.kind], {
+          fontFamily: 'system-ui, sans-serif',
+          fontSize: '20px',
+          fontStyle: 'bold',
+          color: '#3b2a1a',
+          backgroundColor: '#fff8e6',
+          padding: { x: 10, y: 5 },
+        })
+        .setOrigin(0.5, 1)
+        .setDepth(DEPTH_MAP_NAME + 1);
+      this.bubbles.set(id, bubble);
+    }
+  }
+
   private drawPlayerList(): void {
     this.shownRosterVersion = this.session.rosterVersion;
     const players = [...this.session.ships.values()].filter((s) => s.kind === 'player').sort((a, b) => a.id - b.id);
@@ -1109,6 +1169,8 @@ export class SeaScene extends Phaser.Scene {
       this.mapDots.fillStyle(0x6b4420, 1).fillRect(x - 4, y - 4, 8, 8);
       this.mapDots.fillStyle(0xfff3a6, 1).fillRect(x - 2.5, y - 2.5, 5, 5);
     }
+    // Signale: ein blinkendes Ausrufezeichen dort, wo gerufen wurde.
+    this.drawSignals(states);
     // Verstecke: eigene gelb, die der anderen weiß, freie nur als kleiner Punkt.
     for (const hideout of this.session.hideouts) {
       const x = hideout.dock.x * this.mapScale;

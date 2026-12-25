@@ -211,6 +211,9 @@ export function attachNet(
         case 'fired':
           sendTo(event.playerId, { type: 'fired', side: event.side, reloadMs: event.reloadMs });
           break;
+        case 'signal':
+          broadcast({ type: 'signal', from: event.from, name: event.name, look: event.look, kind: event.kind, x: event.x, y: event.y });
+          break;
         case 'fx':
           broadcast(
             event.id === undefined
@@ -290,6 +293,12 @@ export function attachNet(
               ? quests.givePiece(player, msg.piece, msg.to)
               : quests.dig(player);
       if (!result.ok) send(ws, { type: 'failed', text: QUEST_TEXT[result.problem] });
+      return;
+    }
+
+    if (msg.type === 'signal') {
+      // Wer zu schnell hintereinander ruft, wird einfach überhört.
+      if (conn.playerId === null || !game.signal(conn.playerId, msg.kind)) stats.dropped++;
       return;
     }
 

@@ -3,6 +3,7 @@
 // heißen, wo die eigene Bucht und die Verstecke liegen und wo man gerade ist.
 // Das Preisbuch kennt die Preise aller Häfen, in denen der Kapitän schon war.
 
+import { SIGNAL_TEXT } from '../../shared/protocol.ts';
 import { bestPrices } from './helpText.ts';
 import type { Session } from './session.ts';
 import { colorOf } from './shipArt.ts';
@@ -241,6 +242,20 @@ export class ChartPanel {
         g.arc(px(boss.target.x), px(boss.target.y), 11, 0, Math.PI * 2);
         g.stroke();
       }
+    }
+
+    // Wer vor Kurzem etwas gerufen hat: ein Ausrufezeichen und was gerufen wurde.
+    for (const signal of session.recentSignals(20_000)) {
+      const state = states.find((one) => one.id === signal.from);
+      const x = px(state ? state.x : signal.x);
+      const y = px(state ? state.y : signal.y);
+      g.strokeStyle = signal.kind === 'help' ? '#b3261e' : '#8a5a2b';
+      g.lineWidth = 3;
+      g.beginPath();
+      g.arc(x, y, 16, 0, Math.PI * 2);
+      g.stroke();
+      text('!', x + 22, y + 6, 'bold 22px system-ui, sans-serif', '#b3261e');
+      text(`${signal.name}: ${SIGNAL_TEXT[signal.kind]}`, x, y - 26, 'bold 13px system-ui, sans-serif', signal.kind === 'help' ? '#b3261e' : '#3b2a1a');
     }
 
     // Die Kapitäne: man selbst mit einem Ring.

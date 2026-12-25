@@ -56,7 +56,7 @@ Zu Nummer 3 schlage ich vor: Wer bei einer Nation geachtet ist (ab +30), bekommt
 | **Kapitänsprüfung** | Fünf kleine Aufgaben zum Einstieg: in See stechen, handeln, einen Piraten versenken, die Bucht ausbauen, die Schatzkarte öffnen. Jede gibt etwas Gold. |
 | **Große Seekarte** (Taste `M`) | Die kleine Karte zeigt keine Namen. Eine große mit Häfen, Buchten, Schatzorten und einer Legende hilft beim Planen und beim Erdkunde-Lernen. |
 | **Preisbuch** | Merkt sich die Preise aller besuchten Häfen. Macht Handel zum Rechnen und Planen statt zum Raten. |
-| **Signale an die anderen** | Ohne Tippen: „Hilfe!", „Komm her!", „Danke!" als Knöpfe, dazu ein Ausrufezeichen auf der Seekarte der anderen. Ersetzt das Rufen durchs Haus. |
+| **Signale an die anderen** | Ohne Tippen: „Hilfe!", „Komm her!", „Danke!" als Knöpfe, dazu ein Ausrufezeichen auf der Seekarte der anderen. Ersetzt das Rufen durchs Haus. **Gebaut auf dem Zweig `claude/signale`**, dazu „Ahoi!". |
 | **Schriftgröße und längere Meldungen** | Gehört ins Einstellungsmenü, Abschnitt 4. |
 | **Namensschilder langer Schiffe** | Bei Galeone und Blackbeard sitzen Name und Balken ungünstig, wenn das Schiff quer fährt. Kleine Korrektur. |
 
@@ -121,5 +121,7 @@ So hat es der Projektinhaber festgelegt:
    - Annahmen, die noch niemand gespielt hat: Ein Versteck kostet 150 Gold und 10 Holz, verlangt Haupthaus Stufe 2 und ist für alle Kapitäne sicher, nicht nur für den Besitzer. Es gibt 12 Handelsschiffe, 8 Piraten und je Hafen eine Patrouille. Die Preise der neuen Häfen sind geschätzt: Die weiten Wege (Tuch und Kanonen aus Willemstad nach Portobelo) lohnen sich mehr als die kurzen.
    - Noch nicht dabei: neue Schatzorte außerhalb von Kuba, Jamaika und Hispaniola (es bleibt bei den elf), eine große Seekarte zum Aufklappen (kommt mit den Hilfen für Kinder).
 3. **Hilfen für Kinder** (gebaut, wartet auf den Test des Projektinhabers): Logbuch, Kapitänsprüfung, große Seekarte mit Namen, Preisbuch. Dazu auf Wunsch eine einfache Anzeige am eigenen Schiff, ob die Kanonen geladen sind. Vorher, nach dem Test der großen Karte: Patrouillen sehen bei Verbündeten und Kaperfahrern weg, und es gibt mehr Wege zu Ansehen.
+   - Nach dem Test der Hilfen (gebaut auf dem Zweig `claude/signale`, wartet auf den Test des Projektinhabers): Signale an die anderen, neue Symbolleiste mit den Bildern des Projektinhabers (Seekarte, Logbuch mit Rangliste, Fracht mit Schatzkarte, Einstellungen, kein Knopf mehr für den Ton), Seilrahmen um die kleine Seekarte, Hinweise unten auf einem Banner, breiterer Handelsposten, drei Häfen mehr (Trujillo, Oranjestad, Cumaná). Die Preise der neuen Häfen sind geschätzt.
+   - Noch frei: die beiden verzierten Rahmen mit Medaillon (`rahmen_hoch.webp`, `rahmen_quer.webp`) liegen bereit, sind aber noch nirgends eingebaut. Sie passen zu Bildern mit festem Seitenverhältnis, zum Beispiel Steckbrief oder Szenenbilder.
 4. **Spieltest mit den Kindern.** Dabei sammeln, welche Aufgaben und Ereignisse ihnen fehlen.
 5. **Mehr Inhalt:** Vorteile durch gutes Ansehen, Stammbaum der Familie, mehr Gerüchte, und was der Spieltest ergibt.

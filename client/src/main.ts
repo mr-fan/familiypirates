@@ -1,7 +1,7 @@
 // Startpunkt im Browser: Anmeldefenster, dann das Spiel.
 
 import * as Phaser from 'phaser';
-import { NAME_MAX_LENGTH, sanitizeName } from '../../shared/protocol.ts';
+import { NAME_MAX_LENGTH, SIGNALS, SIGNAL_TEXT, sanitizeName } from '../../shared/protocol.ts';
 import { SeaScene } from './scenes/SeaScene.ts';
 import { Session, loadLastName } from './session.ts';
 import { Sound } from './sound.ts';
@@ -40,6 +40,7 @@ const session = new Session({
     map.start();
     rank.start();
     toolbar.hidden = false;
+    signalBar.hidden = false;
     // Das Spiel beginnt nach einem Klick auf "In See stechen": Jetzt darf der Browser Ton abspielen.
     sound.start(session.music);
     game = new Phaser.Game({
@@ -90,6 +91,32 @@ const hideout = new HideoutHint(session);
 const chart = new ChartPanel(session);
 const logbook = new LogPanel(session);
 new ExamCard(session);
+
+// Signale an die anderen: ein Knopf je Ruf. Die Tasten 1 bis 4 tun dasselbe (siehe SeaScene).
+const signalBar = element<HTMLDivElement>('signals');
+SIGNALS.forEach((kind, index) => {
+  const node = document.createElement('button');
+  node.type = 'button';
+  node.dataset.signal = kind;
+  node.title = `Allen Kapitänen zurufen: ${SIGNAL_TEXT[kind]}`;
+  const key = document.createElement('kbd');
+  key.textContent = String(index + 1);
+  node.append(key, SIGNAL_TEXT[kind]);
+  node.addEventListener('click', () => session.signal(kind));
+  signalBar.append(node);
+});
+session.onSignal = (signal) => {
+  const mine = signal.from === session.selfId;
+  const text = mine ? `Du rufst: ${SIGNAL_TEXT[signal.kind]}` : `${signal.name} ruft: ${SIGNAL_TEXT[signal.kind]}`;
+  // Ein Hilferuf läutet die Glocke, alles andere klingt freundlich.
+  showToast(text, signal.kind === 'help' && !mine ? 'bell' : 'notice');
+};
+
+// Nach einem Klick auf ein Symbol oder ein Signal gehört die Tastatur wieder dem Schiff.
+// Sonst würde die Leertaste den Knopf noch einmal drücken, statt zu feuern.
+for (const button of document.querySelectorAll<HTMLButtonElement>('#toolbar button, #signals button')) {
+  button.addEventListener('click', () => button.blur());
+}
 
 // Logbuch und Rangliste teilen sich ein Symbol und zwei Reiter. Das Symbol öffnet, was zuletzt zu sehen war.
 let journalTab: 'rank' | 'log' = 'rank';
@@ -151,8 +178,9 @@ const toasts = element<HTMLDivElement>('toasts');
 const TOAST_MS = 7000;
 /** Lange Meldungen (ein Szenentext ohne Bild) bleiben länger stehen. */
 const LONG_TOAST_LENGTH = 140;
-session.onToast = (text) => {
-  sound.play('notice');
+session.onToast = (text) => showToast(text, 'notice');
+function showToast(text: string, noise: 'notice' | 'bell'): void {
+  sound.play(noise);
   logbook.add(text);
   const toast = document.createElement('div');
   toast.className = 'toast';

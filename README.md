@@ -2,7 +2,7 @@
 
 Ein Multiplayer-Piratenspiel für die Familie im Heimnetz. Jeder steuert im Browser sein eigenes Schiff, der Server läuft auf einem Rechner im Haus. Die ganze Idee steht in [KONZEPT.md](KONZEPT.md).
 
-**Stand: Etappe 6.** Segeln mit Wind, in zwölf Häfen der ganzen Karibik handeln, mit Breitseiten kämpfen, das Schiff ausbauen, Crew anheuern, die eigene Bucht ausbauen und gemeinsam die Pirateninsel verstärken. Dazu die gemeinsamen Aufgaben: eine Schatzkarte in drei Teilen, die Schatzflotte und Gerüchte in den Tavernen. Dazu Ansehen und Kaperbriefe bei den Nationen und der böse Pirat Blackbeard, den man am Ende nur gemeinsam besiegt. Auf dem Meer fahren Handelsschiffe, Piraten und Patrouillen. Der Server speichert den Spielstand. Es gibt Geräusche und Musik (die Musik muss man selbst in den Ordner `musik/` legen, siehe unten). Im Einstellungsmenü lassen sich Schwierigkeit, Schonmodus, neues Spiel und Spielstände wählen, dazu gibt es eine Statistik.
+**Stand: Etappe 6.** Segeln mit Wind, in fünfzehn Häfen der ganzen Karibik handeln, mit Breitseiten kämpfen, das Schiff ausbauen, Crew anheuern, die eigene Bucht ausbauen und gemeinsam die Pirateninsel verstärken. Dazu die gemeinsamen Aufgaben: eine Schatzkarte in drei Teilen, die Schatzflotte und Gerüchte in den Tavernen. Dazu Ansehen und Kaperbriefe bei den Nationen und der böse Pirat Blackbeard, den man am Ende nur gemeinsam besiegt. Auf dem Meer fahren Handelsschiffe, Piraten und Patrouillen. Der Server speichert den Spielstand. Es gibt Geräusche und Musik (die Musik muss man selbst in den Ordner `musik/` legen, siehe unten). Im Einstellungsmenü lassen sich Schwierigkeit, Schonmodus, neues Spiel und Spielstände wählen, dazu gibt es eine Statistik.
 
 Die Karte zeigt die echte Karibik am Anfang des 18. Jahrhunderts, von Yucatán bis Barbados und von den Bahamas bis zur Küste Südamerikas.
 
@@ -76,7 +76,7 @@ PORT=8080 npm start
 | `M` | Große Seekarte mit Preisbuch öffnen und schließen |
 | `L` | Logbuch öffnen und schließen |
 | `R` | Rangliste öffnen und schließen |
-| `T` | Ton an oder aus |
+| `1` bis `4` | Signal an die anderen: „Ahoi!“, „Hilfe!“, „Komm her!“, „Danke!“ |
 | `Esc` | Auf See: das Menü öffnen und schließen. An Land einen Schritt zurück: Tafel zuklappen, zurück zur Stadt, aufs Schiff. Schließt auch Schatzkarte und Szenenbild |
 | `Enter` | Szenenbild schließen |
 
@@ -214,7 +214,7 @@ Die Buchten liegen an echten Orten: Bluefields Bay (Jamaika), Bucht von Guantán
 
 ## Ton und Musik
 
-Geräusche sind immer dabei: Kanonen, Treffer, die Schiffsglocke bei Gefahr, Münzen und Klicks. Was weiter weg passiert, klingt leiser. Mit `T` oder dem Knopf unten rechts schaltet jeder an seinem Rechner den Ton aus und wieder an.
+Geräusche sind immer dabei: Kanonen, Treffer, die Schiffsglocke bei Gefahr, Münzen und Klicks. Was weiter weg passiert, klingt leiser. Im Menü (Steuerrad unten rechts, Bereich „Ton“) schaltet jeder an seinem Rechner den Ton aus und wieder an.
 
 Die Musik wechselt mit dem Anlass: offene See, Hafen, Taverne, eigene Bucht, Kampf, Blackbeard unterwegs, Überfall. Sie stammt von AlkaKrab und liegt nicht im Repository, weil ihre Lizenz die Weitergabe der Dateien nicht erlaubt. So kommt sie ins Spiel:
 
@@ -257,9 +257,22 @@ Der Server würfelt sie beim ersten Start und zeigt sie bei jedem Start an:
 - Im Spiel gibt man sie einmal je Rechner ein. Der Browser merkt sie sich, bis man im Menü auf „Abmelden“ klickt.
 - Nach acht falschen Versuchen nimmt der Server fünf Minuten lang keine Zahl an.
 
+## Symbole am Bildrand und Signale
+
+Unten rechts stehen vier Bilder, von oben nach unten:
+
+| Bild | Öffnet | Taste |
+| --- | --- | --- |
+| Kompass | Seekarte und Preisbuch | `M` |
+| Buch | Rangliste und Logbuch, zwei Reiter in einem Fenster | `R` und `L` |
+| Schatztruhe | Fracht und Schatzkarte | `F` |
+| Steuerrad | Einstellungen | `Esc` |
+
+Links unten liegen vier **Signale** an die anderen Kapitäne: „Ahoi!“, „Hilfe!“, „Komm her!“ und „Danke!“. Ein Klick oder die Tasten `1` bis `4` genügen, tippen muss niemand. Alle bekommen eine Meldung, über dem Schiff steht eine Sprechblase, und auf beiden Seekarten blinkt ein Ring an der Stelle, auf der großen mit Ausrufezeichen. Bei „Hilfe!“ läutet die Glocke. Zwischen zwei Signalen liegen zwei Sekunden Pause.
+
 ## Fracht
 
-Der Knopf „Fracht“ unten rechts (Taste `F`) zeigt auf einen Blick, was an Bord ist: Gold, Crew, jede Ware mit ihrer Menge und das Lager der eigenen Bucht. So sieht man vor dem Bauen, ob Holz und Kanonen reichen. Darunter steht die Schatzkarte.
+Die Schatztruhe unten rechts (Taste `F`) zeigt auf einen Blick, was an Bord ist: Gold, Crew, jede Ware mit ihrer Menge und das Lager der eigenen Bucht. So sieht man vor dem Bauen, ob Holz und Kanonen reichen. Darunter steht die Schatzkarte.
 
 ![Das Fracht-Fenster](docs/fracht.png)
 
@@ -268,7 +281,7 @@ Der Knopf „Fracht“ unten rechts (Taste `F`) zeigt auf einen Blick, was an Bo
 - **Kapitänsprüfung:** Wer neu ist, sieht links eine kleine Tafel mit fünf Aufgaben: in See stechen, eine Ware kaufen, sie in einem anderen Hafen verkaufen, das Haupthaus bauen, einen Piraten versenken. Die nächste Aufgabe ist erklärt, für jede gibt es etwas Gold, für alle zusammen noch einmal 50. Ein Klick auf die Überschrift klappt die Tafel zu. Die Reihenfolge ist frei.
 - **Große Seekarte** (Taste `M`): die ganze Karibik mit den Namen der Inseln, Meere und Häfen, der eigenen Bucht, den Verstecken, den Schatzorten und allen Kapitänen. Blackbeard und sein Ziel sind zu sehen, solange er auf See ist.
 - **Preisbuch:** Es steht unter der Seekarte und merkt sich die Preise aller Häfen, in denen man schon war. Der billigste Einkauf ist grün, der beste Verkauf gelb. Am Handelsposten steht bei jeder Ware, wo sie billiger ist oder mehr bringt. Häfen, die man noch nicht kennt, kommen im Preisbuch nicht vor: Entdecken lohnt sich.
-- **Logbuch** (Taste `L`): alle Meldungen zum Nachlesen, die neueste oben. Auch was auf einem Szenenbild stand, findet sich dort. Nach dem Neuladen der Seite beginnt es von vorn.
+- **Logbuch** (Taste `L` oder das Buch unten rechts, das auch die Rangliste zeigt): alle Meldungen zum Nachlesen, die neueste oben. Auch was auf einem Szenenbild stand, findet sich dort. Nach dem Neuladen der Seite beginnt es von vorn.
 - **Kanonen:** Neben dem eigenen Schiff sitzt an jeder Seite ein Punkt. Grün heißt: Diese Breitseite ist geladen. Nach dem Schuss füllt er sich rot wie eine Uhr. Die Balken am unteren Rand zeigen dasselbe.
 
 Die Belohnungen der Prüfung stehen in `data/game.json` unter `exam`. Fehlt der Abschnitt, gibt es keine Prüfung.

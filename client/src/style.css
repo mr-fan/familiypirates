@@ -2283,12 +2283,12 @@ html.big-text #exam {
 
 #minimap-frame {
   position: fixed;
-  top: -2px;
-  right: -2px;
+  top: 0;
+  right: 0;
   z-index: 2;
   box-sizing: content-box;
-  border: 12px solid transparent;
-  border-image: url('/assets/oberflaeche/rahmen_seil.webp') 46 / 12px stretch;
+  border: 10px solid transparent;
+  border-image: url('/assets/oberflaeche/rahmen_seil.webp') 46 / 10px stretch;
   pointer-events: none;
 }
 
@@ -2374,4 +2374,62 @@ html.big-text #bay-hint button,
 html.big-text #dig-hint button,
 html.big-text #hideout-hint button {
   font-size: clamp(15px, 1.5vw, 21px);
+}
+
+/* Signale an die anderen: kleine Knöpfe links unten, über der Anzeige von Gold und Laderaum */
+#signals {
+  position: fixed;
+  left: 12px;
+  bottom: 214px;
+  z-index: 3;
+  display: flex;
+  gap: 6px;
+}
+
+#signals[hidden] {
+  display: none;
+}
+
+#signals button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 5px;
+  border: 2px solid #8a5a2b;
+  border-radius: 16px;
+  background: rgba(251, 233, 198, 0.92);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: #3b2a1a;
+  cursor: pointer;
+}
+
+#signals button:hover {
+  background: #fff3a6;
+}
+
+#signals button kbd {
+  min-width: 18px;
+  padding: 0 4px;
+  border: 2px solid #8a5a2b;
+  border-radius: 50%;
+  background: #fff;
+  font: inherit;
+  font-size: 12px;
+  text-align: center;
+}
+
+html.big-text #signals {
+  zoom: 1.15;
+}
+
+/* Kein Kasten um ein Symbol nach dem Klick. Wer mit der Tabulatortaste wandert, sieht einen hellen Schein. */
+#toolbar button:focus {
+  outline: none;
+}
+
+#toolbar button:focus-visible img {
+  filter: drop-shadow(0 0 8px #fff3a6) drop-shadow(0 3px 5px rgba(0, 0, 0, 0.55));
 }

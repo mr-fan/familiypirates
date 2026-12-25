@@ -23,7 +23,7 @@ Ein Multiplayer-Piratenspiel für die Familie im Heimnetz, im Geist von Sid Meie
 - Die Karte zeigt die echte Karibik am Anfang des 18. Jahrhunderts: echte Inseln, echte Hafenstädte, echte Namen. Keine Fantasienamen. So lernt man beim Spielen etwas.
 - Jeder Hafen nennt die Nation, zu der er in dieser Zeit gehört, und einen kurzen Satz Geschichte. Die Zeit heißt im Spiel „Anfang des 18. Jahrhunderts“ (Entscheidung des Projektinhabers): Dazu passen der Krieg ab 1701 und Blackbeard, der 1716 bis 1718 aktiv war.
 - Begonnen wurde mit einem kleinen Ausschnitt: Jamaika, Ostkuba und Hispaniola mit Port Royal (England), Santiago de Cuba (Spanien) und Tortuga (Frankreich).
-- Nach Etappe 6 ist die Karte auf die ganze Karibik gewachsen, von Yucatán bis Barbados: zwölf Häfen aller vier Nationen, darunter Willemstad auf Curaçao für Holland. Die Schatzflotte fährt wie die echte von Cartagena über Portobelo nach Havanna und dann durch die Floridastraße hinaus.
+- Nach Etappe 6 ist die Karte auf die ganze Karibik gewachsen, von Yucatán bis Barbados: fünfzehn Häfen aller vier Nationen, darunter Willemstad auf Curaçao und Oranjestad auf Sint Eustatius für Holland. Trujillo, Oranjestad und Cumaná kamen nach dem Test dazu, weil dort wenig los war. Die Schatzflotte fährt wie die echte von Cartagena über Portobelo nach Havanna und dann durch die Floridastraße hinaus.
 - Die Heimatbuchten bleiben beieinander. Für weite Reisen gibt es 18 Verstecke, die man ab Haupthaus Stufe 2 beanspruchen kann. Ein beanspruchtes Versteck ist für alle sicher, repariert das Schiff des Besitzers und nimmt es nach dem Versenken auf.
 - Blackbeard überfällt nur Häfen in der Nähe der Kapitäne (die drei nächsten), und eine Flaschenpost treibt nie weiter als etwa 40 Kacheln vom nächsten Hafen. Sonst wäre auf der großen Karte niemand rechtzeitig da.
 - Der Knopf unten rechts heißt „Fracht“ und zeigt Laderaum, Lager und Schatzkarte in einem Fenster.
@@ -207,7 +207,8 @@ So ist es gebaut (nach der großen Karte, Wunsch aus der Zielgruppe 8 bis 99):
 - **Preisbuch:** Der Server merkt sich je Kapitän die besuchten Häfen. Die Preise selbst kennt jeder Client ohnehin. Das Preisbuch zeigt sie nur für besuchte Häfen, damit Entdecken einen Sinn hat.
 - **Logbuch** (Taste `L`): die Meldungen zum Nachlesen, nur im Browser gemerkt.
 - **Lade-Anzeige** am eigenen Schiff: ein Punkt je Breitseite, grün für geladen.
-- Noch nicht gebaut: Signale an die anderen („Hilfe!“, „Komm her!“).
+- **Signale an die anderen:** „Ahoi!“, „Hilfe!“, „Komm her!“ und „Danke!“ als Knöpfe links unten und auf den Tasten `1` bis `4`. Die Rufe stehen fest, freien Text gibt es nicht. Alle sehen Meldung, Sprechblase und einen blinkenden Ring auf den Seekarten.
+- **Symbolleiste:** unten rechts vier Bilder ohne Text und Rand: Seekarte, Buch (Rangliste und Logbuch), Schatztruhe (Fracht und Schatzkarte), Steuerrad (Einstellungen). Den Knopf für den Ton gibt es nicht mehr, er steht im Menü.
 
 ### Einstellungsmenü
 
