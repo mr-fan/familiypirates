@@ -234,7 +234,7 @@ Das Steuerrad unten rechts oder die Taste `Esc` öffnet das Menü. Es hat fünf 
 Die anderen drei Bereiche darf jeder ansehen. Ändern kann nur der **Spielleiter**, also wer die vierstellige Spielleiter-Zahl kennt:
 
 - **Schwierigkeit:** drei Stufen (Leichtmatrose, Seebär, Piratenschreck) und dazu einzelne Regler: wie viele Piraten und Patrouillen unterwegs sind, wie hart Gegner treffen, wie viel beim Versenken verloren geht, wie viel Blackbeard aushält und wie oft er kommt. Dazu zwei Schalter: Blackbeard an oder aus, Kämpfe unter Kapitänen an oder aus.
-- **Schonmodus** für einzelne Kapitäne: Ihr Schiff nimmt nur halb so viel Schaden, und beim Versenken geht nichts verloren. So können Kinder und Erwachsene im selben Meer spielen.
+- **Schonmodus** für die jüngsten Kapitäne: Ihr Schiff nimmt gar keinen Schaden und kann nicht sinken. Patrouillen und Handelsschiffe lassen sie in Ruhe, was sie auch anstellen. Piraten greifen weiter an, zum Üben, richten aber nichts aus. So können Kinder und Erwachsene im selben Meer spielen.
 - **Neues Spiel:** entweder alles neu, mit wählbarem Startgold, Startschiff und Länge der Kampagne. Oder eine neue Kampagne, bei der die Kapitäne alles behalten und Blackbeard stärker zurückkommt.
 - **Spielstände:** bis zu zehn feste Stände mit Namen sichern, laden und löschen. Laden ersetzt das Spiel für alle.
 

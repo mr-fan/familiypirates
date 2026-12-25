@@ -131,7 +131,7 @@ log('Gerücht:', (await quests(anna)).rumours.find((r) => r.includes('Schatzflot
 const at = await anna.evaluate(() => { const s = window.piraten.session; const st = s.sampleShips().find((x) => x.id === s.quests.fleet.galleonId); return st && { x: st.x, y: st.y }; });
 await anna.evaluate(([x, y]) => { const sc = window.piraten.game().scene.getScene('sea'); sc.scene.pause(); sc.cameras.main.centerOn(x, y); }, [at.x, at.y]);
 await sleep(400); await anna.screenshot({ path: `${OUT}/e5-flotte.png` });
-await anna.evaluate(() => window.piraten.game().scene.getScene('sea').scene.resume());
+await anna.evaluate(() => { window.piraten.game().scene.getScene('sea').scene.resume(); });
 // Piratenkönig auf Tortuga ansehen (nur das Fenster, ohne hinzusegeln).
 log('Neue Suche nach der Pause:', JSON.stringify((await quests(anna)).hunt?.pieces.map((p) => p.where)));
 log('Fehler:', errors.length, [...new Set(errors)].slice(0, 5));

@@ -491,7 +491,11 @@ export class Boss {
 
     // Er segelt davon. Die Stufe steigt, außer beim großen Angriff: Den wiederholt er.
     const ship = this.ship;
-    const away = game.nav.randomOpenWater(game.random, (p) => Math.hypot(p.x - target.raid.x, p.y - target.raid.y) > 1200);
+    // Ein Stück weg, aber nicht quer über die ganze Karibik: Sonst wäre er ewig unterwegs.
+    const distance = (p: Point): number => Math.hypot(p.x - target.raid.x, p.y - target.raid.y);
+    const away =
+      game.nav.randomOpenWater(game.random, (p) => distance(p) > 1200 && distance(p) < 2600 && game.nav.findPath(target.raid, p) !== null) ??
+      game.nav.randomOpenWater(game.random, (p) => distance(p) > 1200);
     if (ship?.fleet && away) {
       ship.fleet.route = [{ ...away, rest: 0 }];
       ship.fleet.arrived = false;

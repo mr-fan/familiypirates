@@ -230,6 +230,8 @@ export class NpcDirector {
    * Ohne Zeugen bleibt der Angriff ohne Folgen.
    */
   reportAttack(victim: Npc, attackerId: number): void {
+    // Ein Kapitän im Schonmodus wird nicht gesucht und nicht beschossen, was er auch anstellt.
+    if (this.game.isLeftAlone(attackerId)) return;
     const combat = this.game.combat;
     victim.grudges.set(attackerId, victim.kind === 'patrol' ? combat.wantedSeconds : combat.defendSeconds);
     for (const patrol of this.list) {
@@ -377,6 +379,8 @@ export class NpcDirector {
   private isHostile(npc: Npc, other: Vessel): boolean {
     if (!this.game.canDamage(npc.id, npc.kind, other)) return false;
     if (npc.kind === 'pirate') return other.kind === 'player' || other.kind === 'patrol';
+    // Patrouillen und Handelsschiffe lassen Kapitäne im Schonmodus in Ruhe. Piraten nicht: zum Üben.
+    if (other.kind === 'player' && this.game.isLeftAlone(other.id)) return false;
     if (npc.kind === 'patrol') {
       // Piraten immer. Spieler, wenn die Patrouille ihren Angriff gesehen hat
       // oder wenn ihr Ansehen bei dieser Nation im Minus ist.

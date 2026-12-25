@@ -205,7 +205,7 @@ So ist es gebaut:
 - **Statistik:** Zahlen zur Bande und zu jedem Kapitän. Strecke, Kugeln, Handel und Pannen zählt das Spiel erst seit dem Einbau des Menüs.
 - **Spielleiter-Zahl:** vier Ziffern, die der Server beim ersten Start würfelt und bei jedem Start anzeigt. Ansehen darf jeder alles. Ändern kann nur, wer die Zahl auf seinem Rechner eingegeben hat. Der Server prüft das bei jeder Änderung.
 - **Schwierigkeit:** drei Stufen als Vorgabe (Leichtmatrose, Seebär, Piratenschreck) und sechs einzelne Regler. „Seebär“ heißt immer: so wie in den Dateien in `data/`. Die Regler vervielfachen diese Werte nur. Dazu Schalter für Blackbeard und für Kämpfe unter Kapitänen (Vorgabe aus).
-- **Schonmodus** je Kapitän: halber Schaden, beim Versenken geht nichts verloren.
+- **Schonmodus** je Kapitän, für die Jüngsten: gar kein Schaden, das Schiff kann nicht sinken. Patrouillen und Handelsschiffe schießen nicht auf sie und suchen sie nicht. Piraten greifen weiter an, zum Üben. Zuerst war es halber Schaden, nach dem ersten Spielen hat der Projektinhaber es so entschieden. Die Werte stehen in `data/settings.json` unter `gentle`.
 - **Neues Spiel:** alles neu mit Startgold, Startschiff und Länge der Kampagne (kurz zwei Überfälle, mittel drei, lang fünf). Die Schwierigkeit bleibt dabei erhalten. Oder eine neue Kampagne: Die Kapitäne behalten alles, Blackbeard beginnt von vorn und hält mit jeder Kampagne ein Viertel mehr aus.
 - **Spielstände:** bis zu zehn mit Namen. Vor dem Laden und vor einem neuen Spiel sichert der Server den laufenden Stand von selbst, die letzten drei solcher Sicherungen bleiben liegen.
 - Nach einem neuen Spiel oder dem Laden melden sich alle Kapitäne von selbst wieder an, niemand muss die Seite neu laden.

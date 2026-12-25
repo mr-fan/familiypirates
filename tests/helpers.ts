@@ -238,7 +238,7 @@ export function testConfig(overrides: Partial<Config['game']> = {}): Config {
         mittel: { name: 'Mittel', text: 'Wie in den Dateien.', values: { pirates: 1, patrols: 1, enemyDamage: 1, sinkLoss: 1, bossHull: 1, bossPace: 1 } },
         schwer: { name: 'Schwer', text: 'Schwerer.', values: { pirates: 1.5, patrols: 1.5, enemyDamage: 1.5, sinkLoss: 1.5, bossHull: 1.5, bossPace: 1.25 } },
       },
-      gentle: { damage: 0.5, sinkLoss: 0 },
+      gentle: { damage: 0.5, sinkLoss: 0, leftAlone: false },
       startGold: [100, 300, 1000],
       startShips: ['test', 'gross'],
       campaigns: {

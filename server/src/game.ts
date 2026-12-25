@@ -715,6 +715,11 @@ export class Game {
     return this.settings.gentle.includes(playerId);
   }
 
+  /** Lassen Patrouillen und Handelsschiffe diesen Kapitän in Ruhe? Im Schonmodus ja (settings.json). */
+  isLeftAlone(playerId: number): boolean {
+    return this.config.settings.gentle.leftAlone && this.isGentle(playerId);
+  }
+
   private damage(target: Vessel, ball: Ball): void {
     let amount = this.combat.ballDamage;
     if (target.kind === 'player') {
@@ -1140,7 +1145,9 @@ export class Game {
       type: 'toast',
       playerId,
       text: on
-        ? 'Für dich gilt jetzt der Schonmodus: Dein Schiff hält mehr aus, und beim Versenken verlierst du nichts.'
+        ? this.config.settings.gentle.damage === 0
+          ? 'Für dich gilt jetzt der Schonmodus: Dein Schiff nimmt keinen Schaden, und Patrouillen lassen dich in Ruhe.'
+          : 'Für dich gilt jetzt der Schonmodus: Dein Schiff hält mehr aus, und beim Versenken verlierst du nichts.'
         : 'Der Schonmodus ist für dich ausgeschaltet.',
     });
     this.settingsChanged();

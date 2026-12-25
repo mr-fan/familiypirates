@@ -32,8 +32,9 @@
     }
   },
   "gentle": {
-    "damage": 0.5,
-    "sinkLoss": 0
+    "damage": 0,
+    "sinkLoss": 0,
+    "leftAlone": true
   },
   "start": {
     "gold": [100, 300, 1000],

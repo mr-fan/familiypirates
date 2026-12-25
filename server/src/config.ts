@@ -459,8 +459,12 @@ export interface CampaignDef {
 /** Was sich im Einstellungsmenü wählen lässt (settings.json). */
 export interface SettingsConfig {
   levels: Record<Difficulty, DifficultyDef>;
-  /** Schonmodus: Faktor auf den Schaden und auf den Verlust beim Versenken. */
-  gentle: { damage: number; sinkLoss: number };
+  /**
+   * Schonmodus: Faktor auf den Schaden (0 = gar keiner) und auf den Verlust beim
+   * Versenken. leftAlone: Patrouillen und Handelsschiffe schießen nicht auf den
+   * Kapitän, auch wenn er sie angreift. Piraten greifen weiter an.
+   */
+  gentle: { damage: number; sinkLoss: number; leftAlone: boolean };
   /** Zur Auswahl bei einem neuen Spiel. */
   startGold: number[];
   startShips: string[];
@@ -1209,7 +1213,11 @@ function parseSettings(raw: unknown, game: GameConfig, ships: Record<string, Shi
   if (SETTING_KEYS.some((key) => levels.mittel.values[key] !== 1)) return fail(file, 'In der Stufe "mittel" müssen alle Regler auf 1 stehen.');
 
   if (!isObject(raw.gentle)) return fail(file, '"gentle" fehlt.');
-  const gentle = { damage: num(file, raw.gentle, 'damage', 0, 1), sinkLoss: num(file, raw.gentle, 'sinkLoss', 0, 1) };
+  const gentle = {
+    damage: num(file, raw.gentle, 'damage', 0, 1),
+    sinkLoss: num(file, raw.gentle, 'sinkLoss', 0, 1),
+    leftAlone: raw.gentle.leftAlone === undefined ? false : bool(file, raw.gentle, 'leftAlone'),
+  };
 
   if (!isObject(raw.start)) return fail(file, '"start" fehlt.');
   const gold = raw.start.gold;
