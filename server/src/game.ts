@@ -3,6 +3,7 @@
 
 import { randomBytes } from 'node:crypto';
 import {
+  EXAM_TASKS,
   SETTING_KEYS,
   nameKey,
   sanitizeName,
@@ -12,6 +13,8 @@ import {
   type CrewStats,
   type Difficulty,
   type ErrorCode,
+  type ExamInfo,
+  type ExamTask,
   type FireSide,
   type FxMsg,
   type GameSettings,
@@ -110,6 +113,15 @@ export function emptyChronicle(): Chronicle {
  */
 const FIRST_REGION = { west: -80, north: 22 };
 
+/** Wie die Aufgaben der Kapitänsprüfung in Meldungen heißen. */
+const EXAM_NAMES: Record<ExamTask, string> = {
+  sea: 'Stich in See',
+  buy: 'Kaufe eine Ware',
+  sell: 'Verkaufe in einem anderen Hafen',
+  build: 'Baue dein Haupthaus',
+  pirate: 'Versenke einen Piraten',
+};
+
 /** Ab dieser Fahrt (Pixel pro Sekunde) zählt eine Berührung mit dem Land als "auf Grund gelaufen". */
 const GROUNDING_SPEED = 25;
 
@@ -166,6 +178,11 @@ export interface Player extends Vessel {
   tally: Tally;
   /** Was die Ware im Laderaum im Schnitt je Stück gekostet hat. Für den Handelsgewinn in der Statistik. */
   paid: Record<string, number>;
+  /** Häfen, in denen der Kapitän schon war (für das Preisbuch). */
+  visited: string[];
+  /** Erledigte Aufgaben der Kapitänsprüfung und der Hafen des letzten Einkaufs. */
+  exam: ExamTask[];
+  boughtAt: string;
   /** Tick, in dem der Spieler zuletzt verbunden war. */
   lastSeen: number;
 }
@@ -233,6 +250,9 @@ export interface SavedPlayer {
   paid: Record<string, number>;
   /** Nummern der beanspruchten Verstecke. */
   hideouts: number[];
+  visited: string[];
+  exam: ExamTask[];
+  boughtAt: string;
 }
 
 export interface SaveData {
@@ -420,6 +440,8 @@ export class Game {
       existing.speed = 0;
       if (!wasOnline) existing.protectedFor = this.combat.protectSeconds;
       this.economy.assignBay(existing);
+      // Der Hafen, in dem man einsteigt, steht ohne Meldung im Preisbuch.
+      this.notePort(existing);
       this.dirty = true;
       return { ok: true, player: existing, resumed: true, wasOnline };
     }
@@ -464,11 +486,15 @@ export class Game {
       deeds: emptyDeeds(),
       tally: emptyTally(),
       paid: {},
+      visited: [],
+      exam: [],
+      boughtAt: '',
       lastSeen: this.tick,
     };
     this.players.set(id, player);
     this.economy.refresh(player);
     this.economy.assignBay(player);
+    this.notePort(player);
     this.forgetOldPlayers();
     this.dirty = true;
     return { ok: true, player, resumed: false, wasOnline: false };
@@ -528,6 +554,10 @@ export class Game {
     }
 
     if (someoneAboard) this.chronicle.seconds += dt;
+    // Einmal in der Sekunde: besuchte Häfen ins Preisbuch, Fortschritt bei der Kapitänsprüfung.
+    if (this.tick % this.tickRate === 0) {
+      for (const player of this.players.values()) if (player.online && player.sunkFor <= 0) this.lookAround(player);
+    }
 
     for (const vessel of this.activeVessels()) {
       const wasAground = vessel.aground;
@@ -708,6 +738,52 @@ export class Game {
       }
     }
     this.balls = remaining;
+  }
+
+  /** Merkt sich den Hafen, in dem das Schiff liegt, und prüft, was sich bei der Kapitänsprüfung getan hat. */
+  private lookAround(player: Player): void {
+    const port = this.notePort(player);
+    if (port) {
+      this.emit({ type: 'you', playerId: player.id });
+      this.emit({ type: 'toast', playerId: player.id, text: `${port.name} steht jetzt in deinem Preisbuch (Taste M).` });
+    }
+    if (!this.examInfo || player.exam.length >= EXAM_TASKS.length) return;
+    if (!this.inBasin(player) && player.speed > 0) this.passExam(player, 'sea');
+    if (this.economy.level(player, 'haupthaus') > 0) this.passExam(player, 'build');
+    if (player.deeds.pirates > 0) this.passExam(player, 'pirate');
+  }
+
+  /** Trägt den Hafen, in dem das Schiff liegt, ins Preisbuch ein. Gibt ihn zurück, wenn er neu ist. */
+  private notePort(player: Player): PortInfo | undefined {
+    const port = this.economy.portAt(player);
+    if (!port || player.visited.includes(port.id)) return undefined;
+    player.visited.push(port.id);
+    this.dirty = true;
+    return port;
+  }
+
+  /** Was es für die Kapitänsprüfung gibt. null, wenn sie in game.json fehlt. */
+  get examInfo(): ExamInfo | null {
+    const exam = this.config.game.exam;
+    return exam ? { rewards: { ...exam.rewards }, bonus: exam.bonus } : null;
+  }
+
+  /** Eine Aufgabe der Kapitänsprüfung ist geschafft: Es gibt Gold, am Ende noch einmal extra. */
+  private passExam(player: Player, task: ExamTask): void {
+    const exam = this.config.game.exam;
+    if (!exam || player.exam.includes(task)) return;
+    player.exam.push(task);
+    const reward = exam.rewards[task];
+    player.gold += reward;
+    const left = EXAM_TASKS.length - player.exam.length;
+    const next = left > 0 ? (left === 1 ? ' Noch eine Aufgabe.' : ` Noch ${left} Aufgaben.`) : '';
+    this.emit({ type: 'toast', playerId: player.id, text: `Kapitänsprüfung: „${EXAM_NAMES[task]}“ ist geschafft!${reward > 0 ? ` Dafür gibt es ${reward} Gold.` : ''}${next}` });
+    if (left === 0) {
+      player.gold += exam.bonus;
+      this.emit({ type: 'toastAll', text: `${player.name} hat die Kapitänsprüfung bestanden!${exam.bonus > 0 ? ` Zur Belohnung gibt es ${exam.bonus} Gold.` : ''}` });
+    }
+    this.dirty = true;
+    this.emit({ type: 'you', playerId: player.id });
   }
 
   /** Gilt für diesen Kapitän der Schonmodus? */
@@ -918,6 +994,8 @@ export class Game {
       map: this.quests.mapState(player),
       reputation: { ...player.reputation },
       letters: [...player.letters],
+      visited: [...player.visited],
+      exam: [...player.exam],
     };
   }
 
@@ -949,6 +1027,9 @@ export class Game {
       const amount = Math.min(wanted, space, affordable);
       player.gold -= amount * price.buy;
       player.cargo[goodId] = owned + amount;
+      // Kapitänsprüfung: erst kaufen, dann in einem anderen Hafen verkaufen.
+      player.boughtAt = port.id;
+      this.passExam(player, 'buy');
       // Für die Statistik: was die Ware an Bord im Schnitt gekostet hat. Beute kostet nichts.
       const before = owned > 0 && Object.hasOwn(player.paid, goodId) ? (player.paid[goodId] ?? 0) : 0;
       player.paid[goodId] = (before * owned + price.buy * amount) / (owned + amount);
@@ -959,6 +1040,7 @@ export class Game {
     if (owned < 1) return { ok: false, problem: 'nothing' };
     const amount = Math.min(wanted, owned);
     player.gold += amount * price.sell;
+    if (player.boughtAt !== '' && player.boughtAt !== port.id) this.passExam(player, 'sell');
     const profit = Math.round(amount * (price.sell - (Object.hasOwn(player.paid, goodId) ? (player.paid[goodId] ?? 0) : 0)));
     player.tally.tradeProfit += profit;
     if (profit > player.tally.bestDeal) {
@@ -1218,6 +1300,9 @@ export class Game {
         tally: { ...p.tally, seconds: Math.round(p.tally.seconds), distance: Math.round(p.tally.distance) },
         paid: { ...p.paid },
         hideouts: this.economy.hideoutsOf(p).map((hideout) => hideout.id),
+        visited: [...p.visited],
+        exam: [...p.exam],
+        boughtAt: p.boughtAt,
       })),
       island: this.economy.exportIsland(),
       quests: this.quests.exportState(),
@@ -1337,6 +1422,9 @@ export class Game {
         deeds: emptyDeeds(),
         tally: emptyTally(),
         paid: {},
+        visited: Array.isArray(entry.visited) ? this.ports.map((port) => port.id).filter((id) => (entry.visited as unknown[]).includes(id)) : [],
+        exam: Array.isArray(entry.exam) ? EXAM_TASKS.filter((task) => (entry.exam as unknown[]).includes(task)) : [],
+        boughtAt: typeof entry.boughtAt === 'string' && this.ports.some((port) => port.id === entry.boughtAt) ? entry.boughtAt : '',
         lastSeen: 0,
       };
       // Ältere Spielstände kennen weder Ansehen noch Taten: Dann beginnt beides bei null.

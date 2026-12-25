@@ -23,6 +23,8 @@ export function testConfig(overrides: Partial<Config['game']> = {}): Config {
       pvp: false,
       bayRange: 120,
       hideouts: { minMainHouse: 2, perLevel: 1, gold: 40, goods: { holz: 2 } },
+      // Die Kapitänsprüfung zahlt in den Tests nichts, damit Gold in anderen Tests nicht unerwartet wächst.
+      exam: null,
       crew: { hirePrice: 10, sinkLoss: 0.5, slowestReloadFactor: 2 },
       bay: { repairPerSecond: 10, storagePerLevel: 5, crewPerLevel: 2, towerRange: 300, towerReloadSeconds: 2 },
       combat: {
