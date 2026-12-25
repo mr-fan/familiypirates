@@ -131,5 +131,6 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 ## Sprache
 
 - Texte im Spiel, Kommentare, Dokumentation und Testnamen auf Deutsch. Bezeichner im Code auf Englisch.
-- Das Spiel ist für Kinder: kurze, freundliche Texte, keine Fachbegriffe in Meldungen an die Spieler.
+- Zielgruppe: 8 bis 99 Jahre. Texte müssen für Achtjährige lesbar sein: kurze, freundliche Sätze, das Wichtigste zuerst, keine Fachbegriffe in Meldungen an die Spieler. Erwachsene sollen sich trotzdem nicht langweilen.
+- Was als Nächstes ansteht und was noch zu entscheiden ist, steht in `NAECHSTE_SCHRITTE.md` (offene Fragen, Ideen, Entwurf fürs Einstellungsmenü). Davon ist nichts gebaut und nichts entschieden.
 - Kindgerecht bleibt auch die Spielregel: Wer verliert, verliert etwas, aber nie den ganzen Fortschritt.

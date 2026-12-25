@@ -15,6 +15,7 @@ Ein Multiplayer-Piratenspiel für die Familie im Heimnetz, im Geist von Sid Meie
 - Zielgröße fürs Erste: 3 Spieler an 3 PCs. Die Spielerzahl ist ein Einstellwert, nicht fest im Code.
 - Nur LAN: keine Konten, kein Internetzwang.
 - Kindgerecht: Wer versenkt wird, verliert etwas Ladung, aber nie den ganzen Fortschritt.
+- Zielgruppe: 8 bis 99 Jahre. Kinder und Erwachsene spielen im selben Meer.
 
 ## 2. Spielelemente
 
@@ -295,12 +296,14 @@ Gebaut: Blackbeard mit Überfällen auf Buchten und Häfen, Endkampf vor der Pir
 
 ## 6. Offene Fragen
 
-- Wie alt sind die Spieler?
+- ~~Wie alt sind die Spieler?~~ Beantwortet: von 8 bis 99 Jahren. Das Spiel muss für Achtjährige lesbar und schaffbar sein und Erwachsenen trotzdem Spaß machen.
 - ~~Woher kommen die Szenenbilder?~~ Beantwortet: Der Projektinhaber stellt sie bereit.
 - Wie lang soll eine Partie sein: ein Abend oder eine Kampagne über Wochen?
 - Dürfen Spieler sich gegenseitig angreifen, auch in ihrer Bucht?
 
 Keine dieser Fragen blockiert Etappe 1.
+
+Alle Fragen, die nach Etappe 6 offen sind, dazu Ideen für Verbesserungen und ein Entwurf für das Einstellungsmenü stehen in `NAECHSTE_SCHRITTE.md`.
 
 ## 7. Startauftrag für Claude Code
 
