@@ -34,6 +34,9 @@
     <div id="dig-hint" class="hint" hidden>
       <button id="dig-hint-button" type="button"></button>
     </div>
+    <div id="hideout-hint" class="hint" hidden>
+      <button id="hideout-hint-button" type="button"></button>
+    </div>
 
     <!-- Knöpfe am Bildrand: Menü, Ton, Rangliste, Schatzkarte -->
     <button id="menu-button" type="button" hidden>
@@ -52,8 +55,8 @@
     </button>
     <button id="map-button" type="button" hidden>
       <img src="assets/symbole/schatzkarte.webp" alt="" />
-      <span id="map-button-label">Schatzkarte</span>
-      <kbd>K</kbd>
+      <span id="map-button-label">Fracht</span>
+      <kbd>F</kbd>
     </button>
 
     <!-- Hafenansicht: Überblick über die Stadt, von dort in Hafen, Taverne und zum Gouverneur -->
@@ -154,10 +157,14 @@
       </div>
     </div>
 
-    <!-- Die Schatzkarte in drei Teilen -->
+    <!-- Fracht: was an Bord ist, und darunter die Schatzkarte in drei Teilen -->
     <div id="map" class="overlay" hidden>
       <div id="map-card" class="parchment">
         <button id="map-close" class="panel-close" type="button" aria-label="Schließen">×</button>
+        <h2>Fracht</h2>
+        <p id="cargo-status"></p>
+        <div id="cargo-goods"></div>
+        <p id="cargo-storage"></p>
         <h2 id="map-title"></h2>
         <p id="map-intro"></p>
         <p id="map-message" class="error" role="alert" hidden></p>

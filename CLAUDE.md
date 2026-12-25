@@ -45,12 +45,15 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 
 ## Karte und Grafik
 
-- Die Karte zeigt die echte Karibik am Anfang des 18. Jahrhunderts mit echten Insel- und Hafennamen, keine Fantasienamen. Zurzeit der Ausschnitt Jamaika, Ostkuba, Hispaniola.
+- Die Karte zeigt die echte Karibik am Anfang des 18. Jahrhunderts mit echten Insel- und Hafennamen, keine Fantasienamen. Der Ausschnitt reicht von Yucatán bis Barbados (124 × 72 Blöcke, `region` in `data/world.json`).
 - Geschichtliche Angaben (Nation, Gründungsjahr, Ereignisse) in `data/ports.json` müssen stimmen. Nur schreiben, was sicher belegt ist, lieber einen Satz weniger.
 - Grafiken: Kenney Pirate Pack (CC0) in `client/public/assets/kenney_pirate_pack/`. Keine Grafiken, Figuren oder Texte aus Sid Meier's Pirates! oder anderen Spielen.
 - Die Karte ist ein Raster aus 64-Pixel-Kacheln. In `data/world.json` steht ein Zeichen in `rows` für einen Block aus `blockTiles` × `blockTiles` Kacheln (mindestens 2), weil die Küstenkacheln nur für mindestens zwei Kacheln breites Land passen.
 - `rows` wird mit `tools/karte_erzeugen.py` aus Natural-Earth-Daten erzeugt. Nachbesserungen gehören in `tools/karte_korrekturen.json` (mit Längen- und Breitengrad), nicht von Hand in `rows`, sonst gehen sie beim nächsten Erzeugen verloren.
-- Ändert sich der Ausschnitt, verschieben sich alle Kacheln: Startplätze, Beschriftungen und Häfen neu setzen, und alte Spielstände passen nicht mehr zur Karte.
+- Ändert sich der Ausschnitt, verschieben sich alle Kacheln: Startplätze, Beschriftungen, Buchten, Verstecke, Schatzorte, Häfen und der Weg der Schatzflotte müssen mitwandern. Spielstände tragen ihren Ausschnitt (`region`) und werden beim Laden verschoben (`savedShift` in `game.ts`). Ein Spielstand ohne Angabe stammt von der ersten Karte (`FIRST_REGION`). Die Reihenfolge der Buchten und Verstecke nie ändern: Spielstände merken sich ihre Nummern.
+- Häfen, die auf kleinen Inseln liegen, brauchen drei mal drei Blöcke, sonst hat die Stadt keinen Platz (`tests/scenery.test.ts` prüft das). Zu kleine Inseln werden in `tools/karte_korrekturen.json` vergrößert, mit Begründung.
+- Die Karte ist groß: Was über alle Häfen, Buchten oder Dinge auf der Karte läuft, darf nicht in jedem Schritt oder Bild alles durchsuchen. Der Server findet Becken über Felder (`basinAt` in `economy.ts`), der Client zeigt feste Dinge nur in den Feldern rund um den Bildausschnitt (`fixedThing` und `showNearbyThings` in `SeaScene.ts`). Flächen, die sich nicht ändern (die Seekarte), werden einmal gemalt und als Bild gezeigt.
+- Verstecke (`hideouts` in `data/world.json`, Regeln in `data/game.json`) stehen in `economy.ts`. Sicher ist ein Versteck erst, wenn es jemandem gehört: `game.inBasin` fragt `economy.safeAt`.
 - Land am Kartenrand geht gedanklich außerhalb weiter (Kuba endet nicht am Rand). Server und Client rechnen das gleich.
 - Welche Kachel wohin gehört, steht in `client/src/tiles.ts` (Nummern wie in `tile_01.png` bis `tile_96.png`). Gezeichnet wird mit Phasers normaler Kachellage, nicht mit `TilemapGPULayer`: Die war ohne Grafikkarte fünfmal langsamer.
 - Äußere Ecken des Landes sind in der Grafik rund. `server/src/world.ts` rechnet sie deshalb als Viertelkreis.

@@ -15,6 +15,8 @@ import {
   type FxMsg,
   type GameSettings,
   type GoodInfo,
+  type HideoutInfo,
+  type HideoutRules,
   type IslandInfo,
   type MusicList,
   type PortInfo,
@@ -189,6 +191,9 @@ export class Session {
   shipyard: ShipOffer[] = [];
   /** Alle Buchten auf der Karte. baysVersion zählt hoch, wenn sich etwas ändert. */
   bays: BayInfo[] = [];
+  /** Verstecke in der ganzen Karibik und was es kostet, eines zu beanspruchen. */
+  hideouts: HideoutInfo[] = [];
+  hideoutRules: HideoutRules = { minMainHouse: 99, perLevel: 0, cost: { gold: 0, goods: {} } };
   baysVersion = 0;
   bayRange = 0;
   hirePrice = 0;
@@ -299,6 +304,11 @@ export class Session {
 
   deleteSlot(id: string): void {
     if (this.phase === 'playing') this.send({ type: 'deleteSlot', id });
+  }
+
+  /** Das freie Versteck beanspruchen, in dessen Becken das Schiff liegt. */
+  claim(): void {
+    if (this.phase === 'playing') this.send({ type: 'claim' });
   }
 
   buyLetter(): void {
@@ -473,6 +483,8 @@ export class Session {
         this.shipyard = msg.shipyard;
         this.buildings = msg.buildings;
         this.bays = msg.bays;
+        this.hideouts = msg.hideouts;
+        this.hideoutRules = msg.hideoutRules;
         this.baysVersion++;
         this.island = msg.island;
         this.quests = msg.quests;
@@ -570,6 +582,7 @@ export class Session {
         break;
       case 'bays':
         this.bays = msg.bays;
+        this.hideouts = msg.hideouts;
         this.baysVersion++;
         break;
       case 'island':

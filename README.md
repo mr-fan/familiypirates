@@ -2,9 +2,20 @@
 
 Ein Multiplayer-Piratenspiel für die Familie im Heimnetz. Jeder steuert im Browser sein eigenes Schiff, der Server läuft auf einem Rechner im Haus. Die ganze Idee steht in [KONZEPT.md](KONZEPT.md).
 
-**Stand: Etappe 6.** Segeln mit Wind, in drei Häfen handeln, mit Breitseiten kämpfen, das Schiff ausbauen, Crew anheuern, die eigene Bucht ausbauen und gemeinsam die Pirateninsel verstärken. Dazu die gemeinsamen Aufgaben: eine Schatzkarte in drei Teilen, die Schatzflotte und Gerüchte in den Tavernen. Dazu Ansehen und Kaperbriefe bei den Nationen und der böse Pirat Blackbeard, den man am Ende nur gemeinsam besiegt. Auf dem Meer fahren Handelsschiffe, Piraten und Patrouillen. Der Server speichert den Spielstand. Es gibt Geräusche und Musik (die Musik muss man selbst in den Ordner `musik/` legen, siehe unten). Im Einstellungsmenü lassen sich Schwierigkeit, Schonmodus, neues Spiel und Spielstände wählen, dazu gibt es eine Statistik.
+**Stand: Etappe 6.** Segeln mit Wind, in zwölf Häfen der ganzen Karibik handeln, mit Breitseiten kämpfen, das Schiff ausbauen, Crew anheuern, die eigene Bucht ausbauen und gemeinsam die Pirateninsel verstärken. Dazu die gemeinsamen Aufgaben: eine Schatzkarte in drei Teilen, die Schatzflotte und Gerüchte in den Tavernen. Dazu Ansehen und Kaperbriefe bei den Nationen und der böse Pirat Blackbeard, den man am Ende nur gemeinsam besiegt. Auf dem Meer fahren Handelsschiffe, Piraten und Patrouillen. Der Server speichert den Spielstand. Es gibt Geräusche und Musik (die Musik muss man selbst in den Ordner `musik/` legen, siehe unten). Im Einstellungsmenü lassen sich Schwierigkeit, Schonmodus, neues Spiel und Spielstände wählen, dazu gibt es eine Statistik.
 
-Die Karte zeigt einen echten Ausschnitt der Karibik am Anfang des 18. Jahrhunderts: Jamaika, den Osten Kubas und Hispaniola.
+Die Karte zeigt die echte Karibik am Anfang des 18. Jahrhunderts, von Yucatán bis Barbados und von den Bahamas bis zur Küste Südamerikas.
+
+![Die Karte: Häfen rot, Heimatbuchten gelb, Verstecke orange, der Weg der Schatzflotte als Linie](docs/karte.png)
+
+| Nation | Häfen |
+|---|---|
+| Spanien | Havanna, Santiago de Cuba, Santo Domingo, San Juan, Cartagena, Portobelo |
+| England | Port Royal, Bridgetown, Nassau (um 1715 ein Piratennest) |
+| Frankreich | Tortuga (die Pirateninsel der Bande), Fort-Royal |
+| Holland | Willemstad |
+
+Einmal quer über die Karte segelt die Schaluppe in etwa anderthalb Minuten.
 
 ## Starten
 
@@ -61,7 +72,7 @@ PORT=8080 npm start
 | `E` | Breitseite nach rechts (Steuerbord) feuern |
 | Leertaste | Beide Breitseiten feuern |
 | `H` | Im Hafenbecken oder in der eigenen Bucht an Land gehen und wieder ablegen. Vor einem Schatzort: graben |
-| `K` | Schatzkarte öffnen und schließen |
+| `F` | Fracht und Schatzkarte öffnen und schließen (`K` geht auch) |
 | `R` | Rangliste öffnen und schließen |
 | `T` | Ton an oder aus |
 | `Esc` | Auf See: das Menü öffnen und schließen. An Land einen Schritt zurück: Tafel zuklappen, zurück zur Stadt, aufs Schiff. Schließt auch Schatzkarte und Szenenbild |
@@ -241,6 +252,24 @@ Der Server würfelt sie beim ersten Start und zeigt sie bei jedem Start an:
 - Im Spiel gibt man sie einmal je Rechner ein. Der Browser merkt sie sich, bis man im Menü auf „Abmelden“ klickt.
 - Nach acht falschen Versuchen nimmt der Server fünf Minuten lang keine Zahl an.
 
+## Fracht
+
+Der Knopf „Fracht“ unten rechts (Taste `F`) zeigt auf einen Blick, was an Bord ist: Gold, Crew, jede Ware mit ihrer Menge und das Lager der eigenen Bucht. So sieht man vor dem Bauen, ob Holz und Kanonen reichen. Darunter steht die Schatzkarte.
+
+![Das Fracht-Fenster](docs/fracht.png)
+
+## Verstecke
+
+Die Heimatbuchten der Kapitäne liegen beieinander, rund um Jamaika, Kuba und Hispaniola. Damit man auch weit weg von zu Hause einen sicheren Ort hat, gibt es in der ganzen Karibik 18 Verstecke, zwei bis drei in jeder Gegend.
+
+- Ein freies Versteck erkennt man am Signalfeuer und am orangen Kreis im Wasser.
+- Beanspruchen kann es, wer in seiner Bucht ein Haupthaus der Stufe 2 hat: ins Becken fahren und `H` drücken. Es kostet 150 Gold und 10 Holz.
+- Mit Haupthaus Stufe 2 darf man ein Versteck haben, mit Stufe 3 zwei.
+- Ein beanspruchtes Versteck ist für alle Kapitäne ein sicherer Ort, wie ein Hafenbecken. Das Schiff des Besitzers wird dort repariert.
+- Wird das eigene Schiff versenkt, taucht es im nächsten Hafen oder im nächsten eigenen Versteck wieder auf.
+
+Die Werte stehen in `data/game.json` unter `hideouts`, die Orte in `data/world.json`.
+
 ## Aussteigen und wieder einsteigen
 
 - Wer das Fenster schließt oder die Verbindung verliert, verschwindet vom Meer. Schiff und Position merkt sich der Server.
@@ -289,12 +318,14 @@ In `world.json` steht unter `rows` die Karte von Nord nach Süd: `#` ist Land, `
 Die Küsten stammen aus den gemeinfreien Daten von [Natural Earth](https://www.naturalearthdata.com). Das Skript `tools/karte_erzeugen.py` überträgt sie ins Raster. Für einen anderen oder größeren Ausschnitt braucht man Python 3 und die beiden Dateien `ne_10m_land.geojson` und `ne_10m_minor_islands.geojson` aus dem [Natural-Earth-Archiv](https://github.com/nvkelso/natural-earth-vector/tree/master/geojson):
 
 ```bash
-python3 tools/karte_erzeugen.py --west -80 --nord 22 --spalten 48 --zeilen 22 --grad 0.25 ne_10m_land.geojson ne_10m_minor_islands.geojson
+python3 tools/karte_erzeugen.py --west -89 --nord 27 --spalten 124 --zeilen 72 --grad 0.25 ne_10m_land.geojson ne_10m_minor_islands.geojson
 ```
 
-Mit `--nur-zeigen` wird die Karte nur im Terminal ausgegeben. Nach einem neuen Ausschnitt müssen Startplätze, Beschriftungen und Häfen neu gesetzt werden, und ein alter Spielstand passt nicht mehr zur Karte.
+Mit `--nur-zeigen` wird die Karte nur im Terminal ausgegeben. Nach einem neuen Ausschnitt müssen Startplätze, Beschriftungen und Häfen neu gesetzt werden. Spielstände merken sich, zu welchem Ausschnitt sie gehören: Wächst die Karte, rücken Schiffe und Flaschenposten beim Laden an ihren neuen Platz. Auch Spielstände von der ersten, kleinen Karte (Jamaika, Ostkuba, Hispaniola) laden so weiter.
 
-Eine Abweichung von der echten Karte: Tortuga liegt weiter nördlich als in Wirklichkeit und ist deutlich größer, damit zwischen der Insel und Hispaniola eine breite Durchfahrt bleibt und die Festung der Piratenbande Platz hat.
+Gewässer ohne Verbindung zum großen Meer macht das Skript von selbst zu Land: den Pazifik hinter Mittelamerika und den Maracaibo-See. Dort käme kein Schiff wieder heraus.
+
+Abweichungen von der echten Karte: Tortuga liegt weiter nördlich als in Wirklichkeit und ist deutlich größer, damit zwischen der Insel und Hispaniola eine breite Durchfahrt bleibt und die Festung der Piratenbande Platz hat. New Providence (Nassau), Curaçao, Martinique und Barbados sind vergrößert, weil sie sonst durchs Raster fielen oder für Festung und Stadt zu klein wären. Puerto Rico hat im Süden einen Streifen dazubekommen, St. Lucia ist einen Block nach Süden gerückt. Viele kleine Inseln fehlen ganz.
 
 Die Landschaft ist an die echte angelehnt: die Sierra Maestra bei Santiago de Cuba, die Blue Mountains auf Jamaika, die Cordillera Central und der Enriquillo-See auf Hispaniola. Sie ist nur zum Ansehen da und hat keinen Einfluss auf das Spiel. Solche Nachbesserungen stehen in `tools/karte_korrekturen.json`.
 
