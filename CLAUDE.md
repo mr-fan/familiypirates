@@ -105,7 +105,8 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 ## Ansehen, Kaperbriefe und der böse Pirat (Etappe 6)
 
 - Ansehen und Kaperbriefe stehen in `server/src/diplomacy.ts`, die Werte in `data/nations.json`. Jedes Ansehen ändert sich nur über `diplomacy.change`: Dort werden Meldungen verschickt und Kaperbriefe eingezogen.
-- Ob eine Patrouille sofort angreift, entscheidet `diplomacy.hostile` (Ansehen im Minus). Die Zeugenregel aus Etappe 3 (`grudges`) gilt daneben weiter.
+- Ob eine Patrouille sofort angreift, entscheidet `diplomacy.hostile` (Ansehen im Minus). Die Zeugenregel aus Etappe 3 (`grudges`) gilt daneben weiter, mit einer Ausnahme (`diplomacy.defends`): Greift ein Verbündeter der Nation (Kaperbrief oder Ansehen ab `allyAt`) ein Schiff ihrer Feinde an, sieht ihre Patrouille weg. Eigene Schiffe und die der Verbündeten schützt sie immer.
+- Ansehen gewinnt man durch versenkte Piraten (alle Nationen), gelieferte gesuchte Waren und einen vor dem bösen Piraten geretteten Hafen (`diplomacy.onPortDefended`). Jede Änderung, die ein Spieler nicht von selbst bemerkt, bekommt eine Meldung.
 - Handelsschiffe und Patrouillen haben eine `nation` (Flagge des Hafens). Piraten haben keine.
 - Geschichtliches muss stimmen: Die Bündnisse in `nations.json` folgen dem Spanischen Erbfolgekrieg (1701 bis 1714).
 - Der böse Pirat steht in `server/src/boss.ts`, die Werte in `data/campaign.json`. Er und seine Begleiter sind `Npc` mit `fleet.group === 'boss'` und nutzen dieselbe Steuerung wie die Schatzflotte (`group === 'fleet'`).

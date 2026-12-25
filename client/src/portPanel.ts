@@ -451,6 +451,7 @@ export class PortPanel {
   /** Wie das Ansehen in Worten heißt. */
   private standing(value: number): { text: string; kind: string } {
     if (value < 0) return { text: `${value} · feindlich`, kind: 'bad' };
+    if (value >= this.session.diplomacy.allyAt) return { text: `+${value} · verbündet`, kind: 'good' };
     if (value >= 30) return { text: `+${value} · geachtet`, kind: 'good' };
     return { text: value > 0 ? `+${value} · freundlich` : '0 · neutral', kind: '' };
   }
@@ -489,7 +490,15 @@ export class PortPanel {
       const letter = you.letters.includes(entry.id) ? ' (Kaperbrief)' : '';
       list.append(make('strong', `${entry.name}${letter}`), bar, make('span', standing.text, standing.kind));
     }
-    nodes.push(list, make('p', 'Im Minus greifen die Patrouillen dieser Nation sofort an. Wer Piraten versenkt oder gesuchte Waren liefert, gewinnt Ansehen.', 'later'));
+    nodes.push(
+      list,
+      make(
+        'p',
+        `Im Minus greifen die Patrouillen dieser Nation sofort an. Ansehen gewinnt, wer Piraten versenkt, gesuchte Waren liefert oder einen Hafen vor ${session.boss.name} rettet. ` +
+          `Mit Kaperbrief oder ab +${diplomacy.allyAt} bist du Verbündeter: Dann sehen die Patrouillen weg, wenn du Schiffe ihrer Feinde angreifst.`,
+        'later',
+      ),
+    );
 
     if (nation) {
       const here = you.reputation[nation.id];

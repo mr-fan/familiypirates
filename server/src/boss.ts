@@ -566,6 +566,14 @@ export class Boss {
     const title = this.plundered ? `${config.name} versenkt!` : 'Überfall abgewehrt!';
     if (!this.plundered) game.chronicle.raidsRepelled++;
     this.all(text);
+    // Wer einen Hafen vor ihm bewahrt, dem dankt es die Nation des Hafens.
+    const saved = !this.plundered && this.target?.kind === 'port' ? game.ports.find((port) => port.id === this.target?.portId) : undefined;
+    if (saved && sharers.length > 0) {
+      game.diplomacy.onPortDefended(sharers, saved.flag);
+      for (const player of sharers) {
+        game.emit({ type: 'toast', playerId: player.id, text: `${saved.name} ist gerettet. ${game.diplomacy.nameOf(saved.flag)} dankt es dir: Dein Ansehen dort steigt.` });
+      }
+    }
     if (config.scene && heroes) {
       // Ein gemeinsamer Erfolg: Alle sehen das Siegerbild.
       for (const player of game.onlinePlayers()) {

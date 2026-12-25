@@ -8,6 +8,7 @@
   "letterPrice": 150,
   "pardonGoldPerPoint": 4,
   "bounty": 25,
+  "allyAt": 80,
   "reputation": {
     "sinkMerchant": -12,
     "sinkPatrol": -20,
@@ -15,6 +16,7 @@
     "privateer": 6,
     "sinkPirate": 3,
     "sinkBoss": 15,
+    "defendPort": 20,
     "unitsPerPoint": 2
   }
 }

@@ -313,6 +313,11 @@ export interface DiplomacyConfig {
   pardonGoldPerPoint: number;
   /** Prisengeld: So viel Gold zahlt eine Nation je versenktem Schiff ihrer Feinde, wenn man ihren Kaperbrief hat. */
   bounty: number;
+  /**
+   * Ab diesem Ansehen gilt ein Kapitän als Verbündeter der Nation. Ihre Patrouillen
+   * sehen dann weg, wenn er Schiffe ihrer Feinde angreift, wie bei einem Kaperbrief.
+   */
+  allyAt: number;
   /** Wie sich das Ansehen ändert, wenn man ein Schiff versenkt. */
   sinkMerchant: number;
   sinkPatrol: number;
@@ -322,6 +327,8 @@ export interface DiplomacyConfig {
   /** Bei allen Nationen: je versenktem Piraten und für den bösen Piraten. */
   sinkPirate: number;
   sinkBoss: number;
+  /** Bei der Nation eines Hafens: für alle, die den bösen Piraten versenken, bevor er dort plündert. */
+  defendPort: number;
   /** Wer eine gesuchte Ware liefert, bekommt je so vielen Einheiten einen Punkt. */
   unitsPerPoint: number;
 }
@@ -1098,12 +1105,14 @@ function parseDiplomacy(raw: unknown): DiplomacyConfig {
     letterPrice: int(file, raw, 'letterPrice', 0, 1_000_000),
     pardonGoldPerPoint: num(file, raw, 'pardonGoldPerPoint', 0, 10_000),
     bounty: int(file, raw, 'bounty', 0, 1_000_000),
+    allyAt: int(file, raw, 'allyAt', 1, 100),
     sinkMerchant: int(where, r, 'sinkMerchant', -100, 0),
     sinkPatrol: int(where, r, 'sinkPatrol', -100, 0),
     sinkGalleon: int(where, r, 'sinkGalleon', -100, 0),
     privateer: int(where, r, 'privateer', 0, 100),
     sinkPirate: int(where, r, 'sinkPirate', 0, 100),
     sinkBoss: int(where, r, 'sinkBoss', 0, 100),
+    defendPort: int(where, r, 'defendPort', 0, 100),
     unitsPerPoint: int(where, r, 'unitsPerPoint', 1, 1000),
   };
 }
