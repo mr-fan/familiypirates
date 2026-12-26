@@ -35,11 +35,11 @@ const waitFor = async (occasion, track) => {
   await page.waitForFunction(([o, t]) => { const s = window.piraten.sound.state; return s.occasion === o && s.track === t && s.playing; }, [occasion, track], { timeout: 15000 })
     .catch(async () => fail(`Erwartet ${occasion} mit ${track}, ist aber ${JSON.stringify(await state())}`));
 };
-await page.waitForFunction(() => window.piraten.sound.state.loaded >= 20, null, { timeout: 15000 }).catch(() => {});
+await page.waitForFunction(() => window.piraten.sound.state.loaded >= 24, null, { timeout: 15000 }).catch(() => {});
 let s = await state();
 log('Nach dem Start:', JSON.stringify(s));
 if (!s.running) fail('Der Ton läuft nicht');
-if (s.loaded < 20) fail(`Nur ${s.loaded} Geräusche geladen`);
+if (s.loaded < 24) fail(`Nur ${s.loaded} Geräusche geladen`);
 if (await page.isHidden('#toolbar')) fail('Die Symbolleiste fehlt');
 
 if (withMusic) {
@@ -89,6 +89,17 @@ if (withMusic) {
   await waitFor('battle', 'Pirate_8.mp3');
   log('Kampfmusik nach der ersten Breitseite.');
 }
+// Der Ton beim Zuklappen lässt sich im Menü aussuchen und wird gemerkt.
+const closeSound = () => page.evaluate(() => window.piraten.sound.prefs.close);
+if ((await closeSound()) !== 'tock') fail(`Die Vorgabe für den Ton beim Zuklappen ist ${await closeSound()}`);
+await page.click('#menu-button'); await page.waitForSelector('#settings:not([hidden])');
+const choices = await page.$$eval('input[name="close-sound"]', (nodes) => nodes.length);
+if (choices !== 6) fail(`Im Menü stehen ${choices} Töne zum Zuklappen statt 6`);
+await page.click('.set-choice label:has-text("Kurzes Klack")'); await sleep(300);
+await page.click('#settings-close'); await sleep(200);
+if ((await closeSound()) !== 'klack') fail('Die Wahl des Tons beim Zuklappen kommt nicht an');
+if ((await page.evaluate(() => JSON.parse(window.localStorage.getItem('piraten.ton')).close)) !== 'klack') fail('Die Wahl des Tons wird nicht gemerkt');
+log('Ton beim Zuklappen:', await closeSound());
 await page.screenshot({ path: `${OUT}/ton.png` });
 log('Fehler:', errors.length, [...new Set(errors)].slice(0, 5));
 if (errors.length) process.exitCode = 1;

@@ -119,15 +119,16 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('#toolbar butt
 }
 
 // Logbuch und Rangliste teilen sich ein Symbol und zwei Reiter. Das Symbol öffnet, was zuletzt zu sehen war.
-let journalTab: 'rank' | 'log' = 'rank';
-function showJournal(tab: 'rank' | 'log'): void {
+type JournalTab = 'rank' | 'log' | 'status';
+let journalTab: JournalTab = 'rank';
+function showJournal(tab: JournalTab): void {
   journalTab = tab;
   if (tab === 'rank') {
     logbook.close();
     if (!rank.isOpen) rank.toggle();
   } else {
     rank.close();
-    if (!logbook.isOpen) logbook.toggle();
+    logbook.show(tab);
   }
 }
 element<HTMLButtonElement>('journal-button').addEventListener('click', () => {
@@ -137,7 +138,10 @@ element<HTMLButtonElement>('journal-button').addEventListener('click', () => {
   } else showJournal(journalTab);
 });
 for (const tab of document.querySelectorAll<HTMLButtonElement>('.journal-tabs button')) {
-  tab.addEventListener('click', () => showJournal(tab.dataset.journal === 'log' ? 'log' : 'rank'));
+  tab.addEventListener('click', () => {
+    const wanted = tab.dataset.journal;
+    showJournal(wanted === 'log' || wanted === 'status' ? wanted : 'rank');
+  });
 }
 const rank = new RankPanel(session);
 

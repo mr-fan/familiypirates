@@ -105,6 +105,13 @@ await page.click('#journal-button');
 await page.waitForSelector('#ranking:not([hidden])', { timeout: 3000 }).catch(() => fail('Das Buch-Symbol öffnet die Rangliste nicht'));
 await page.click('#rank-card .journal-tabs button[data-journal="log"]'); await sleep(200);
 if (!(await page.isVisible('#logbook')) || (await page.isVisible('#ranking'))) fail('Der Reiter wechselt nicht zum Logbuch');
+// Dritter Reiter: der Status, der früher links unten im Bild stand.
+await page.click('#log-card .journal-tabs button[data-journal="status"]'); await sleep(600);
+const status = await page.$$eval('#status-list .status-row', (rows) => rows.map((r) => r.textContent));
+log('Status:', JSON.stringify(status));
+if (status.length < 6 || !status.some((row) => row.startsWith('Gold')) || !status.some((row) => row.startsWith('Segel'))) fail('Der Status im Buch ist unvollständig');
+if (await page.isVisible('#log-list')) fail('Hinter dem Status ist noch das Logbuch zu sehen');
+await page.click('#log-card .journal-tabs button[data-journal="log"]'); await sleep(200);
 // Das Fenster liegt über der Symbolleiste: Zu geht es mit dem Kreuz oder mit Esc.
 await page.click('#log-close'); await sleep(200);
 if (await page.isVisible('#logbook')) fail('Das Kreuz schließt das Logbuch nicht');
@@ -114,6 +121,10 @@ await page.keyboard.press('Escape'); await sleep(200);
 const frame = await page.evaluate(() => { const f = document.querySelector('#minimap-frame'); const r = f.getBoundingClientRect(); return { hidden: f.hidden, w: Math.round(r.width), h: Math.round(r.height), right: Math.round(window.innerWidth - r.right) }; });
 log('Rahmen der kleinen Seekarte:', JSON.stringify(frame));
 if (frame.hidden || frame.w < 330 || frame.h < 190) fail('Der Rahmen der kleinen Seekarte fehlt');
+// Die Signale stehen als Spalte in der linken unteren Ecke.
+const corner = await page.evaluate(() => { const r = document.querySelector('#signals').getBoundingClientRect(); return { left: Math.round(r.left), bottom: Math.round(window.innerHeight - r.bottom), tall: r.height > r.width }; });
+log('Signale:', JSON.stringify(corner));
+if (corner.left > 20 || corner.bottom > 20 || !corner.tall) fail('Die Signale stehen nicht als Spalte links unten');
 
 // --- Signale: Ben kommt dazu, Anna ruft um Hilfe ---
 const ben = await (await browser.newContext({ viewport: { width: 1366, height: 768 } })).newPage();

@@ -41,9 +41,6 @@ const EXTRA = 'assets/piratenspiel';
 const SPRITE_TURN = -Math.PI / 2;
 const SHIP_SCALE = 0.8;
 const BAR_WIDTH = 46;
-const SAIL_TEXT = ['eingeholt', 'halb gesetzt', 'voll gesetzt'];
-/** Nur für die Anzeige: Pixel pro Sekunde je Knoten. */
-const PIXELS_PER_KNOT = 24;
 
 const MAP_WIDTH = 320;
 /** So lange steht ein Ruf als Sprechblase über dem Schiff und blinkt auf der kleinen Seekarte (Millisekunden). */
@@ -153,7 +150,6 @@ export class SeaScene extends Phaser.Scene {
   private land!: Grid;
   private keys!: Record<'left' | 'right' | 'a' | 'd', Phaser.Input.Keyboard.Key>;
 
-  private statusText!: Phaser.GameObjects.Text;
   private wantedText!: Phaser.GameObjects.Text;
   private helpText!: Phaser.GameObjects.Text;
   private playersText!: Phaser.GameObjects.Text;
@@ -169,7 +165,6 @@ export class SeaScene extends Phaser.Scene {
   private mapScale = 1;
   private mapHeight = 0;
   private shownRosterVersion = -1;
-  private shownStatus = '';
 
   constructor(session: Session, trade: PortPanel, bay: BayPanel, map: MapPanel, scenes: ScenePanel, rank: RankPanel, sound: Sound, menu: MenuPanel, hideout: HideoutHint, chart: ChartPanel, logbook: LogPanel) {
     super('sea');
@@ -322,18 +317,6 @@ export class SeaScene extends Phaser.Scene {
       if (this.lastOwnHp >= 0 && own.hp < this.lastOwnHp) this.hitAt = performance.now();
       this.lastOwnHp = own.hp;
       this.cameras.main.centerOn(own.x, own.y);
-      const { gold, cargo, capacity } = this.session.you;
-      const used = Object.values(cargo).reduce((sum, n) => sum + n, 0);
-      const knots = Math.round(own.v / PIXELS_PER_KNOT);
-      const maxHp = this.session.ships.get(own.id)?.maxHp ?? own.hp;
-      const status =
-        `Gold: ${gold}\nLaderaum: ${used} von ${capacity}\n` +
-        `Crew: ${this.session.you.crew} von ${this.session.you.maxCrew}\nRumpf: ${own.hp} von ${maxHp}\n` +
-        `Segel: ${SAIL_TEXT[own.s] ?? ''}\nFahrt: ${knots} Knoten`;
-      if (status !== this.shownStatus) {
-        this.shownStatus = status;
-        this.statusText.setText(status);
-      }
     }
     this.wantedText.setVisible(this.session.you.wanted);
     if (this.shownBaysVersion !== this.session.baysVersion) this.drawBays();
@@ -970,7 +953,6 @@ export class SeaScene extends Phaser.Scene {
 
     this.playersDots = fixed(this.add.graphics());
     this.playersText = fixed(this.add.text(0, 0, '', { ...TEXT_STYLE, lineSpacing: 6 }));
-    this.statusText = fixed(this.add.text(0, 0, '', { ...TEXT_STYLE, lineSpacing: 4 })).setOrigin(0, 1);
     this.wantedText = fixed(
       this.add.text(0, 0, 'Gesucht! Patrouillen jagen dich.', { ...TEXT_STYLE, color: '#ffd0c8', stroke: '#8c1f14' }),
     )
@@ -1043,7 +1025,6 @@ export class SeaScene extends Phaser.Scene {
     const { width, height } = this.scale;
     this.playersText.setPosition(MARGIN + 22, MARGIN);
     this.playersDots.setPosition(MARGIN, MARGIN);
-    this.statusText.setPosition(MARGIN, height - MARGIN);
     this.wantedText.setPosition(MARGIN, height - MARGIN - 190);
     const showHelp = width >= 1840 && prefs.keyHelp;
     this.helpText.setPosition(width / 2, height - MARGIN).setVisible(showHelp);
@@ -1056,8 +1037,9 @@ export class SeaScene extends Phaser.Scene {
     const frame = document.getElementById('minimap-frame');
     if (frame) {
       frame.hidden = false;
-      frame.style.width = `${MAP_WIDTH + 8}px`;
-      frame.style.height = `${Math.ceil(this.mapHeight) + 8}px`;
+      // Auf jeder Seite acht Pixel größer als die Karte: Das Seil liegt genau auf ihrem Rand.
+      frame.style.width = `${MAP_WIDTH + 24}px`;
+      frame.style.height = `${Math.ceil(this.mapHeight) + 24}px`;
     }
     this.mapDots.setPosition(width - MAP_WIDTH - MARGIN, MARGIN);
     const windX = width - MARGIN - 40;

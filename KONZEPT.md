@@ -207,8 +207,10 @@ So ist es gebaut (nach der großen Karte, Wunsch aus der Zielgruppe 8 bis 99):
 - **Preisbuch:** Der Server merkt sich je Kapitän die besuchten Häfen. Die Preise selbst kennt jeder Client ohnehin. Das Preisbuch zeigt sie nur für besuchte Häfen, damit Entdecken einen Sinn hat.
 - **Logbuch** (Taste `L`): die Meldungen zum Nachlesen, nur im Browser gemerkt.
 - **Lade-Anzeige** am eigenen Schiff: ein Punkt je Breitseite, grün für geladen.
-- **Signale an die anderen:** „Ahoi!“, „Hilfe!“, „Komm her!“ und „Danke!“ als Knöpfe links unten und auf den Tasten `1` bis `4`. Die Rufe stehen fest, freien Text gibt es nicht. Alle sehen Meldung, Sprechblase und einen blinkenden Ring auf den Seekarten.
-- **Symbolleiste:** unten rechts vier Bilder ohne Text und Rand: Seekarte, Buch (Rangliste und Logbuch), Schatztruhe (Fracht und Schatzkarte), Steuerrad (Einstellungen). Den Knopf für den Ton gibt es nicht mehr, er steht im Menü.
+- **Signale an die anderen:** „Ahoi!“, „Hilfe!“, „Komm her!“ und „Danke!“ als Spalte in der linken unteren Ecke und auf den Tasten `1` bis `4`. Die Rufe stehen fest, freien Text gibt es nicht. Alle sehen Meldung, Sprechblase und einen blinkenden Ring auf den Seekarten.
+- **Aufteilung des Bildes** (Wunsch des Projektinhabers): links unten Kommunikation (Signale), rechts unten die Menüs (Symbolleiste), oben die Kapitäne und die Seekarte. Gold, Laderaum, Crew, Rumpf, Segel und Fahrt stehen nicht mehr im Bild, sondern im Buch unter dem Reiter „Status“.
+- **Rahmen:** Seil mit Ankern um die kleine Seekarte, Pergament um Fenster mit Text, Holz um die Bilder von Hafen, Bucht und Ereignissen, ein Banner für die Hinweise unten in der Mitte. Alle vier Bilder stammen vom Projektinhaber.
+- **Symbolleiste:** unten rechts vier Bilder ohne Text und Rand: Seekarte, Buch (Rangliste, Logbuch und Status), Schatztruhe (Fracht und Schatzkarte), Steuerrad (Einstellungen). Den Knopf für den Ton gibt es nicht mehr, er steht im Menü.
 
 ### Einstellungsmenü
 

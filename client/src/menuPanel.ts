@@ -15,7 +15,7 @@ import {
 import { SETTING_LABELS, dateText, durationText, milesText, settingValueText, shotsText } from './menuText.ts';
 import { prefs, savePrefs, type SceneMode } from './prefs.ts';
 import type { Session } from './session.ts';
-import type { Sound } from './sound.ts';
+import { CLOSE_SOUNDS, type Sound } from './sound.ts';
 import { playerColorName } from './shipArt.ts';
 import { button, element, make } from './ui.ts';
 
@@ -238,9 +238,17 @@ export class MenuPanel {
     const sound = make('section');
     sound.append(
       make('h3', 'Ton'),
-      this.check('Ton an', 'Schaltet Musik und Geräusche zusammen ein oder aus. Geht auch mit der Taste T.', this.sound.prefs.on, true, () => this.sound.toggle()),
+      this.check('Ton an', 'Schaltet Musik und Geräusche zusammen ein oder aus.', this.sound.prefs.on, true, () => this.sound.toggle()),
       this.volume('Musik', 'music'),
       this.volume('Geräusche', 'effects'),
+      make('p', 'Ton beim Zuklappen eines Fensters. Ein Klick spielt ihn zur Probe.', 'set-note'),
+      this.choice(
+        'close-sound',
+        CLOSE_SOUNDS.map((one) => ({ value: one.id, label: one.label })),
+        this.sound.prefs.close,
+        this.sound.prefs.on,
+        (id) => this.sound.setCloseSound(id),
+      ),
     );
     if (!this.sound.hasMusic) sound.append(make('p', 'Auf diesem Server liegt keine Musik. Wie sie dazukommt, steht in der Anleitung.', 'later'));
 

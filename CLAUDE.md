@@ -148,9 +148,11 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 
 ## Oberfläche und Signale
 
-- Bilder für die Oberfläche (vom Projektinhaber) liegen in `client/public/assets/oberflaeche/`: vier Symbole, `rahmen_seil.webp`, `banner.webp` (wie geliefert), `banner_gerade.webp` (begradigt, damit es sich dehnen lässt), dazu zwei verzierte Rahmen, die noch frei sind.
+- Bilder für die Oberfläche (vom Projektinhaber) liegen in `client/public/assets/oberflaeche/`: vier Symbole, `rahmen_anker.webp` (kleine Seekarte), `rahmen_pergament.webp` (Fenster mit Text, innen mit Pergamentfarbe gefüllt), `rahmen_holz.webp` (Bilder von Hafen, Bucht und Ereignissen) und `banner.webp` (Hinweise unten in der Mitte).
+- Neue Rahmen kommen meist auf Magenta oder als JPG. Freistellen, zuschneiden und Dicke messen macht `tools/rahmen_freistellen.py`. Ein Rahmen taugt nur, wenn er diese Regeln einhält: Schmuck nur in den Ecken, Seiten gerade und gleich dick, sonst lassen sie sich nicht dehnen.
+- Aufteilung des Bildes auf See: links unten die Signale, rechts unten die Symbolleiste, oben links die Kapitäne, oben rechts die Seekarte. Kein weiterer fester Text am Rand. Der Status steht im Buch (`statusRows` in `helpText.ts`, gezeigt von `logPanel.ts`).
 - Rahmen und Banner sind in `style.css` mit `border-image` eingebaut: Ecken und Enden behalten ihre Form, nur die Mitte dehnt sich. Neue Verzierungen genauso einbauen, nicht als festes Bild über den Inhalt legen. Bilder mit einem Schmuckstück in der Mitte einer Kante (Medaillon) taugen nur für feste Seitenverhältnisse.
-- Die Symbolleiste (`#toolbar` in `index.html`) hat vier Knöpfe ohne Text. Sichtbar schaltet sie `main.ts`, nicht mehr jedes Fenster seinen eigenen Knopf. Rangliste (`rankPanel.ts`) und Logbuch (`logPanel.ts`) bleiben zwei Fenster mit denselben Reitern (`.journal-tabs`), `showJournal` in `main.ts` wechselt.
+- Die Symbolleiste (`#toolbar` in `index.html`) hat vier Knöpfe ohne Text. Sichtbar schaltet sie `main.ts`, nicht mehr jedes Fenster seinen eigenen Knopf. Rangliste (`rankPanel.ts`) und Logbuch mit Status (`logPanel.ts`) bleiben zwei Fenster mit denselben drei Reitern (`.journal-tabs`), `showJournal` in `main.ts` wechselt.
 - Fenster liegen über der Symbolleiste. Zu gehen sie mit dem Kreuz oder mit Esc.
 - Signale: `SIGNALS` und `SIGNAL_TEXT` in `shared/protocol.ts`. Die Rufe stehen fest, freier Text kommt nie dazu (Kinder, kein Chat). `game.signal` bremst auf einen Ruf alle zwei Sekunden, `net.ts` schickt ihn an alle. Der Client merkt sich die letzten in `session.signals` für Sprechblase und Seekarten.
 
@@ -158,7 +160,7 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 
 - Alles dazu steht in `client/src/sound.ts`. Welches Geräusch aus welchen Dateien besteht, steht dort in der Tabelle `EFFECTS`. Welche Musik zu welchem Anlass passt, rechnet `client/src/musicChoice.ts`.
 - Die Musik darf nicht ins Repository: Die Lizenz von AlkaKrab verbietet die Weitergabe der Dateien und verlangt für quelloffene Spiele seine Erlaubnis. Sie liegt im Ordner `musik/` (von Git ausgelassen), der Server liefert sie unter `/musik/` aus und meldet den Clients nur Stücke, die wirklich da sind. Nie Musikdateien einchecken, auch nicht in Tests.
-- Die Geräusche (Kenney, CC0) liegen in `client/public/assets/ton/kenney/`. Nur Dateien ablegen, die benutzt werden.
+- Die Geräusche (Kenney, CC0) liegen in `client/public/assets/ton/kenney/`. Nur Dateien ablegen, die benutzt werden. Der Ton beim Zuklappen steht zur Wahl (`CLOSE_SOUNDS` in `sound.ts`, Auswahl im Menü unter Ton).
 - Ton ist immer freiwillig: Fehlt die Musik oder kann der Browser keinen Ton, läuft das Spiel ohne. Ton beginnt erst nach einem Klick des Spielers (Anmeldung), sonst sperren ihn die Browser.
 - Phasers eigener Ton bleibt abgeschaltet (`noAudio`). In einer Phaser-Szene heißt das Feld deshalb `sounds`, weil `sound` schon vergeben ist.
 

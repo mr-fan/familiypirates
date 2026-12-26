@@ -36,6 +36,20 @@ const EFFECTS = {
 
 export type EffectName = keyof typeof EFFECTS;
 
+/**
+ * Der Ton beim Zuklappen eines Fensters lässt sich im Menü aussuchen.
+ * Der erste Eintrag ist die Vorgabe. Eine leere Datei heißt: kein Ton.
+ */
+export const CLOSE_SOUNDS = [
+  { id: 'tock', label: 'Dumpfes Tock', file: 'drop_002' },
+  { id: 'klack', label: 'Kurzes Klack', file: 'back_002' },
+  { id: 'schalter', label: 'Schalter', file: 'switch_007' },
+  { id: 'tief', label: 'Tiefer Ton', file: 'minimize_008' },
+  { id: 'zischen', label: 'Zischen (wie bisher)', file: 'close_001' },
+  { id: 'aus', label: 'Kein Ton', file: '' },
+] as const;
+export type CloseSound = (typeof CLOSE_SOUNDS)[number]['id'];
+
 /** Ab dieser Entfernung (Pixel) hört man ein Geräusch auf See nicht mehr. */
 const HEARING_RANGE = 1500;
 /** So lange dauert der Übergang von einem Musikstück zum nächsten (Millisekunden). */
@@ -51,15 +65,19 @@ interface Prefs {
   /** Lautstärke von 0 bis 1. */
   music: number;
   effects: number;
+  /** Welcher Ton beim Zuklappen eines Fensters erklingt. */
+  close: CloseSound;
 }
 
 function loadPrefs(): Prefs {
-  const prefs: Prefs = { on: true, music: 0.5, effects: 0.8 };
+  const prefs: Prefs = { on: true, music: 0.5, effects: 0.8, close: CLOSE_SOUNDS[0].id };
   try {
     const saved = JSON.parse(window.localStorage.getItem('piraten.ton') ?? '{}') as Partial<Prefs>;
     if (typeof saved.on === 'boolean') prefs.on = saved.on;
     if (typeof saved.music === 'number' && saved.music >= 0 && saved.music <= 1) prefs.music = saved.music;
     if (typeof saved.effects === 'number' && saved.effects >= 0 && saved.effects <= 1) prefs.effects = saved.effects;
+    const close = CLOSE_SOUNDS.find((one) => one.id === saved.close);
+    if (close) prefs.close = close.id;
   } catch {
     // Dann eben die Vorgaben.
   }
@@ -119,7 +137,8 @@ export class Sound {
     window.addEventListener('pointerdown', wake);
     window.addEventListener('keydown', wake);
 
-    const files = new Set(Object.values(EFFECTS).flatMap((effect) => effect.files));
+    const files = new Set<string>(Object.values(EFFECTS).flatMap((effect) => effect.files));
+    for (const choice of CLOSE_SOUNDS) if (choice.file) files.add(choice.file);
     for (const file of files) {
       fetch(`${SOUND_DIR}/${file}.ogg`)
         .then((response) => (response.ok ? response.arrayBuffer() : Promise.reject(new Error(String(response.status)))))
@@ -146,6 +165,13 @@ export class Sound {
     if (kind === 'music' && this.current && this.prefs.on) this.current.volume = this.prefs.music;
   }
 
+  /** Wählt den Ton fürs Zuklappen und spielt ihn gleich zur Probe. */
+  setCloseSound(id: CloseSound): void {
+    this.prefs.close = id;
+    this.save();
+    this.play('close');
+  }
+
   /** Ton an oder aus. Die Wahl merkt sich der Browser. */
   toggle(): void {
     this.prefs.on = !this.prefs.on;
@@ -163,8 +189,11 @@ export class Sound {
     const now = performance.now();
     if (now - (this.lastPlayed.get(name) ?? -1000) < MIN_GAP_MS) return;
     const effect: EffectDef = EFFECTS[name];
-    const file = effect.files[Math.floor(Math.random() * effect.files.length)];
-    const buffer = file === undefined ? undefined : this.buffers.get(file);
+    const file =
+      name === 'close'
+        ? CLOSE_SOUNDS.find((one) => one.id === this.prefs.close)?.file
+        : effect.files[Math.floor(Math.random() * effect.files.length)];
+    const buffer = file ? this.buffers.get(file) : undefined;
     if (!buffer) return;
     this.lastPlayed.set(name, now);
     const source = context.createBufferSource();

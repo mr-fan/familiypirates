@@ -214,7 +214,7 @@ Die Buchten liegen an echten Orten: Bluefields Bay (Jamaika), Bucht von Guantán
 
 ## Ton und Musik
 
-Geräusche sind immer dabei: Kanonen, Treffer, die Schiffsglocke bei Gefahr, Münzen und Klicks. Was weiter weg passiert, klingt leiser. Im Menü (Steuerrad unten rechts, Bereich „Ton“) schaltet jeder an seinem Rechner den Ton aus und wieder an.
+Geräusche sind immer dabei: Kanonen, Treffer, die Schiffsglocke bei Gefahr, Münzen und Klicks. Was weiter weg passiert, klingt leiser. Im Menü (Steuerrad unten rechts, Bereich „Ton“) schaltet jeder an seinem Rechner den Ton aus und wieder an. Dort lässt sich auch der Ton beim Zuklappen eines Fensters aussuchen: fünf zur Wahl oder gar keiner.
 
 Die Musik wechselt mit dem Anlass: offene See, Hafen, Taverne, eigene Bucht, Kampf, Blackbeard unterwegs, Überfall. Sie stammt von AlkaKrab und liegt nicht im Repository, weil ihre Lizenz die Weitergabe der Dateien nicht erlaubt. So kommt sie ins Spiel:
 
@@ -264,17 +264,21 @@ Unten rechts stehen vier Bilder, von oben nach unten:
 | Bild | Öffnet | Taste |
 | --- | --- | --- |
 | Kompass | Seekarte und Preisbuch | `M` |
-| Buch | Rangliste und Logbuch, zwei Reiter in einem Fenster | `R` und `L` |
+| Buch | Rangliste, Logbuch und Status, drei Reiter in einem Fenster | `R` und `L` |
 | Schatztruhe | Fracht und Schatzkarte | `F` |
 | Steuerrad | Einstellungen | `Esc` |
 
-Links unten liegen vier **Signale** an die anderen Kapitäne: „Ahoi!“, „Hilfe!“, „Komm her!“ und „Danke!“. Ein Klick oder die Tasten `1` bis `4` genügen, tippen muss niemand. Alle bekommen eine Meldung, über dem Schiff steht eine Sprechblase, und auf beiden Seekarten blinkt ein Ring an der Stelle, auf der großen mit Ausrufezeichen. Bei „Hilfe!“ läutet die Glocke. Zwischen zwei Signalen liegen zwei Sekunden Pause.
+In der linken unteren Ecke stehen vier **Signale** an die anderen Kapitäne: „Ahoi!“, „Hilfe!“, „Komm her!“ und „Danke!“. Ein Klick oder die Tasten `1` bis `4` genügen, tippen muss niemand. Alle bekommen eine Meldung, über dem Schiff steht eine Sprechblase, und auf beiden Seekarten blinkt ein Ring an der Stelle, auf der großen mit Ausrufezeichen. Bei „Hilfe!“ läutet die Glocke. Zwischen zwei Signalen liegen zwei Sekunden Pause.
 
-![Signale links unten, Symbole rechts unten, die kleine Seekarte im Seilrahmen](docs/signale.png)
+Der Reiter **Status** im Buch zeigt Gold, Laderaum, Crew, Rumpf, Segel und Fahrt. Auf See steht davon nichts mehr im Bild: links ist Platz für die Signale, rechts für die Symbole, oben für die Kapitäne und die Seekarte. Wie es dem Schiff geht, zeigt weiter der Balken über ihm.
 
-Hinweise unten in der Mitte stehen auf einem Banner aus Pergament:
+![Signale links unten, Symbole rechts unten, die kleine Seekarte im Seilrahmen, ein Hinweis auf dem Banner](docs/signale.png)
 
-![Ein Hinweis auf dem Banner](docs/banner.png)
+Fenster mit Text haben einen Rahmen aus Pergament, Bilder von Hafen, Bucht und Ereignissen hängen in einem Holzrahmen:
+
+![Der Status im Buch](docs/status.png)
+
+![Die Hafenansicht im Holzrahmen](docs/hafen-rahmen.png)
 
 ## Fracht
 
