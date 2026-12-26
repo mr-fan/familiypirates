@@ -40,7 +40,7 @@ Der Projektinhaber hat alle offenen Fragen einzeln beantwortet. Was hier steht, 
 | 10 | Wie stark ist Blackbeard am Anfang? | Erst einmal leichter. | umgesetzt (weniger Rumpf, weniger Begleiter, 60 statt 45 Sekunden zum Abwehren, längere Pause) |
 | 11 | Ton? | Der Projektinhaber lädt Musik und Geräusche hoch. | umgesetzt auf dem Zweig `claude/ton`. Die Musik liegt wegen ihrer Lizenz nicht im Repository, sondern im Ordner `musik/`. Lautstärke-Regler kommen mit dem Menü. |
 | 12 | Wer darf einstellen? | Eine vierstellige Spielleiter-Zahl. Ansehen darf jeder. | kommt mit dem Menü |
-| 13 | Stand nach `main`? | Ja, nach dem Test von Etappe 6. | wartet auf den Test |
+| 13 | Stand nach `main`? | Ja, nach dem Test von Etappe 6. | läuft so: Nach jedem Test des Projektinhabers kommt der Stand nach `main` |
 | 14 | Wie viele Kapitäne? | Bis zu vier. Die vierte Farbe ist Grün. | umgesetzt |
 | 15 | Browsertests ins Projekt? | Ja. | umgesetzt: `npm run test:browser` |
 
@@ -56,7 +56,7 @@ Zu Nummer 3 schlage ich vor: Wer bei einer Nation geachtet ist (ab +30), bekommt
 | **Kapitänsprüfung** | Fünf kleine Aufgaben zum Einstieg: in See stechen, handeln, einen Piraten versenken, die Bucht ausbauen, die Schatzkarte öffnen. Jede gibt etwas Gold. |
 | **Große Seekarte** (Taste `M`) | Die kleine Karte zeigt keine Namen. Eine große mit Häfen, Buchten, Schatzorten und einer Legende hilft beim Planen und beim Erdkunde-Lernen. |
 | **Preisbuch** | Merkt sich die Preise aller besuchten Häfen. Macht Handel zum Rechnen und Planen statt zum Raten. |
-| **Signale an die anderen** | Ohne Tippen: „Hilfe!", „Komm her!", „Danke!" als Knöpfe, dazu ein Ausrufezeichen auf der Seekarte der anderen. Ersetzt das Rufen durchs Haus. |
+| **Signale an die anderen** | Ohne Tippen: „Hilfe!", „Komm her!", „Danke!" als Knöpfe, dazu ein Ausrufezeichen auf der Seekarte der anderen. Ersetzt das Rufen durchs Haus. **Gebaut auf dem Zweig `claude/signale`**, dazu „Ahoi!". |
 | **Schriftgröße und längere Meldungen** | Gehört ins Einstellungsmenü, Abschnitt 4. |
 | **Namensschilder langer Schiffe** | Bei Galeone und Blackbeard sitzen Name und Balken ungünstig, wenn das Schiff quer fährt. Kleine Korrektur. |
 
@@ -113,13 +113,17 @@ Noch nicht von einem Menschen gespielt: Die Werte der Stufen „Leichtmatrose“
 
 So hat es der Projektinhaber festgelegt:
 
-1. **Einstellungsmenü** (gebaut, wartet auf den Test des Projektinhabers). Geplant waren drei Schritte:
+1. **Einstellungsmenü** (getestet, in `main`). Geplant waren drei Schritte:
    1. Fenster, Anzeige, Lautstärke und Statistik. Ändert nichts am Spiel selbst.
    2. Spielleiter-Zahl, Schwierigkeit mit Stufen und einzelnen Reglern, Schonmodus, Schalter für Szenenbilder und Kämpfe unter Spielern. Die gewählten Werte stehen im Spielstand, die Dateien in `data/` bleiben die Vorgabe.
    3. Neues Spiel mit Startbedingungen, neue Kampagne, Spielstände. Der Server muss dafür ein laufendes Spiel austauschen können. Das ist der aufwendigste Teil.
-2. **Größere Karte** (gebaut, wartet auf den Test des Projektinhabers): die ganze Karibik mit zwölf Häfen. Alte Spielstände laden weiter, die Schiffe rücken an ihren neuen Platz. Dazu zwei Wünsche des Projektinhabers aus dem Test des Menüs: Der Knopf unten rechts heißt „Fracht“ und zeigt Laderaum und Schatzkarte zusammen, und in der ganzen Karibik gibt es Verstecke zum Beanspruchen. Die Heimatbuchten bleiben beieinander.
+2. **Größere Karte** (getestet, in `main`): die ganze Karibik mit zwölf Häfen. Alte Spielstände laden weiter, die Schiffe rücken an ihren neuen Platz. Dazu zwei Wünsche des Projektinhabers aus dem Test des Menüs: Der Knopf unten rechts heißt „Fracht“ und zeigt Laderaum und Schatzkarte zusammen, und in der ganzen Karibik gibt es Verstecke zum Beanspruchen. Die Heimatbuchten bleiben beieinander.
    - Annahmen, die noch niemand gespielt hat: Ein Versteck kostet 150 Gold und 10 Holz, verlangt Haupthaus Stufe 2 und ist für alle Kapitäne sicher, nicht nur für den Besitzer. Es gibt 12 Handelsschiffe, 8 Piraten und je Hafen eine Patrouille. Die Preise der neuen Häfen sind geschätzt: Die weiten Wege (Tuch und Kanonen aus Willemstad nach Portobelo) lohnen sich mehr als die kurzen.
    - Noch nicht dabei: neue Schatzorte außerhalb von Kuba, Jamaika und Hispaniola (es bleibt bei den elf), eine große Seekarte zum Aufklappen (kommt mit den Hilfen für Kinder).
-3. **Hilfen für Kinder** (gebaut, wartet auf den Test des Projektinhabers): Logbuch, Kapitänsprüfung, große Seekarte mit Namen, Preisbuch. Dazu auf Wunsch eine einfache Anzeige am eigenen Schiff, ob die Kanonen geladen sind. Vorher, nach dem Test der großen Karte: Patrouillen sehen bei Verbündeten und Kaperfahrern weg, und es gibt mehr Wege zu Ansehen.
-4. **Spieltest mit den Kindern.** Dabei sammeln, welche Aufgaben und Ereignisse ihnen fehlen.
+3. **Hilfen für Kinder** (getestet, in `main`): Logbuch, Kapitänsprüfung, große Seekarte mit Namen, Preisbuch. Dazu auf Wunsch eine einfache Anzeige am eigenen Schiff, ob die Kanonen geladen sind. Vorher, nach dem Test der großen Karte: Patrouillen sehen bei Verbündeten und Kaperfahrern weg, und es gibt mehr Wege zu Ansehen.
+   - Nach dem Test der Hilfen (getestet, in `main`): Signale an die anderen, neue Symbolleiste mit den Bildern des Projektinhabers (Seekarte, Logbuch mit Rangliste, Fracht mit Schatzkarte, Einstellungen, kein Knopf mehr für den Ton), Seilrahmen um die kleine Seekarte, Hinweise unten auf einem Banner, breiterer Handelsposten, drei Häfen mehr (Trujillo, Oranjestad, Cumaná). Die Preise der neuen Häfen sind geschätzt.
+   - Danach, noch vor dem Test: vier neue Rahmen des Projektinhabers eingebaut (Seil mit Ankern, Pergament, Holz, gerades Banner), die älteren Rahmen sind entfernt. Die Signale stehen jetzt in der linken unteren Ecke, der Status (Gold, Laderaum, Crew, Rumpf, Segel, Fahrt) ist ins Buch gewandert. Der Ton beim Zuklappen lässt sich im Menü aussuchen.
+   - Dazu 22 Geräusche des Projektinhabers (Kanonen, Untergänge, Ereignisse, Fenster, Endlosschleifen an Land), eingebaut ohne Änderung an Regeln oder Netzwerk. Die Lautstärken sind geschätzt und noch nicht abgehört.
+   - Offen: Ob Segel und Fahrt auf See fehlen, zeigt der Spieltest. Falls ja, wäre eine kleine Anzeige am Schiff die Lösung, kein Text am Rand.
+4. **Spieltest mit den Kindern** (läuft jetzt, mit dem Stand aus `main`). Dabei sammeln, welche Aufgaben und Ereignisse ihnen fehlen. Offene Punkte aus dem Bau, auf die es sich zu achten lohnt: Lautstärke der neuen Geräusche, ob Segel und Fahrt auf See fehlen, die geschätzten Preise der drei neuen Häfen.
 5. **Mehr Inhalt:** Vorteile durch gutes Ansehen, Stammbaum der Familie, mehr Gerüchte, und was der Spieltest ergibt.

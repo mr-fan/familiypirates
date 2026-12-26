@@ -1,10 +1,10 @@
 // Startpunkt im Browser: Anmeldefenster, dann das Spiel.
 
 import * as Phaser from 'phaser';
-import { NAME_MAX_LENGTH, sanitizeName } from '../../shared/protocol.ts';
+import { NAME_MAX_LENGTH, SIGNALS, SIGNAL_TEXT, sanitizeName, type ScenePicture } from '../../shared/protocol.ts';
 import { SeaScene } from './scenes/SeaScene.ts';
 import { Session, loadLastName } from './session.ts';
-import { Sound } from './sound.ts';
+import { Sound, type EffectName } from './sound.ts';
 import { BayPanel } from './bayPanel.ts';
 import { ChartPanel } from './chartPanel.ts';
 import { ExamCard } from './examCard.ts';
@@ -39,13 +39,10 @@ const session = new Session({
     login.hidden = true;
     map.start();
     rank.start();
-    menu.start();
-    chart.start();
-    logbook.start();
+    toolbar.hidden = false;
+    signalBar.hidden = false;
     // Das Spiel beginnt nach einem Klick auf "In See stechen": Jetzt darf der Browser Ton abspielen.
     sound.start(session.music);
-    soundButton.hidden = false;
-    showSound();
     game = new Phaser.Game({
       type: Phaser.AUTO,
       parent: 'game',
@@ -94,6 +91,58 @@ const hideout = new HideoutHint(session);
 const chart = new ChartPanel(session);
 const logbook = new LogPanel(session);
 new ExamCard(session);
+
+// Signale an die anderen: ein Knopf je Ruf. Die Tasten 1 bis 4 tun dasselbe (siehe SeaScene).
+const signalBar = element<HTMLDivElement>('signals');
+SIGNALS.forEach((kind, index) => {
+  const node = document.createElement('button');
+  node.type = 'button';
+  node.dataset.signal = kind;
+  node.title = `Allen Kapitänen zurufen: ${SIGNAL_TEXT[kind]}`;
+  const key = document.createElement('kbd');
+  key.textContent = String(index + 1);
+  node.append(key, SIGNAL_TEXT[kind]);
+  node.addEventListener('click', () => session.signal(kind));
+  signalBar.append(node);
+});
+session.onSignal = (signal) => {
+  const mine = signal.from === session.selfId;
+  const text = mine ? `Du rufst: ${SIGNAL_TEXT[signal.kind]}` : `${signal.name} ruft: ${SIGNAL_TEXT[signal.kind]}`;
+  // Ein Hilferuf läutet die Glocke, alles andere klingt freundlich.
+  showToast(text, signal.kind === 'help' && !mine ? 'bell' : 'notice');
+};
+
+// Nach einem Klick auf ein Symbol oder ein Signal gehört die Tastatur wieder dem Schiff.
+// Sonst würde die Leertaste den Knopf noch einmal drücken, statt zu feuern.
+for (const button of document.querySelectorAll<HTMLButtonElement>('#toolbar button, #signals button')) {
+  button.addEventListener('click', () => button.blur());
+}
+
+// Logbuch und Rangliste teilen sich ein Symbol und zwei Reiter. Das Symbol öffnet, was zuletzt zu sehen war.
+type JournalTab = 'rank' | 'log' | 'status';
+let journalTab: JournalTab = 'rank';
+function showJournal(tab: JournalTab): void {
+  journalTab = tab;
+  if (tab === 'rank') {
+    logbook.close();
+    if (!rank.isOpen) rank.toggle();
+  } else {
+    rank.close();
+    logbook.show(tab);
+  }
+}
+element<HTMLButtonElement>('journal-button').addEventListener('click', () => {
+  if (rank.isOpen || logbook.isOpen) {
+    rank.close();
+    logbook.close();
+  } else showJournal(journalTab);
+});
+for (const tab of document.querySelectorAll<HTMLButtonElement>('.journal-tabs button')) {
+  tab.addEventListener('click', () => {
+    const wanted = tab.dataset.journal;
+    showJournal(wanted === 'log' || wanted === 'status' ? wanted : 'rank');
+  });
+}
 const rank = new RankPanel(session);
 
 // Ton: Musik je nach Anlass und Geräusche. Der Knopf schaltet alles stumm.
@@ -101,24 +150,49 @@ const sound = new Sound();
 // Das Einstellungsmenü. Was dort für diesen Rechner gewählt ist, gilt von Anfang an.
 const menu = new MenuPanel(session, sound);
 applyPrefs();
-const soundButton = element<HTMLButtonElement>('sound-button');
-const soundLabel = element<HTMLSpanElement>('sound-label');
-function showSound(): void {
-  soundLabel.textContent = sound.prefs.on ? 'Ton an' : 'Ton aus';
-  soundButton.classList.toggle('off', !sound.prefs.on);
-}
-sound.onChange = showSound;
-// Szenenbilder: Gefahr läutet die Glocke, alles andere bekommt einen Tusch.
+// Die Symbolleiste unten rechts. Ton an und aus gibt es nur noch im Menü.
+const toolbar = element<HTMLDivElement>('toolbar');
+// Szenenbilder: Gefahr läutet die Glocke, Schatz und Verwandte haben ihr eigenes Geräusch.
+// Beim Sieg über Blackbeard hat der Untergang seines Schiffs schon geklungen. Der Rest bekommt einen Tusch.
+const SCENE_SOUND: Partial<Record<ScenePicture, EffectName | null>> = {
+  piratenangriff: 'bell',
+  blackbeard: 'bell',
+  schatzflotte: 'bell',
+  schatzsuche: 'treasure',
+  verwandte_frau: 'relative',
+  verwandter_mann: 'relative',
+  sieg: null,
+};
 scene.onShow = (shown) => {
   // Auch was auf einem Szenenbild stand, lässt sich im Logbuch nachlesen.
   logbook.add(`${shown.title} ${shown.text}`);
-  sound.play(shown.picture === 'piratenangriff' || shown.picture === 'blackbeard' || shown.picture === 'schatzflotte' ? 'bell' : 'success');
+  const noise = shown.picture in SCENE_SOUND ? SCENE_SOUND[shown.picture] : 'success';
+  if (noise) sound.play(noise);
 };
-soundButton.addEventListener('click', () => sound.toggle());
+
+// Jedes Fenster der Symbolleiste hat sein eigenes Geräusch beim Öffnen, egal ob per Klick oder Taste.
+// Rangliste und Logbuch sind zwei Fenster hinter einem Symbol: Wer nur den Reiter wechselt, hört nichts.
+const WINDOW_SOUNDS: { ids: string[]; noise: EffectName }[] = [
+  { ids: ['chart'], noise: 'menuChart' },
+  { ids: ['ranking', 'logbook'], noise: 'menuLog' },
+  { ids: ['map'], noise: 'menuCargo' },
+  { ids: ['settings'], noise: 'menuSettings' },
+];
+for (const entry of WINDOW_SOUNDS) {
+  const nodes = entry.ids.map((id) => element<HTMLDivElement>(id));
+  let wasOpen = false;
+  const watcher = new MutationObserver(() => {
+    const open = nodes.some((node) => !node.hidden);
+    if (open && !wasOpen) sound.play(entry.noise);
+    wasOpen = open;
+  });
+  for (const node of nodes) watcher.observe(node, { attributes: true, attributeFilter: ['hidden'] });
+}
 // Jeder Klick auf einen Knopf klickt auch hörbar.
 document.addEventListener('click', (event) => {
   const target = event.target instanceof Element ? event.target.closest('button') : null;
-  if (target && !target.disabled) sound.play(target.classList.contains('panel-close') ? 'close' : 'click');
+  // Die Symbole unten rechts klicken nicht: Dort erklingt das Geräusch des Fensters.
+  if (target && !target.disabled && !target.closest('#toolbar')) sound.play(target.classList.contains('panel-close') ? 'close' : 'click');
 });
 session.onFailed(() => sound.play('error'));
 // Münzen klingeln, wenn Gold dazukommt.
@@ -139,8 +213,9 @@ const toasts = element<HTMLDivElement>('toasts');
 const TOAST_MS = 7000;
 /** Lange Meldungen (ein Szenentext ohne Bild) bleiben länger stehen. */
 const LONG_TOAST_LENGTH = 140;
-session.onToast = (text) => {
-  sound.play('notice');
+session.onToast = (text) => showToast(text, 'notice');
+function showToast(text: string, noise: 'notice' | 'bell'): void {
+  sound.play(noise);
   logbook.add(text);
   const toast = document.createElement('div');
   toast.className = 'toast';

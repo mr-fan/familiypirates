@@ -2,7 +2,7 @@
 
 Ein Multiplayer-Piratenspiel für die Familie im Heimnetz. Jeder steuert im Browser sein eigenes Schiff, der Server läuft auf einem Rechner im Haus. Die ganze Idee steht in [KONZEPT.md](KONZEPT.md).
 
-**Stand: Etappe 6.** Segeln mit Wind, in zwölf Häfen der ganzen Karibik handeln, mit Breitseiten kämpfen, das Schiff ausbauen, Crew anheuern, die eigene Bucht ausbauen und gemeinsam die Pirateninsel verstärken. Dazu die gemeinsamen Aufgaben: eine Schatzkarte in drei Teilen, die Schatzflotte und Gerüchte in den Tavernen. Dazu Ansehen und Kaperbriefe bei den Nationen und der böse Pirat Blackbeard, den man am Ende nur gemeinsam besiegt. Auf dem Meer fahren Handelsschiffe, Piraten und Patrouillen. Der Server speichert den Spielstand. Es gibt Geräusche und Musik (die Musik muss man selbst in den Ordner `musik/` legen, siehe unten). Im Einstellungsmenü lassen sich Schwierigkeit, Schonmodus, neues Spiel und Spielstände wählen, dazu gibt es eine Statistik.
+**Stand: Etappe 6.** Segeln mit Wind, in fünfzehn Häfen der ganzen Karibik handeln, mit Breitseiten kämpfen, das Schiff ausbauen, Crew anheuern, die eigene Bucht ausbauen und gemeinsam die Pirateninsel verstärken. Dazu die gemeinsamen Aufgaben: eine Schatzkarte in drei Teilen, die Schatzflotte und Gerüchte in den Tavernen. Dazu Ansehen und Kaperbriefe bei den Nationen und der böse Pirat Blackbeard, den man am Ende nur gemeinsam besiegt. Auf dem Meer fahren Handelsschiffe, Piraten und Patrouillen. Der Server speichert den Spielstand. Es gibt Geräusche und Musik (die Musik muss man selbst in den Ordner `musik/` legen, siehe unten). Im Einstellungsmenü lassen sich Schwierigkeit, Schonmodus, neues Spiel und Spielstände wählen, dazu gibt es eine Statistik.
 
 Die Karte zeigt die echte Karibik am Anfang des 18. Jahrhunderts, von Yucatán bis Barbados und von den Bahamas bis zur Küste Südamerikas.
 
@@ -76,7 +76,7 @@ PORT=8080 npm start
 | `M` | Große Seekarte mit Preisbuch öffnen und schließen |
 | `L` | Logbuch öffnen und schließen |
 | `R` | Rangliste öffnen und schließen |
-| `T` | Ton an oder aus |
+| `1` bis `4` | Signal an die anderen: „Ahoi!“, „Hilfe!“, „Komm her!“, „Danke!“ |
 | `Esc` | Auf See: das Menü öffnen und schließen. An Land einen Schritt zurück: Tafel zuklappen, zurück zur Stadt, aufs Schiff. Schließt auch Schatzkarte und Szenenbild |
 | `Enter` | Szenenbild schließen |
 
@@ -214,7 +214,26 @@ Die Buchten liegen an echten Orten: Bluefields Bay (Jamaika), Bucht von Guantán
 
 ## Ton und Musik
 
-Geräusche sind immer dabei: Kanonen, Treffer, die Schiffsglocke bei Gefahr, Münzen und Klicks. Was weiter weg passiert, klingt leiser. Mit `T` oder dem Knopf unten rechts schaltet jeder an seinem Rechner den Ton aus und wieder an.
+Geräusche sind immer dabei: Kanonen, Treffer, die Schiffsglocke bei Gefahr, Münzen und Klicks. Was weiter weg passiert, klingt leiser. Musik und Geräusche haben je einen eigenen Regler, jeder Kapitän stellt sie an seinem Rechner ein. Im Menü (Steuerrad unten rechts, Bereich „Ton“) schaltet jeder an seinem Rechner den Ton aus und wieder an. Dort lässt sich auch der Ton beim Zuklappen eines Fensters aussuchen: fünf zur Wahl oder gar keiner.
+
+Welches Geräusch wann erklingt (Dateien in `client/public/assets/sounds/`):
+
+| Geräusch | Wann |
+| --- | --- |
+| `kanone_1` bis `_3` | bei jedem Schuss, zufällig eine, mit leicht wechselnder Tonhöhe |
+| `schiff_versenkt_1` bis `_3` | wenn ein Schiff sinkt, zufällig eine |
+| `piratenkoenig_besiegt_1`, `_2` | wenn Blackbeards Schiff sinkt, bei allen gleich laut |
+| `schatzgaleone_besiegt` | wenn die Schatzgaleone sinkt, bei allen gleich laut |
+| `schatz_gefunden` | mit dem Bild zum gehobenen Schatz, bei allen Beteiligten |
+| `verwandter_gefunden` | mit dem Bild zum geretteten Verwandten, bei allen Beteiligten |
+| `hafen_einfahrt` | wenn das eigene Schiff in ein Hafenbecken einläuft, höchstens alle 20 Sekunden |
+| `menue_seekarte`, `menue_logbuch`, `menue_fracht`, `menue_einstellungen` | beim Öffnen des Fensters, per Symbol oder Taste |
+| `stadt_loop_1`, `_2` | Endlosschleife in der Ansicht der Stadt |
+| `hafen_loop_1`, `_2` | Endlosschleife im Hafen und in der Werft |
+| `taverne_loop` | Endlosschleife in der Taverne und beim Empfang im Piratennest |
+| `gouverneur_loop` | Endlosschleife beim Gouverneur |
+
+Die Schleifen laufen leise unter der Musik und blenden beim Wechsel des Ortes weich über, es läuft immer nur eine. Bei den vier gemeinsamen Ereignissen (Blackbeard, Schatzgaleone, Schatz, Verwandter) tritt die Musik kurz zurück. Lautstärken und Zuordnung stehen in `client/src/sound.ts`.
 
 Die Musik wechselt mit dem Anlass: offene See, Hafen, Taverne, eigene Bucht, Kampf, Blackbeard unterwegs, Überfall. Sie stammt von AlkaKrab und liegt nicht im Repository, weil ihre Lizenz die Weitergabe der Dateien nicht erlaubt. So kommt sie ins Spiel:
 
@@ -257,9 +276,32 @@ Der Server würfelt sie beim ersten Start und zeigt sie bei jedem Start an:
 - Im Spiel gibt man sie einmal je Rechner ein. Der Browser merkt sie sich, bis man im Menü auf „Abmelden“ klickt.
 - Nach acht falschen Versuchen nimmt der Server fünf Minuten lang keine Zahl an.
 
+## Symbole am Bildrand und Signale
+
+Unten rechts stehen vier Bilder, von oben nach unten:
+
+| Bild | Öffnet | Taste |
+| --- | --- | --- |
+| Kompass | Seekarte und Preisbuch | `M` |
+| Buch | Rangliste, Logbuch und Status, drei Reiter in einem Fenster | `R` und `L` |
+| Schatztruhe | Fracht und Schatzkarte | `F` |
+| Steuerrad | Einstellungen | `Esc` |
+
+In der linken unteren Ecke stehen vier **Signale** an die anderen Kapitäne: „Ahoi!“, „Hilfe!“, „Komm her!“ und „Danke!“. Ein Klick oder die Tasten `1` bis `4` genügen, tippen muss niemand. Alle bekommen eine Meldung, über dem Schiff steht eine Sprechblase, und auf beiden Seekarten blinkt ein Ring an der Stelle, auf der großen mit Ausrufezeichen. Bei „Hilfe!“ läutet die Glocke. Zwischen zwei Signalen liegen zwei Sekunden Pause.
+
+Der Reiter **Status** im Buch zeigt Gold, Laderaum, Crew, Rumpf, Segel und Fahrt. Auf See steht davon nichts mehr im Bild: links ist Platz für die Signale, rechts für die Symbole, oben für die Kapitäne und die Seekarte. Wie es dem Schiff geht, zeigt weiter der Balken über ihm.
+
+![Signale links unten, Symbole rechts unten, die kleine Seekarte im Seilrahmen, ein Hinweis auf dem Banner](docs/signale.png)
+
+Fenster mit Text haben einen Rahmen aus Pergament, Bilder von Hafen, Bucht und Ereignissen hängen in einem Holzrahmen:
+
+![Der Status im Buch](docs/status.png)
+
+![Die Hafenansicht im Holzrahmen](docs/hafen-rahmen.png)
+
 ## Fracht
 
-Der Knopf „Fracht“ unten rechts (Taste `F`) zeigt auf einen Blick, was an Bord ist: Gold, Crew, jede Ware mit ihrer Menge und das Lager der eigenen Bucht. So sieht man vor dem Bauen, ob Holz und Kanonen reichen. Darunter steht die Schatzkarte.
+Die Schatztruhe unten rechts (Taste `F`) zeigt auf einen Blick, was an Bord ist: Gold, Crew, jede Ware mit ihrer Menge und das Lager der eigenen Bucht. So sieht man vor dem Bauen, ob Holz und Kanonen reichen. Darunter steht die Schatzkarte.
 
 ![Das Fracht-Fenster](docs/fracht.png)
 
@@ -268,7 +310,7 @@ Der Knopf „Fracht“ unten rechts (Taste `F`) zeigt auf einen Blick, was an Bo
 - **Kapitänsprüfung:** Wer neu ist, sieht links eine kleine Tafel mit fünf Aufgaben: in See stechen, eine Ware kaufen, sie in einem anderen Hafen verkaufen, das Haupthaus bauen, einen Piraten versenken. Die nächste Aufgabe ist erklärt, für jede gibt es etwas Gold, für alle zusammen noch einmal 50. Ein Klick auf die Überschrift klappt die Tafel zu. Die Reihenfolge ist frei.
 - **Große Seekarte** (Taste `M`): die ganze Karibik mit den Namen der Inseln, Meere und Häfen, der eigenen Bucht, den Verstecken, den Schatzorten und allen Kapitänen. Blackbeard und sein Ziel sind zu sehen, solange er auf See ist.
 - **Preisbuch:** Es steht unter der Seekarte und merkt sich die Preise aller Häfen, in denen man schon war. Der billigste Einkauf ist grün, der beste Verkauf gelb. Am Handelsposten steht bei jeder Ware, wo sie billiger ist oder mehr bringt. Häfen, die man noch nicht kennt, kommen im Preisbuch nicht vor: Entdecken lohnt sich.
-- **Logbuch** (Taste `L`): alle Meldungen zum Nachlesen, die neueste oben. Auch was auf einem Szenenbild stand, findet sich dort. Nach dem Neuladen der Seite beginnt es von vorn.
+- **Logbuch** (Taste `L` oder das Buch unten rechts, das auch die Rangliste zeigt): alle Meldungen zum Nachlesen, die neueste oben. Auch was auf einem Szenenbild stand, findet sich dort. Nach dem Neuladen der Seite beginnt es von vorn.
 - **Kanonen:** Neben dem eigenen Schiff sitzt an jeder Seite ein Punkt. Grün heißt: Diese Breitseite ist geladen. Nach dem Schuss füllt er sich rot wie eine Uhr. Die Balken am unteren Rand zeigen dasselbe.
 
 Die Belohnungen der Prüfung stehen in `data/game.json` unter `exam`. Fehlt der Abschnitt, gibt es keine Prüfung.
@@ -372,7 +414,8 @@ Der Server entscheidet alles (Positionen, Kollisionen, Handel, Treffer, Beute). 
 
 ## Grafik, Ton und Lizenzen
 
-- Geräusche: [Interface Sounds](https://kenney.nl/assets/interface-sounds) und [Impact Sounds](https://kenney.nl/assets/impact-sounds) von Kenney, Lizenz CC0, in `client/public/assets/ton/kenney/`.
+- Soundeffekte: [elevenlabs.io](https://elevenlabs.io). Die 22 Geräusche des Spiels (Kanonen, Untergänge, Ereignisse, Fenster, Hintergrund an Land) hat der Projektinhaber dort erzeugt, sie liegen in `client/public/assets/sounds/`.
+- Klicks, Treffer, Glocke und Münzen: [Interface Sounds](https://kenney.nl/assets/interface-sounds) und [Impact Sounds](https://kenney.nl/assets/impact-sounds) von Kenney, Lizenz CC0, in `client/public/assets/ton/kenney/`.
 - Musik: [AlkaKrab](https://alkakrab.itch.io/free-pirate-game-music-pack). Nicht im Repository, siehe „Ton und Musik".
 
 - Schiffe, Inseln und Festungen: [Kenney Pirate Pack](https://kenney.nl/assets/pirate-pack) von Kenney Vleugels, Lizenz CC0. Danke, Kenney!

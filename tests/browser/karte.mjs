@@ -42,7 +42,7 @@ const anna = await captain('Anna');
 // --- Die Karte ---
 const world = await s(ben, '({ width: s.world.width, height: s.world.height, ports: s.ports.map((p) => p.name), hideouts: s.hideouts.length, bays: s.bays.length })');
 log('Karte:', JSON.stringify(world));
-if (world.width !== 248 || world.height !== 144 || world.ports.length !== 12 || world.hideouts < 15) fail('Die große Karte ist nicht angekommen');
+if (world.width !== 248 || world.height !== 144 || world.ports.length !== 15 || world.hideouts < 15) fail('Die große Karte ist nicht angekommen');
 for (const name of ['Havanna', 'Willemstad', 'Cartagena', 'Bridgetown']) if (!world.ports.includes(name)) fail(`Der Hafen ${name} fehlt`);
 
 // --- Ben: der alte Spielstand liegt wieder vor Port Royal ---

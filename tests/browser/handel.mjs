@@ -92,7 +92,8 @@ await stopServer(server);
 const saved = JSON.parse(readFileSync(SAVE, 'utf8'));
 log('Gespeichert:', JSON.stringify(saved.players.map((p) => ({ name: p.name, gold: p.gold, cargo: p.cargo }))));
 server = startServer(); await sleep(2500);
-await anna.waitForFunction(() => window.piraten.session.phase === 'playing', null, { timeout: 15000 });
+// Der Client versucht es in wachsenden Abständen neu. Startet der Server langsam, dauert das länger.
+await anna.waitForFunction(() => window.piraten.session.phase === 'playing', null, { timeout: 40000 });
 await sleep(500);
 const after = await state(anna);
 log('Nach Server-Neustart:', JSON.stringify(after.you), 'Handelsfenster zu:', await anna.isHidden('#port'));

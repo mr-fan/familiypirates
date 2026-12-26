@@ -30,6 +30,8 @@ import {
   type ServerMsg,
   type SettingKey,
   type SettingsOptions,
+  type SignalKind,
+  type SignalledMsg,
   type SlotListMsg,
   type StatsMsg,
   type ShipInfo,
@@ -221,6 +223,10 @@ export class Session {
   onFx: (fx: FxMsg) => void = () => {};
   /** Wird aufgerufen, wenn der Server eine kurze Meldung für diesen Spieler hat. */
   onToast: (text: string) => void = () => {};
+  /** Wird aufgerufen, wenn ein Kapitän ein Signal gegeben hat. */
+  onSignal: (signal: SignalledMsg) => void = () => {};
+  /** Die Signale der letzten Sekunden, für die Seekarten. at: wann es ankam (eigene Uhr). */
+  signals: (SignalledMsg & { at: number })[] = [];
   private ws: WebSocket | null = null;
   private buffer: SnapshotBuffer | null = null;
   private started = false;
@@ -309,6 +315,18 @@ export class Session {
 
   deleteSlot(id: string): void {
     if (this.phase === 'playing') this.send({ type: 'deleteSlot', id });
+  }
+
+  /** Ein Signal an alle Kapitäne geben. */
+  signal(kind: SignalKind): void {
+    if (this.phase === 'playing') this.send({ type: 'signal', kind });
+  }
+
+  /** Signale, die noch frisch genug sind, um auf den Karten zu blinken. */
+  recentSignals(maxAgeMs: number): (SignalledMsg & { at: number })[] {
+    const now = performance.now();
+    this.signals = this.signals.filter((signal) => now - signal.at < 60_000);
+    return this.signals.filter((signal) => now - signal.at < maxAgeMs);
   }
 
   /** Das freie Versteck beanspruchen, in dessen Becken das Schiff liegt. */
@@ -612,6 +630,11 @@ export class Session {
         break;
       case 'toast':
         this.onToast(msg.text);
+        break;
+      case 'signal':
+        // Je Kapitän zählt nur sein letztes Signal.
+        this.signals = [...this.signals.filter((signal) => signal.from !== msg.from), { ...msg, at: performance.now() }];
+        this.onSignal(msg);
         break;
       case 'error':
         if (this.started || msg.code === 'version') {

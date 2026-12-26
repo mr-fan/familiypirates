@@ -15,7 +15,16 @@ import {
 import { SETTING_LABELS, dateText, durationText, milesText, settingValueText, shotsText } from './menuText.ts';
 import { prefs, savePrefs, type SceneMode } from './prefs.ts';
 import type { Session } from './session.ts';
-import type { Sound } from './sound.ts';
+import { CLOSE_SOUNDS, type Sound } from './sound.ts';
+
+/** Die Zeilen des Abspanns im Menü. */
+const CREDITS = [
+  'Soundeffekte: elevenlabs.io',
+  'Musik: AlkaKrab',
+  'Klicks und Treffer, Schiffe und Inseln: Kenney (kenney.nl)',
+  'Küstenlinien: Natural Earth',
+  'Spieltechnik: Phaser',
+];
 import { playerColorName } from './shipArt.ts';
 import { button, element, make } from './ui.ts';
 
@@ -99,11 +108,6 @@ export class MenuPanel {
 
   get isOpen(): boolean {
     return this.open;
-  }
-
-  /** Erst sichtbar, wenn das Spiel läuft. */
-  start(): void {
-    this.openButton.hidden = false;
   }
 
   /** Taste Esc auf See oder Klick auf das Steuerrad. */
@@ -243,9 +247,17 @@ export class MenuPanel {
     const sound = make('section');
     sound.append(
       make('h3', 'Ton'),
-      this.check('Ton an', 'Schaltet Musik und Geräusche zusammen ein oder aus. Geht auch mit der Taste T.', this.sound.prefs.on, true, () => this.sound.toggle()),
+      this.check('Ton an', 'Schaltet Musik und Geräusche zusammen ein oder aus.', this.sound.prefs.on, true, () => this.sound.toggle()),
       this.volume('Musik', 'music'),
       this.volume('Geräusche', 'effects'),
+      make('p', 'Ton beim Zuklappen eines Fensters. Ein Klick spielt ihn zur Probe.', 'set-note'),
+      this.choice(
+        'close-sound',
+        CLOSE_SOUNDS.map((one) => ({ value: one.id, label: one.label })),
+        this.sound.prefs.close,
+        this.sound.prefs.on,
+        (id) => this.sound.setCloseSound(id),
+      ),
     );
     if (!this.sound.hasMusic) sound.append(make('p', 'Auf diesem Server liegt keine Musik. Wie sie dazukommt, steht in der Anleitung.', 'later'));
 
@@ -289,7 +301,11 @@ export class MenuPanel {
         },
       ),
     );
-    return [make('p', 'Das hier gilt nur für diesen Rechner. Jeder Kapitän stellt es für sich ein.', 'set-intro'), sound, display, scenes];
+    // Der Abspann: wem das Spiel seine Bilder und Töne verdankt.
+    const credits = make('section', '', 'set-credits');
+    credits.append(make('h3', 'Abspann'));
+    for (const line of CREDITS) credits.append(make('p', line));
+    return [make('p', 'Das hier gilt nur für diesen Rechner. Jeder Kapitän stellt es für sich ein.', 'set-intro'), sound, display, scenes, credits];
   }
 
   // -------------------------------------------------------------------------

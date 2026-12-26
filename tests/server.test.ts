@@ -335,6 +335,21 @@ describe('Server', () => {
     }
   });
 
+  it('gibt ein Signal an alle Kapitäne weiter, auch an den, der ruft', async () => {
+    const anna = await joinAs('Anna');
+    const ben = await joinAs('Ben');
+    anna.client.send({ type: 'signal', kind: 'help' });
+    for (const { client } of [anna, ben]) {
+      expect(await client.next('signal')).toMatchObject({ type: 'signal', from: anna.welcome.id, name: 'Anna', kind: 'help' });
+    }
+    // Unsinn und zu schnelle Rufe kommen nirgends an.
+    const before = ben.client.messages.filter((m) => m.type === 'signal').length;
+    anna.client.send({ type: 'signal', kind: 'fluch' });
+    anna.client.send({ type: 'signal', kind: 'come' });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(ben.client.messages.filter((m) => m.type === 'signal')).toHaveLength(before);
+  });
+
   it('liefert die Webseite aus und nichts außerhalb davon', async () => {
     const base = `http://127.0.0.1:${server.port}`;
     const index = await fetch(`${base}/`);

@@ -35,12 +35,12 @@ const waitFor = async (occasion, track) => {
   await page.waitForFunction(([o, t]) => { const s = window.piraten.sound.state; return s.occasion === o && s.track === t && s.playing; }, [occasion, track], { timeout: 15000 })
     .catch(async () => fail(`Erwartet ${occasion} mit ${track}, ist aber ${JSON.stringify(await state())}`));
 };
-await page.waitForFunction(() => window.piraten.sound.state.loaded >= 20, null, { timeout: 15000 }).catch(() => {});
+await page.waitForFunction(() => window.piraten.sound.state.loaded >= 38, null, { timeout: 15000 }).catch(() => {});
 let s = await state();
 log('Nach dem Start:', JSON.stringify(s));
 if (!s.running) fail('Der Ton läuft nicht');
-if (s.loaded < 20) fail(`Nur ${s.loaded} Geräusche geladen`);
-if (await page.isHidden('#sound-button')) fail('Der Ton-Knopf fehlt');
+if (s.loaded < 38) fail(`Nur ${s.loaded} Geräusche geladen`);
+if (await page.isHidden('#toolbar')) fail('Die Symbolleiste fehlt');
 
 if (withMusic) {
   await waitFor('sea', 'Pirate_5.mp3');
@@ -60,27 +60,135 @@ if (withMusic) {
   if ((await state()).playing) fail('Es spielt Musik, obwohl keine da ist');
 }
 
-// Stumm schalten mit T und wieder an.
-await page.keyboard.press('KeyT'); await sleep(300);
-log('Nach T:', await page.textContent('#sound-label'), JSON.stringify(await state()));
-if ((await page.textContent('#sound-label')) !== 'Ton aus') fail('T schaltet nicht stumm');
+// Stumm schalten im Menü und wieder an. Einen eigenen Knopf für den Ton gibt es nicht mehr.
+const toggleSound = async () => {
+  await page.click('#menu-button'); await page.waitForSelector('#settings:not([hidden])');
+  await page.click('label.set-check:has-text("Ton an")'); await sleep(300);
+  await page.click('#settings-close'); await sleep(200);
+};
+const soundOn = () => page.evaluate(() => window.piraten.sound.prefs.on);
+await toggleSound();
+log('Nach dem Ausschalten im Menü:', await soundOn(), JSON.stringify(await state()));
+if (await soundOn()) fail('Das Menü schaltet nicht stumm');
 if ((await state()).playing) fail('Die Musik läuft trotz Stummschaltung weiter');
+await page.keyboard.press('KeyT'); await sleep(200);
+if (await soundOn()) fail('Die Taste T schaltet den Ton noch um');
 await page.reload(); await page.fill('#name', 'Anna'); await page.click('#login-button');
-await page.waitForFunction(() => window.piraten.session.phase === 'playing');
+await page.waitForFunction(() => window.piraten.session.phase === 'playing' && window.piraten.game()?.scene.isActive('sea') === true);
 await sleep(1500);
-if ((await page.textContent('#sound-label')) !== 'Ton aus') fail('Die Stummschaltung wird nicht gemerkt');
-await page.click('#sound-button'); await sleep(500);
-if ((await page.textContent('#sound-label')) !== 'Ton an') fail('Der Knopf schaltet nicht wieder an');
+if (await soundOn()) fail('Die Stummschaltung wird nicht gemerkt');
+await toggleSound();
+if (!(await soundOn())) fail('Das Menü schaltet nicht wieder an');
+
 if (withMusic) await waitFor('sea', 'Pirate_5.mp3');
 
-// Eine Breitseite auf offener See: Danach läuft die Kampfmusik.
-if (withMusic) {
-  await page.keyboard.press('ArrowUp'); await page.keyboard.press('ArrowUp');
-  await page.waitForFunction(() => { const s = window.piraten.session; const me = s.sampleShips().find((x) => x.id === s.selfId); return me && Math.hypot(me.x - (1600 + 72 * 64), me.y - (2253 + 40 * 64)) > 260; }, null, { timeout: 30000 });
-  await page.keyboard.press('Space');
-  await waitFor('battle', 'Pirate_8.mp3');
-  log('Kampfmusik nach der ersten Breitseite.');
+// --- Hintergrundgeräusche an Land: je Ort eine Schleife, nie zwei zugleich ---
+const ambience = () => page.evaluate(() => window.piraten.sound.state.ambience);
+const waitLoop = async (prefix, where) => {
+  await page.waitForFunction((p) => window.piraten.sound.state.ambience.startsWith(p), prefix, { timeout: 10000 })
+    .catch(async () => fail(`${where}: erwartet ${prefix}, es läuft „${await ambience()}“`));
+};
+if ((await ambience()) !== '') fail(`Auf See läuft eine Schleife: ${await ambience()}`);
+await page.keyboard.press('KeyH'); await page.waitForSelector('#port:not([hidden])');
+await waitLoop('stadt_loop_', 'Stadt');
+const town = await ambience();
+await page.click('#go-harbor'); await waitLoop('hafen_loop_', 'Hafen');
+await page.keyboard.press('Escape'); await waitLoop('stadt_loop_', 'zurück in der Stadt');
+await page.click('#go-tavern'); await waitLoop('taverne_loop', 'Taverne');
+await page.keyboard.press('Escape'); await sleep(300);
+await page.click('#go-governor'); await waitLoop('gouverneur_loop', 'Gouverneur');
+log('Schleifen an Land: Stadt', town, '| Hafen, Taverne und Gouverneur wechseln, zuletzt', await ambience());
+// Stumm schalten hält auch die Schleife an, wieder an bringt sie zurück.
+await page.evaluate(() => window.piraten.sound.toggle()); await sleep(200);
+if ((await ambience()) !== '') fail('Die Schleife läuft trotz Stummschaltung weiter');
+await page.evaluate(() => window.piraten.sound.toggle()); await waitLoop('gouverneur_loop', 'nach dem Einschalten');
+await page.click('#port-leave'); await sleep(600);
+if ((await ambience()) !== '') fail(`Nach dem Ablegen läuft noch eine Schleife: ${await ambience()}`);
+
+// --- Jedes Fenster der Symbolleiste hat sein Geräusch, per Klick und per Taste ---
+// Gezählt wird je Datei, denn nebenher schießen auch die Computerschiffe.
+const count = (file) => page.evaluate((f) => window.piraten.sound.state.counts[f] ?? 0, file);
+const counts = () => page.evaluate(() => window.piraten.sound.state.counts);
+const opens = async (how, file) => {
+  const before = await count(file);
+  await how(); await sleep(350);
+  if ((await count(file)) !== before + 1) fail(`Beim Öffnen erklingt ${file} nicht genau einmal`);
+  await page.keyboard.press('Escape'); await sleep(250);
+};
+await opens(() => page.click('#chart-button'), 'menue_seekarte');
+await opens(() => page.keyboard.press('KeyM'), 'menue_seekarte');
+await opens(() => page.click('#journal-button'), 'menue_logbuch');
+await opens(() => page.keyboard.press('KeyL'), 'menue_logbuch');
+await opens(() => page.click('#map-button'), 'menue_fracht');
+await opens(() => page.click('#menu-button'), 'menue_einstellungen');
+// Wer nur den Reiter wechselt, hört das Buch nicht noch einmal.
+await page.click('#journal-button'); await sleep(300);
+const before = await count('menue_logbuch');
+await page.click('#rank-card .journal-tabs button[data-journal="status"]'); await sleep(300);
+if ((await count('menue_logbuch')) !== before) fail('Beim Wechsel des Reiters erklingt das Buch noch einmal');
+await page.keyboard.press('Escape'); await sleep(250);
+log('Fenster-Geräusche:', JSON.stringify(Object.fromEntries(Object.entries(await counts()).filter(([f]) => f.startsWith('menue_')))));
+
+// --- Gemeinsame Ereignisse: Die Musik tritt zurück, solange sie klingen ---
+await page.evaluate(() => window.piraten.sound.play('treasure')); await sleep(150);
+const ducked = await page.evaluate(() => window.piraten.sound.state);
+if (ducked.counts.schatz_gefunden !== 1 || !ducked.ducked) fail('Beim Schatz tritt die Musik nicht zurück');
+await page.waitForFunction(() => !window.piraten.sound.state.ducked, null, { timeout: 20000 }).catch(() => fail('Die Musik kommt nach dem Ereignis nicht zurück'));
+await page.evaluate(() => window.piraten.sound.play('click')); await sleep(100);
+if ((await page.evaluate(() => window.piraten.sound.state.ducked))) fail('Ein Klick lässt die Musik zurücktreten');
+
+// --- Kanone: eine der drei Dateien, jedes Mal ausgelost. Hafeneinfahrt beim Einlaufen ins Becken. ---
+await page.keyboard.press('ArrowUp'); await page.keyboard.press('ArrowUp');
+await page.waitForFunction(() => { const s = window.piraten.session; const me = s.sampleShips().find((x) => x.id === s.selfId); return me && Math.hypot(me.x - (1600 + 72 * 64), me.y - (2253 + 40 * 64)) > 260; }, null, { timeout: 40000 }).catch(() => fail('Das Schiff kommt nicht aus dem Becken'));
+if ((await count('hafen_einfahrt')) !== 0) fail('Die Hafeneinfahrt erklingt, obwohl niemand eingelaufen ist');
+const shots = new Set();
+for (let i = 0; i < 6 && shots.size < 2; i++) {
+  await page.keyboard.press('Space'); await sleep(400);
+  for (const file of Object.keys(await counts())) if (file.startsWith('kanone_')) shots.add(file);
+  await sleep(2600);
 }
+log('Kanonen:', [...shots].join(', '));
+if (shots.size === 0) fail('Die Kanone ist nicht zu hören');
+if (shots.size < 2) fail('Die Kanone klingt immer gleich, die Varianten werden nicht ausgelost');
+// Wenden und zurück ins Becken: Dann erklingt die Einfahrt, genau einmal.
+if (withMusic) {
+  await page.waitForFunction(() => window.piraten.sound.state.occasion === 'battle', null, { timeout: 8000 }).catch(() => fail('Nach den Breitseiten läuft keine Kampfmusik'));
+  log('Kampfmusik nach den Breitseiten.');
+}
+{
+  // Einfacher Autopilot nur für den Test: per Tastatur auf den Anleger von Port Royal zu.
+  const dock = await page.evaluate(() => { const p = window.piraten.session.ports.find((one) => one.id === 'port_royal'); return { x: p.dock.x, y: p.dock.y }; });
+  const me = () => page.evaluate(() => { const s = window.piraten.session; const m = s.sampleShips().find((x) => x.id === s.selfId); return m ? { x: m.x, y: m.y, h: m.h } : null; });
+  let held = null;
+  const hold = async (key) => { if (held === key) return; if (held) await page.keyboard.up(held); if (key) await page.keyboard.down(key); held = key; };
+  const t0 = Date.now();
+  while ((await count('hafen_einfahrt')) === 0 && Date.now() - t0 < 70000) {
+    const m = await me();
+    if (m) {
+      let diff = Math.atan2(dock.y - m.y, dock.x - m.x) - m.h; while (diff > Math.PI) diff -= 2 * Math.PI; while (diff < -Math.PI) diff += 2 * Math.PI;
+      await hold(Math.abs(diff) < 0.08 ? null : diff > 0 ? 'ArrowRight' : 'ArrowLeft');
+    }
+    await sleep(80);
+  }
+  await hold(null);
+  if ((await count('hafen_einfahrt')) === 0) fail('Beim Einlaufen ins Becken erklingt keine Hafeneinfahrt');
+}
+await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown');
+await sleep(1500);
+log('Hafeneinfahrt gehört:', await count('hafen_einfahrt'), 'mal');
+if ((await count('hafen_einfahrt')) !== 1) fail('Die Hafeneinfahrt erklingt mehr als einmal');
+
+// Der Ton beim Zuklappen lässt sich im Menü aussuchen und wird gemerkt.
+const closeSound = () => page.evaluate(() => window.piraten.sound.prefs.close);
+if ((await closeSound()) !== 'tock') fail(`Die Vorgabe für den Ton beim Zuklappen ist ${await closeSound()}`);
+await page.click('#menu-button'); await page.waitForSelector('#settings:not([hidden])');
+const choices = await page.$$eval('input[name="close-sound"]', (nodes) => nodes.length);
+if (choices !== 6) fail(`Im Menü stehen ${choices} Töne zum Zuklappen statt 6`);
+await page.click('.set-choice label:has-text("Kurzes Klack")'); await sleep(300);
+await page.click('#settings-close'); await sleep(200);
+if ((await closeSound()) !== 'klack') fail('Die Wahl des Tons beim Zuklappen kommt nicht an');
+if ((await page.evaluate(() => JSON.parse(window.localStorage.getItem('piraten.ton')).close)) !== 'klack') fail('Die Wahl des Tons wird nicht gemerkt');
+log('Ton beim Zuklappen:', await closeSound());
 await page.screenshot({ path: `${OUT}/ton.png` });
 log('Fehler:', errors.length, [...new Set(errors)].slice(0, 5));
 if (errors.length) process.exitCode = 1;

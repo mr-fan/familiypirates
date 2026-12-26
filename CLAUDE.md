@@ -45,7 +45,7 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 
 ## Karte und Grafik
 
-- Die Karte zeigt die echte Karibik am Anfang des 18. Jahrhunderts mit echten Insel- und Hafennamen, keine Fantasienamen. Der Ausschnitt reicht von Yucatán bis Barbados (124 × 72 Blöcke, `region` in `data/world.json`).
+- Die Karte zeigt die echte Karibik am Anfang des 18. Jahrhunderts mit echten Insel- und Hafennamen, keine Fantasienamen. Der Ausschnitt reicht von Yucatán bis Barbados (124 × 72 Blöcke, `region` in `data/world.json`) und hat fünfzehn Häfen. Neue Häfen ans Ende von `data/ports.json` hängen.
 - Geschichtliche Angaben (Nation, Gründungsjahr, Ereignisse) in `data/ports.json` müssen stimmen. Nur schreiben, was sicher belegt ist, lieber einen Satz weniger.
 - Grafiken: Kenney Pirate Pack (CC0) in `client/public/assets/kenney_pirate_pack/`. Keine Grafiken, Figuren oder Texte aus Sid Meier's Pirates! oder anderen Spielen.
 - Die Karte ist ein Raster aus 64-Pixel-Kacheln. In `data/world.json` steht ein Zeichen in `rows` für einen Block aus `blockTiles` × `blockTiles` Kacheln (mindestens 2), weil die Küstenkacheln nur für mindestens zwei Kacheln breites Land passen.
@@ -146,17 +146,30 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 - Seekarte und Preisbuch: `client/src/chartPanel.ts` (ein HTML-Canvas, das Land wird einmal gemalt). Logbuch: `client/src/logPanel.ts`, Tafel der Prüfung: `client/src/examCard.ts`.
 - Jede Meldung an den Spieler (`toast`) und jedes Szenenbild landet im Logbuch. Neue Wege, dem Spieler etwas mitzuteilen, müssen dort auch ankommen.
 
+## Oberfläche und Signale
+
+- Bilder für die Oberfläche (vom Projektinhaber) liegen in `client/public/assets/oberflaeche/`: vier Symbole, `rahmen_anker.webp` (kleine Seekarte), `rahmen_pergament.webp` (Fenster mit Text, innen mit Pergamentfarbe gefüllt), `rahmen_holz.webp` (Bilder von Hafen, Bucht und Ereignissen) und `banner.webp` (Hinweise unten in der Mitte).
+- Neue Rahmen kommen meist auf Magenta oder als JPG. Freistellen, zuschneiden und Dicke messen macht `tools/rahmen_freistellen.py`. Ein Rahmen taugt nur, wenn er diese Regeln einhält: Schmuck nur in den Ecken, Seiten gerade und gleich dick, sonst lassen sie sich nicht dehnen.
+- Aufteilung des Bildes auf See: links unten die Signale, rechts unten die Symbolleiste, oben links die Kapitäne, oben rechts die Seekarte. Kein weiterer fester Text am Rand. Der Status steht im Buch (`statusRows` in `helpText.ts`, gezeigt von `logPanel.ts`).
+- Rahmen und Banner sind in `style.css` mit `border-image` eingebaut: Ecken und Enden behalten ihre Form, nur die Mitte dehnt sich. Neue Verzierungen genauso einbauen, nicht als festes Bild über den Inhalt legen. Bilder mit einem Schmuckstück in der Mitte einer Kante (Medaillon) taugen nur für feste Seitenverhältnisse.
+- Die Symbolleiste (`#toolbar` in `index.html`) hat vier Knöpfe ohne Text. Sichtbar schaltet sie `main.ts`, nicht mehr jedes Fenster seinen eigenen Knopf. Rangliste (`rankPanel.ts`) und Logbuch mit Status (`logPanel.ts`) bleiben zwei Fenster mit denselben drei Reitern (`.journal-tabs`), `showJournal` in `main.ts` wechselt.
+- Fenster liegen über der Symbolleiste. Zu gehen sie mit dem Kreuz oder mit Esc.
+- Signale: `SIGNALS` und `SIGNAL_TEXT` in `shared/protocol.ts`. Die Rufe stehen fest, freier Text kommt nie dazu (Kinder, kein Chat). `game.signal` bremst auf einen Ruf alle zwei Sekunden, `net.ts` schickt ihn an alle. Der Client merkt sich die letzten in `session.signals` für Sprechblase und Seekarten.
+
 ## Ton
 
-- Alles dazu steht in `client/src/sound.ts`. Welches Geräusch aus welchen Dateien besteht, steht dort in der Tabelle `EFFECTS`. Welche Musik zu welchem Anlass passt, rechnet `client/src/musicChoice.ts`.
+- Alles dazu steht in `client/src/sound.ts`. Welches Geräusch aus welchen Dateien besteht, steht dort in der Tabelle `EFFECTS`. Die Endlosschleifen für die Orte an Land stehen in `AMBIENCES`: `setAmbience` blendet weich über, es läuft immer nur ein Ort, und sie werden erst beim ersten Betreten geladen. Welche Musik zu welchem Anlass passt, rechnet `client/src/musicChoice.ts`.
 - Die Musik darf nicht ins Repository: Die Lizenz von AlkaKrab verbietet die Weitergabe der Dateien und verlangt für quelloffene Spiele seine Erlaubnis. Sie liegt im Ordner `musik/` (von Git ausgelassen), der Server liefert sie unter `/musik/` aus und meldet den Clients nur Stücke, die wirklich da sind. Nie Musikdateien einchecken, auch nicht in Tests.
-- Die Geräusche (Kenney, CC0) liegen in `client/public/assets/ton/kenney/`. Nur Dateien ablegen, die benutzt werden.
+- Die Geräusche des Spiels (vom Projektinhaber, erzeugt mit elevenlabs.io) liegen in `client/public/assets/sounds/`, Klicks und Treffer von Kenney (CC0) in `client/public/assets/ton/kenney/`. Nur Dateien ablegen, die benutzt werden. Bei mehreren Varianten wird jedes Mal ausgelost.
+- Ein Geräusch mit `duck: true` ist ein gemeinsames Ereignis: Solange es klingt, tritt die Musik zurück. Wer es hört, entscheidet der Aufrufer: `play` für alle gleich laut, `playAt` je nach Entfernung.
+- Welches Schiff sinkt, erkennt der Client am Schiffsbild (`ShipInfo.model`): Der Server schickt den Untergang (`fx`) vor der neuen Schiffsliste. Diese Reihenfolge in `net.ts` nicht umdrehen.
+- Der Abspann steht im Menü (`CREDITS` in `menuPanel.ts`) und in der README unter „Grafik, Ton und Lizenzen“. Neue Quellen an beiden Stellen nennen. Der Ton beim Zuklappen steht zur Wahl (`CLOSE_SOUNDS` in `sound.ts`, Auswahl im Menü unter Ton).
 - Ton ist immer freiwillig: Fehlt die Musik oder kann der Browser keinen Ton, läuft das Spiel ohne. Ton beginnt erst nach einem Klick des Spielers (Anmeldung), sonst sperren ihn die Browser.
 - Phasers eigener Ton bleibt abgeschaltet (`noAudio`). In einer Phaser-Szene heißt das Feld deshalb `sounds`, weil `sound` schon vergeben ist.
 
 ## Hafenansicht und Szenenbilder
 
-- Die Bilder liegen in `client/public/assets/szenen/`: `titel.jpg`, `stadt_<view>.jpg` je Stadtbild, dazu `hafen.jpg`, `taverne.jpg`, `gouverneur.jpg`, `piratenkoenig.jpg` (Empfang im Piratennest) und `bucht.jpg` (Fenster der eigenen Bucht). Für Ereignisse: `schatzsuche.jpg`, `verwandte_frau.jpg`, `verwandter_mann.jpg`, `schatzflotte.jpg`, `piratenangriff.jpg` und hochkant `blackbeard.jpg` und `kaperbrief_<nation>.jpg` (`client/src/scenePanel.ts`). Eigene Symbole des Projektinhabers liegen in `client/public/assets/symbole/` (`schatzkarte.webp` für den Knopf der Schatzkarte, `einstellungen.webp` für das spätere Einstellungsmenü). Die erlaubten Werte für `view` stehen als `PORT_VIEWS` in `shared/protocol.ts`.
+- Die Bilder liegen in `client/public/assets/szenen/`: `titel.jpg`, `stadt_<view>.jpg` je Stadtbild, dazu `hafen.jpg`, `taverne.jpg`, `gouverneur.jpg`, `piratenkoenig.jpg` (Empfang im Piratennest) und `bucht.jpg` (Fenster der eigenen Bucht). Für Ereignisse: `schatzsuche.jpg`, `verwandte_frau.jpg`, `verwandter_mann.jpg`, `schatzflotte.jpg`, `piratenangriff.jpg` und hochkant `blackbeard.jpg` und `kaperbrief_<nation>.jpg` (`client/src/scenePanel.ts`). Ältere Symbole des Projektinhabers liegen in `client/public/assets/symbole/`, die der Symbolleiste in `client/public/assets/oberflaeche/`. Die erlaubten Werte für `view` stehen als `PORT_VIEWS` in `shared/protocol.ts`.
 - `client/src/portPanel.ts` zeigt die Hafenansicht, `client/src/bayPanel.ts` die eigene Bucht, `client/src/mapPanel.ts` die Schatzkarte, `client/src/rankPanel.ts` die Rangliste und den Warnstreifen zum bösen Piraten, alle als HTML über dem Spiel. Gemeinsame Helfer stehen in `client/src/ui.ts`. Neue Bereiche bekommen dort einen Raum und in `index.html` eine Tafel. Bestehende Formulare (z. B. der Handelsposten) werden weiterverwendet.
 - Wunsch des Projektinhabers: Die Szenenbilder bleiben frei. Keine Tafel ist von allein offen. Jede klappt erst nach einem Klick auf ihr Schild im Bild auf (`spotButton` in `ui.ts`) und hat ein Kreuz zum Zuklappen. Die Schilder sitzen in Prozent der Bildgröße auf der passenden Stelle: `TOWN_SPOTS` und `ROOM_SPOTS` in `portPanel.ts`, `SPOTS` in `bayPanel.ts`. Kommt ein neues Bild, die Stellen neu setzen.
 

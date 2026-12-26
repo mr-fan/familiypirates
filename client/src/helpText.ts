@@ -52,6 +52,36 @@ export function bestPrices(ports: PortInfo[], visited: string[], goodId: string)
 }
 
 /** "gerade eben", "vor 1 Minute", "vor 12 Minuten", "vor 2 Stunden" */
+/** Wie die Segel stehen, in Worten. */
+const SAIL_TEXT = ['eingeholt', 'halb gesetzt', 'voll gesetzt'];
+/** Nur für die Anzeige: Pixel pro Sekunde je Knoten. */
+const PIXELS_PER_KNOT = 24;
+
+/** Die Zeilen der Statusanzeige: links was, rechts wie viel. */
+export function statusRows(
+  you: { gold: number; cargo: Record<string, number>; capacity: number; crew: number; maxCrew: number; wanted: boolean },
+  own: { hp: number; s: number; v: number } | undefined,
+  maxHp: number,
+): [string, string][] {
+  const used = Object.values(you.cargo).reduce((sum, n) => sum + n, 0);
+  const rows: [string, string][] = [
+    ['Gold', String(you.gold)],
+    ['Laderaum', `${used} von ${you.capacity}`],
+    ['Crew', `${you.crew} von ${you.maxCrew}`],
+  ];
+  if (own) {
+    rows.push(
+      ['Rumpf', `${own.hp} von ${Math.max(maxHp, own.hp)}`],
+      ['Segel', SAIL_TEXT[own.s] ?? ''],
+      ['Fahrt', `${Math.round(own.v / PIXELS_PER_KNOT)} Knoten`],
+    );
+  } else {
+    rows.push(['Schiff', 'gesunken, kommt gleich wieder']);
+  }
+  if (you.wanted) rows.push(['Gesucht', 'ja, die Patrouillen jagen dich']);
+  return rows;
+}
+
 export function agoText(ms: number): string {
   const minutes = Math.floor(ms / 60_000);
   if (minutes < 1) return 'gerade eben';

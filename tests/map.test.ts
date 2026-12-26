@@ -28,7 +28,7 @@ describe('Die ganze Karibik', () => {
   const home = game.ports.find((port) => port.id === 'port_royal');
   if (!home) throw new Error('Port Royal fehlt');
 
-  it('reicht von Yucatán bis Barbados und hat zwölf Häfen aller vier Nationen', () => {
+  it('reicht von Yucatán bis Barbados und hat fünfzehn Häfen aller vier Nationen', () => {
     expect([game.world.width, game.world.height]).toEqual([248, 144]);
     expect(game.world.region).toEqual({ west: -89, north: 27, degreesPerBlock: 0.25 });
     expect(game.ports.map((port) => port.id)).toEqual([
@@ -44,6 +44,9 @@ describe('Die ganze Karibik', () => {
       'willemstad',
       'fort_royal',
       'bridgetown',
+      'trujillo',
+      'oranjestad',
+      'cumana',
     ]);
     expect(game.ports.find((port) => port.id === 'willemstad')).toMatchObject({ nation: 'Holland', flag: 'holland', view: 'holland', governor: true, letters: true });
     // Jeder Hafen liegt dort, wo er auf der Erde liegt: höchstens anderthalb Grad daneben.
@@ -60,6 +63,9 @@ describe('Die ganze Karibik', () => {
       willemstad: [-68.93, 12.11],
       fort_royal: [-61.07, 14.6],
       bridgetown: [-59.62, 13.1],
+      trujillo: [-86.0, 15.9],
+      oranjestad: [-62.98, 17.48],
+      cumana: [-64.2, 10.45],
     };
     for (const port of game.ports) {
       const lon = -89 + port.dock.x / 64 / 8;
@@ -454,5 +460,33 @@ describe('Preisbuch und Kapitänsprüfung', () => {
     const real = new Game(realConfig(), seededRandom(3)).examInfo;
     expect(real?.bonus).toBeGreaterThan(0);
     for (const reward of Object.values(real?.rewards ?? {})) expect(reward).toBeGreaterThan(0);
+  });
+});
+
+describe('Signale an die anderen', () => {
+  it('nimmt nur die vier festen Rufe an', () => {
+    for (const kind of ['ahoy', 'help', 'come', 'thanks']) expect(parseClientMsg(JSON.stringify({ type: 'signal', kind }))).toEqual({ type: 'signal', kind });
+    for (const bad of ['', 'Hilfe!', 'fluch', 7, null]) expect(parseClientMsg(JSON.stringify({ type: 'signal', kind: bad }))).toBeNull();
+    // Freier Text hat in der Nachricht keinen Platz.
+    expect(parseClientMsg(JSON.stringify({ type: 'signal', kind: 'help', text: 'irgendwas' }))).toEqual({ type: 'signal', kind: 'help' });
+  });
+
+  it('meldet allen, wer ruft und wo, und lässt niemanden die anderen zuschütten', () => {
+    const game = new Game(testConfig(), seededRandom(3));
+    const anna = join(game, 'Anna', 300, 1050);
+    game.drainEvents();
+    expect(game.signal(anna.id, 'help')).toBe(true);
+    expect(game.drainEvents()).toEqual([{ type: 'signal', from: anna.id, name: 'Anna', look: anna.look, kind: 'help', x: 300, y: 1050 }]);
+    // Gleich noch einmal: wird überhört.
+    expect(game.signal(anna.id, 'come')).toBe(false);
+    run(game, 1);
+    expect(game.signal(anna.id, 'come')).toBe(false);
+    run(game, 1.1);
+    expect(game.signal(anna.id, 'thanks')).toBe(true);
+    // Wer nicht an Bord ist, ruft nicht.
+    game.leave(anna.id);
+    run(game, 3);
+    expect(game.signal(anna.id, 'ahoy')).toBe(false);
+    expect(game.signal(999, 'ahoy')).toBe(false);
   });
 });

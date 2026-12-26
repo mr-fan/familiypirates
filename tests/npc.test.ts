@@ -86,10 +86,10 @@ describe('Computerschiffe auf der echten Karte', () => {
     const kinds = game.npcs.list.map((n) => n.kind);
     expect(kinds.filter((k) => k === 'merchant')).toHaveLength(12);
     expect(kinds.filter((k) => k === 'pirate')).toHaveLength(8);
-    // Eine Patrouille je Hafen, benannt nach der Nation: sechs spanische Häfen, drei englische, zwei französische, ein holländischer.
+    // Eine Patrouille je Hafen, benannt nach der Nation: acht spanische Häfen, drei englische, zwei französische, zwei holländische.
     const patrols = game.npcs.list.filter((n) => n.kind === 'patrol').map((n) => n.name);
     expect(patrols).toHaveLength(game.ports.length);
-    expect(['England', 'Frankreich', 'Holland', 'Spanien'].map((nation) => patrols.filter((name) => name === `Patrouille ${nation}`).length)).toEqual([3, 2, 1, 6]);
+    expect(['England', 'Frankreich', 'Holland', 'Spanien'].map((nation) => patrols.filter((name) => name === `Patrouille ${nation}`).length)).toEqual([3, 2, 2, 8]);
     // Alle sind unterwegs gewesen, Handelsschiffe haben Häfen erreicht.
     for (const npc of game.npcs.list) expect(moved.get(npc.id) ?? 0, npc.name).toBeGreaterThan(5000);
     expect(arrivals).toBeGreaterThan(20);
