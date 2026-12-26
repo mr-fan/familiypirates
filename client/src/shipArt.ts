@@ -60,6 +60,11 @@ export function colorOf(info: ShipInfo): Color {
   return NPC_COLORS[info.kind];
 }
 
+/** Farbe eines Kapitäns als Zahl (0xRRGGBB), z. B. für Rahmen im Stammbaum. */
+export function playerColor(look: number): number {
+  return (PLAYER_COLORS[look % PLAYER_COLORS.length] ?? (PLAYER_COLORS[0] as Color)).color;
+}
+
 /** Name der Farbe für Flaggen und Kartenpunkte aus dem Symbol-Atlas. */
 export function playerColorName(look: number): string {
   return (PLAYER_COLORS[look % PLAYER_COLORS.length] ?? (PLAYER_COLORS[0] as Color)).name;

@@ -102,6 +102,19 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 - Die laufende Suche steht im Spielstand (`quests.exportState`). Gesuchte Ware und Schatzflotte nicht.
 - Zum Ausprobieren mit kurzen Wartezeiten: `data/` kopieren, in der Kopie `events.json` ändern und mit `DATA_DIR=/pfad npm start` starten.
 
+## Die Familie
+
+- Welche Verwandten es gibt und was sie bewirken, steht in `data/events.json` unter `hunt.relatives` (Arten: `RELATIVE_BONUSES` in `shared/protocol.ts`). Jeder Kapitän hat dieselben zu finden, `player.family` sind die Kennungen der gefundenen.
+- Wer am Ort eines Hilferufs wartet, entscheidet sich erst beim Graben (`chooseRelative` in `quests.ts`): zuerst jemand, der dem ankommenden Kapitän fehlt, dann einem Helfer, dann irgendeinem Kapitän. Das Los dafür (`hunt.roll`) fällt schon beim Start der Suche, damit beim Graben kein Zufall gezogen wird.
+- Wie oft eine Karte ein Hilferuf ist, steht in `hunt.familyChances`: der erste Wert bei einem fehlenden Verwandten, der zweite bei zweien und so weiter. Die Karte ist für alle gemeinsam, deshalb zählt der Kapitän, dem unter den Spielenden am meisten fehlt (`familyChance` in `quests.ts`).
+- Die Vorteile rechnet `economy.familyBonus`. Neue Arten brauchen dort ihre Stelle, einen Satz in `game.benefitText` und einen Test in `tests/economy.test.ts`.
+- Das Fest (`celebrate` in `game.ts`) gibt es je Kapitän einmal (`player.feasted`). Geprüft wird einmal in der Sekunde in `lookAround`, deshalb bekommt es auch, wer erst später wieder einsteigt.
+- Der Stammbaum: `client/src/familyTree.ts`, gezeigt von `logPanel.ts` als Reiter „Familie“. Die Familien der anderen kommen mit der Rangliste (`RankEntry.family`). Bilder in `client/public/assets/familie/<Kennung>.webp`, `leer.webp` für Fehlende.
+- Kennungen von Verwandten nie umbenennen: Sie stehen in den Spielständen und sind die Namen der Bilder.
+- Jeder Verwandte hat ein Fundbild `szenen/gefunden_<Kennung>.jpg`, das in `SCENE_PICTURES` stehen muss. Fehlt es dort, nimmt der Server `verwandte_frau` oder `verwandter_mann`.
+- Kapitän oder Kapitänin: `player.female`, gesetzt über die Nachricht `captain` (Menü, Abschnitt „Dein Kapitän“). Das gehört zum Kapitän und steht im Spielstand, anders als die übrigen Einstellungen des ersten Reiters. Davon hängt das Festbild ab (`piratenfest_frau` oder `piratenfest_mann`).
+- Die Verbindungen im Stammbaum sind `oberflaeche/seil.webp` und `seil_hoch.webp` (dasselbe Seil, gedreht).
+
 ## Ansehen, Kaperbriefe und der böse Pirat (Etappe 6)
 
 - Ansehen und Kaperbriefe stehen in `server/src/diplomacy.ts`, die Werte in `data/nations.json`. Jedes Ansehen ändert sich nur über `diplomacy.change`: Dort werden Meldungen verschickt und Kaperbriefe eingezogen.
@@ -152,7 +165,7 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 - Neue Rahmen kommen meist auf Magenta oder als JPG. Freistellen, zuschneiden und Dicke messen macht `tools/rahmen_freistellen.py`. Ein Rahmen taugt nur, wenn er diese Regeln einhält: Schmuck nur in den Ecken, Seiten gerade und gleich dick, sonst lassen sie sich nicht dehnen.
 - Aufteilung des Bildes auf See: links unten die Signale, rechts unten die Symbolleiste, oben links die Kapitäne, oben rechts die Seekarte. Kein weiterer fester Text am Rand. Der Status steht im Buch (`statusRows` in `helpText.ts`, gezeigt von `logPanel.ts`).
 - Rahmen und Banner sind in `style.css` mit `border-image` eingebaut: Ecken und Enden behalten ihre Form, nur die Mitte dehnt sich. Neue Verzierungen genauso einbauen, nicht als festes Bild über den Inhalt legen. Bilder mit einem Schmuckstück in der Mitte einer Kante (Medaillon) taugen nur für feste Seitenverhältnisse.
-- Die Symbolleiste (`#toolbar` in `index.html`) hat vier Knöpfe ohne Text. Sichtbar schaltet sie `main.ts`, nicht mehr jedes Fenster seinen eigenen Knopf. Rangliste (`rankPanel.ts`) und Logbuch mit Status (`logPanel.ts`) bleiben zwei Fenster mit denselben drei Reitern (`.journal-tabs`), `showJournal` in `main.ts` wechselt.
+- Die Symbolleiste (`#toolbar` in `index.html`) hat vier Knöpfe ohne Text. Sichtbar schaltet sie `main.ts`, nicht mehr jedes Fenster seinen eigenen Knopf. Rangliste (`rankPanel.ts`) und Logbuch mit Status (`logPanel.ts`) bleiben zwei Fenster mit denselben vier Reitern (`.journal-tabs`), `showJournal` in `main.ts` wechselt.
 - Fenster liegen über der Symbolleiste. Zu gehen sie mit dem Kreuz oder mit Esc.
 - Signale: `SIGNALS` und `SIGNAL_TEXT` in `shared/protocol.ts`. Die Rufe stehen fest, freier Text kommt nie dazu (Kinder, kein Chat). `game.signal` bremst auf einen Ruf alle zwei Sekunden, `net.ts` schickt ihn an alle. Der Client merkt sich die letzten in `session.signals` für Sprechblase und Seekarten.
 
@@ -169,7 +182,7 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 
 ## Hafenansicht und Szenenbilder
 
-- Die Bilder liegen in `client/public/assets/szenen/`: `titel.jpg`, `stadt_<view>.jpg` je Stadtbild, dazu `hafen.jpg`, `taverne.jpg`, `gouverneur.jpg`, `piratenkoenig.jpg` (Empfang im Piratennest) und `bucht.jpg` (Fenster der eigenen Bucht). Für Ereignisse: `schatzsuche.jpg`, `verwandte_frau.jpg`, `verwandter_mann.jpg`, `schatzflotte.jpg`, `piratenangriff.jpg` und hochkant `blackbeard.jpg` und `kaperbrief_<nation>.jpg` (`client/src/scenePanel.ts`). Ältere Symbole des Projektinhabers liegen in `client/public/assets/symbole/`, die der Symbolleiste in `client/public/assets/oberflaeche/`. Die erlaubten Werte für `view` stehen als `PORT_VIEWS` in `shared/protocol.ts`.
+- Die Bilder liegen in `client/public/assets/szenen/`: `titel.jpg`, `stadt_<view>.jpg` je Stadtbild, dazu `hafen.jpg`, `taverne.jpg`, `gouverneur.jpg`, `piratenkoenig.jpg` (Empfang im Piratennest) und `bucht.jpg` (Fenster der eigenen Bucht). Für Ereignisse: `schatzsuche.jpg`, `gefunden_<Verwandter>.jpg`, `piratenfest_frau.jpg`, `piratenfest_mann.jpg`, `verwandte_frau.jpg`, `verwandter_mann.jpg`, `schatzflotte.jpg`, `piratenangriff.jpg` und hochkant `blackbeard.jpg` und `kaperbrief_<nation>.jpg` (`client/src/scenePanel.ts`). Ältere Symbole des Projektinhabers liegen in `client/public/assets/symbole/`, die der Symbolleiste in `client/public/assets/oberflaeche/`. Die erlaubten Werte für `view` stehen als `PORT_VIEWS` in `shared/protocol.ts`.
 - `client/src/portPanel.ts` zeigt die Hafenansicht, `client/src/bayPanel.ts` die eigene Bucht, `client/src/mapPanel.ts` die Schatzkarte, `client/src/rankPanel.ts` die Rangliste und den Warnstreifen zum bösen Piraten, alle als HTML über dem Spiel. Gemeinsame Helfer stehen in `client/src/ui.ts`. Neue Bereiche bekommen dort einen Raum und in `index.html` eine Tafel. Bestehende Formulare (z. B. der Handelsposten) werden weiterverwendet.
 - Wunsch des Projektinhabers: Die Szenenbilder bleiben frei. Keine Tafel ist von allein offen. Jede klappt erst nach einem Klick auf ihr Schild im Bild auf (`spotButton` in `ui.ts`) und hat ein Kreuz zum Zuklappen. Die Schilder sitzen in Prozent der Bildgröße auf der passenden Stelle: `TOWN_SPOTS` und `ROOM_SPOTS` in `portPanel.ts`, `SPOTS` in `bayPanel.ts`. Kommt ein neues Bild, die Stellen neu setzen.
 

@@ -14,14 +14,14 @@
     "holderAwaySeconds": 300,
     "treasureGold": [300, 500],
     "familyGold": [150, 250],
-    "familyChance": 0.35,
+    "familyChances": [0.35, 0.35, 0.5, 0.6, 0.7, 0.8],
     "relatives": [
-      { "name": "Tante", "female": true },
-      { "name": "Onkel", "female": false },
-      { "name": "Großmutter", "female": true },
-      { "name": "Großvater", "female": false },
-      { "name": "Schwester", "female": true },
-      { "name": "Bruder", "female": false }
+      { "id": "grossvater", "name": "Großvater", "female": false, "role": "der Schiffszimmermann", "bonus": "repair", "value": 2 },
+      { "id": "grossmutter", "name": "Großmutter", "female": true, "role": "die Händlerin", "bonus": "storage", "value": 10 },
+      { "id": "onkel", "name": "Onkel", "female": false, "role": "der Wirt", "bonus": "crew", "value": 2 },
+      { "id": "tante", "name": "Tante", "female": true, "role": "die Bäuerin", "bonus": "produce", "value": 300, "good": "zucker" },
+      { "id": "schwester", "name": "Schwester", "female": true, "role": "die Segelmacherin", "bonus": "speed", "value": 5 },
+      { "id": "bruder", "name": "Bruder", "female": false, "role": "der Kanonier", "bonus": "reload", "value": 10 }
     ]
   },
   "fleet": {

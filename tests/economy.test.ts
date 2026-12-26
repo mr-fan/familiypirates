@@ -343,6 +343,77 @@ describe('Eigene Bucht', () => {
     expect(anna.hp).toBeCloseTo(80);
   });
 
+  it('lässt die gerettete Familie in der Bucht helfen', () => {
+    // Für diesen Test hat die Familie von jeder Sorte einen.
+    const all: Config['events']['hunt']['relatives'] = [
+      { id: 'onkel', name: 'Onkel', female: false, role: 'der Wirt', bonus: 'crew', value: 2, good: '' },
+      { id: 'tante', name: 'Tante', female: true, role: 'die Bäuerin', bonus: 'produce', value: 60, good: 'holz' },
+      { id: 'grossvater', name: 'Großvater', female: false, role: 'der Schiffszimmermann', bonus: 'repair', value: 2, good: '' },
+      { id: 'grossmutter', name: 'Großmutter', female: true, role: 'die Händlerin', bonus: 'storage', value: 10, good: '' },
+      { id: 'bruder', name: 'Bruder', female: false, role: 'der Kanonier', bonus: 'reload', value: 10, good: '' },
+      { id: 'schwester', name: 'Schwester', female: true, role: 'die Segelmacherin', bonus: 'speed', value: 5, good: '' },
+    ];
+    let perLevel = 0;
+    const { game, anna } = setup((config) => {
+      config.events.hunt.relatives = all;
+      perLevel = config.game.bay.storagePerLevel;
+    });
+    const relative = (id: string) => all.find((one) => one.id === id)!;
+    expect(game.relativeInfos.map((one) => one.benefit)).toEqual([
+      'Platz für 2 Matrosen mehr',
+      '1 Holz alle Minute ins Lager',
+      'Reparatur in der Bucht doppelt so schnell',
+      '10 Lagerplätze mehr',
+      'Kanonen laden 10 % schneller',
+      'Schiff 5 % schneller',
+    ]);
+    const before = { crew: anna.stats.crew, speed: anna.stats.maxSpeed, reload: game.economy.reloadFactor(anna) };
+
+    // Onkel, Bruder und Schwester wirken sofort.
+    expect(game.addRelative(anna, relative('onkel'))).toBe(true);
+    expect(game.addRelative(anna, relative('onkel'))).toBe(false);
+    expect(anna.stats.crew).toBe(before.crew + 2);
+    game.addRelative(anna, relative('schwester'));
+    expect(anna.stats.maxSpeed).toBeCloseTo(before.speed * 1.05);
+    anna.crew = anna.stats.crew;
+    const full = game.economy.reloadFactor(anna);
+    game.addRelative(anna, relative('bruder'));
+    expect(game.economy.reloadFactor(anna)).toBeCloseTo(full * 0.9);
+
+    // Die Großmutter bringt nur mehr Platz, wenn ein Lagerhaus steht.
+    game.addRelative(anna, relative('grossmutter'));
+    expect(game.economy.storageCapacity(anna)).toBe(0);
+    anna.buildings = { steg: 1, lager: 1 };
+    expect(game.economy.storageCapacity(anna)).toBe(perLevel + 10);
+
+    // Der Großvater repariert am eigenen Steg doppelt so schnell.
+    Object.assign(anna, NORTH_BAY);
+    anna.hp = 40;
+    run(game, 1);
+    expect(anna.hp).toBeCloseTo(50);
+    game.addRelative(anna, relative('grossvater'));
+    run(game, 1);
+    expect(anna.hp).toBeCloseTo(70);
+
+    // Die Tante bringt jede Minute ein Holz ins Lager, solange Platz ist und der Kapitän spielt.
+    game.addRelative(anna, relative('tante'));
+    anna.storage = {};
+    run(game, 59);
+    expect(anna.storage).toEqual({});
+    expect(run(game, 2)).toContainEqual({ type: 'you', playerId: anna.id });
+    expect(anna.storage).toEqual({ holz: 1 });
+    anna.storage = { holz: game.economy.storageCapacity(anna) };
+    run(game, 70);
+    expect(anna.storage.holz).toBe(game.economy.storageCapacity(anna));
+    // Sobald wieder Platz ist, kommt die wartende Ware sofort.
+    anna.storage = { holz: 3 };
+    run(game, 1.2);
+    expect(anna.storage.holz).toBe(4);
+    game.leave(anna.id);
+    run(game, 130);
+    expect(anna.storage.holz).toBe(4);
+  });
+
   it('ist eine sichere Zone', () => {
     const { game, anna, ben } = setup((c) => (c.game.pvp = true));
     Object.assign(anna, NORTH_BAY);

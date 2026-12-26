@@ -2,7 +2,7 @@
 // ausbauen und gemeinsam in die Pirateninsel einzahlen.
 // Wie überall entscheidet der Server. Die Clients schicken nur Wünsche.
 
-import type { BayInfo, BuildOption, Cost, HideoutInfo, HideoutRules, IslandInfo, PortInfo, ShipOffer } from '../../shared/protocol.ts';
+import type { BayInfo, BuildOption, Cost, HideoutInfo, HideoutRules, IslandInfo, PortInfo, RelativeBonus, ShipOffer } from '../../shared/protocol.ts';
 import { BUILDING_IDS, ConfigError, type BuildingId, type Config, type ShipType } from './config.ts';
 import type { Game, Player } from './game.ts';
 
@@ -234,7 +234,7 @@ export class Economy {
   repairRate(player: Player): number {
     if (this.portAt(player)) return this.config.game.combat.repairPerSecond;
     // Der hölzerne Steg repariert einfach, der steinerne Kai doppelt so schnell.
-    if (this.atOwnBay(player)) return this.config.game.bay.repairPerSecond * this.level(player, 'steg');
+    if (this.atOwnBay(player)) return this.config.game.bay.repairPerSecond * this.level(player, 'steg') * (this.familyBonus(player, 'repair') || 1);
     // Im eigenen Versteck wird repariert wie an einem einfachen Steg.
     if (this.hideoutAt(player)?.ownerId === player.id) return this.config.game.bay.repairPerSecond;
     return 0;
@@ -257,7 +257,40 @@ export class Economy {
   }
 
   storageCapacity(player: Player): number {
-    return this.level(player, 'lager') * this.config.game.bay.storagePerLevel;
+    const base = this.level(player, 'lager') * this.config.game.bay.storagePerLevel;
+    // Mehr Platz durch die Familie gibt es nur, wenn überhaupt ein Lagerhaus steht.
+    return base > 0 ? base + this.familyBonus(player, 'storage') : 0;
+  }
+
+  /**
+   * Was die geretteten Verwandten eines Kapitäns zusammen bewirken, für eine Art von Vorteil.
+   * 0 heißt: Niemand aus der Familie hilft dabei.
+   */
+  familyBonus(player: Player, bonus: RelativeBonus): number {
+    let sum = 0;
+    for (const relative of this.config.events.hunt.relatives) {
+      if (relative.bonus === bonus && player.family.includes(relative.id)) sum += relative.value;
+    }
+    return sum;
+  }
+
+  /**
+   * Einmal in der Sekunde: Verwandte, die etwas herstellen, bringen ihre Ware ins Lager der Bucht.
+   * Gearbeitet wird nur, solange der Kapitän spielt. Ist das Lager voll, wartet die Ware.
+   */
+  familyWork(player: Player): void {
+    for (const relative of this.config.events.hunt.relatives) {
+      if (relative.bonus !== 'produce' || !player.family.includes(relative.id)) continue;
+      const waited = Math.min(relative.value, (player.familyWork[relative.id] ?? 0) + 1);
+      player.familyWork[relative.id] = waited;
+      if (waited < relative.value) continue;
+      const used = Object.values(player.storage).reduce((sum, n) => sum + n, 0);
+      if (used >= this.storageCapacity(player)) continue;
+      player.familyWork[relative.id] = 0;
+      player.storage[relative.good] = amountOf(player.storage, relative.good) + 1;
+      this.game.dirty = true;
+      this.game.emit({ type: 'you', playerId: player.id });
+    }
   }
 
   /** Das Schiff des Spielers mit allen Verbesserungen. */
@@ -273,6 +306,9 @@ export class Economy {
       stats.cargoCapacity += def.cargo * levels;
     }
     stats.crew += this.level(player, 'taverne') * this.config.game.bay.crewPerLevel;
+    // Die Familie hilft: mehr Platz für Matrosen und bessere Segel.
+    stats.crew += this.familyBonus(player, 'crew');
+    stats.maxSpeed *= 1 + this.familyBonus(player, 'speed') / 100;
     return stats;
   }
 
@@ -287,7 +323,9 @@ export class Economy {
   reloadFactor(player: Player): number {
     const slowest = this.config.game.crew.slowestReloadFactor;
     const part = Math.min(1, Math.max(0, player.crew / Math.max(1, player.stats.crew)));
-    return slowest - (slowest - 1) * part;
+    // Ein Kanonier in der Familie macht die Mannschaft schneller, aber nie schneller als halbe Ladezeit.
+    const family = Math.max(0.5, 1 - this.familyBonus(player, 'reload') / 100);
+    return (slowest - (slowest - 1) * part) * family;
   }
 
   // -------------------------------------------------------------------------

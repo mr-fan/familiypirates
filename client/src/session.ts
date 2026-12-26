@@ -28,6 +28,7 @@ import {
   type SceneMsg,
   type Sails,
   type ServerMsg,
+  type RelativeInfo,
   type SettingKey,
   type SettingsOptions,
   type SignalKind,
@@ -126,6 +127,8 @@ export class Session {
     reputation: { england: 0, spanien: 0, frankreich: 0, holland: 0 },
     letters: [],
     visited: [],
+    family: [],
+    female: false,
     exam: [],
   };
   /** Kapitänsprüfung: Gold je Aufgabe. bonus -1 heißt: Auf diesem Server gibt es keine Prüfung. */
@@ -201,6 +204,8 @@ export class Session {
   /** Verstecke in der ganzen Karibik und was es kostet, eines zu beanspruchen. */
   hideouts: HideoutInfo[] = [];
   hideoutRules: HideoutRules = { minMainHouse: 99, perLevel: 0, cost: { gold: 0, goods: {} } };
+  /** Die Verwandten, die jeder Kapitän finden kann, in der Reihenfolge des Stammbaums. */
+  relatives: RelativeInfo[] = [];
   baysVersion = 0;
   bayRange = 0;
   hirePrice = 0;
@@ -315,6 +320,11 @@ export class Session {
 
   deleteSlot(id: string): void {
     if (this.phase === 'playing') this.send({ type: 'deleteSlot', id });
+  }
+
+  /** Legt fest, ob der eigene Kapitän eine Frau oder ein Mann ist. */
+  setCaptain(female: boolean): void {
+    if (this.phase === 'playing') this.send({ type: 'captain', female });
   }
 
   /** Ein Signal an alle Kapitäne geben. */
@@ -508,6 +518,7 @@ export class Session {
         this.bays = msg.bays;
         this.hideouts = msg.hideouts;
         this.hideoutRules = msg.hideoutRules;
+        this.relatives = msg.relatives;
         this.baysVersion++;
         this.island = msg.island;
         this.quests = msg.quests;

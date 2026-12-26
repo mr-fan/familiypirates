@@ -22,6 +22,7 @@ import {
   type Nation,
   type PortInfo,
   type RankEntry,
+  type RelativeInfo,
   type Rudder,
   type Sails,
   type ScenePicture,
@@ -34,7 +35,7 @@ import {
   type YouState,
 } from '../../shared/protocol.ts';
 import { Boss, type SavedBoss } from './boss.ts';
-import type { CombatConfig, Config, FameConfig, ShipType } from './config.ts';
+import type { CombatConfig, Config, FameConfig, Relative, ShipType } from './config.ts';
 import { Diplomacy, emptyReputation } from './diplomacy.ts';
 import { Economy, type SavedIsland } from './economy.ts';
 import { Nav } from './nav.ts';
@@ -184,6 +185,14 @@ export interface Player extends Vessel {
   paid: Record<string, number>;
   /** Häfen, in denen der Kapitän schon war (für das Preisbuch). */
   visited: string[];
+  /** Kennungen der geretteten Verwandten. Sie wohnen in der Bucht und bringen dort ihren Vorteil. */
+  family: string[];
+  /** Das Fest zur wieder vereinten Familie ist schon gefeiert. */
+  feasted: boolean;
+  /** true: Der Kapitän ist eine Kapitänin. Der Spieler stellt das im Menü ein. */
+  female: boolean;
+  /** Sekunden, seit ein Verwandter zuletzt etwas ins Lager gebracht hat, je Kennung. Steht nicht im Spielstand. */
+  familyWork: Record<string, number>;
   /** Erledigte Aufgaben der Kapitänsprüfung und der Hafen des letzten Einkaufs. */
   exam: ExamTask[];
   boughtAt: string;
@@ -258,6 +267,9 @@ export interface SavedPlayer {
   /** Nummern der beanspruchten Verstecke. */
   hideouts: number[];
   visited: string[];
+  family?: string[];
+  feasted?: boolean;
+  female?: boolean;
   exam: ExamTask[];
   boughtAt: string;
 }
@@ -494,6 +506,10 @@ export class Game {
       tally: emptyTally(),
       paid: {},
       visited: [],
+      family: [],
+      feasted: false,
+      female: false,
+      familyWork: {},
       exam: [],
       boughtAt: '',
       lastSeen: this.tick,
@@ -754,10 +770,93 @@ export class Game {
       this.emit({ type: 'you', playerId: player.id });
       this.emit({ type: 'toast', playerId: player.id, text: `${port.name} steht jetzt in deinem Preisbuch (Taste M).` });
     }
+    this.economy.familyWork(player);
+    this.celebrate(player);
     if (!this.examInfo || player.exam.length >= EXAM_TASKS.length) return;
     if (!this.inBasin(player) && player.speed > 0) this.passExam(player, 'sea');
     if (this.economy.level(player, 'haupthaus') > 0) this.passExam(player, 'build');
     if (player.deeds.pirates > 0) this.passExam(player, 'pirate');
+  }
+
+  /** Welche Verwandten dieser Kapitän noch nicht gefunden hat. */
+  missingRelatives(player: Player): Relative[] {
+    return this.config.events.hunt.relatives.filter((one) => !player.family.includes(one.id));
+  }
+
+  /** Die Verwandten für den Stammbaum, mit dem Vorteil als fertigem Satzteil. */
+  get relativeInfos(): RelativeInfo[] {
+    return this.config.events.hunt.relatives.map((one) => ({
+      id: one.id,
+      name: one.name,
+      female: one.female,
+      role: one.role,
+      benefit: this.benefitText(one),
+    }));
+  }
+
+  /** Was ein Verwandter bewirkt, in Worten. */
+  benefitText(relative: Relative): string {
+    const value = relative.value;
+    switch (relative.bonus) {
+      case 'crew':
+        return `Platz für ${value} Matrosen mehr`;
+      case 'produce': {
+        const minutes = Math.round(value / 60);
+        const good = this.config.goods[relative.good]?.name ?? relative.good;
+        return `1 ${good} alle ${minutes === 1 ? 'Minute' : `${minutes} Minuten`} ins Lager`;
+      }
+      case 'repair':
+        return value === 2 ? 'Reparatur in der Bucht doppelt so schnell' : `Reparatur in der Bucht ${value}-mal so schnell`;
+      case 'storage':
+        return `${value} Lagerplätze mehr`;
+      case 'reload':
+        return `Kanonen laden ${value} % schneller`;
+      default:
+        return `Schiff ${value} % schneller`;
+    }
+  }
+
+  /**
+   * Ein Verwandter ist gerettet und zieht in die Bucht seines Kapitäns.
+   * Gibt false zurück, wenn er schon dort wohnt.
+   */
+  addRelative(player: Player, relative: Relative): boolean {
+    if (player.family.includes(relative.id)) return false;
+    player.family.push(relative.id);
+    this.economy.refresh(player);
+    this.dirty = true;
+    this.emit({ type: 'you', playerId: player.id });
+    return true;
+  }
+
+  /** Der Spieler legt fest, ob sein Kapitän eine Frau oder ein Mann ist. */
+  setCaptain(playerId: number, female: boolean): void {
+    const player = this.players.get(playerId);
+    if (!player || player.female === female) return;
+    player.female = female;
+    this.dirty = true;
+    this.emit({ type: 'you', playerId });
+    // Die anderen sehen es im Stammbaum.
+    this.emit({ type: 'ranking' });
+  }
+
+  /** Sind alle Verwandten gefunden, feiert die Familie ein Fest in der Bucht: einmal je Kapitän. */
+  private celebrate(player: Player): void {
+    const all = this.config.events.hunt.relatives;
+    if (player.feasted || all.length === 0 || this.missingRelatives(player).length > 0) return;
+    player.feasted = true;
+    this.dirty = true;
+    player.protectedFor = Math.max(player.protectedFor, this.combat.protectSeconds);
+    this.emit({
+      type: 'scene',
+      playerId: player.id,
+      picture: player.female ? 'piratenfest_frau' : 'piratenfest_mann',
+      title: 'Die Familie ist wieder vereint!',
+      text: `Alle ${all.length} Verwandten von ${player.name} sind gefunden. Heute Abend gibt es ein großes Fest in der Bucht!`,
+    });
+    for (const other of this.onlinePlayers()) {
+      if (other.id !== player.id) this.emit({ type: 'toast', playerId: other.id, text: `Die Familie von ${player.name} ist wieder vereint. In der Bucht wird gefeiert!` });
+    }
   }
 
   /** Trägt den Hafen, in dem das Schiff liegt, ins Preisbuch ein. Gibt ihn zurück, wenn er neu ist. */
@@ -1012,6 +1111,8 @@ export class Game {
       reputation: { ...player.reputation },
       letters: [...player.letters],
       visited: [...player.visited],
+      family: [...player.family],
+      female: player.female,
       exam: [...player.exam],
     };
   }
@@ -1120,6 +1221,8 @@ export class Game {
         pirates: d.pirates,
         treasures: d.treasures,
         relatives: d.relatives,
+        family: [...p.family],
+        female: p.female,
         galleons: d.galleons,
         boss: d.boss,
       };
@@ -1318,6 +1421,9 @@ export class Game {
         paid: { ...p.paid },
         hideouts: this.economy.hideoutsOf(p).map((hideout) => hideout.id),
         visited: [...p.visited],
+        family: [...p.family],
+        feasted: p.feasted,
+        female: p.female,
         exam: [...p.exam],
         boughtAt: p.boughtAt,
       })),
@@ -1440,6 +1546,11 @@ export class Game {
         tally: emptyTally(),
         paid: {},
         visited: Array.isArray(entry.visited) ? this.ports.map((port) => port.id).filter((id) => (entry.visited as unknown[]).includes(id)) : [],
+        // Nur Verwandte, die es in den Daten noch gibt, jeder höchstens einmal.
+        family: Array.isArray(entry.family) ? this.config.events.hunt.relatives.map((one) => one.id).filter((id) => (entry.family as unknown[]).includes(id)) : [],
+        feasted: entry.feasted === true,
+        female: entry.female === true,
+        familyWork: {},
         exam: Array.isArray(entry.exam) ? EXAM_TASKS.filter((task) => (entry.exam as unknown[]).includes(task)) : [],
         boughtAt: typeof entry.boughtAt === 'string' && this.ports.some((port) => port.id === entry.boughtAt) ? entry.boughtAt : '',
         lastSeen: 0,

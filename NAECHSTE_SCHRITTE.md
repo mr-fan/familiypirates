@@ -33,7 +33,7 @@ Der Projektinhaber hat alle offenen Fragen einzeln beantwortet. Was hier steht, 
 | 3 | Was bringt gutes Ansehen? | Drei Dinge: 10 Prozent bessere Preise in den Häfen der Nation, Hilfe ihrer Patrouillen, und der Gouverneur gibt öfter Hinweise oder Kartenteile. | geplant |
 | 4 | Welche Zeit? | „Anfang des 18. Jahrhunderts" statt „um 1700". | umgesetzt |
 | 5 | Holländischer Hafen, größere Karte? | Die Karte bald erweitern. | umgesetzt auf dem Zweig `claude/karte`: die ganze Karibik mit zwölf Häfen, Willemstad ist holländisch |
-| 6 | Was bringt die gerettete Familie? | Gerettete helfen in der Bucht, dazu eine Übersicht als Stammbaum (Großeltern, Tante, Onkel, Schwester, Bruder). Bilder dafür kommen vom Projektinhaber. | geplant |
+| 6 | Was bringt die gerettete Familie? | Gerettete helfen in der Bucht, dazu eine Übersicht als Stammbaum (Großeltern, Tante, Onkel, Schwester, Bruder). Bilder dafür kommen vom Projektinhaber. | getestet, in `main`, mit den Bildern des Projektinhabers |
 | 7 | Soll ein Überfall mehr kosten? | Nein. Nur Waren aus dem Lager, nie Gold, nie Gebäude. | bleibt so |
 | 8 | Sollen Preise schwanken? | Nein. Feste Preise, dafür mehr Gerüchte: öfter, mehrere zugleich, auch „billig zu haben". | geplant |
 | 9 | 3D-Sequenzen? | Gestrichen. Die Szenenbilder bewegen sich leicht. | langsames Heranfahren umgesetzt, Funkeln und Wolken offen |
@@ -126,4 +126,6 @@ So hat es der Projektinhaber festgelegt:
    - Dazu 22 Geräusche des Projektinhabers (Kanonen, Untergänge, Ereignisse, Fenster, Endlosschleifen an Land), eingebaut ohne Änderung an Regeln oder Netzwerk. Die Lautstärken sind geschätzt und noch nicht abgehört.
    - Offen: Ob Segel und Fahrt auf See fehlen, zeigt der Spieltest. Falls ja, wäre eine kleine Anzeige am Schiff die Lösung, kein Text am Rand.
 4. **Spieltest mit den Kindern** (läuft jetzt, mit dem Stand aus `main`). Dabei sammeln, welche Aufgaben und Ereignisse ihnen fehlen. Offene Punkte aus dem Bau, auf die es sich zu achten lohnt: Lautstärke der neuen Geräusche, ob Segel und Fahrt auf See fehlen, die geschätzten Preise der drei neuen Häfen.
+   - Während des Spieltests gebaut (getestet, in `main`): Stammbaum mit sechs Verwandten je Kapitän, Vorteile in der Bucht, ein Fest je Kapitän. Hilferufe kommen umso öfter, je mehr Verwandte fehlen (80 % bei sechs bis 35 % bei zwei oder einem). Die Vorteile sind Startwerte.
+   - Die Bilder des Projektinhabers sind eingebaut: sechs Porträts und ein leeres, je Verwandtem ein Fundbild am Strand, zwei Festbilder (Kapitänin und Kapitän) und ein Seil für die Verbindungen im Stammbaum. Dazu die Wahl „Kapitän oder Kapitänin“ im Menü.
 5. **Mehr Inhalt:** Vorteile durch gutes Ansehen, Stammbaum der Familie, mehr Gerüchte, und was der Spieltest ergibt.
