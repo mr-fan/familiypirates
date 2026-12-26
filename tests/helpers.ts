@@ -197,6 +197,12 @@ export function testConfig(overrides: Partial<Config['game']> = {}): Config {
         lootCargo: [0, 0],
         escortLootGold: [10, 10],
       },
+      // Auf See ist nichts los, wenn ein Test es nicht einschaltet.
+      sea: {
+        flotsam: { perCaptain: 0, everySeconds: 10, staySeconds: 60, range: 60, gold: [20, 20], goods: [2, 2], richChance: 0 },
+        whirlpool: { everySeconds: 0, staySeconds: 60, range: 200, core: 40, pull: 60, swirl: 100, damage: 10 },
+        kraken: { everySeconds: 0, staySeconds: 25, speed: 80, radius: 55, gripRange: 110, heldSpeed: 10, holdSeconds: 10, damagePerSecond: 4, hits: 4, gold: [100, 100] },
+      },
     },
     diplomacy: {
       nations: {
@@ -241,9 +247,9 @@ export function testConfig(overrides: Partial<Config['game']> = {}): Config {
     },
     settings: {
       levels: {
-        leicht: { name: 'Leicht', text: 'Leichter.', values: { pirates: 0.5, patrols: 0.5, enemyDamage: 0.5, sinkLoss: 0.5, bossHull: 0.75, bossPace: 0.75 } },
-        mittel: { name: 'Mittel', text: 'Wie in den Dateien.', values: { pirates: 1, patrols: 1, enemyDamage: 1, sinkLoss: 1, bossHull: 1, bossPace: 1 } },
-        schwer: { name: 'Schwer', text: 'Schwerer.', values: { pirates: 1.5, patrols: 1.5, enemyDamage: 1.5, sinkLoss: 1.5, bossHull: 1.5, bossPace: 1.25 } },
+        leicht: { name: 'Leicht', text: 'Leichter.', values: { pirates: 0.5, patrols: 0.5, enemyDamage: 0.5, sinkLoss: 0.5, bossHull: 0.75, bossPace: 0.75, hazards: 0.5 } },
+        mittel: { name: 'Mittel', text: 'Wie in den Dateien.', values: { pirates: 1, patrols: 1, enemyDamage: 1, sinkLoss: 1, bossHull: 1, bossPace: 1, hazards: 1 } },
+        schwer: { name: 'Schwer', text: 'Schwerer.', values: { pirates: 1.5, patrols: 1.5, enemyDamage: 1.5, sinkLoss: 1.5, bossHull: 1.5, bossPace: 1.25, hazards: 1.5 } },
       },
       gentle: { damage: 0.5, sinkLoss: 0, leftAlone: false },
       startGold: [100, 300, 1000],

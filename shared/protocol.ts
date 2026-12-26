@@ -3,7 +3,7 @@
 // Browser- noch Node-Funktionen verwenden.
 
 /** Wird erhöht, sobald sich das Nachrichtenformat ändert. */
-export const PROTOCOL_VERSION = 15;
+export const PROTOCOL_VERSION = 16;
 
 export const NAME_MAX_LENGTH = 16;
 /** Längste Nachricht, die der Server von einem Client annimmt (Zeichen). */
@@ -174,6 +174,7 @@ export interface PardonMsg {
  * pirates, patrols: wie viele unterwegs sind. enemyDamage: Schaden durch Gegner.
  * sinkLoss: Verlust beim Versenken. bossHull: wie viel der böse Pirat aushält.
  * bossPace: wie oft er kommt (2 = doppelt so oft).
+ * hazards: wie oft Strudel und Krake kommen (0 = gar nicht).
  */
 export const SETTING_RANGES = {
   pirates: { min: 0, max: 2, step: 0.5 },
@@ -182,6 +183,7 @@ export const SETTING_RANGES = {
   sinkLoss: { min: 0, max: 2, step: 0.25 },
   bossHull: { min: 0.5, max: 2, step: 0.25 },
   bossPace: { min: 0.5, max: 2, step: 0.25 },
+  hazards: { min: 0, max: 2, step: 0.5 },
 } as const;
 export type SettingKey = keyof typeof SETTING_RANGES;
 export const SETTING_KEYS = Object.keys(SETTING_RANGES) as SettingKey[];
@@ -209,6 +211,7 @@ export interface GameSettings {
   sinkLoss: number;
   bossHull: number;
   bossPace: number;
+  hazards: number;
   /** Dürfen Kapitäne sich gegenseitig beschießen? */
   pvp: boolean;
   /** Kommt der böse Pirat überhaupt? */
@@ -681,6 +684,20 @@ export interface PieceInfo {
 /** Wonach die Schatzkarte führt: zu einem Schatz oder zu einem verschollenen Verwandten. */
 export type HuntKind = 'treasure' | 'family';
 
+/** Was auf See passieren kann: Kiste und Fass zum Einsammeln, ein Strudel, die Krake. */
+export type SeaThingKind = 'crate' | 'barrel' | 'whirlpool' | 'kraken';
+
+export interface SeaThing {
+  id: number;
+  kind: SeaThingKind;
+  x: number;
+  y: number;
+  /** Bei Treibgut: Haie kreisen darum, es ist doppelt so viel darin. */
+  rich?: boolean;
+  /** Bei der Krake: die Nummer des Schiffs, das sie festhält. 0 = keines. */
+  holds?: number;
+}
+
 /** Die gemeinsamen Aufgaben: Schatzkarte, gesuchte Ware, Schatzflotte, Gerüchte. */
 export interface QuestsInfo {
   /** Die laufende Suche. null in der Pause zwischen zwei Suchen. */
@@ -830,6 +847,8 @@ export interface WelcomeMsg {
   hideoutRules: HideoutRules;
   /** Die Verwandten, die jeder Kapitän finden kann, in der Reihenfolge des Stammbaums. */
   relatives: RelativeInfo[];
+  /** Was gerade auf See zu sehen ist. */
+  sea: SeaThing[];
   island: IslandInfo | null;
   quests: QuestsInfo;
   diplomacy: DiplomacyInfo;
@@ -892,6 +911,12 @@ export interface RankingMsg {
 }
 
 /** Bei den gemeinsamen Aufgaben hat sich etwas getan. */
+/** Was gerade auf See zu sehen ist, immer vollständig. */
+export interface SeaMsg {
+  type: 'sea';
+  things: SeaThing[];
+}
+
 export interface QuestsMsg {
   type: 'quests';
   quests: QuestsInfo;
@@ -1047,6 +1072,7 @@ export type ServerMsg =
   | BaysMsg
   | IslandMsg
   | QuestsMsg
+  | SeaMsg
   | BossMsg
   | RankingMsg
   | SceneMsg

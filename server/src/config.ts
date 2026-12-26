@@ -312,10 +312,55 @@ export interface FleetConfig {
   escortLootGold: [number, number];
 }
 
+/** Ereignisse auf See: Treibgut, Strudel, Krake. everySeconds zählt je Kapitän, nur in Fahrt auf offener See. */
+export interface SeaConfig {
+  flotsam: {
+    /** So viel treibt höchstens rund um einen Kapitän. 0 schaltet Treibgut ab. */
+    perCaptain: number;
+    everySeconds: number;
+    staySeconds: number;
+    /** So nah muss man heranfahren (Pixel). */
+    range: number;
+    gold: [number, number];
+    goods: [number, number];
+    /** Wie oft Haie darum kreisen (0 bis 1). Dann ist doppelt so viel darin. */
+    richChance: number;
+  };
+  whirlpool: {
+    /** 0 schaltet Strudel ab. */
+    everySeconds: number;
+    staySeconds: number;
+    /** So weit zieht er, und ab hier schleudert er das Schiff hinaus (Pixel). */
+    range: number;
+    core: number;
+    /** Zug nach innen und im Kreis, am stärksten in der Mitte (Pixel pro Sekunde). */
+    pull: number;
+    swirl: number;
+    damage: number;
+  };
+  kraken: {
+    /** 0 schaltet die Krake ab. */
+    everySeconds: number;
+    staySeconds: number;
+    speed: number;
+    /** Wie groß sie ist, für Treffer (Pixel). */
+    radius: number;
+    gripRange: number;
+    /** So schnell kommt ein festgehaltenes Schiff höchstens voran. */
+    heldSpeed: number;
+    holdSeconds: number;
+    damagePerSecond: number;
+    /** So viele Treffer vertreiben sie. */
+    hits: number;
+    gold: [number, number];
+  };
+}
+
 export interface EventsConfig {
   demand: DemandConfig;
   hunt: HuntConfig;
   fleet: FleetConfig;
+  sea: SeaConfig;
 }
 
 /** Eine Nation: ihr Name und mit wem sie im Krieg liegt. */
@@ -956,8 +1001,8 @@ function parseWorld(raw: unknown): WorldData {
 function parseEvents(raw: unknown, ships: Record<string, ShipType>, goods: Record<string, GoodType>): EventsConfig {
   const file = 'events.json';
   const goodIds = Object.keys(goods);
-  if (!isObject(raw) || !isObject(raw.demand) || !isObject(raw.hunt) || !isObject(raw.fleet)) {
-    return fail(file, 'erwartet die Abschnitte "demand", "hunt" und "fleet".');
+  if (!isObject(raw) || !isObject(raw.demand) || !isObject(raw.hunt) || !isObject(raw.fleet) || !isObject(raw.sea)) {
+    return fail(file, 'erwartet die Abschnitte "demand", "hunt", "fleet" und "sea".');
   }
   const d = raw.demand;
   const demandWhere = `${file} ("demand")`;
@@ -1046,7 +1091,48 @@ function parseEvents(raw: unknown, ships: Record<string, ShipType>, goods: Recor
     lootCargo: range(fleetWhere, f, 'lootCargo'),
     escortLootGold: range(fleetWhere, f, 'escortLootGold'),
   };
-  return { demand, hunt, fleet };
+  return { demand, hunt, fleet, sea: parseSea(raw.sea) };
+}
+
+function parseSea(raw: Record<string, unknown>): SeaConfig {
+  const file = 'events.json ("sea")';
+  const { flotsam: f, whirlpool: w, kraken: k } = raw;
+  if (!isObject(f) || !isObject(w) || !isObject(k)) return fail(file, 'erwartet die Abschnitte "flotsam", "whirlpool" und "kraken".');
+  const [fw, ww, kw] = [`${file}, flotsam`, `${file}, whirlpool`, `${file}, kraken`];
+  const sea: SeaConfig = {
+    flotsam: {
+      perCaptain: int(fw, f, 'perCaptain', 0, 20),
+      everySeconds: num(fw, f, 'everySeconds', 1, 86400),
+      staySeconds: num(fw, f, 'staySeconds', 5, 86400),
+      range: num(fw, f, 'range', 20, 300),
+      gold: range(fw, f, 'gold'),
+      goods: range(fw, f, 'goods'),
+      richChance: num(fw, f, 'richChance', 0, 1),
+    },
+    whirlpool: {
+      everySeconds: num(ww, w, 'everySeconds', 0, 86400),
+      staySeconds: num(ww, w, 'staySeconds', 5, 86400),
+      range: num(ww, w, 'range', 80, 600),
+      core: num(ww, w, 'core', 10, 200),
+      pull: num(ww, w, 'pull', 0, 300),
+      swirl: num(ww, w, 'swirl', 0, 300),
+      damage: num(ww, w, 'damage', 0, 1000),
+    },
+    kraken: {
+      everySeconds: num(kw, k, 'everySeconds', 0, 86400),
+      staySeconds: num(kw, k, 'staySeconds', 5, 600),
+      speed: num(kw, k, 'speed', 0, 400),
+      radius: num(kw, k, 'radius', 10, 200),
+      gripRange: num(kw, k, 'gripRange', 20, 400),
+      heldSpeed: num(kw, k, 'heldSpeed', 0, 100),
+      holdSeconds: num(kw, k, 'holdSeconds', 1, 120),
+      damagePerSecond: num(kw, k, 'damagePerSecond', 0, 100),
+      hits: int(kw, k, 'hits', 1, 1000),
+      gold: range(kw, k, 'gold'),
+    },
+  };
+  if (sea.whirlpool.core >= sea.whirlpool.range) return fail(ww, '"core" muss kleiner sein als "range".');
+  return sea;
 }
 
 function parseGoods(raw: unknown): Record<string, GoodType> {

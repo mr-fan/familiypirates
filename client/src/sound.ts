@@ -90,7 +90,8 @@ export type CloseSound = (typeof CLOSE_SOUNDS)[number]['id'];
 
 /** Ab dieser Entfernung (Pixel) hört man ein Geräusch auf See nicht mehr. */
 const HEARING_RANGE = 1500;
-/** So lange dauert der Übergang von einem Musikstück zum nächsten (Millisekunden). */
+/** Musikwechsel: Erst wird das alte Stück ganz leise, dann beginnt das neue (Millisekunden). Nie laufen zwei zugleich. */
+const FADE_OUT_MS = 1000;
 const FADE_MS = 1500;
 /** Nach einem Abbruch der Musik: so lange warten und so oft neu versuchen. */
 const MUSIC_RETRY_MS = 5000;
@@ -133,6 +134,8 @@ export class Sound {
   private readonly nextTrack = new Map<MusicOccasion, number>();
   private occasion: MusicOccasion | null = null;
   private current: HTMLAudioElement | null = null;
+  /** Das Stück, das gerade ausgeblendet wird. Solange es klingt, beginnt kein neues. */
+  private leaving: HTMLAudioElement | null = null;
   private musicFailures = 0;
   private started = false;
   /** Bis zu diesem Zeitpunkt (eigene Uhr) tritt die Musik für ein Ereignis zurück. */
@@ -247,7 +250,10 @@ export class Sound {
     this.save();
     if (this.current) this.current.volume = this.prefs.on ? this.musicVolume() : 0;
     if (this.prefs.on && this.current?.paused) void this.current.play().catch(() => {});
-    if (!this.prefs.on) this.current?.pause();
+    if (!this.prefs.on) {
+      this.current?.pause();
+      this.leaving?.pause();
+    }
     // Die Hintergrundgeräusche gehen mit aus und wieder an.
     const place = this.ambience;
     this.ambience = null;
@@ -360,11 +366,32 @@ export class Sound {
     this.playNext(wanted);
   }
 
+  /** Blendet das laufende Stück ganz aus und beginnt erst danach das nächste für den Anlass, der dann gilt. */
   private playNext(occasion: MusicOccasion): void {
-    const list = this.tracks[occasion];
+    // Es wird schon ausgeblendet: Danach beginnt von selbst das Stück zum neuesten Anlass.
+    if (this.leaving) return;
     const old = this.current;
     this.current = null;
-    if (old) this.fade(old, 0, () => old.pause());
+    if (!old || old.paused || old.ended || old.error || old.volume <= 0.01) {
+      old?.pause();
+      this.startTrack(occasion);
+      return;
+    }
+    this.leaving = old;
+    this.fade(
+      old,
+      0,
+      () => {
+        old.pause();
+        this.leaving = null;
+        this.startTrack(this.occasion ?? occasion);
+      },
+      FADE_OUT_MS,
+    );
+  }
+
+  private startTrack(occasion: MusicOccasion): void {
+    const list = this.tracks[occasion];
     if (list.length === 0) return;
 
     const index = (this.nextTrack.get(occasion) ?? 0) % list.length;
@@ -390,7 +417,10 @@ export class Sound {
     if (!this.prefs.on) return;
     void audio
       .play()
-      .then(() => this.fade(audio, this.musicVolume()))
+      .then(() => {
+        // Hat der Anlass inzwischen gewechselt, wird dieses Stück gerade ausgeblendet. Dann nicht wieder lauter machen.
+        if (this.current === audio) this.fade(audio, this.musicVolume());
+      })
       .catch(() => {
         // Der Browser lässt noch keinen Ton zu. Beim nächsten Wechsel klappt es.
       });

@@ -20,7 +20,7 @@ npm run typecheck  # tsc --noEmit
 
 Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchlaufen.
 
-`npm run test:browser` spielt das Spiel zusätzlich im Browser durch (`tests/browser/`, etwa eine Viertelstunde, braucht Playwright mit Chromium). Vor dem Abschluss einer Etappe laufen lassen. Neue Abläufe bekommen dort einen eigenen Durchlauf und einen Eintrag in `alle.mjs`.
+`npm run test:browser` spielt das Spiel zusätzlich im Browser durch (`tests/browser/`, etwa eine Viertelstunde, braucht Playwright mit Chromium). Vor dem Abschluss einer Etappe laufen lassen. Neue Abläufe bekommen dort einen eigenen Durchlauf und einen Eintrag in `alle.mjs`. Es laufen zwei gleichzeitig: Jeder Durchlauf nimmt seinen Port aus `TEST_PORT` und hat einen eigenen Spielstand. Außer in `see` ist die See ruhig (eigene Kopie von `data/`), damit Ereignisse nicht dazwischenkommen.
 
 ## Netzwerkregeln (nicht verhandelbar)
 
@@ -102,6 +102,15 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 - Die laufende Suche steht im Spielstand (`quests.exportState`). Gesuchte Ware und Schatzflotte nicht.
 - Zum Ausprobieren mit kurzen Wartezeiten: `data/` kopieren, in der Kopie `events.json` ändern und mit `DATA_DIR=/pfad npm start` starten.
 
+## Ereignisse auf See
+
+- Regeln in `server/src/seaEvents.ts`, Werte in `data/events.json` unter `sea`, Zeichnung in `client/src/seaThings.ts`. Nichts davon steht im Spielstand.
+- Alles entsteht rund um fahrende Kapitäne (`spotNear`), die Uhr läuft je Kapitän nur auf offener See in Fahrt. `perCaptain: 0` oder `everySeconds: 0` schaltet eine Sorte ab.
+- `sea.push` bewegt das Schiff eines Kapitäns nach seiner eigenen Fahrt, `sea.hitBy` fängt Kugeln ab, die die Krake treffen. Computerschiffe betrifft beides nicht.
+- Nie versenken: Schaden läuft immer über `hurt`, das ein Drittel Rumpf übrig lässt und Schwierigkeit und Schonmodus beachtet. Die Krake sucht sich nie einen Kapitän im Schonmodus.
+- Zug und Drehung des Strudels müssen unter der Fahrt des langsamsten Spielerschiffs bleiben (`tests/sea.test.ts`), sonst kommt niemand heraus.
+- Der Regler `hazards` gilt für Strudel und Krake, nicht für Treibgut. Kommt ein neuer Regler dazu, bekommt ein älterer Spielstand den Wert seiner Stufe (`cleanSettings`).
+
 ## Die Familie
 
 - Welche Verwandten es gibt und was sie bewirken, steht in `data/events.json` unter `hunt.relatives` (Arten: `RELATIVE_BONUSES` in `shared/protocol.ts`). Jeder Kapitän hat dieselben zu finden, `player.family` sind die Kennungen der gefundenen.
@@ -178,6 +187,7 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 - Welches Schiff sinkt, erkennt der Client am Schiffsbild (`ShipInfo.model`): Der Server schickt den Untergang (`fx`) vor der neuen Schiffsliste. Diese Reihenfolge in `net.ts` nicht umdrehen.
 - Der Abspann steht im Menü (`CREDITS` in `menuPanel.ts`) und in der README unter „Grafik, Ton und Lizenzen“. Neue Quellen an beiden Stellen nennen. Der Ton beim Zuklappen steht zur Wahl (`CLOSE_SOUNDS` in `sound.ts`, Auswahl im Menü unter Ton).
 - Ton ist immer freiwillig: Fehlt die Musik oder kann der Browser keinen Ton, läuft das Spiel ohne. Ton beginnt erst nach einem Klick des Spielers (Anmeldung), sonst sperren ihn die Browser.
+- Nie zwei Musikstücke zugleich (Wunsch des Projektinhabers): Beim Wechsel wird das alte ganz ausgeblendet, dann beginnt das neue (`playNext` und `startTrack`). Der Durchlauf `ton` zählt mit.
 - Phasers eigener Ton bleibt abgeschaltet (`noAudio`). In einer Phaser-Szene heißt das Feld deshalb `sounds`, weil `sound` schon vergeben ist.
 
 ## Hafenansicht und Szenenbilder

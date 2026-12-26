@@ -42,6 +42,7 @@ import { Nav } from './nav.ts';
 import { NpcDirector, type Npc } from './npc.ts';
 import { buildPorts } from './ports.ts';
 import { Quests, type SavedQuests } from './quests.ts';
+import { SeaEvents } from './seaEvents.ts';
 import { MAX_ROUND, cleanSettings, levelOf } from './settings.ts';
 import { Wind, normalizeAngle } from './wind.ts';
 import { World } from './world.ts';
@@ -226,6 +227,7 @@ export type GameEvent =
   | { type: 'boss' }
   | { type: 'ranking' }
   | { type: 'settings' }
+  | { type: 'sea' }
   | { type: 'signal'; from: number; name: string; look: number; kind: SignalKind; x: number; y: number }
   | { type: 'you'; playerId: number }
   | { type: 'toast'; playerId: number; text: string }
@@ -328,6 +330,8 @@ export class Game {
   readonly npcs: NpcDirector;
   readonly economy: Economy;
   readonly quests: Quests;
+  /** Treibgut, Strudel und Krake. */
+  readonly sea: SeaEvents;
   readonly diplomacy: Diplomacy;
   readonly boss: Boss;
   tick = 0;
@@ -370,6 +374,7 @@ export class Game {
     this.npcs = new NpcDirector(this, config.npcs);
     this.economy = new Economy(this, config);
     this.quests = new Quests(this, config);
+    this.sea = new SeaEvents(this, config);
     this.boss = new Boss(this, config);
     this.npcs.applyCounts();
   }
@@ -554,6 +559,7 @@ export class Game {
     this.economy.step(dt);
     this.quests.step(dt);
     this.boss.step(dt);
+    this.sea.step(dt);
 
     let someoneAboard = false;
     for (const player of this.players.values()) {
@@ -587,6 +593,7 @@ export class Game {
       const speedBefore = vessel.speed;
       this.stepVessel(vessel, dt);
       if (vessel.kind !== 'player') continue;
+      this.sea.push(vessel as Player, dt);
       const tally = (vessel as Player).tally;
       tally.distance += vessel.speed * dt;
       if (vessel.aground && !wasAground && speedBefore >= GROUNDING_SPEED) tally.grounded++;
@@ -748,6 +755,11 @@ export class Game {
         this.damage(hit, ball);
         continue;
       }
+      if (ball.ownerKind === 'player' && this.sea.hitBy(ball.ownerId, ball, { x: nx, y: ny })) {
+        const shooter = this.players.get(ball.ownerId);
+        if (shooter) shooter.tally.hits++;
+        continue;
+      }
       ball.x = nx;
       ball.y = ny;
       ball.left -= stepLength;
@@ -900,6 +912,16 @@ export class Game {
     player.signalTick = this.tick;
     this.emit({ type: 'signal', from: player.id, name: player.name, look: player.look, kind, x: Math.round(player.x), y: Math.round(player.y) });
     return true;
+  }
+
+  /** Rumpfpunkte eines heilen Schiffs. */
+  maxHp(player: Player): number {
+    return player.stats.hull;
+  }
+
+  /** Wie stark Strudel und Krake einem Kapitän schaden: nach der Schwierigkeit, im Schonmodus gar nicht oder weniger. */
+  hazardDamage(playerId: number): number {
+    return this.settings.enemyDamage * (this.isGentle(playerId) ? this.config.settings.gentle.damage : 1);
   }
 
   /** Gilt für diesen Kapitän der Schonmodus? */

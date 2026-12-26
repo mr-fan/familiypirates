@@ -27,6 +27,7 @@ import type { Session } from '../session.ts';
 import type { Sound } from '../sound.ts';
 import type { MenuPanel } from '../menuPanel.ts';
 import type { HideoutHint } from '../hideoutHint.ts';
+import { SeaThings } from '../seaThings.ts';
 import type { ChartPanel } from '../chartPanel.ts';
 import type { LogPanel } from '../logPanel.ts';
 import { prefs } from '../prefs.ts';
@@ -144,6 +145,7 @@ export class SeaScene extends Phaser.Scene {
   private readonly ships = new Map<number, ShipView>();
   /** Flaschenpost im Meer und das Kreuz am Schatzort. Wird neu aufgebaut, wenn sich etwas ändert. */
   private questObjects: Phaser.GameObjects.GameObject[] = [];
+  private seaThings!: SeaThings;
   private shownQuestsVersion = -1;
   private shownTarget = '';
   private readonly balls = new Map<number, Phaser.GameObjects.Image>();
@@ -299,6 +301,11 @@ export class SeaScene extends Phaser.Scene {
     this.layoutHud();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.layoutHud, this);
     this.session.onFx = (fx) => this.showFx(fx);
+    this.seaThings = new SeaThings(this, DEPTH_WRECK, DEPTH_SHIP + 1.5);
+    this.seaThings.onKraken = (x, y, rising) => {
+      this.playOnce('wassertreffer', x, y, 0, 1.6);
+      if (rising) this.sounds.playAt('bell', x, y, this.ear);
+    };
   }
 
   override update(): void {
@@ -340,6 +347,8 @@ export class SeaScene extends Phaser.Scene {
     const target = this.session.you.map.target;
     const targetKey = target ? `${target.x},${target.y}` : '';
     if (this.shownQuestsVersion !== this.session.questsVersion || this.shownTarget !== targetKey) this.drawQuests(targetKey);
+
+    this.seaThings.update(this.session.sea);
 
     // Musik: Kampf, solange in den letzten Sekunden geschossen oder getroffen wurde.
     const now = performance.now();
@@ -1201,6 +1210,8 @@ export class SeaScene extends Phaser.Scene {
       this.mapDots.fillStyle(0x1d4f6e, 1).fillCircle(piece.x * this.mapScale, piece.y * this.mapScale, 3.2);
       this.mapDots.fillStyle(0x9be36b, 1).fillCircle(piece.x * this.mapScale, piece.y * this.mapScale, 2.2);
     }
+    // Treibgut, Strudel und Krake in Sichtweite.
+    this.seaThings.drawOnMap(this.mapDots, this.session.sea, self, this.mapScale);
     // Mit der ganzen Karte: ein rotes Kreuz am Schatzort.
     const target = this.session.you.map.target;
     if (target) {

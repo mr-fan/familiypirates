@@ -1,12 +1,14 @@
 // Spielt das Spiel im Browser durch: Handel, Hafen, Kampf, Bucht, Schatzsuche,
-// Blackbeard. Jeder Durchlauf startet seinen eigenen Server auf Port 3100 mit
-// eigenem Spielstand und zum Teil verkürzten Wartezeiten.
+// Blackbeard und mehr. Jeder Durchlauf startet seinen eigenen Server mit eigenem
+// Port, eigenem Spielstand und zum Teil verkürzten Wartezeiten. Deshalb können
+// zwei gleichzeitig laufen (Umgebungsvariable ZUGLEICH, Vorgabe 2). Mehr macht
+// die Bilder so langsam, dass Durchläufe an ihren Wartezeiten scheitern.
 //
 // Start: npm run test:browser            (alle)
 //        npm run test:browser -- handel  (nur einer)
 // Braucht Playwright mit Chromium. Bilder und Spielstände landen in tests/browser/ausgabe/.
 
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,12 +28,28 @@ function variant(name, change) {
     const data = JSON.parse(readFileSync(path, 'utf8'));
     writeFileSync(path, JSON.stringify(fn(data) ?? data, null, 2));
   };
+  // Treibgut, Strudel und Krake stören die Durchläufe, die etwas anderes prüfen.
+  edit('events.json', (d) => { d.sea.flotsam.perCaptain = 0; d.sea.whirlpool.everySeconds = 0; d.sea.kraken.everySeconds = 0; });
   change(edit);
 }
 
-// Schatzsuche: Die gesuchte Ware und die Schatzflotte kommen schnell.
+// Für alle Durchläufe ohne eigene Werte: wie im Spiel, nur mit ruhiger See.
+variant('data', () => {});
+// Ereignisse auf See: Alles kommt schnell, und Piraten kommen nicht dazwischen.
+variant('data8', (edit) => {
+  edit('events.json', (d) => {
+    Object.assign(d.sea.flotsam, { perCaptain: 3, everySeconds: 2 });
+    d.sea.whirlpool.everySeconds = 25;
+    d.sea.kraken.everySeconds = 60;
+    d.hunt.pauseSeconds = 9000; d.fleet.firstAfterSeconds = 9000;
+  });
+  edit('npcs.json', (d) => { d.pirat.count = 0; d.handelsschiff.count = 0; });
+});
+
+// Schatzsuche: Die gesuchte Ware und die Schatzflotte kommen schnell. Die Flotte aber erst,
+// wenn der Schatz gehoben ist (nach etwa 40 Sekunden), sonst warten zwei Szenenbilder zugleich.
 variant('data5', (edit) => {
-  edit('events.json', (d) => { d.demand.pauseSeconds = 3; d.demand.seconds = 600; d.hunt.pauseSeconds = 5; d.fleet.firstAfterSeconds = 40; });
+  edit('events.json', (d) => { d.demand.pauseSeconds = 3; d.demand.seconds = 600; d.hunt.pauseSeconds = 5; d.fleet.firstAfterSeconds = 65; });
 });
 // Blackbeard: Er kommt nach gut einer Minute und schießt kürzer.
 variant('data6', (edit) => {
@@ -47,41 +65,66 @@ variant('data7', (edit) => {
   edit('npcs.json', (d) => { d.pirat.count = 0; d.handelsschiff.count = 0; });
 });
 
-const all = ['handel', 'hafen', 'kampf', 'bucht', 'schatzsuche', 'blackbeard', 'ueberfall', 'drei_kapitaene', 'szenenbilder', 'ton', 'menue', 'karte', 'hilfen', 'familie'];
+// Die langen zuerst, dann sind am Ende beide Plätze etwa gleich lang belegt.
+const all = ['blackbeard', 'ueberfall', 'schatzsuche', 'ton', 'bucht', 'drei_kapitaene', 'see', 'menue', 'handel', 'karte', 'hilfen', 'familie', 'kampf', 'hafen', 'szenenbilder'];
 const wanted = process.argv.slice(2);
-const runs = wanted.length > 0 ? all.filter((name) => wanted.includes(name)) : all;
+// Ein Name darf mehrfach vorkommen, um einen Durchlauf mehrmals zu prüfen.
+const runs = wanted.length > 0 ? wanted.filter((name) => all.includes(name)) : all;
 if (runs.length === 0) {
   console.error(`Unbekannter Durchlauf. Es gibt: ${all.join(', ')}`);
   process.exit(1);
 }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const failed = [];
-for (const name of runs) {
-  console.log(`\n=== ${name} ===`);
+
+/** Spielt einen Durchlauf ab und sammelt, was er schreibt. Gibt zurück, ob er bestanden hat. */
+async function play(name, port) {
+  const env = { ...process.env, TEST_PORT: String(port), DATA_DIR: join(out, 'data') };
+  const startedAt = Date.now();
+  let text = '';
+  // Eigene Prozessgruppe: Bricht der Durchlauf ab, lassen sich seine übrigen Server gezielt beenden.
+  const start = (args, extra = {}) => {
+    const child = spawn(process.execPath, args, { cwd: root, env: { ...env, ...extra }, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    child.stdout.on('data', (d) => (text += d));
+    child.stderr.on('data', (d) => (text += d));
+    return child;
+  };
+  const stop = (child, signal) => {
+    try {
+      process.kill(-child.pid, signal);
+    } catch {
+      // Schon beendet.
+    }
+  };
   // Dieser Durchlauf erwartet einen Server, der schon läuft.
   let server = null;
   let args = [join(here, `${name}.mjs`), root, out];
   if (name === 'drei_kapitaene') {
-    server = spawn(process.execPath, ['--import', 'tsx', 'server/src/main.ts'], {
-      cwd: root,
-      env: { ...process.env, PORT: '3100', SAVE_FILE: join(out, 'save-drei.json') },
-      stdio: 'ignore',
-    });
+    server = start(['--import', 'tsx', 'server/src/main.ts'], { PORT: String(port), SAVE_FILE: join(out, 'save-drei.json') });
     await sleep(3000);
-    args = [join(here, `${name}.mjs`), 'http://localhost:3100', out];
+    args = [join(here, `${name}.mjs`), `http://localhost:${port}`, out];
   }
-  const result = spawnSync(process.execPath, args, { cwd: root, stdio: 'inherit', timeout: 420_000 });
-  if (server) {
-    server.kill('SIGINT');
-    await sleep(1000);
-  }
-  if (result.status !== 0) failed.push(name);
-  // Bricht ein Durchlauf ab, bleibt sein Server sonst stehen und stört alle folgenden.
-  // Getroffen werden nur Server, die diese Durchläufe selbst gestartet haben (mit --import tsx).
-  spawnSync('pkill', ['-INT', '-f', 'import tsx server/src/main.ts'], { stdio: 'ignore' });
-  await sleep(1500);
+  const child = start(args);
+  const timer = setTimeout(() => stop(child, 'SIGKILL'), 420_000);
+  const code = await new Promise((resolve) => child.on('close', resolve).on('exit', (status) => setTimeout(() => resolve(status), 500)));
+  clearTimeout(timer);
+  stop(child, 'SIGINT');
+  if (server) stop(server, 'SIGINT');
+  console.log(`\n=== ${name} ===\n${text.trimEnd()}\n--- ${name}: ${code === 0 ? 'bestanden' : 'NICHT bestanden'} (${Math.round((Date.now() - startedAt) / 1000)} s)`);
+  await sleep(1000);
+  return code === 0;
 }
+
+const failed = [];
+const queue = [...runs];
+const places = Math.max(1, Math.min(4, Number(process.env.ZUGLEICH) || 2));
+await Promise.all(
+  Array.from({ length: places }, async (_, place) => {
+    for (let name = queue.shift(); name !== undefined; name = queue.shift()) {
+      if (!(await play(name, 3100 + place))) failed.push(name);
+    }
+  }),
+);
 
 console.log(`\n${runs.length - failed.length} von ${runs.length} Durchläufen bestanden.`);
 if (failed.length > 0) {

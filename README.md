@@ -276,6 +276,21 @@ Der Server würfelt sie beim ersten Start und zeigt sie bei jedem Start an:
 - Im Spiel gibt man sie einmal je Rechner ein. Der Browser merkt sie sich, bis man im Menü auf „Abmelden“ klickt.
 - Nach acht falschen Versuchen nimmt der Server fünf Minuten lang keine Zahl an.
 
+## Ereignisse auf See
+
+Rund um die Kapitäne, die gerade fahren, ist auf dem offenen Meer etwas los:
+
+- **Treibgut:** Kisten und Fässer. Wer darüberfährt, fischt sie auf. In Fässern ist Gold, in Kisten sind Waren. Ist der Laderaum voll, gibt es auch für die Kiste Gold.
+- **Haie:** Wo sie kreisen, schwimmt doppelt so viel Beute. Dem Schiff tun sie nichts.
+- **Strudel:** Er zieht Schiffe an und wirbelt sie herum. Mit vollen Segeln kommt man heraus. Wer in die Mitte gerät, wird mit einem kleinen Schaden hinausgeschleudert.
+- **Krake:** Sie kommt selten, folgt einem Schiff langsam und hält es fest. Sechs Treffer vertreiben sie, dann gibt es Gold. Die anderen sehen auf den Seekarten, wer Hilfe braucht. Wer mitschießt, bekommt gleich viel.
+
+Weder Strudel noch Krake versenken ein Schiff: Ab einem Drittel Rumpf ist Schluss. Zu Kapitänen im Schonmodus kommt die Krake gar nicht, und der Strudel schadet ihnen nicht. In Häfen und Buchten passiert nichts. Im Menü stellt der Spielleiter unter „Gefahren auf See“ ein, wie oft Strudel und Krake kommen, oder schaltet sie ab.
+
+![Eine Krake hält ein Schiff fest](docs/krake.png)
+
+Die Werte stehen in `data/events.json` unter `sea`.
+
 ## Die Familie
 
 Jeder Kapitän hat sechs verschollene Verwandte. Wer gefunden ist, zieht in die Bucht des Kapitäns und hilft dort dauerhaft:

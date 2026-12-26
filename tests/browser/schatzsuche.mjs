@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process';
 import { writeFileSync, readFileSync } from 'node:fs';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
-const ROOT = process.argv[2]; const OUT = process.argv[3]; const PORT = '3100'; const URL = `http://localhost:${PORT}`;
+const ROOT = process.argv[2]; const OUT = process.argv[3]; const PORT = process.env.TEST_PORT ?? '3100'; const URL = `http://localhost:${PORT}`;
 const SAVE = `${OUT}/save-quest.json`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = (...a) => console.log(...a);
@@ -116,7 +116,8 @@ await anna.screenshot({ path: `${OUT}/e5-szene.png` });
 log('Szene:', await anna.textContent('#scene-title'), '|', await anna.textContent('#scene-text'));
 log('Gold Anna +', (await you(anna)).gold - gold, '| Ben +', (await you(ben)).gold - benGold, '| Ben sieht Szene:', await ben.isVisible('#scene'));
 await anna.keyboard.press('Enter');
-if (await anna.isVisible('#scene')) fail('Enter schließt die Szene nicht');
+// Das Spiel verarbeitet Tasten erst im nächsten Bild.
+await anna.waitForFunction(() => document.querySelector('#scene').hidden, null, { timeout: 2000 }).catch(() => fail('Enter schließt die Szene nicht'));
 await sleep(1500);
 await anna.screenshot({ path: `${OUT}/e5-truhe.png` });
 

@@ -131,6 +131,18 @@ So ist es in Etappe 5 gebaut (alles **[Vorschlag]**, die Werte stehen in `data/e
 - Der Stammbaum steht als Reiter „Familie“ im Buch, dazu führt ein Schild in der eigenen Bucht dorthin. Alle Familien haben dieselben sechs Porträts, der Rahmen trägt die Farbe des Kapitäns.
 - Die Tante ist bewusst Bäuerin und keine Plantagenbesitzerin: Zuckerplantagen um 1700 hießen Sklavenarbeit, das gehört nicht in ein Kinderspiel.
 
+### Ereignisse auf See
+
+So ist es gebaut (Entscheidung des Projektinhabers: Abwechslung beim Fahren). Die Zahlen sind **[Vorschlag]** und stehen in `data/events.json` unter `sea`:
+
+- Alles entsteht in der Nähe der Kapitäne, die gerade auf offener See fahren. Auf der großen Karte würde es sonst kaum jemand sehen.
+- Treibgut: höchstens drei Stück je Kapitän in der Umgebung, alle 25 Sekunden kommt eines dazu. Bei jedem fünften kreisen Haie, dann ist doppelt so viel darin.
+- Strudel: etwa alle vier Minuten Fahrt. Er zieht an, wirbelt herum und schleudert hinaus.
+- Krake: etwa alle zwölf Minuten Fahrt, immer nur eine. Sie hält ein Schiff höchstens 20 Sekunden fest. Sechs Treffer vertreiben sie, die Belohnung teilt sich nach Piratenehre.
+- Kindgerecht: Beide versenken nie ein Schiff. Kapitäne im Schonmodus lässt die Krake in Ruhe. Der Spielleiter kann Strudel und Krake abschalten.
+- Computerschiffe spüren beides nicht: Sie kennen ihre Gewässer.
+- Gemessen mit diesen Werten, auf Fahrt von Hafen zu Hafen: etwa jede Minute Treibgut im Bild, je rund viermal in der Stunde ein Strudel und eine Krake. Zugepackt hat sie etwa einmal in der Stunde.
+
 ### Landschaften und Schatzorte
 - Landschaften: Grasland, Dschungel, Savanne, Sumpf und Vulkaninsel, dazu Teiche, Berge und Wege.
 - Schätze liegen bei markanten Punkten, z. B. Totempfahl, Schädelfels, Höhle, Runenstein, Strandhütte, Schiffswrack.
@@ -225,7 +237,7 @@ So ist es gebaut:
 - **Anzeige und Ton** gelten nur für den eigenen Rechner: Lautstärke für Musik und Geräusche, große Schrift, längere Meldungen, Tastenhilfe, weniger Effekte, Szenenbilder (immer, nur beim ersten Mal, nie).
 - **Statistik:** Zahlen zur Bande und zu jedem Kapitän. Strecke, Kugeln, Handel und Pannen zählt das Spiel erst seit dem Einbau des Menüs.
 - **Spielleiter-Zahl:** vier Ziffern, die der Server beim ersten Start würfelt und bei jedem Start anzeigt. Ansehen darf jeder alles. Ändern kann nur, wer die Zahl auf seinem Rechner eingegeben hat. Der Server prüft das bei jeder Änderung.
-- **Schwierigkeit:** drei Stufen als Vorgabe (Leichtmatrose, Seebär, Piratenschreck) und sechs einzelne Regler. „Seebär“ heißt immer: so wie in den Dateien in `data/`. Die Regler vervielfachen diese Werte nur. Dazu Schalter für Blackbeard und für Kämpfe unter Kapitänen (Vorgabe aus).
+- **Schwierigkeit:** drei Stufen als Vorgabe (Leichtmatrose, Seebär, Piratenschreck) und sieben einzelne Regler. „Seebär“ heißt immer: so wie in den Dateien in `data/`. Die Regler vervielfachen diese Werte nur. Dazu Schalter für Blackbeard und für Kämpfe unter Kapitänen (Vorgabe aus).
 - **Schonmodus** je Kapitän, für die Jüngsten: gar kein Schaden, das Schiff kann nicht sinken. Patrouillen und Handelsschiffe schießen nicht auf sie und suchen sie nicht. Piraten greifen weiter an, zum Üben. Zuerst war es halber Schaden, nach dem ersten Spielen hat der Projektinhaber es so entschieden. Die Werte stehen in `data/settings.json` unter `gentle`.
 - **Neues Spiel:** alles neu mit Startgold, Startschiff und Länge der Kampagne (kurz zwei Überfälle, mittel drei, lang fünf). Die Schwierigkeit bleibt dabei erhalten. Oder eine neue Kampagne: Die Kapitäne behalten alles, Blackbeard beginnt von vorn und hält mit jeder Kampagne ein Viertel mehr aus.
 - **Spielstände:** bis zu zehn mit Namen. Vor dem Laden und vor einem neuen Spiel sichert der Server den laufenden Stand von selbst, die letzten drei solcher Sicherungen bleiben liegen.
@@ -288,7 +300,7 @@ tests/
 - Lizenz CC0. Namensnennung ist nicht nötig, wir nennen Kenney trotzdem im Abspann.
 - Das Paket selbst herunterladen und nach `client/public/assets/kenney_pirate_pack/` entpacken.
 - Eigene Ergänzung `Piratenspiel-Assets` im gleichen Stil: Landschaften, Schatzorte, Schiffe, Gebäude mit Ausbaustufen, Symbole, Oberfläche und animierte Effekte. Liegt entpackt in `client/public/assets/piratenspiel/`, die `LIESMICH.md` darin beachten. Zuordnung der Ausbaustufen in `ausbau.json`, Animationen in `animationen.json`. Getestet mit Phaser 4.3.0.
-- Aus dem Paket werden bisher benutzt: Schiffe, Gebäude, Landschaftsflächen, Bäume und Berge, Stege und Kais, Flaggen, Windrose, Warensymbole und die Animationen für Kielwasser, Mündungsfeuer, Treffer, Einschlag, Explosion, Untergang und Feuer. Seit Etappe 5 auch Landmarken, Flaschenpost, Kartenteile, Schatzkreuz und Truhe. Noch nicht benutzt: Ereignisse auf See (Strudel, Krake, Treibgut), Wege, Tafeln und Knöpfe.
+- Aus dem Paket werden bisher benutzt: Schiffe, Gebäude, Landschaftsflächen, Bäume und Berge, Stege und Kais, Flaggen, Windrose, Warensymbole und die Animationen für Kielwasser, Mündungsfeuer, Treffer, Einschlag, Explosion, Untergang und Feuer. Seit Etappe 5 auch Landmarken, Flaschenpost, Kartenteile, Schatzkreuz und Truhe. Dazu die Ereignisse auf See (Strudel, Krake, Treibgut, Haie). Noch nicht benutzt: Wege, Tafeln und Knöpfe.
 - Szenenbilder: eigene Grafiken im Format 16:9 in `client/public/assets/szenen/`, vom Projektinhaber bereitgestellt. Vorhanden: Startbild, Stadtbilder der Nationen, Piratennest, Hafen, Taverne, Empfang beim Gouverneur, Piratenbucht, Piratenkönig, Schatzsuche, Verwandte gefunden (weiblich und männlich), Schatzgaleone, Piratenangriff, dazu hochkant der Steckbrief von Blackbeard und je ein Kaperbrief für England, Spanien, Frankreich und Holland. Eigene Symbole (Schatzkarte, Einstellungen) liegen in `client/public/assets/symbole/`. Schaltflächen und Aktionen legt das Spiel als eigene Ebene über das Bild.
 
 ### Ton

@@ -172,6 +172,7 @@ export function attachNet(
     let bossChanged = false;
     let rankingChanged = false;
     let settingsChanged = false;
+    let seaChanged = false;
     const youChanged = new Set<number>();
     for (const event of game.drainEvents()) {
       switch (event.type) {
@@ -186,6 +187,9 @@ export function attachNet(
           break;
         case 'quests':
           questsChanged = true;
+          break;
+        case 'sea':
+          seaChanged = true;
           break;
         case 'boss':
           bossChanged = true;
@@ -228,6 +232,7 @@ export function attachNet(
     const island = islandChanged ? game.economy.islandInfo() : null;
     if (island) broadcast({ type: 'island', island });
     if (questsChanged) broadcast({ type: 'quests', quests: game.quests.info() });
+    if (seaChanged) broadcast({ type: 'sea', things: game.sea.info() });
     if (bossChanged) broadcast({ type: 'boss', boss: game.boss.info() });
     if (settingsChanged) broadcast({ type: 'settings', settings: game.settingsInfo() });
     // Auch Bauen und Einzahlen bringen Ruhm.
@@ -460,6 +465,7 @@ export function attachNet(
       hideouts: game.economy.hideoutInfos(),
       hideoutRules: game.economy.hideoutRules,
       relatives: game.relativeInfos,
+      sea: game.sea.info(),
       island: game.economy.islandInfo(),
       quests: game.quests.info(),
       diplomacy: game.diplomacy.info,

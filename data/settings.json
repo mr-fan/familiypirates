@@ -8,7 +8,8 @@
       "enemyDamage": 0.5,
       "sinkLoss": 0.5,
       "bossHull": 0.75,
-      "bossPace": 0.75
+      "bossPace": 0.75,
+      "hazards": 0.5
     },
     "mittel": {
       "name": "Seebär",
@@ -18,7 +19,8 @@
       "enemyDamage": 1,
       "sinkLoss": 1,
       "bossHull": 1,
-      "bossPace": 1
+      "bossPace": 1,
+      "hazards": 1
     },
     "schwer": {
       "name": "Piratenschreck",
@@ -28,7 +30,8 @@
       "enemyDamage": 1.5,
       "sinkLoss": 1.5,
       "bossHull": 1.5,
-      "bossPace": 1.25
+      "bossPace": 1.25,
+      "hazards": 1.5
     }
   },
   "gentle": {

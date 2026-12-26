@@ -29,6 +29,7 @@ import {
   type Sails,
   type ServerMsg,
   type RelativeInfo,
+  type SeaThing,
   type SettingKey,
   type SettingsOptions,
   type SignalKind,
@@ -162,6 +163,7 @@ export class Session {
     sinkLoss: 1,
     bossHull: 1,
     bossPace: 1,
+    hazards: 1,
     pvp: false,
     boss: true,
     gentle: [],
@@ -206,6 +208,8 @@ export class Session {
   hideoutRules: HideoutRules = { minMainHouse: 99, perLevel: 0, cost: { gold: 0, goods: {} } };
   /** Die Verwandten, die jeder Kapitän finden kann, in der Reihenfolge des Stammbaums. */
   relatives: RelativeInfo[] = [];
+  /** Treibgut, Strudel und Krake, die gerade zu sehen sind. */
+  sea: SeaThing[] = [];
   baysVersion = 0;
   bayRange = 0;
   hirePrice = 0;
@@ -519,6 +523,7 @@ export class Session {
         this.hideouts = msg.hideouts;
         this.hideoutRules = msg.hideoutRules;
         this.relatives = msg.relatives;
+        this.sea = msg.sea;
         this.baysVersion++;
         this.island = msg.island;
         this.quests = msg.quests;
@@ -599,6 +604,9 @@ export class Session {
       case 'ranking':
         this.ranking = msg.ranking;
         for (const listener of this.listeners.ranking) listener();
+        break;
+      case 'sea':
+        this.sea = msg.things;
         break;
       case 'quests':
         this.quests = msg.quests;
