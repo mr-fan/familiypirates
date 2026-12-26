@@ -168,7 +168,8 @@ const SCENE_SOUND: Partial<Record<ScenePicture, EffectName | null>> = {
 scene.onShow = (shown) => {
   // Auch was auf einem Szenenbild stand, lässt sich im Logbuch nachlesen.
   logbook.add(`${shown.title} ${shown.text}`);
-  const noise = shown.picture in SCENE_SOUND ? SCENE_SOUND[shown.picture] : 'success';
+  // Jeder gefundene Verwandte hat sein eigenes Bild, aber alle denselben Klang.
+  const noise = shown.picture.startsWith('gefunden_') ? 'relative' : shown.picture in SCENE_SOUND ? SCENE_SOUND[shown.picture] : 'success';
   if (noise) sound.play(noise);
 };
 

@@ -11,11 +11,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = (...a) => console.log(...a);
 const fail = (m) => { console.error('FEHLER:', m); process.exitCode = 1; };
 rmSync(`${OUT}/familie`, { recursive: true, force: true }); mkdirSync(`${OUT}/familie`, { recursive: true });
-// Anna liegt vor ihrer Bucht (Bluefields Bay) und hat alle sechs Verwandten, das Fest steht noch aus.
+// Anna ist Kapitänin, liegt vor ihrer Bucht (Bluefields Bay) und hat alle sechs Verwandten, das Fest steht noch aus.
 // Ben hat erst zwei gefunden und spielt gerade nicht.
 const ALL = ['grossvater', 'grossmutter', 'onkel', 'tante', 'schwester', 'bruder'];
 writeFileSync(SAVE, JSON.stringify({ version: 1, nextId: 3, region: { west: -89, north: 27 }, players: [
-  { id: 1, name: 'Anna', token: 'a'.repeat(32), look: 0, shipType: 'schaluppe', x: 89 * 64, y: 73 * 64, heading: 1.57, gold: 200, cargo: {}, hp: 100, bayId: 1, buildings: { haupthaus: 1, lager: 1 }, family: ALL },
+  { id: 1, name: 'Anna', token: 'a'.repeat(32), look: 0, shipType: 'schaluppe', x: 89 * 64, y: 73 * 64, heading: 1.57, gold: 200, cargo: {}, hp: 100, bayId: 1, buildings: { haupthaus: 1, lager: 1 }, family: ALL, female: true },
   { id: 2, name: 'Ben', token: 'b'.repeat(32), look: 1, shipType: 'schaluppe', x: 6208, y: 4813, heading: 1.57, gold: 200, cargo: {}, hp: 100, bayId: 2, family: ['onkel', 'schwester'], feasted: false },
 ], island: { level: 0, have: { gold: 0, goods: {} }, contributions: {} } }));
 const server = spawn(process.execPath, ['--import', 'tsx', 'server/src/main.ts'], { cwd: ROOT, env: { ...process.env, PORT, SAVE_FILE: SAVE, SPIELLEITER: '4711' }, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -35,7 +35,7 @@ await page.waitForSelector('#scene:not([hidden])', { timeout: 8000 }).catch(() =
 await sleep(500);
 const feast = await page.evaluate(() => ({ title: document.querySelector('#scene-title').textContent, text: document.querySelector('#scene-text').textContent, picture: document.querySelector('#scene-card').style.backgroundImage }));
 log('Fest:', feast.title, '|', feast.text, '|', feast.picture);
-if (feast.title !== 'Die Familie ist wieder vereint!' || !feast.picture.includes('piratenfest.jpg') || !feast.text.includes('Alle 6 Verwandten von Anna')) fail('Das Fest zeigt nicht das richtige Bild oder den richtigen Text');
+if (feast.title !== 'Die Familie ist wieder vereint!' || !feast.picture.includes('piratenfest_frau.jpg') || !feast.text.includes('Alle 6 Verwandten von Anna')) fail('Das Fest zeigt nicht das richtige Bild oder den richtigen Text');
 await page.screenshot({ path: `${OUT}/familie-fest.png` });
 await page.click('#scene-next'); await sleep(400);
 if (await page.isVisible('#scene')) fail('Das Bild zum Fest geht nicht zu');
@@ -57,6 +57,10 @@ if (!people.find((p) => p.id === 'tante').lines.includes('1 Zucker alle 5 Minute
 if (!(await page.textContent('#family .family-intro')).includes('wieder vereint')) fail('Der Stammbaum meldet die vollständige Familie nicht');
 const loaded = await page.$$eval('#family .family-person img', (imgs) => imgs.every((img) => img.complete && img.naturalWidth > 0));
 if (!loaded) fail('Ein Porträt lädt nicht');
+// Die Verbindungen sind aus Seil, und unter Anna steht „Kapitänin“.
+const rope = await page.evaluate(() => [getComputedStyle(document.querySelector('.family-tree'), '::before').backgroundImage, getComputedStyle(document.querySelector('.family-row'), '::before').backgroundImage]);
+if (!rope[0].includes('seil_hoch.webp') || !rope[1].includes('seil.webp')) fail('Die Verbindungen im Stammbaum sind nicht aus Seil');
+if ((await page.textContent('#family .family-captain .family-role')) !== 'Kapitänin') fail('Unter Anna steht nicht „Kapitänin“');
 await page.screenshot({ path: `${OUT}/familie-stammbaum.png` });
 
 // Die Familie von Ben: zwei gefunden, vier leere Porträts.
@@ -72,6 +76,17 @@ if (lost.picture !== 'leer.webp' || !lost.lines.includes('noch verschollen') || 
 await page.screenshot({ path: `${OUT}/familie-stammbaum-ben.png` });
 await page.keyboard.press('Escape'); await sleep(300);
 if (await page.isVisible('#logbook')) fail('Esc schließt den Stammbaum nicht');
+
+// --- Im Menü: Kapitän oder Kapitänin, gespeichert beim Kapitän ---
+await page.click('#menu-button'); await page.waitForSelector('#settings:not([hidden])');
+const chosen = () => page.$$eval('input[name="captain"]', (nodes) => nodes.map((n) => n.checked));
+if ((await chosen()).join() !== 'false,true') fail('Im Menü ist nicht „Kapitänin“ gewählt');
+await page.click('.set-choice label:has-text("Kapitän"):not(:has-text("Kapitänin"))');
+await page.waitForFunction(() => window.piraten.session.you.female === false, null, { timeout: 4000 }).catch(() => fail('Die Wahl „Kapitän“ kommt nicht beim Server an'));
+await page.click('.set-choice label:has-text("Kapitänin")');
+await page.waitForFunction(() => window.piraten.session.you.female === true, null, { timeout: 4000 }).catch(() => fail('Die Wahl „Kapitänin“ kommt nicht beim Server an'));
+await page.screenshot({ path: `${OUT}/familie-menue.png` });
+await page.click('#settings-close'); await sleep(300);
 
 // --- In der eigenen Bucht führt ein Schild zum Stammbaum ---
 await page.keyboard.press('KeyH'); await page.waitForSelector('#bay:not([hidden])', { timeout: 5000 }).catch(() => fail('Die Bucht öffnet sich nicht'));
@@ -92,6 +107,7 @@ await page.reload(); await page.fill('#name', 'Anna'); await page.click('#login-
 await page.waitForFunction(() => window.piraten.session.phase === 'playing' && window.piraten.game()?.scene.isActive('sea') === true);
 await sleep(2500);
 if (await page.isVisible('#scene')) fail('Das Fest kommt nach dem Neuladen noch einmal');
+if ((await page.evaluate(() => window.piraten.session.you.female)) !== true) fail('Die Wahl „Kapitänin“ ist nach dem Neuladen weg');
 
 log('Fehler:', errors.length, [...new Set(errors)].slice(0, 5));
 if (errors.length) process.exitCode = 1;

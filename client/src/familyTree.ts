@@ -15,16 +15,22 @@ interface Captain {
   name: string;
   look: number;
   family: string[];
+  female: boolean;
 }
 
 /** Alle Kapitäne, deren Stammbaum man ansehen kann. Man selbst steht vorn. */
 function captains(session: Session): Captain[] {
   const self = session.selfId;
-  const list: Captain[] = session.ranking.map((entry) => ({ id: entry.id, name: entry.name, look: entry.look, family: entry.family }));
+  const list: Captain[] = session.ranking.map((entry) => ({ id: entry.id, name: entry.name, look: entry.look, family: entry.family, female: entry.female }));
   const own = list.find((one) => one.id === self);
   // Was der Server zuletzt über einen selbst gemeldet hat, ist am frischesten.
-  if (own) own.family = session.you.family;
-  else if (self !== null) list.unshift({ id: self, name: session.ships.get(self)?.name ?? 'Du', look: session.ships.get(self)?.look ?? 0, family: session.you.family });
+  if (own) {
+    own.family = session.you.family;
+    own.female = session.you.female;
+  } else if (self !== null) {
+    const ship = session.ships.get(self);
+    list.unshift({ id: self, name: ship?.name ?? 'Du', look: ship?.look ?? 0, family: session.you.family, female: session.you.female });
+  }
   return list.sort((a, b) => Number(b.id === self) - Number(a.id === self));
 }
 
@@ -93,7 +99,7 @@ export function renderFamily(container: HTMLElement, session: Session, shown: nu
   ship.alt = '';
   ship.src = `${FLAGS}/spielerflagge_${playerColorName(captain.look)}.png`;
   ship.style.borderColor = color;
-  centre.append(ship, make('strong', mine ? `${captain.name} (du)` : captain.name), make('span', 'Kapitän', 'family-role'));
+  centre.append(ship, make('strong', mine ? `${captain.name} (du)` : captain.name), make('span', captain.female ? 'Kapitänin' : 'Kapitän', 'family-role'));
 
   const tree = make('div', '', 'family-tree');
   const row = (nodes: HTMLElement[]): HTMLElement => {

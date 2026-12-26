@@ -189,6 +189,8 @@ export interface Player extends Vessel {
   family: string[];
   /** Das Fest zur wieder vereinten Familie ist schon gefeiert. */
   feasted: boolean;
+  /** true: Der Kapitän ist eine Kapitänin. Der Spieler stellt das im Menü ein. */
+  female: boolean;
   /** Sekunden, seit ein Verwandter zuletzt etwas ins Lager gebracht hat, je Kennung. Steht nicht im Spielstand. */
   familyWork: Record<string, number>;
   /** Erledigte Aufgaben der Kapitänsprüfung und der Hafen des letzten Einkaufs. */
@@ -267,6 +269,7 @@ export interface SavedPlayer {
   visited: string[];
   family?: string[];
   feasted?: boolean;
+  female?: boolean;
   exam: ExamTask[];
   boughtAt: string;
 }
@@ -505,6 +508,7 @@ export class Game {
       visited: [],
       family: [],
       feasted: false,
+      female: false,
       familyWork: {},
       exam: [],
       boughtAt: '',
@@ -825,6 +829,17 @@ export class Game {
     return true;
   }
 
+  /** Der Spieler legt fest, ob sein Kapitän eine Frau oder ein Mann ist. */
+  setCaptain(playerId: number, female: boolean): void {
+    const player = this.players.get(playerId);
+    if (!player || player.female === female) return;
+    player.female = female;
+    this.dirty = true;
+    this.emit({ type: 'you', playerId });
+    // Die anderen sehen es im Stammbaum.
+    this.emit({ type: 'ranking' });
+  }
+
   /** Sind alle Verwandten gefunden, feiert die Familie ein Fest in der Bucht: einmal je Kapitän. */
   private celebrate(player: Player): void {
     const all = this.config.events.hunt.relatives;
@@ -835,7 +850,7 @@ export class Game {
     this.emit({
       type: 'scene',
       playerId: player.id,
-      picture: 'piratenfest',
+      picture: player.female ? 'piratenfest_frau' : 'piratenfest_mann',
       title: 'Die Familie ist wieder vereint!',
       text: `Alle ${all.length} Verwandten von ${player.name} sind gefunden. Heute Abend gibt es ein großes Fest in der Bucht!`,
     });
@@ -1097,6 +1112,7 @@ export class Game {
       letters: [...player.letters],
       visited: [...player.visited],
       family: [...player.family],
+      female: player.female,
       exam: [...player.exam],
     };
   }
@@ -1206,6 +1222,7 @@ export class Game {
         treasures: d.treasures,
         relatives: d.relatives,
         family: [...p.family],
+        female: p.female,
         galleons: d.galleons,
         boss: d.boss,
       };
@@ -1406,6 +1423,7 @@ export class Game {
         visited: [...p.visited],
         family: [...p.family],
         feasted: p.feasted,
+        female: p.female,
         exam: [...p.exam],
         boughtAt: p.boughtAt,
       })),
@@ -1531,6 +1549,7 @@ export class Game {
         // Nur Verwandte, die es in den Daten noch gibt, jeder höchstens einmal.
         family: Array.isArray(entry.family) ? this.config.events.hunt.relatives.map((one) => one.id).filter((id) => (entry.family as unknown[]).includes(id)) : [],
         feasted: entry.feasted === true,
+        female: entry.female === true,
         familyWork: {},
         exam: Array.isArray(entry.exam) ? EXAM_TASKS.filter((task) => (entry.exam as unknown[]).includes(task)) : [],
         boughtAt: typeof entry.boughtAt === 'string' && this.ports.some((port) => port.id === entry.boughtAt) ? entry.boughtAt : '',

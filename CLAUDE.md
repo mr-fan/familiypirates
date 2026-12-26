@@ -110,6 +110,9 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 - Das Fest (`celebrate` in `game.ts`) gibt es je Kapitän einmal (`player.feasted`). Geprüft wird einmal in der Sekunde in `lookAround`, deshalb bekommt es auch, wer erst später wieder einsteigt.
 - Der Stammbaum: `client/src/familyTree.ts`, gezeigt von `logPanel.ts` als Reiter „Familie“. Die Familien der anderen kommen mit der Rangliste (`RankEntry.family`). Bilder in `client/public/assets/familie/<Kennung>.webp`, `leer.webp` für Fehlende.
 - Kennungen von Verwandten nie umbenennen: Sie stehen in den Spielständen und sind die Namen der Bilder.
+- Jeder Verwandte hat ein Fundbild `szenen/gefunden_<Kennung>.jpg`, das in `SCENE_PICTURES` stehen muss. Fehlt es dort, nimmt der Server `verwandte_frau` oder `verwandter_mann`.
+- Kapitän oder Kapitänin: `player.female`, gesetzt über die Nachricht `captain` (Menü, Abschnitt „Dein Kapitän“). Das gehört zum Kapitän und steht im Spielstand, anders als die übrigen Einstellungen des ersten Reiters. Davon hängt das Festbild ab (`piratenfest_frau` oder `piratenfest_mann`).
+- Die Verbindungen im Stammbaum sind `oberflaeche/seil.webp` und `seil_hoch.webp` (dasselbe Seil, gedreht).
 
 ## Ansehen, Kaperbriefe und der böse Pirat (Etappe 6)
 
@@ -178,7 +181,7 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 
 ## Hafenansicht und Szenenbilder
 
-- Die Bilder liegen in `client/public/assets/szenen/`: `titel.jpg`, `stadt_<view>.jpg` je Stadtbild, dazu `hafen.jpg`, `taverne.jpg`, `gouverneur.jpg`, `piratenkoenig.jpg` (Empfang im Piratennest) und `bucht.jpg` (Fenster der eigenen Bucht). Für Ereignisse: `schatzsuche.jpg`, `verwandte_frau.jpg`, `verwandter_mann.jpg`, `schatzflotte.jpg`, `piratenangriff.jpg` und hochkant `blackbeard.jpg` und `kaperbrief_<nation>.jpg` (`client/src/scenePanel.ts`). Ältere Symbole des Projektinhabers liegen in `client/public/assets/symbole/`, die der Symbolleiste in `client/public/assets/oberflaeche/`. Die erlaubten Werte für `view` stehen als `PORT_VIEWS` in `shared/protocol.ts`.
+- Die Bilder liegen in `client/public/assets/szenen/`: `titel.jpg`, `stadt_<view>.jpg` je Stadtbild, dazu `hafen.jpg`, `taverne.jpg`, `gouverneur.jpg`, `piratenkoenig.jpg` (Empfang im Piratennest) und `bucht.jpg` (Fenster der eigenen Bucht). Für Ereignisse: `schatzsuche.jpg`, `gefunden_<Verwandter>.jpg`, `piratenfest_frau.jpg`, `piratenfest_mann.jpg`, `verwandte_frau.jpg`, `verwandter_mann.jpg`, `schatzflotte.jpg`, `piratenangriff.jpg` und hochkant `blackbeard.jpg` und `kaperbrief_<nation>.jpg` (`client/src/scenePanel.ts`). Ältere Symbole des Projektinhabers liegen in `client/public/assets/symbole/`, die der Symbolleiste in `client/public/assets/oberflaeche/`. Die erlaubten Werte für `view` stehen als `PORT_VIEWS` in `shared/protocol.ts`.
 - `client/src/portPanel.ts` zeigt die Hafenansicht, `client/src/bayPanel.ts` die eigene Bucht, `client/src/mapPanel.ts` die Schatzkarte, `client/src/rankPanel.ts` die Rangliste und den Warnstreifen zum bösen Piraten, alle als HTML über dem Spiel. Gemeinsame Helfer stehen in `client/src/ui.ts`. Neue Bereiche bekommen dort einen Raum und in `index.html` eine Tafel. Bestehende Formulare (z. B. der Handelsposten) werden weiterverwendet.
 - Wunsch des Projektinhabers: Die Szenenbilder bleiben frei. Keine Tafel ist von allein offen. Jede klappt erst nach einem Klick auf ihr Schild im Bild auf (`spotButton` in `ui.ts`) und hat ein Kreuz zum Zuklappen. Die Schilder sitzen in Prozent der Bildgröße auf der passenden Stelle: `TOWN_SPOTS` und `ROOM_SPOTS` in `portPanel.ts`, `SPOTS` in `bayPanel.ts`. Kommt ein neues Bild, die Stellen neu setzen.
 

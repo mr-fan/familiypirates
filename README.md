@@ -292,13 +292,16 @@ Jeder Kapitän hat sechs verschollene Verwandte. Wer gefunden ist, zieht in die 
 - Gefunden wird über die Schatzkarte: Am Ort eines Hilferufs wartet immer jemand, der dem ankommenden Kapitän noch fehlt.
 - Wer schon alle hat, findet einen Verwandten eines anderen Kapitäns, zuerst von einem Helfer an dieser Karte. Der andere bekommt ihn gutgeschrieben, auch wenn er gerade nicht spielt.
 - Fehlt niemandem mehr jemand, führen alle Karten zu Schätzen.
-- Ist die Familie eines Kapitäns vollständig, gibt es für ihn ein Fest in der Bucht: ein Szenenbild, einmal je Kapitän.
+- Jeder Verwandte hat sein eigenes Bild, wie er am Strand auf Rettung wartet.
+- Ist die Familie eines Kapitäns vollständig, gibt es für ihn ein Fest in der Bucht: ein Szenenbild, einmal je Kapitän. In der Mitte steht eine Kapitänin oder ein Kapitän, je nachdem, was der Spieler im Menü unter „Dein Kapitän“ gewählt hat. Die Wahl gehört zum Kapitän und steht im Spielstand.
 
 Der **Stammbaum** ist der Reiter „Familie“ im Buch. Leere Porträts zeigen, wer noch fehlt und was er bringen würde. Über die Knöpfe oben sieht man auch die Familien der anderen. In der eigenen Bucht führt das Schild „Familie“ zum selben Fenster.
 
 ![Der Stammbaum einer Familie, in der noch vier fehlen](docs/stammbaum.png)
 
-Die Porträts und das Bild zum Fest sind noch Platzhalter. Die Werte stehen in `data/events.json` unter `hunt.relatives`.
+![Das Fest der wieder vereinten Familie](docs/familienfest.png)
+
+Die Werte stehen in `data/events.json` unter `hunt.relatives`.
 
 ## Symbole am Bildrand und Signale
 
@@ -446,6 +449,6 @@ Der Server entscheidet alles (Positionen, Kollisionen, Handel, Treffer, Beute). 
 - Küstenlinien: Made with Natural Earth, gemeinfrei.
 - Schaluppe, Fregatte, Handelsschiff, Gebäude, Landschaft, Symbole und Effekte: Paket Piratenspiel-Assets vom Projektinhaber, Lizenz CC0, in `client/public/assets/piratenspiel/`.
 - Schiffe und Flaggen der vier Nationen: Ergänzungspaket vom Projektinhaber, in `client/public/assets/piratenspiel/nationen/`.
-- Startbild und Szenenbilder (Städte, Piratennest, Hafen, Taverne, Gouverneur, Piratenbucht, Piratenkönig, Schatzsuche, Verwandte, Schatzgaleone, Piratenangriff, Steckbrief, Kaperbriefe) und die Symbole in `client/public/assets/symbole/`: vom Projektinhaber bereitgestellt, in `client/public/assets/szenen/`.
+- Startbild und Szenenbilder (Städte, Piratennest, Hafen, Taverne, Gouverneur, Piratenbucht, Piratenkönig, Schatzsuche, Verwandte, Schatzgaleone, Piratenangriff, Steckbrief, Kaperbriefe, Familienfest, die Verwandten am Strand), die Porträts der Familie in `client/public/assets/familie/` und die Symbole in `client/public/assets/symbole/`: vom Projektinhaber bereitgestellt, in `client/public/assets/szenen/`.
 - Engine: [Phaser](https://phaser.io) 4, MIT-Lizenz.
 - Der eigene Code steht unter der Lizenz in [LICENSE](LICENSE).

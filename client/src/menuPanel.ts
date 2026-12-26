@@ -305,7 +305,23 @@ export class MenuPanel {
     const credits = make('section', '', 'set-credits');
     credits.append(make('h3', 'Abspann'));
     for (const line of CREDITS) credits.append(make('p', line));
-    return [make('p', 'Das hier gilt nur für diesen Rechner. Jeder Kapitän stellt es für sich ein.', 'set-intro'), sound, display, scenes, credits];
+    // Gehört zum Kapitän, nicht zum Rechner: Der Server merkt es sich im Spielstand.
+    const captain = make('section');
+    captain.append(
+      make('h3', 'Dein Kapitän'),
+      make('p', 'Bist du Kapitän oder Kapitänin? Das gilt für deinen Kapitän auf jedem Rechner. Davon hängt ab, wer auf dem Bild vom Familienfest in der Mitte steht.'),
+      this.choice<'mann' | 'frau'>(
+        'captain',
+        [
+          { value: 'mann', label: 'Kapitän' },
+          { value: 'frau', label: 'Kapitänin' },
+        ],
+        this.session.you.female ? 'frau' : 'mann',
+        true,
+        (value) => this.session.setCaptain(value === 'frau'),
+      ),
+    );
+    return [captain, make('p', 'Was jetzt kommt, gilt nur für diesen Rechner. Jeder stellt es für sich ein.', 'set-intro'), sound, display, scenes, credits];
   }
 
   // -------------------------------------------------------------------------

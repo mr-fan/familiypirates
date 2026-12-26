@@ -259,7 +259,8 @@ describe('Schatzkarte', () => {
     expect(anna.family).toHaveLength(1);
     const relative = game.relativeInfos.find((one) => one.id === anna.family[0]);
     const scene = game.drainEvents().find((e) => e.type === 'scene');
-    expect(scene).toMatchObject({ picture: relative?.female ? 'verwandte_frau' : 'verwandter_mann', title: `${relative?.name} gefunden!` });
+    // Jeder Verwandte hat sein eigenes Bild am Strand.
+    expect(scene).toMatchObject({ picture: `gefunden_${relative?.id}`, title: `${relative?.name} gefunden!` });
     // Im Text steht, was er oder sie in der Bucht bewirkt.
     expect(scene && 'text' in scene ? scene.text : '').toContain(relative?.benefit);
     expect(game.youState(anna).family).toEqual(anna.family);
@@ -324,7 +325,7 @@ describe('Schatzkarte', () => {
     expect(run(game, 1.2).filter((e) => e.type === 'scene')).toEqual([]);
     anna.family = ['tante', 'onkel'];
     const events = run(game, 1.2);
-    expect(events.filter((e) => e.type === 'scene')).toEqual([expect.objectContaining({ playerId: anna.id, picture: 'piratenfest', title: 'Die Familie ist wieder vereint!' })]);
+    expect(events.filter((e) => e.type === 'scene')).toEqual([expect.objectContaining({ playerId: anna.id, picture: 'piratenfest_mann', title: 'Die Familie ist wieder vereint!' })]);
     expect(events).toContainEqual({ type: 'toast', playerId: ben.id, text: 'Die Familie von Anna ist wieder vereint. In der Bucht wird gefeiert!' });
     expect(anna.feasted).toBe(true);
     expect(ben.feasted).toBe(false);
@@ -335,6 +336,41 @@ describe('Schatzkarte', () => {
     const back = again.join('Anna', anna.token);
     expect(back.ok && back.player.family).toEqual(['tante', 'onkel']);
     expect(run(again, 2).filter((e) => e.type === 'scene')).toEqual([]);
+  });
+
+  it('zeigt beim Fest die Kapitänin, wenn der Spieler das so eingestellt hat', () => {
+    const { game, anna } = startHunt();
+    const ben = join(game, 'Ben');
+    game.drainEvents();
+    game.setCaptain(anna.id, true);
+    // Sie selbst und die Rangliste erfahren es, damit der Stammbaum bei allen stimmt.
+    expect(game.drainEvents()).toEqual([{ type: 'you', playerId: anna.id }, { type: 'ranking' }]);
+    expect(game.youState(anna).female).toBe(true);
+    expect(game.ranking().map((entry) => [entry.name, entry.female])).toEqual(expect.arrayContaining([['Anna', true], ['Ben', false]]));
+    // Dieselbe Wahl noch einmal ändert nichts.
+    game.setCaptain(anna.id, true);
+    game.setCaptain(999, true);
+    expect(game.drainEvents()).toEqual([]);
+    anna.family = ['tante', 'onkel'];
+    ben.family = ['tante', 'onkel'];
+    const scenes = run(game, 1.2).filter((e) => e.type === 'scene');
+    expect(scenes.map((e) => [e.playerId, e.picture])).toEqual(expect.arrayContaining([[anna.id, 'piratenfest_frau'], [ben.id, 'piratenfest_mann']]));
+    // Die Wahl steht im Spielstand.
+    const again = new Game(huntConfig(), seededRandom(3));
+    again.importState(game.exportState());
+    expect(again.allPlayers().map((one) => one.female)).toEqual([true, false]);
+  });
+
+  it('nimmt für einen Verwandten ohne eigenes Bild das allgemeine', () => {
+    const { game, anna } = startHunt((config) => {
+      config.events.hunt.familyChance = 1;
+      config.events.hunt.relatives = [{ id: 'vetter', name: 'Vetter', female: false, role: 'der Fischer', bonus: 'crew', value: 1, good: '' }];
+    });
+    collectAll(game, anna);
+    Object.assign(anna, DIG_SPOT[game.youState(anna).map.target?.name ?? '']);
+    game.drainEvents();
+    expect(game.quests.dig(anna)).toEqual({ ok: true });
+    expect(game.drainEvents().find((e) => e.type === 'scene')).toMatchObject({ picture: 'verwandter_mann', title: 'Vetter gefunden!' });
   });
 
   it('lässt unbekannte Verwandte aus einem Spielstand weg', () => {

@@ -2593,7 +2593,7 @@ html.big-text .status-row {
   text-align: center;
 }
 
-/* Der Baum: drei Reihen, verbunden durch einen Stamm in der Mitte und Äste zwischen den Paaren. */
+/* Der Baum: drei Reihen, verbunden durch ein Seil als Stamm in der Mitte und Seile zwischen den Paaren. */
 .family-tree {
   position: relative;
   display: flex;
@@ -2608,10 +2608,9 @@ html.big-text .status-row {
   position: absolute;
   top: 40px;
   bottom: 100px;
-  left: calc(50% - 3px);
-  width: 6px;
-  border-radius: 3px;
-  background: #b08a52;
+  left: calc(50% - 6px);
+  width: 12px;
+  background: url('/assets/oberflaeche/seil_hoch.webp') center / 100% 100% no-repeat;
 }
 
 .family-row {
@@ -2624,12 +2623,11 @@ html.big-text .status-row {
 .family-row::before {
   content: '';
   position: absolute;
-  top: 37px;
+  top: 34px;
   left: 22%;
   right: 22%;
-  height: 6px;
-  border-radius: 3px;
-  background: #b08a52;
+  height: 12px;
+  background: url('/assets/oberflaeche/seil.webp') center / 100% 100% no-repeat;
 }
 
 .family-row.pair::before {

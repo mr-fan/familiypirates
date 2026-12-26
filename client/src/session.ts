@@ -128,6 +128,7 @@ export class Session {
     letters: [],
     visited: [],
     family: [],
+    female: false,
     exam: [],
   };
   /** Kapitänsprüfung: Gold je Aufgabe. bonus -1 heißt: Auf diesem Server gibt es keine Prüfung. */
@@ -319,6 +320,11 @@ export class Session {
 
   deleteSlot(id: string): void {
     if (this.phase === 'playing') this.send({ type: 'deleteSlot', id });
+  }
+
+  /** Legt fest, ob der eigene Kapitän eine Frau oder ein Mann ist. */
+  setCaptain(female: boolean): void {
+    if (this.phase === 'playing') this.send({ type: 'captain', female });
   }
 
   /** Ein Signal an alle Kapitäne geben. */

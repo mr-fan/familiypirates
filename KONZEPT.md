@@ -126,6 +126,8 @@ So ist es in Etappe 5 gebaut (alles **[Vorschlag]**, die Werte stehen in `data/e
 - Ist der Besitzer eines Teils lange nicht im Spiel, treibt es wieder als Flaschenpost im Meer. So bleibt keine Suche stecken. Die laufende Suche steht im Spielstand.
 - **Die Familie** (Entscheidung des Projektinhabers): Jeder Kapitän hat sechs Verwandte zu finden: Großvater (Schiffszimmermann), Großmutter (Händlerin), Onkel (Wirt), Tante (Bäuerin), Schwester (Segelmacherin), Bruder (Kanonier). Wer gefunden ist, wohnt in der Bucht und bringt einen kleinen dauerhaften Vorteil. Gefunden wird immer jemand, der dem ankommenden Kapitän fehlt. Wer schon alle hat, findet die Verwandten der anderen.
 - Ist eine Familie vollständig, gibt es für diesen Kapitän ein Fest in der Bucht (Szenenbild). Jeder Kapitän hat sein eigenes Fest, niemand muss auf die anderen warten.
+- Kapitän oder Kapitänin: Jeder Spieler wählt das im Menü für seinen Kapitän. Davon hängt ab, wer auf dem Bild vom Fest in der Mitte steht. Vorgabe ist „Kapitän“.
+- Jeder Verwandte hat ein eigenes Szenenbild am Strand. Die Verbindungen im Stammbaum sind aus Seil.
 - Der Stammbaum steht als Reiter „Familie“ im Buch, dazu führt ein Schild in der eigenen Bucht dorthin. Alle Familien haben dieselben sechs Porträts, der Rahmen trägt die Farbe des Kapitäns.
 - Die Tante ist bewusst Bäuerin und keine Plantagenbesitzerin: Zuckerplantagen um 1700 hießen Sklavenarbeit, das gehört nicht in ein Kinderspiel.
 

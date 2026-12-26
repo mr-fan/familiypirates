@@ -296,6 +296,11 @@ export function attachNet(
       return;
     }
 
+    if (msg.type === 'captain') {
+      if (conn.playerId !== null) game.setCaptain(conn.playerId, msg.female);
+      return;
+    }
+
     if (msg.type === 'signal') {
       // Wer zu schnell hintereinander ruft, wird einfach überhört.
       if (conn.playerId === null || !game.signal(conn.playerId, msg.kind)) stats.dropped++;

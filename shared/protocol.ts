@@ -3,7 +3,7 @@
 // Browser- noch Node-Funktionen verwenden.
 
 /** Wird erhöht, sobald sich das Nachrichtenformat ändert. */
-export const PROTOCOL_VERSION = 14;
+export const PROTOCOL_VERSION = 15;
 
 export const NAME_MAX_LENGTH = 16;
 /** Längste Nachricht, die der Server von einem Client annimmt (Zeichen). */
@@ -142,6 +142,12 @@ export const SIGNAL_TEXT: Record<SignalKind, string> = {
 export interface SignalMsg {
   type: 'signal';
   kind: SignalKind;
+}
+
+/** Der Spieler legt fest, ob sein Kapitän eine Frau oder ein Mann ist. Davon hängen Bilder und Anrede ab. */
+export interface CaptainMsg {
+  type: 'captain';
+  female: boolean;
 }
 
 /** Das freie Versteck beanspruchen, in dessen Becken das Schiff liegt. */
@@ -369,6 +375,7 @@ export type ClientMsg =
   | PardonMsg
   | ClaimMsg
   | SignalMsg
+  | CaptainMsg
   | StatsRequestMsg
   | GmMsg
   | GmOffMsg
@@ -550,6 +557,8 @@ export interface RankEntry {
   relatives: number;
   /** Kennungen der gefundenen Verwandten: So sehen alle, wem noch jemand fehlt. */
   family: string[];
+  /** true: Der Kapitän ist eine Kapitänin. */
+  female: boolean;
   galleons: number;
   boss: number;
 }
@@ -749,6 +758,8 @@ export interface YouState {
   visited: string[];
   /** Kennungen der Verwandten, die schon gefunden sind und in der Bucht wohnen. */
   family: string[];
+  /** true: Der Kapitän ist eine Kapitänin. */
+  female: boolean;
   /** Erledigte Aufgaben der Kapitänsprüfung. */
   exam: ExamTask[];
 }
@@ -917,7 +928,16 @@ export const SCENE_PICTURES = [
   'piratenangriff',
   'blackbeard',
   'sieg',
-  'piratenfest',
+  // Das Fest der wieder vereinten Familie, mit Kapitänin oder Kapitän in der Mitte.
+  'piratenfest_frau',
+  'piratenfest_mann',
+  // Ein Verwandter wartet am Strand auf Rettung: ein Bild je Verwandtem.
+  'gefunden_grossvater',
+  'gefunden_grossmutter',
+  'gefunden_onkel',
+  'gefunden_tante',
+  'gefunden_schwester',
+  'gefunden_bruder',
   'kaperbrief_england',
   'kaperbrief_spanien',
   'kaperbrief_frankreich',
@@ -1124,6 +1144,8 @@ export function parseClientMsg(raw: string): ClientMsg | null {
     const kind = SIGNALS.find((one) => one === data.kind);
     return kind ? { type: 'signal', kind } : null;
   }
+
+  if (data.type === 'captain') return typeof data.female === 'boolean' ? { type: 'captain', female: data.female } : null;
 
   if (data.type === 'gm') {
     const { pin } = data;

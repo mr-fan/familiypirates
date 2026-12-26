@@ -103,4 +103,10 @@ describe('parseClientMsg', () => {
   ])('verwirft: %s', (_label, raw) => {
     expect(parseClientMsg(raw)).toBeNull();
   });
+
+  it('nimmt die Wahl zwischen Kapitän und Kapitänin nur als ja oder nein an', () => {
+    expect(parseClientMsg(JSON.stringify({ type: 'captain', female: true }))).toEqual({ type: 'captain', female: true });
+    expect(parseClientMsg(JSON.stringify({ type: 'captain', female: false }))).toEqual({ type: 'captain', female: false });
+    for (const bad of ['ja', 1, null, undefined, {}]) expect(parseClientMsg(JSON.stringify({ type: 'captain', female: bad }))).toBeNull();
+  });
 });

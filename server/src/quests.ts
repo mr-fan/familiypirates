@@ -4,6 +4,7 @@
 // Client erst, wenn sein Kapitän die ganze Karte hat.
 
 import {
+  SCENE_PICTURES,
   MAP_PIECES,
   type HuntKind,
   type MapState,
@@ -462,7 +463,9 @@ export class Quests {
     if (found) {
       const { owner, relative } = found;
       const benefit = game.benefitText(relative);
-      picture = relative.female ? 'verwandte_frau' : 'verwandter_mann';
+      // Jeder Verwandte hat sein eigenes Bild. Für einen, der neu in den Daten steht, gibt es die beiden allgemeinen.
+      const own = SCENE_PICTURES.find((one) => one === `gefunden_${relative.id}`);
+      picture = own ?? (relative.female ? 'verwandte_frau' : 'verwandter_mann');
       title = `${relative.name} gefunden!`;
       const lost = relative.female ? `die verschollene ${relative.name}` : `der verschollene ${relative.name}`;
       text =
