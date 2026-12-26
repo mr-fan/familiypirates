@@ -28,6 +28,14 @@ const page = await (await browser.newContext({ viewport: { width: 1366, height: 
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 200)); });
 page.on('response', (r) => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url()}`); });
+// Zählt unabhängig vom Spiel mit, wie viele Musikstücke höchstens zugleich zu hören waren.
+await page.addInitScript(() => {
+  const tracks = new Set(); window.musicMost = 0;
+  const play = HTMLAudioElement.prototype.play;
+  HTMLAudioElement.prototype.play = function (...args) { tracks.add(this); return play.apply(this, args); };
+  setInterval(() => { window.musicMost = Math.max(window.musicMost, [...tracks].filter((t) => !t.paused && !t.ended && t.volume > 0.005).length); }, 20);
+  window.musicPlaying = () => [...tracks].filter((t) => !t.paused && !t.ended).length;
+});
 await page.goto(`http://localhost:${PORT}`); await page.fill('#name', 'Anna'); await page.click('#login-button');
 await page.waitForFunction(() => window.piraten.session.phase === 'playing' && window.piraten.session.sampleShips().length > 0 && window.piraten.game()?.scene.isActive('sea') === true);
 const state = () => page.evaluate(() => window.piraten.sound.state);
@@ -52,6 +60,14 @@ if (withMusic) {
   await page.click('#port-leave');
   await waitFor('sea', 'Pirate_1.mp3');
   log('Musik wechselt: See, Hafen, Taverne, zurück auf See mit dem zweiten Stück.');
+  // Schneller Wechsel hin und her: Danach darf nur ein Stück laufen, und nie waren zwei zugleich zu hören.
+  await sleep(600);
+  for (let i = 0; i < 4; i++) { await page.keyboard.press('KeyH'); await sleep(i % 2 ? 120 : 700); await page.click('#port-leave').catch(() => {}); await sleep(i % 2 ? 900 : 150); }
+  await sleep(3500);
+  const music = await page.evaluate(() => ({ most: window.musicMost, now: window.musicPlaying(), state: window.piraten.sound.state.occasion }));
+  log('Musikwechsel:', JSON.stringify(music));
+  if (music.most !== 1) fail(`Es waren ${music.most} Musikstücke zugleich zu hören`);
+  if (music.now !== 1) fail(`Nach dem schnellen Wechsel laufen ${music.now} Musikstücke`);
   // Lautstärke: nach dem Einblenden auf dem eingestellten Wert.
   await sleep(2000);
   log('Lautstärke der Musik:', await page.evaluate(() => [...document.querySelectorAll('audio')].length), '(Elemente im Dokument, die Stücke laufen ohne)');
