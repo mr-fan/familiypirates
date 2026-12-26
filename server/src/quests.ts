@@ -52,8 +52,11 @@ interface Hunt {
   kind: HuntKind;
   /** Kennung des Schatzorts. Bleibt auf dem Server. */
   landmarkId: string;
-  /** Bei 'family': wer dort wartet. */
-  relative: Relative;
+  /**
+   * Bei 'family': das Los, das am Ort entscheidet, wer wartet (0 bis unter 1).
+   * Wem der Verwandte gehört, zeigt sich erst beim Ankommen: dem Kapitän, dem noch jemand fehlt.
+   */
+  roll: number;
   pieces: Piece[];
 }
 
@@ -78,7 +81,7 @@ export interface SavedQuests {
     id: number;
     kind: HuntKind;
     landmarkId: string;
-    relative: Relative;
+    roll: number;
     pieces: { where: Piece['where']; x: number; y: number; portId: string; holderId: number; contributors: number[] }[];
   } | null;
 }
@@ -277,9 +280,10 @@ export class Quests {
       this.huntIn = Infinity;
       return;
     }
-    const relatives = this.config.hunt.relatives;
-    const relative = relatives[Math.floor(game.random() * relatives.length)] ?? { name: 'Tante', female: true };
-    const kind: HuntKind = game.random() < this.config.hunt.familyChance ? 'family' : 'treasure';
+    const roll = game.random();
+    // Ein Hilferuf kommt nur, solange noch irgendeinem Kapitän jemand aus der Familie fehlt.
+    const someoneMissing = game.allPlayers().some((one) => game.missingRelatives(one).length > 0);
+    const kind: HuntKind = game.random() < this.config.hunt.familyChance && someoneMissing ? 'family' : 'treasure';
     const piece = (): Piece => ({ where: 'pirate', x: 0, y: 0, portId: '', holderId: 0, awayFor: 0, contributors: new Set() });
     const pieces = Array.from({ length: MAP_PIECES }, piece);
 
@@ -298,7 +302,7 @@ export class Quests {
     }
     if (third && !game.npcs.list.some((npc) => npc.kind === 'pirate' && !npc.fleet)) this.toBottle(third);
 
-    this.hunt = { id: this.nextHuntId++, kind, landmarkId: landmark.id, relative, pieces };
+    this.hunt = { id: this.nextHuntId++, kind, landmarkId: landmark.id, roll, pieces };
     game.dirty = true;
     game.emit({
       type: 'toastAll',
@@ -408,6 +412,23 @@ export class Quests {
     return { ok: true };
   }
 
+  /**
+   * Wer am Ort eines Hilferufs wartet. Zuerst kommt der Kapitän dran, der ankommt.
+   * Hat er schon alle, ist es ein Verwandter eines Helfers an dieser Karte, sonst eines anderen Kapitäns.
+   * null: Niemandem fehlt mehr jemand.
+   */
+  private chooseRelative(hunt: Hunt, digger: Player, sharers: Player[]): { owner: Player; relative: Relative } | null {
+    const game = this.game;
+    const helpers = sharers.filter((one) => one.id !== digger.id);
+    const rest = game.allPlayers().filter((one) => one.id !== digger.id && !helpers.includes(one));
+    for (const owner of [digger, ...helpers, ...rest]) {
+      const missing = game.missingRelatives(owner);
+      const relative = missing[Math.min(missing.length - 1, Math.floor(hunt.roll * missing.length))];
+      if (relative) return { owner, relative };
+    }
+    return null;
+  }
+
   /** Mit der ganzen Karte am richtigen Ort graben. */
   dig(player: Player): QuestResult {
     if (!this.active(player)) return { ok: false, problem: 'offline' };
@@ -425,21 +446,37 @@ export class Quests {
     const helpers = new Set<number>([player.id]);
     for (const piece of hunt.pieces) for (const id of piece.contributors) helpers.add(id);
     const sharers = [...helpers].map((id) => game.getPlayer(id)).filter((p): p is Player => p !== undefined);
-    const family = hunt.kind === 'family';
+    // Wer wartet hier, und zu wessen Familie gehört er? Fehlt niemandem mehr jemand, liegt hier ein Schatz.
+    const found = hunt.kind === 'family' ? this.chooseRelative(hunt, player, sharers) : null;
+    const family = found !== null;
     const [low, high] = family ? this.config.hunt.familyGold : this.config.hunt.treasureGold;
     const gold = this.random(low, high);
     const names = listNames(sharers.map((p) => p.name));
     const each = sharers.length > 1 ? `${names} bekommen je ${gold} Gold.` : `${names} bekommt ${gold} Gold.`;
 
-    const relative = hunt.relative;
-    const picture: ScenePicture = !family ? 'schatzsuche' : relative.female ? 'verwandte_frau' : 'verwandter_mann';
-    const title = family ? `${relative.name} gefunden!` : 'Schatz gefunden!';
-    const lost = relative.female ? `die verschollene ${relative.name}` : `der verschollene ${relative.name}`;
-    const text = family
-      ? `${landmark.name}, ${landmark.island}: Hier wartete ${lost} von ${player.name} schon lange auf Rettung. ` +
-        `Zum Dank gibt es Gold für alle, die geholfen haben. ${each}`
-      : `${landmark.name}, ${landmark.island}: ${player.name} hat gegraben und eine Truhe voller Gold gefunden. ` +
-        `Piratenehre: Wer ein Kartenteil beigesteuert hat, teilt mit. ${each}`;
+    let picture: ScenePicture = 'schatzsuche';
+    let title = 'Schatz gefunden!';
+    let text =
+      `${landmark.name}, ${landmark.island}: ${player.name} hat gegraben und eine Truhe voller Gold gefunden. ` +
+      `Piratenehre: Wer ein Kartenteil beigesteuert hat, teilt mit. ${each}`;
+    if (found) {
+      const { owner, relative } = found;
+      const benefit = game.benefitText(relative);
+      picture = relative.female ? 'verwandte_frau' : 'verwandter_mann';
+      title = `${relative.name} gefunden!`;
+      const lost = relative.female ? `die verschollene ${relative.name}` : `der verschollene ${relative.name}`;
+      text =
+        `${landmark.name}, ${landmark.island}: Hier wartete ${lost} von ${owner.name} schon lange auf Rettung. ` +
+        `${relative.name}, ${relative.role}, wohnt jetzt in der Bucht von ${owner.name}: ${benefit}. ` +
+        `Zum Dank gibt es Gold für alle, die geholfen haben. ${each}`;
+      game.addRelative(owner, relative);
+      // Wer nicht dabei war, erfährt es trotzdem gleich.
+      if (!helpers.has(owner.id) && owner.online) {
+        const whose = relative.female ? `deine ${relative.name}` : `deinen ${relative.name}`;
+        const lives = relative.female ? 'Sie' : 'Er';
+        game.emit({ type: 'toast', playerId: owner.id, text: `${names} ${sharers.length > 1 ? 'haben' : 'hat'} ${whose} gefunden! ${lives} wohnt jetzt in deiner Bucht: ${benefit}.` });
+      }
+    }
 
     game.emit({ type: 'fx', kind: 'dig', x: Math.round(landmark.px), y: Math.round(landmark.py) });
     if (family) game.chronicle.relatives++;
@@ -454,9 +491,9 @@ export class Quests {
       game.emit({ type: 'scene', playerId: sharer.id, picture, title, text });
     }
     const have = sharers.length > 1 ? 'haben' : 'hat';
-    const others = family ? `${names} ${have} jemanden aus der Familie von ${player.name} gerettet!` : `${names} ${have} einen Schatz gefunden!`;
+    const others = found ? `${names} ${have} jemanden aus der Familie von ${found.owner.name} gerettet!` : `${names} ${have} einen Schatz gefunden!`;
     for (const other of game.onlinePlayers()) {
-      if (!helpers.has(other.id)) game.emit({ type: 'toast', playerId: other.id, text: others });
+      if (!helpers.has(other.id) && other.id !== found?.owner.id) game.emit({ type: 'toast', playerId: other.id, text: others });
     }
 
     this.hunt = null;
@@ -686,7 +723,7 @@ export class Quests {
             id: hunt.id,
             kind: hunt.kind,
             landmarkId: hunt.landmarkId,
-            relative: { ...hunt.relative },
+            roll: hunt.roll,
             pieces: hunt.pieces.map((piece) => ({
               where: piece.where,
               x: piece.x,
@@ -747,15 +784,12 @@ export class Quests {
       }
       pieces.push(piece);
     }
-    const relative = saved.relative as Partial<Relative> | undefined;
     this.hunt = {
       id: whole(saved.id) ? saved.id : this.nextHuntId++,
       kind: saved.kind === 'family' ? 'family' : 'treasure',
       landmarkId: landmark.id,
-      relative:
-        relative && typeof relative.name === 'string' && typeof relative.female === 'boolean'
-          ? { name: relative.name, female: relative.female }
-          : (this.config.hunt.relatives[0] ?? { name: 'Tante', female: true }),
+      // Ältere Spielstände kennen das Los noch nicht.
+      roll: typeof saved.roll === 'number' && saved.roll >= 0 && saved.roll < 1 ? saved.roll : 0,
       pieces,
     };
   }

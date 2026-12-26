@@ -242,7 +242,7 @@ describe('Schatzkarte', () => {
     expect(game.quests.info().hunt?.pieces.filter((p) => p.where === 'bottle')).toHaveLength(2);
   });
 
-  it('führt manchmal zu einem verschollenen Verwandten', () => {
+  it('führt manchmal zu einem verschollenen Verwandten, der in die Bucht des Kapitäns zieht', () => {
     const { game, anna } = startHunt((config) => {
       config.events.hunt.familyChance = 1;
     });
@@ -255,7 +255,103 @@ describe('Schatzkarte', () => {
     game.drainEvents();
     expect(game.quests.dig(anna)).toEqual({ ok: true });
     expect(anna.gold).toBe(gold + 50);
-    expect(game.drainEvents().find((e) => e.type === 'scene')).toMatchObject({ picture: 'verwandte_frau', title: 'Tante gefunden!' });
+    // Einer der beiden Verwandten aus der Testkarte ist gefunden und steht im Stammbaum.
+    expect(anna.family).toHaveLength(1);
+    const relative = game.relativeInfos.find((one) => one.id === anna.family[0]);
+    const scene = game.drainEvents().find((e) => e.type === 'scene');
+    expect(scene).toMatchObject({ picture: relative?.female ? 'verwandte_frau' : 'verwandter_mann', title: `${relative?.name} gefunden!` });
+    // Im Text steht, was er oder sie in der Bucht bewirkt.
+    expect(scene && 'text' in scene ? scene.text : '').toContain(relative?.benefit);
+    expect(game.youState(anna).family).toEqual(anna.family);
+    expect(game.ranking()[0]?.family).toEqual(anna.family);
+  });
+
+  it('findet für einen Kapitän mit vollständiger Familie die Verwandten der anderen', () => {
+    const { game, anna } = startHunt((config) => {
+      config.events.hunt.familyChance = 1;
+    });
+    const ben = join(game, 'Ben');
+    anna.family = ['tante', 'onkel'];
+    collectAll(game, anna);
+    Object.assign(anna, DIG_SPOT[game.youState(anna).map.target?.name ?? '']);
+    game.drainEvents();
+    expect(game.quests.dig(anna)).toEqual({ ok: true });
+    // Anna hatte schon alle: Der Gefundene gehört zu Ben, obwohl der nicht geholfen hat.
+    expect(anna.family).toHaveLength(2);
+    expect(ben.family).toHaveLength(1);
+    const events = game.drainEvents();
+    expect(events.filter((e) => e.type === 'scene').map((e) => e.playerId)).toEqual([anna.id]);
+    const told = events.find((e) => e.type === 'toast' && e.playerId === ben.id);
+    expect(told && 'text' in told ? told.text : '').toMatch(/Anna hat deine[n]? (Tante|Onkel) gefunden! (Sie|Er) wohnt jetzt in deiner Bucht/);
+    // Gold bekommt, wer geholfen hat. Ruhm für die Rettung auch.
+    expect(anna.deeds.relatives).toBe(1);
+    expect(ben.deeds.relatives).toBe(0);
+  });
+
+  it('schickt keinen Hilferuf mehr, wenn niemandem jemand fehlt', () => {
+    const config = huntConfig((c) => {
+      c.events.hunt.familyChance = 1;
+    });
+    const game = new Game(config, seededRandom(7));
+    const anna = join(game, 'Anna');
+    anna.family = ['tante', 'onkel'];
+    run(game, 1.5);
+    expect(game.quests.info().hunt?.kind).toBe('treasure');
+  });
+
+  it('macht aus einem Hilferuf einen Schatz, wenn inzwischen alle gefunden sind', () => {
+    const { game, anna } = startHunt((config) => {
+      config.events.hunt.familyChance = 1;
+    });
+    expect(game.quests.info().hunt?.kind).toBe('family');
+    collectAll(game, anna);
+    Object.assign(anna, DIG_SPOT[game.youState(anna).map.target?.name ?? '']);
+    anna.family = ['tante', 'onkel'];
+    anna.feasted = true;
+    const gold = anna.gold;
+    game.drainEvents();
+    expect(game.quests.dig(anna)).toEqual({ ok: true });
+    expect(anna.gold).toBe(gold + 100);
+    expect(game.drainEvents().find((e) => e.type === 'scene')).toMatchObject({ picture: 'schatzsuche' });
+    expect(anna.deeds).toMatchObject({ treasures: 1, relatives: 0 });
+  });
+
+  it('feiert ein Fest, sobald die Familie eines Kapitäns vollständig ist: einmal und nur für ihn', () => {
+    const { game, anna } = startHunt();
+    const ben = join(game, 'Ben');
+    game.drainEvents();
+    anna.family = ['tante'];
+    expect(run(game, 1.2).filter((e) => e.type === 'scene')).toEqual([]);
+    anna.family = ['tante', 'onkel'];
+    const events = run(game, 1.2);
+    expect(events.filter((e) => e.type === 'scene')).toEqual([expect.objectContaining({ playerId: anna.id, picture: 'piratenfest', title: 'Die Familie ist wieder vereint!' })]);
+    expect(events).toContainEqual({ type: 'toast', playerId: ben.id, text: 'Die Familie von Anna ist wieder vereint. In der Bucht wird gefeiert!' });
+    expect(anna.feasted).toBe(true);
+    expect(ben.feasted).toBe(false);
+    // Kein zweites Fest, auch nicht nach dem Laden.
+    expect(run(game, 2).filter((e) => e.type === 'scene')).toEqual([]);
+    const again = new Game(huntConfig(), seededRandom(3));
+    again.importState(game.exportState());
+    const back = again.join('Anna', anna.token);
+    expect(back.ok && back.player.family).toEqual(['tante', 'onkel']);
+    expect(run(again, 2).filter((e) => e.type === 'scene')).toEqual([]);
+  });
+
+  it('lässt unbekannte Verwandte aus einem Spielstand weg', () => {
+    const { game, anna } = startHunt();
+    anna.family = ['onkel'];
+    const state = JSON.parse(JSON.stringify(game.exportState())) as { players: { family?: unknown; feasted?: unknown }[] };
+    state.players[0]!.family = ['onkel', 'onkel', 'vetter', 7];
+    state.players[0]!.feasted = 'ja';
+    const again = new Game(huntConfig(), seededRandom(3));
+    again.importState(state);
+    expect(again.allPlayers()[0]).toMatchObject({ family: ['onkel'], feasted: false });
+    // Ein Spielstand von früher, der noch keine Familie kennt, lädt auch.
+    delete state.players[0]!.family;
+    delete state.players[0]!.feasted;
+    const older = new Game(huntConfig(), seededRandom(3));
+    older.importState(state);
+    expect(older.allPlayers()[0]).toMatchObject({ family: [], feasted: false });
   });
 
   it('übersteht Speichern und Laden und verkraftet kaputte Angaben', () => {

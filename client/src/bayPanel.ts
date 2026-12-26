@@ -17,7 +17,12 @@ const SPOTS: (Spot & { board: Board })[] = [
   { id: 'open-storage', label: 'Lager', symbol: 'holz', x: 14, y: 68, board: 'storage' },
 ];
 
+/** Das Schild zur Familie: Es klappt keine Tafel auf, sondern öffnet den Stammbaum im Buch. */
+const FAMILY_SPOT: Spot = { id: 'open-family', label: 'Familie', symbol: 'verwandte', x: 84, y: 27 };
+
 export class BayPanel {
+  /** Wird aufgerufen, wenn der Spieler in der Bucht auf das Schild der Familie klickt. */
+  onFamily: () => void = () => {};
   private readonly session: Session;
   private readonly hint = element<HTMLDivElement>('bay-hint');
   private readonly hintButton = element<HTMLButtonElement>('bay-hint-button');
@@ -140,6 +145,8 @@ export class BayPanel {
     // Schilder: Ist die Tafel eines Schilds offen, verschwindet es so lange.
     this.spots.replaceChildren(
       ...SPOTS.filter((spot) => !this.shown.has(spot.board)).map((spot) => spotButton(spot, () => this.setBoard(spot.board, true))),
+      // In der Bucht wohnt die gerettete Familie: Das Schild zeigt, wie viele schon da sind.
+      spotButton({ ...FAMILY_SPOT, label: `Familie ${this.session.you.family.length} von ${this.session.relatives.length}` }, () => this.onFamily()),
     );
     for (const [board, node] of Object.entries(this.boards) as [Board, HTMLElement][]) node.hidden = !this.shown.has(board);
     if (this.shown.has('buildings')) this.renderBuildings();

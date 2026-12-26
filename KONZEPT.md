@@ -122,9 +122,12 @@ So ist es in Etappe 5 gebaut (alles **[Vorschlag]**, die Werte stehen in `data/e
 - Tauschen: Ein Teil kann man einem Kapitän geben, dessen Schiff in der Nähe liegt. Verkaufen: in jeder Taverne, der Wirt bietet es dann anderen an. Zurückhalten: geht, bringt aber nichts ein.
 - Piratenehre: Jeder, der ein Teil gefunden, gekauft oder weitergegeben hat, bekommt gleich viel vom Schatz. Mehr Helfer heißt nicht weniger für jeden. Wer sein Teil verkauft hat, hat seinen Lohn schon.
 - Gegraben wird vom Schiff aus, vor dem Schatzort, mit der ganzen Karte. Danach sehen alle Helfer das Szenenbild, und nach einer Pause kommt eine neue Karte mit einem neuen Ort.
-- Etwa jede dritte Karte ist ein Hilferuf: Am Ort wartet ein verschollener Verwandter (Tante, Onkel, Großmutter ...) des Kapitäns, der dort ankommt. Zum Dank gibt es Gold für alle Helfer.
+- Etwa jede zweite Karte ist ein Hilferuf, solange noch einem Kapitän jemand fehlt: Am Ort wartet ein verschollener Verwandter. Zum Dank gibt es Gold für alle Helfer.
 - Ist der Besitzer eines Teils lange nicht im Spiel, treibt es wieder als Flaschenpost im Meer. So bleibt keine Suche stecken. Die laufende Suche steht im Spielstand.
-- Noch nicht gebaut: Dass die Familie über mehrere Karten hinweg nach und nach gefunden wird und dafür etwas Bleibendes bringt.
+- **Die Familie** (Entscheidung des Projektinhabers): Jeder Kapitän hat sechs Verwandte zu finden: Großvater (Schiffszimmermann), Großmutter (Händlerin), Onkel (Wirt), Tante (Bäuerin), Schwester (Segelmacherin), Bruder (Kanonier). Wer gefunden ist, wohnt in der Bucht und bringt einen kleinen dauerhaften Vorteil. Gefunden wird immer jemand, der dem ankommenden Kapitän fehlt. Wer schon alle hat, findet die Verwandten der anderen.
+- Ist eine Familie vollständig, gibt es für diesen Kapitän ein Fest in der Bucht (Szenenbild). Jeder Kapitän hat sein eigenes Fest, niemand muss auf die anderen warten.
+- Der Stammbaum steht als Reiter „Familie“ im Buch, dazu führt ein Schild in der eigenen Bucht dorthin. Alle Familien haben dieselben sechs Porträts, der Rahmen trägt die Farbe des Kapitäns.
+- Die Tante ist bewusst Bäuerin und keine Plantagenbesitzerin: Zuckerplantagen um 1700 hießen Sklavenarbeit, das gehört nicht in ein Kinderspiel.
 
 ### Landschaften und Schatzorte
 - Landschaften: Grasland, Dschungel, Savanne, Sumpf und Vulkaninsel, dazu Teiche, Berge und Wege.

@@ -3,7 +3,7 @@
 // Browser- noch Node-Funktionen verwenden.
 
 /** Wird erhöht, sobald sich das Nachrichtenformat ändert. */
-export const PROTOCOL_VERSION = 13;
+export const PROTOCOL_VERSION = 14;
 
 export const NAME_MAX_LENGTH = 16;
 /** Längste Nachricht, die der Server von einem Client annimmt (Zeichen). */
@@ -548,6 +548,8 @@ export interface RankEntry {
   pirates: number;
   treasures: number;
   relatives: number;
+  /** Kennungen der gefundenen Verwandten: So sehen alle, wem noch jemand fehlt. */
+  family: string[];
   galleons: number;
   boss: number;
 }
@@ -745,6 +747,8 @@ export interface YouState {
   letters: Nation[];
   /** Häfen, in denen man schon war: Ihre Preise stehen im Preisbuch. */
   visited: string[];
+  /** Kennungen der Verwandten, die schon gefunden sind und in der Bucht wohnen. */
+  family: string[];
   /** Erledigte Aufgaben der Kapitänsprüfung. */
   exam: ExamTask[];
 }
@@ -813,6 +817,8 @@ export interface WelcomeMsg {
   bays: BayInfo[];
   hideouts: HideoutInfo[];
   hideoutRules: HideoutRules;
+  /** Die Verwandten, die jeder Kapitän finden kann, in der Reihenfolge des Stammbaums. */
+  relatives: RelativeInfo[];
   island: IslandInfo | null;
   quests: QuestsInfo;
   diplomacy: DiplomacyInfo;
@@ -881,6 +887,28 @@ export interface QuestsMsg {
 }
 
 /** Bilder für Ereignisse (assets/szenen/<Name>.jpg). */
+/**
+ * Was ein geretteter Verwandter in der Bucht bewirkt:
+ * crew: Plätze für Matrosen. produce: eine Ware alle so viele Sekunden ins Lager.
+ * repair: Reparatur in der Bucht mal so viel. storage: Lagerplätze.
+ * reload: Kanonen laden um so viel Prozent schneller. speed: Schiff um so viel Prozent schneller.
+ */
+export const RELATIVE_BONUSES = ['crew', 'produce', 'repair', 'storage', 'reload', 'speed'] as const;
+export type RelativeBonus = (typeof RELATIVE_BONUSES)[number];
+
+/** Ein Verwandter, wie ihn der Stammbaum zeigt. Jeder Kapitän hat dieselben Verwandten zu finden. */
+export interface RelativeInfo {
+  /** Kennung, auch der Name des Bildes in assets/familie/. */
+  id: string;
+  /** z. B. "Onkel". */
+  name: string;
+  female: boolean;
+  /** z. B. "der Wirt". */
+  role: string;
+  /** Was er oder sie bewirkt, als fertiger Satzteil: "Platz für 2 Matrosen mehr". */
+  benefit: string;
+}
+
 export const SCENE_PICTURES = [
   'schatzsuche',
   'verwandte_frau',
@@ -889,6 +917,7 @@ export const SCENE_PICTURES = [
   'piratenangriff',
   'blackbeard',
   'sieg',
+  'piratenfest',
   'kaperbrief_england',
   'kaperbrief_spanien',
   'kaperbrief_frankreich',

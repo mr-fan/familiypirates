@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  RELATIVE_BONUSES,
   CAMPAIGNS,
   DIFFICULTIES,
   EXAM_TASKS,
@@ -25,6 +26,7 @@ import {
   type Nation,
   type PortPrice,
   type PortView,
+  type RelativeBonus,
   type SettingKey,
   type ShipModel,
 } from '../../shared/protocol.ts';
@@ -245,9 +247,18 @@ export interface DemandConfig {
 }
 
 export interface Relative {
+  /** Kennung: steht im Spielstand und ist der Name des Bildes. */
+  id: string;
   /** z. B. "Tante". */
   name: string;
   female: boolean;
+  /** z. B. "die Bäuerin". */
+  role: string;
+  /** Was der Verwandte in der Bucht bewirkt und wie stark (siehe RELATIVE_BONUSES). */
+  bonus: RelativeBonus;
+  value: number;
+  /** Nur bei "produce": welche Ware ins Lager kommt. */
+  good: string;
 }
 
 /** Schatzkarte in drei Teilen. */
@@ -938,8 +949,9 @@ function parseWorld(raw: unknown): WorldData {
   return { tileSize, blockTiles, region, rows: rows as string[], spawns, labels, bays, hideouts, landscape: rawLandscape as string[], features, landmarks };
 }
 
-function parseEvents(raw: unknown, ships: Record<string, ShipType>): EventsConfig {
+function parseEvents(raw: unknown, ships: Record<string, ShipType>, goods: Record<string, GoodType>): EventsConfig {
   const file = 'events.json';
+  const goodIds = Object.keys(goods);
   if (!isObject(raw) || !isObject(raw.demand) || !isObject(raw.hunt) || !isObject(raw.fleet)) {
     return fail(file, 'erwartet die Abschnitte "demand", "hunt" und "fleet".');
   }
@@ -957,8 +969,24 @@ function parseEvents(raw: unknown, ships: Record<string, ShipType>): EventsConfi
   const relatives = h.relatives.map((entry, index): Relative => {
     const where = `${huntWhere}, Verwandter ${index + 1}`;
     if (!isObject(entry)) return fail(where, 'erwartet ein Objekt.');
-    return { name: str(where, entry, 'name'), female: bool(where, entry, 'female') };
+    const bonus = RELATIVE_BONUSES.find((one) => one === entry.bonus);
+    if (!bonus) return fail(where, `"bonus" muss eines von ${RELATIVE_BONUSES.join(', ')} sein.`);
+    const id = str(where, entry, 'id');
+    if (!/^[a-z_]{2,20}$/.test(id)) return fail(where, '"id" darf nur aus Kleinbuchstaben und Unterstrichen bestehen.');
+    const good = bonus === 'produce' ? str(where, entry, 'good') : '';
+    if (bonus === 'produce' && !goodIds.includes(good)) return fail(where, `die Ware "${good}" gibt es nicht.`);
+    return {
+      id,
+      name: str(where, entry, 'name'),
+      female: bool(where, entry, 'female'),
+      role: str(where, entry, 'role'),
+      bonus,
+      // produce: Sekunden zwischen zwei Lieferungen, deshalb nie unter einer Minute.
+      value: num(where, entry, 'value', bonus === 'produce' ? 60 : 1, bonus === 'produce' ? 86400 : 1000),
+      good,
+    };
   });
+  if (new Set(relatives.map((one) => one.id)).size !== relatives.length) return fail(huntWhere, 'zwei Verwandte haben dieselbe "id".');
   const hunt: HuntConfig = {
     pauseSeconds: num(huntWhere, h, 'pauseSeconds', 1, 86400),
     bottleRange: num(huntWhere, h, 'bottleRange', 20, 1000),
@@ -1288,7 +1316,7 @@ export function loadConfig(dataDir: string): Config {
   const upgrades = parseUpgrades(readJson(dataDir, 'upgrades.json'), goods);
   const buildings = parseBuildings(readJson(dataDir, 'buildings.json'), goods);
   const island = parseIsland(readJson(dataDir, 'island.json'), goods, ports);
-  const events = parseEvents(readJson(dataDir, 'events.json'), ships);
+  const events = parseEvents(readJson(dataDir, 'events.json'), ships, goods);
   const diplomacy = parseDiplomacy(readJson(dataDir, 'nations.json'));
   const campaign = parseCampaign(readJson(dataDir, 'campaign.json'), ships);
   const music = parseMusic(readJson(dataDir, 'music.json'));

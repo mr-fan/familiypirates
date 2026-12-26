@@ -119,7 +119,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('#toolbar butt
 }
 
 // Logbuch und Rangliste teilen sich ein Symbol und zwei Reiter. Das Symbol öffnet, was zuletzt zu sehen war.
-type JournalTab = 'rank' | 'log' | 'status';
+type JournalTab = 'rank' | 'log' | 'status' | 'family';
 let journalTab: JournalTab = 'rank';
 function showJournal(tab: JournalTab): void {
   journalTab = tab;
@@ -137,10 +137,12 @@ element<HTMLButtonElement>('journal-button').addEventListener('click', () => {
     logbook.close();
   } else showJournal(journalTab);
 });
+// In der eigenen Bucht führt ein Schild zum Stammbaum: Dort wohnt die gerettete Familie.
+bay.onFamily = () => showJournal('family');
 for (const tab of document.querySelectorAll<HTMLButtonElement>('.journal-tabs button')) {
   tab.addEventListener('click', () => {
     const wanted = tab.dataset.journal;
-    showJournal(wanted === 'log' || wanted === 'status' ? wanted : 'rank');
+    showJournal(wanted === 'log' || wanted === 'status' || wanted === 'family' ? wanted : 'rank');
   });
 }
 const rank = new RankPanel(session);

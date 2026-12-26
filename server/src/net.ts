@@ -454,6 +454,7 @@ export function attachNet(
       bays: game.economy.bayInfos(),
       hideouts: game.economy.hideoutInfos(),
       hideoutRules: game.economy.hideoutRules,
+      relatives: game.relativeInfos,
       island: game.economy.islandInfo(),
       quests: game.quests.info(),
       diplomacy: game.diplomacy.info,

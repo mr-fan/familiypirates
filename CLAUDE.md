@@ -102,6 +102,15 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 - Die laufende Suche steht im Spielstand (`quests.exportState`). Gesuchte Ware und Schatzflotte nicht.
 - Zum Ausprobieren mit kurzen Wartezeiten: `data/` kopieren, in der Kopie `events.json` ändern und mit `DATA_DIR=/pfad npm start` starten.
 
+## Die Familie
+
+- Welche Verwandten es gibt und was sie bewirken, steht in `data/events.json` unter `hunt.relatives` (Arten: `RELATIVE_BONUSES` in `shared/protocol.ts`). Jeder Kapitän hat dieselben zu finden, `player.family` sind die Kennungen der gefundenen.
+- Wer am Ort eines Hilferufs wartet, entscheidet sich erst beim Graben (`chooseRelative` in `quests.ts`): zuerst jemand, der dem ankommenden Kapitän fehlt, dann einem Helfer, dann irgendeinem Kapitän. Das Los dafür (`hunt.roll`) fällt schon beim Start der Suche, damit beim Graben kein Zufall gezogen wird.
+- Die Vorteile rechnet `economy.familyBonus`. Neue Arten brauchen dort ihre Stelle, einen Satz in `game.benefitText` und einen Test in `tests/economy.test.ts`.
+- Das Fest (`celebrate` in `game.ts`) gibt es je Kapitän einmal (`player.feasted`). Geprüft wird einmal in der Sekunde in `lookAround`, deshalb bekommt es auch, wer erst später wieder einsteigt.
+- Der Stammbaum: `client/src/familyTree.ts`, gezeigt von `logPanel.ts` als Reiter „Familie“. Die Familien der anderen kommen mit der Rangliste (`RankEntry.family`). Bilder in `client/public/assets/familie/<Kennung>.webp`, `leer.webp` für Fehlende.
+- Kennungen von Verwandten nie umbenennen: Sie stehen in den Spielständen und sind die Namen der Bilder.
+
 ## Ansehen, Kaperbriefe und der böse Pirat (Etappe 6)
 
 - Ansehen und Kaperbriefe stehen in `server/src/diplomacy.ts`, die Werte in `data/nations.json`. Jedes Ansehen ändert sich nur über `diplomacy.change`: Dort werden Meldungen verschickt und Kaperbriefe eingezogen.
@@ -152,7 +161,7 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 - Neue Rahmen kommen meist auf Magenta oder als JPG. Freistellen, zuschneiden und Dicke messen macht `tools/rahmen_freistellen.py`. Ein Rahmen taugt nur, wenn er diese Regeln einhält: Schmuck nur in den Ecken, Seiten gerade und gleich dick, sonst lassen sie sich nicht dehnen.
 - Aufteilung des Bildes auf See: links unten die Signale, rechts unten die Symbolleiste, oben links die Kapitäne, oben rechts die Seekarte. Kein weiterer fester Text am Rand. Der Status steht im Buch (`statusRows` in `helpText.ts`, gezeigt von `logPanel.ts`).
 - Rahmen und Banner sind in `style.css` mit `border-image` eingebaut: Ecken und Enden behalten ihre Form, nur die Mitte dehnt sich. Neue Verzierungen genauso einbauen, nicht als festes Bild über den Inhalt legen. Bilder mit einem Schmuckstück in der Mitte einer Kante (Medaillon) taugen nur für feste Seitenverhältnisse.
-- Die Symbolleiste (`#toolbar` in `index.html`) hat vier Knöpfe ohne Text. Sichtbar schaltet sie `main.ts`, nicht mehr jedes Fenster seinen eigenen Knopf. Rangliste (`rankPanel.ts`) und Logbuch mit Status (`logPanel.ts`) bleiben zwei Fenster mit denselben drei Reitern (`.journal-tabs`), `showJournal` in `main.ts` wechselt.
+- Die Symbolleiste (`#toolbar` in `index.html`) hat vier Knöpfe ohne Text. Sichtbar schaltet sie `main.ts`, nicht mehr jedes Fenster seinen eigenen Knopf. Rangliste (`rankPanel.ts`) und Logbuch mit Status (`logPanel.ts`) bleiben zwei Fenster mit denselben vier Reitern (`.journal-tabs`), `showJournal` in `main.ts` wechselt.
 - Fenster liegen über der Symbolleiste. Zu gehen sie mit dem Kreuz oder mit Esc.
 - Signale: `SIGNALS` und `SIGNAL_TEXT` in `shared/protocol.ts`. Die Rufe stehen fest, freier Text kommt nie dazu (Kinder, kein Chat). `game.signal` bremst auf einen Ruf alle zwei Sekunden, `net.ts` schickt ihn an alle. Der Client merkt sich die letzten in `session.signals` für Sprechblase und Seekarten.
 

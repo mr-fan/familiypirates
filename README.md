@@ -136,7 +136,7 @@ Jeder Hafen hat eigene Preise. Billig einkaufen, woanders teurer verkaufen: Welc
 - **Weitergeben:** Liegen zwei Schiffe nah beieinander, kann man dem anderen Kapitän ein Teil geben. **Verkaufen:** in jeder Taverne für 30 Gold, der Wirt bietet es dann anderen an.
 - Wer alle drei Teile hat, sieht ein rotes Kreuz auf der Seekarte. Dort liegt ein Schatzort an der Küste (Schädelfels, Schiffswrack, Totempfahl ...). Mit dem Schiff davor anhalten und mit `H` graben.
 - **Piratenehre:** Jeder, der ein Teil gefunden, gekauft oder weitergegeben hat, bekommt gleich viel Gold. Wer teilt, verliert also nichts. Nur wer sein Teil verkauft hat, geht leer aus.
-- Manchmal ist die Karte ein Hilferuf: Dann wartet am Ort ein verschollener Verwandter, und zum Dank gibt es Gold für alle Helfer.
+- Etwa jede zweite Karte ist ein Hilferuf, solange noch jemandem ein Verwandter fehlt: Dann wartet am Ort jemand aus der Familie, und zum Dank gibt es Gold für alle Helfer. Mehr dazu unter „Die Familie“.
 - Nach einer Pause kommt die nächste Karte, mit einem neuen Ort.
 
 **Die Schatzflotte.** Ab und zu zieht eine spanische Schatzgaleone mit Geleit über die Karte. Alle bekommen eine Meldung, auf der Seekarte ist die Galeone ein goldener Punkt. Sie kommt von Osten, liegt vor Santiago de Cuba eine Weile vor Anker und segelt dann durch die Windward-Passage nach Norden davon. Je mehr Kapitäne mitspielen, desto stärker ist sie: ein Geleitschiff je Kapitän und ein dickerer Rumpf. Allein ist sie ein harter Brocken. Die Beute teilen sich alle, die getroffen haben, und sie wächst mit der Zahl der Kapitäne.
@@ -276,6 +276,30 @@ Der Server würfelt sie beim ersten Start und zeigt sie bei jedem Start an:
 - Im Spiel gibt man sie einmal je Rechner ein. Der Browser merkt sie sich, bis man im Menü auf „Abmelden“ klickt.
 - Nach acht falschen Versuchen nimmt der Server fünf Minuten lang keine Zahl an.
 
+## Die Familie
+
+Jeder Kapitän hat sechs verschollene Verwandte. Wer gefunden ist, zieht in die Bucht des Kapitäns und hilft dort dauerhaft:
+
+| Verwandter | Vorteil |
+| --- | --- |
+| Großvater, der Schiffszimmermann | Reparatur in der Bucht doppelt so schnell |
+| Großmutter, die Händlerin | 10 Lagerplätze mehr (braucht ein Lagerhaus) |
+| Onkel, der Wirt | Platz für 2 Matrosen mehr |
+| Tante, die Bäuerin | 1 Zucker alle 5 Minuten ins Lager, solange der Kapitän spielt und Platz ist |
+| Schwester, die Segelmacherin | Schiff 5 % schneller |
+| Bruder, der Kanonier | Kanonen laden 10 % schneller |
+
+- Gefunden wird über die Schatzkarte: Am Ort eines Hilferufs wartet immer jemand, der dem ankommenden Kapitän noch fehlt.
+- Wer schon alle hat, findet einen Verwandten eines anderen Kapitäns, zuerst von einem Helfer an dieser Karte. Der andere bekommt ihn gutgeschrieben, auch wenn er gerade nicht spielt.
+- Fehlt niemandem mehr jemand, führen alle Karten zu Schätzen.
+- Ist die Familie eines Kapitäns vollständig, gibt es für ihn ein Fest in der Bucht: ein Szenenbild, einmal je Kapitän.
+
+Der **Stammbaum** ist der Reiter „Familie“ im Buch. Leere Porträts zeigen, wer noch fehlt und was er bringen würde. Über die Knöpfe oben sieht man auch die Familien der anderen. In der eigenen Bucht führt das Schild „Familie“ zum selben Fenster.
+
+![Der Stammbaum einer Familie, in der noch vier fehlen](docs/stammbaum.png)
+
+Die Porträts und das Bild zum Fest sind noch Platzhalter. Die Werte stehen in `data/events.json` unter `hunt.relatives`.
+
 ## Symbole am Bildrand und Signale
 
 Unten rechts stehen vier Bilder, von oben nach unten:
@@ -283,7 +307,7 @@ Unten rechts stehen vier Bilder, von oben nach unten:
 | Bild | Öffnet | Taste |
 | --- | --- | --- |
 | Kompass | Seekarte und Preisbuch | `M` |
-| Buch | Rangliste, Logbuch und Status, drei Reiter in einem Fenster | `R` und `L` |
+| Buch | Rangliste, Logbuch, Status und Familie, vier Reiter in einem Fenster | `R` und `L` |
 | Schatztruhe | Fracht und Schatzkarte | `F` |
 | Steuerrad | Einstellungen | `Esc` |
 

@@ -2543,3 +2543,166 @@ html.big-text .status-row {
   font-size: 14px;
   color: #5c4630;
 }
+
+/* ------------------------------------------------------------------------- */
+/* Stammbaum der Familie                                                      */
+/* ------------------------------------------------------------------------- */
+
+#family[hidden] {
+  display: none;
+}
+
+.family-captains {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.family-captains button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px 4px 6px;
+  border: 2px solid #8a5a2b;
+  border-radius: 16px;
+  background: #ead3a4;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: #3b2a1a;
+  cursor: pointer;
+}
+
+.family-captains button:hover,
+.family-captains button.active {
+  background: #fff3a6;
+}
+
+.family-captains img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
+.family-intro {
+  max-width: 760px;
+  margin: 0 auto 8px;
+  font-size: 15px;
+  text-align: center;
+}
+
+/* Der Baum: drei Reihen, verbunden durch einen Stamm in der Mitte und Äste zwischen den Paaren. */
+.family-tree {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.family-tree::before {
+  content: '';
+  position: absolute;
+  top: 40px;
+  bottom: 100px;
+  left: calc(50% - 3px);
+  width: 6px;
+  border-radius: 3px;
+  background: #b08a52;
+}
+
+.family-row {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+}
+
+.family-row::before {
+  content: '';
+  position: absolute;
+  top: 37px;
+  left: 22%;
+  right: 22%;
+  height: 6px;
+  border-radius: 3px;
+  background: #b08a52;
+}
+
+.family-row.pair::before {
+  left: 36%;
+  right: 36%;
+}
+
+.family-person {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 200px;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.family-person img {
+  box-sizing: border-box;
+  width: 80px;
+  height: 80px;
+  border: 5px dashed #a8946c;
+  border-radius: 50%;
+  background: #efdeba;
+  object-fit: cover;
+}
+
+.family-person.found img {
+  border-style: solid;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+}
+
+.family-captain img {
+  padding: 13px;
+  border-style: solid;
+  background: #fff8e6;
+  object-fit: contain;
+}
+
+.family-person strong {
+  margin-top: 3px;
+  font-size: 16px;
+}
+
+.family-role {
+  font-size: 13px;
+  color: #5c4630;
+}
+
+.family-benefit {
+  font-size: 13px;
+  font-weight: 700;
+  color: #25653f;
+}
+
+.family-lost {
+  font-size: 13px;
+  font-style: italic;
+  color: #8a5a2b;
+}
+
+.family-person small {
+  font-size: 12px;
+  color: #7a6a52;
+}
+
+html.big-text .family-person strong {
+  font-size: 19px;
+}
+
+html.big-text .family-role,
+html.big-text .family-benefit,
+html.big-text .family-lost,
+html.big-text .family-intro {
+  font-size: 16px;
+}
