@@ -65,7 +65,7 @@ Zu Nummer 3 schlage ich vor: Wer bei einer Nation geachtet ist (ab +30), bekommt
 | Idee | Warum |
 |---|---|
 | **Ton** | Kanonen, Wellen, Münzen, Musik. Macht mehr aus als jede andere einzelne Änderung. Hängt an den Dateien (Frage 11). |
-| **Ereignisse auf See** | Strudel, Krake, Treibgut und Haiflosse liegen im Grafikpaket bereit. Treibgut zum Einsammeln, ein Strudel, der Schiffe dreht, eine Krake als seltener Schreck. **Gebaut auf dem Zweig `claude/seeereignisse`**, wartet auf den Test. |
+| **Ereignisse auf See** | Strudel, Krake, Treibgut und Haiflosse liegen im Grafikpaket bereit. Treibgut zum Einsammeln, ein Strudel, der Schiffe dreht, eine Krake als seltener Schreck. **Getestet, in `main`.** |
 | **Aufträge** | Beim Gouverneur und beim Piratenkönig: „Bring 10 Holz nach Santiago", „Versenke zwei Piraten", „Begleite ein Handelsschiff". Kurze Ziele für zwischendurch, mit Ansehen als Lohn. |
 | **Mehr Karte** (entschieden: bald) | Havanna und Santo Domingo (Spanien), ein französischer und ein holländischer Hafen. Dann sind alle vier Kaperbriefe zu haben. Aufwand: neue Karte, alte Spielstände passen danach nicht mehr. |
 | **Wetter** | Flaute und Sturm. Flaute macht langsam, Sturm schiebt Schiffe und versteckt sie. Baut auf dem Wind auf, den es schon gibt. |
@@ -129,6 +129,6 @@ So hat es der Projektinhaber festgelegt:
    - Während des Spieltests gebaut (getestet, in `main`): Stammbaum mit sechs Verwandten je Kapitän, Vorteile in der Bucht, ein Fest je Kapitän. Hilferufe kommen umso öfter, je mehr Verwandte fehlen (80 % bei sechs bis 35 % bei zwei oder einem). Die Vorteile sind Startwerte.
    - Die Bilder des Projektinhabers sind eingebaut: sechs Porträts und ein leeres, je Verwandtem ein Fundbild am Strand, zwei Festbilder (Kapitänin und Kapitän) und ein Seil für die Verbindungen im Stammbaum. Dazu die Wahl „Kapitän oder Kapitänin“ im Menü.
 5. **Mehr Inhalt**, in dieser Reihenfolge vom Projektinhaber festgelegt:
-   - Ereignisse auf See (gebaut auf dem Zweig `claude/seeereignisse`, wartet auf den Test): Treibgut, Haie, Strudel, Krake. Häufigkeit, Belohnung und Schaden sind Startwerte. Es gibt noch keine eigenen Geräusche dafür.
+   - Ereignisse auf See (getestet, in `main`): Treibgut, Haie, Strudel, Krake. Häufigkeit, Belohnung und Schaden sind Startwerte. Eigene Geräusche dafür erzeugt der Projektinhaber: `krake_taucht_auf`, `strudel_loop`, `treibgut`.
    - Aufträge: Der Projektinhaber sammelt dafür zuerst Ideen mit den Kindern. Nicht vorher bauen.
    - Danach offen: Vorteile durch gutes Ansehen, mehr Gerüchte, neue Schatzorte außerhalb von Kuba, Jamaika und Hispaniola, und was der Spieltest ergibt.
