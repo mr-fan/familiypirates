@@ -14,7 +14,7 @@
     "holderAwaySeconds": 300,
     "treasureGold": [300, 500],
     "familyGold": [150, 250],
-    "familyChance": 0.5,
+    "familyChances": [0.35, 0.35, 0.5, 0.6, 0.7, 0.8],
     "relatives": [
       { "id": "grossvater", "name": "Großvater", "female": false, "role": "der Schiffszimmermann", "bonus": "repair", "value": 2 },
       { "id": "grossmutter", "name": "Großmutter", "female": true, "role": "die Händlerin", "bonus": "storage", "value": 10 },

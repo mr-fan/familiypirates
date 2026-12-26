@@ -172,7 +172,7 @@ export function testConfig(overrides: Partial<Config['game']> = {}): Config {
         holderAwaySeconds: 30,
         treasureGold: [100, 100],
         familyGold: [50, 50],
-        familyChance: 0,
+        familyChances: [0],
         relatives: [
           { id: 'tante', name: 'Tante', female: true, role: 'die Bäuerin', bonus: 'produce', value: 60, good: 'holz' },
           { id: 'onkel', name: 'Onkel', female: false, role: 'der Wirt', bonus: 'crew', value: 2, good: '' },

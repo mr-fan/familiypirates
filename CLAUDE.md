@@ -106,6 +106,7 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 
 - Welche Verwandten es gibt und was sie bewirken, steht in `data/events.json` unter `hunt.relatives` (Arten: `RELATIVE_BONUSES` in `shared/protocol.ts`). Jeder Kapitän hat dieselben zu finden, `player.family` sind die Kennungen der gefundenen.
 - Wer am Ort eines Hilferufs wartet, entscheidet sich erst beim Graben (`chooseRelative` in `quests.ts`): zuerst jemand, der dem ankommenden Kapitän fehlt, dann einem Helfer, dann irgendeinem Kapitän. Das Los dafür (`hunt.roll`) fällt schon beim Start der Suche, damit beim Graben kein Zufall gezogen wird.
+- Wie oft eine Karte ein Hilferuf ist, steht in `hunt.familyChances`: der erste Wert bei einem fehlenden Verwandten, der zweite bei zweien und so weiter. Die Karte ist für alle gemeinsam, deshalb zählt der Kapitän, dem unter den Spielenden am meisten fehlt (`familyChance` in `quests.ts`).
 - Die Vorteile rechnet `economy.familyBonus`. Neue Arten brauchen dort ihre Stelle, einen Satz in `game.benefitText` und einen Test in `tests/economy.test.ts`.
 - Das Fest (`celebrate` in `game.ts`) gibt es je Kapitän einmal (`player.feasted`). Geprüft wird einmal in der Sekunde in `lookAround`, deshalb bekommt es auch, wer erst später wieder einsteigt.
 - Der Stammbaum: `client/src/familyTree.ts`, gezeigt von `logPanel.ts` als Reiter „Familie“. Die Familien der anderen kommen mit der Rangliste (`RankEntry.family`). Bilder in `client/public/assets/familie/<Kennung>.webp`, `leer.webp` für Fehlende.

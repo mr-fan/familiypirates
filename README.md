@@ -136,7 +136,7 @@ Jeder Hafen hat eigene Preise. Billig einkaufen, woanders teurer verkaufen: Welc
 - **Weitergeben:** Liegen zwei Schiffe nah beieinander, kann man dem anderen Kapitän ein Teil geben. **Verkaufen:** in jeder Taverne für 30 Gold, der Wirt bietet es dann anderen an.
 - Wer alle drei Teile hat, sieht ein rotes Kreuz auf der Seekarte. Dort liegt ein Schatzort an der Küste (Schädelfels, Schiffswrack, Totempfahl ...). Mit dem Schiff davor anhalten und mit `H` graben.
 - **Piratenehre:** Jeder, der ein Teil gefunden, gekauft oder weitergegeben hat, bekommt gleich viel Gold. Wer teilt, verliert also nichts. Nur wer sein Teil verkauft hat, geht leer aus.
-- Etwa jede zweite Karte ist ein Hilferuf, solange noch jemandem ein Verwandter fehlt: Dann wartet am Ort jemand aus der Familie, und zum Dank gibt es Gold für alle Helfer. Mehr dazu unter „Die Familie“.
+- Viele Karten sind ein Hilferuf: Dann wartet am Ort jemand aus der Familie, und zum Dank gibt es Gold für alle Helfer. Je mehr Verwandte noch fehlen, desto öfter. Mehr dazu unter „Die Familie“.
 - Nach einer Pause kommt die nächste Karte, mit einem neuen Ort.
 
 **Die Schatzflotte.** Ab und zu zieht eine spanische Schatzgaleone mit Geleit über die Karte. Alle bekommen eine Meldung, auf der Seekarte ist die Galeone ein goldener Punkt. Sie kommt von Osten, liegt vor Santiago de Cuba eine Weile vor Anker und segelt dann durch die Windward-Passage nach Norden davon. Je mehr Kapitäne mitspielen, desto stärker ist sie: ein Geleitschiff je Kapitän und ein dickerer Rumpf. Allein ist sie ein harter Brocken. Die Beute teilen sich alle, die getroffen haben, und sie wächst mit der Zahl der Kapitäne.
@@ -291,6 +291,8 @@ Jeder Kapitän hat sechs verschollene Verwandte. Wer gefunden ist, zieht in die 
 
 - Gefunden wird über die Schatzkarte: Am Ort eines Hilferufs wartet immer jemand, der dem ankommenden Kapitän noch fehlt.
 - Wer schon alle hat, findet einen Verwandten eines anderen Kapitäns, zuerst von einem Helfer an dieser Karte. Der andere bekommt ihn gutgeschrieben, auch wenn er gerade nicht spielt.
+- Wie oft eine Karte ein Hilferuf ist, hängt davon ab, wie viele Verwandte noch fehlen: bei sechs 80 %, bei fünf 70 %, bei vier 60 %, bei drei 50 %, bei zwei oder einem 35 %. Am Anfang füllt sich der Stammbaum schnell, für die letzten braucht es Ausdauer.
+- Die Karte ist für alle gemeinsam. Es zählt der Kapitän, dem unter den gerade Spielenden am meisten fehlt.
 - Fehlt niemandem mehr jemand, führen alle Karten zu Schätzen.
 - Jeder Verwandte hat sein eigenes Bild, wie er am Strand auf Rettung wartet.
 - Ist die Familie eines Kapitäns vollständig, gibt es für ihn ein Fest in der Bucht: ein Szenenbild, einmal je Kapitän. In der Mitte steht eine Kapitänin oder ein Kapitän, je nachdem, was der Spieler im Menü unter „Dein Kapitän“ gewählt hat. Die Wahl gehört zum Kapitän und steht im Spielstand.
@@ -301,7 +303,7 @@ Der **Stammbaum** ist der Reiter „Familie“ im Buch. Leere Porträts zeigen, 
 
 ![Das Fest der wieder vereinten Familie](docs/familienfest.png)
 
-Die Werte stehen in `data/events.json` unter `hunt.relatives`.
+Die Werte stehen in `data/events.json` unter `hunt.relatives` und `hunt.familyChances`.
 
 ## Symbole am Bildrand und Signale
 

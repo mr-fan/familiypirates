@@ -277,8 +277,12 @@ export interface HuntConfig {
   /** Gold im Schatz und Dank der Familie, jeweils von/bis. */
   treasureGold: [number, number];
   familyGold: [number, number];
-  /** Wie oft die Karte zu einem Verwandten statt zu einem Schatz führt (0 bis 1). */
-  familyChance: number;
+  /**
+   * Wie oft die Karte zu einem Verwandten statt zu einem Schatz führt (0 bis 1), je nachdem,
+   * wie viele Verwandte noch fehlen: der erste Wert gilt, wenn einer fehlt, der zweite bei zweien und so weiter.
+   * Fehlen mehr, als die Liste lang ist, gilt der letzte Wert.
+   */
+  familyChances: number[];
   relatives: Relative[];
 }
 
@@ -987,6 +991,10 @@ function parseEvents(raw: unknown, ships: Record<string, ShipType>, goods: Recor
     };
   });
   if (new Set(relatives.map((one) => one.id)).size !== relatives.length) return fail(huntWhere, 'zwei Verwandte haben dieselbe "id".');
+  if (!Array.isArray(h.familyChances) || h.familyChances.length === 0 || h.familyChances.some((one) => typeof one !== 'number' || !(one >= 0 && one <= 1))) {
+    return fail(huntWhere, '"familyChances" braucht eine Liste von Zahlen zwischen 0 und 1: die Chance bei einem, zwei, drei ... fehlenden Verwandten.');
+  }
+  const familyChances = h.familyChances as number[];
   const hunt: HuntConfig = {
     pauseSeconds: num(huntWhere, h, 'pauseSeconds', 1, 86400),
     bottleRange: num(huntWhere, h, 'bottleRange', 20, 1000),
@@ -997,7 +1005,7 @@ function parseEvents(raw: unknown, ships: Record<string, ShipType>, goods: Recor
     holderAwaySeconds: num(huntWhere, h, 'holderAwaySeconds', 10, 86400),
     treasureGold: range(huntWhere, h, 'treasureGold'),
     familyGold: range(huntWhere, h, 'familyGold'),
-    familyChance: num(huntWhere, h, 'familyChance', 0, 1),
+    familyChances,
     relatives,
   };
   // Sonst könnte man ein Teil verkaufen und mit Gewinn zurückkaufen lassen.

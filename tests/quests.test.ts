@@ -244,7 +244,7 @@ describe('Schatzkarte', () => {
 
   it('führt manchmal zu einem verschollenen Verwandten, der in die Bucht des Kapitäns zieht', () => {
     const { game, anna } = startHunt((config) => {
-      config.events.hunt.familyChance = 1;
+      config.events.hunt.familyChances = [1];
     });
     expect(game.quests.info().hunt?.kind).toBe('family');
     collectAll(game, anna);
@@ -269,7 +269,7 @@ describe('Schatzkarte', () => {
 
   it('findet für einen Kapitän mit vollständiger Familie die Verwandten der anderen', () => {
     const { game, anna } = startHunt((config) => {
-      config.events.hunt.familyChance = 1;
+      config.events.hunt.familyChances = [1];
     });
     const ben = join(game, 'Ben');
     anna.family = ['tante', 'onkel'];
@@ -291,7 +291,7 @@ describe('Schatzkarte', () => {
 
   it('schickt keinen Hilferuf mehr, wenn niemandem jemand fehlt', () => {
     const config = huntConfig((c) => {
-      c.events.hunt.familyChance = 1;
+      c.events.hunt.familyChances = [1];
     });
     const game = new Game(config, seededRandom(7));
     const anna = join(game, 'Anna');
@@ -300,9 +300,64 @@ describe('Schatzkarte', () => {
     expect(game.quests.info().hunt?.kind).toBe('treasure');
   });
 
+  it('schickt umso öfter einen Hilferuf, je mehr Verwandte noch fehlen', () => {
+    // Wie oft in 400 Suchen ein Hilferuf kommt, wenn dem Kapitän so viele fehlen.
+    const share = (family: string[], online = true): number => {
+      const config = huntConfig((c) => {
+        // Zwei Verwandte in der Testkarte: Fehlt einer, 25 %, fehlen beide, 75 %.
+        c.events.hunt.familyChances = [0.25, 0.75];
+      });
+      let calls = 0;
+      for (let seed = 1; seed <= 400; seed++) {
+        const game = new Game(config, seededRandom(seed));
+        const anna = join(game, 'Anna');
+        anna.family = [...family];
+        if (!online) game.leave(anna.id);
+        run(game, 1.5);
+        if (game.quests.info().hunt?.kind === 'family') calls++;
+      }
+      return calls / 400;
+    };
+    const both = share([]);
+    const one = share(['tante']);
+    expect(both).toBeGreaterThan(0.68);
+    expect(both).toBeLessThan(0.82);
+    expect(one).toBeGreaterThan(0.18);
+    expect(one).toBeLessThan(0.32);
+    expect(share(['tante', 'onkel'])).toBe(0);
+    // Spielt gerade niemand, dem jemand fehlt, zählen die Kapitäne, die nicht da sind.
+    expect(share([], false)).toBeGreaterThan(0.68);
+  });
+
+  it('richtet sich nach dem Kapitän, dem unter den Spielenden am meisten fehlt', () => {
+    const config = huntConfig((c) => {
+      c.events.hunt.familyChances = [0, 1];
+    });
+    // Anna fehlt einer (Chance 0), Ben fehlen beide (Chance 1): Solange Ben spielt, kommt der Hilferuf.
+    const withBen = new Game(config, seededRandom(5));
+    join(withBen, 'Anna').family = ['tante'];
+    join(withBen, 'Ben');
+    run(withBen, 1.5);
+    expect(withBen.quests.info().hunt?.kind).toBe('family');
+    // Ist Ben nicht da, zählt Anna allein.
+    const alone = new Game(config, seededRandom(5));
+    join(alone, 'Anna').family = ['tante'];
+    alone.leave(join(alone, 'Ben').id);
+    run(alone, 1.5);
+    expect(alone.quests.info().hunt?.kind).toBe('treasure');
+  });
+
+  it('nimmt für mehr fehlende Verwandte, als die Liste lang ist, den letzten Wert', () => {
+    const { game } = startHunt((config) => {
+      config.events.hunt.familyChances = [1];
+    });
+    // Zwei fehlen, die Liste hat nur einen Eintrag.
+    expect(game.quests.info().hunt?.kind).toBe('family');
+  });
+
   it('macht aus einem Hilferuf einen Schatz, wenn inzwischen alle gefunden sind', () => {
     const { game, anna } = startHunt((config) => {
-      config.events.hunt.familyChance = 1;
+      config.events.hunt.familyChances = [1];
     });
     expect(game.quests.info().hunt?.kind).toBe('family');
     collectAll(game, anna);
@@ -363,7 +418,7 @@ describe('Schatzkarte', () => {
 
   it('nimmt für einen Verwandten ohne eigenes Bild das allgemeine', () => {
     const { game, anna } = startHunt((config) => {
-      config.events.hunt.familyChance = 1;
+      config.events.hunt.familyChances = [1];
       config.events.hunt.relatives = [{ id: 'vetter', name: 'Vetter', female: false, role: 'der Fischer', bonus: 'crew', value: 1, good: '' }];
     });
     collectAll(game, anna);

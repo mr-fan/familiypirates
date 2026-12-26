@@ -282,9 +282,7 @@ export class Quests {
       return;
     }
     const roll = game.random();
-    // Ein Hilferuf kommt nur, solange noch irgendeinem Kapitän jemand aus der Familie fehlt.
-    const someoneMissing = game.allPlayers().some((one) => game.missingRelatives(one).length > 0);
-    const kind: HuntKind = game.random() < this.config.hunt.familyChance && someoneMissing ? 'family' : 'treasure';
+    const kind: HuntKind = game.random() < this.familyChance() ? 'family' : 'treasure';
     const piece = (): Piece => ({ where: 'pirate', x: 0, y: 0, portId: '', holderId: 0, awayFor: 0, contributors: new Set() });
     const pieces = Array.from({ length: MAP_PIECES }, piece);
 
@@ -411,6 +409,22 @@ export class Quests {
     this.game.emit({ type: 'toast', playerId: other.id, text: `${player.name} hat dir ein Stück der Schatzkarte gegeben.` });
     this.game.emit({ type: 'toast', playerId: player.id, text: `Du hast ${other.name} ein Stück der Schatzkarte gegeben. Dein Anteil bleibt dir.` });
     return { ok: true };
+  }
+
+  /**
+   * Wie wahrscheinlich die nächste Karte ein Hilferuf ist. Je mehr Verwandte fehlen, desto öfter:
+   * Am Anfang füllt sich der Stammbaum schnell, für die letzten braucht es Ausdauer.
+   * Die Karte ist für alle gemeinsam. Es zählt deshalb der Kapitän, dem unter den gerade Spielenden
+   * am meisten fehlt. So bremst ein fast fertiger Kapitän die anderen nicht.
+   * Fehlt den Spielenden niemand mehr, zählen die Kapitäne, die gerade nicht da sind.
+   */
+  private familyChance(): number {
+    const game = this.game;
+    const most = (players: Player[]): number => Math.max(0, ...players.map((one) => game.missingRelatives(one).length));
+    const missing = most(game.onlinePlayers()) || most(game.allPlayers());
+    if (missing === 0) return 0;
+    const chances = this.config.hunt.familyChances;
+    return chances[Math.min(missing, chances.length) - 1] ?? 0;
   }
 
   /**
