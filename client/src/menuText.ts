@@ -34,13 +34,14 @@ export const SETTING_LABELS: Record<SettingKey, { name: string; text: string }> 
   sinkLoss: { name: 'Verlust beim Versenken', text: 'Wie viel Ladung und Crew verloren geht, wenn das eigene Schiff sinkt. Gold geht nie verloren.' },
   bossHull: { name: 'Blackbeards Schiff', text: 'Wie viel sein Schiff aushält.' },
   bossPace: { name: 'Blackbeards Eile', text: 'Wie oft er kommt.' },
+  hazards: { name: 'Gefahren auf See', text: 'Wie oft Strudel und die Krake auftauchen. Treibgut gibt es immer.' },
 };
 
 const COUNT_WORDS: Record<string, string> = { '0': 'keine', '0.5': 'wenige', '1': 'normal', '1.5': 'viele', '2': 'sehr viele' };
 
 /** Was ein Regler gerade bedeutet, in Worten: "wenige", "150 %", "nichts". */
 export function settingValueText(key: SettingKey, value: number): string {
-  if (key === 'pirates' || key === 'patrols') return COUNT_WORDS[String(value)] ?? `${Math.round(value * 100)} %`;
+  if (key === 'pirates' || key === 'patrols' || key === 'hazards') return COUNT_WORDS[String(value)] ?? `${Math.round(value * 100)} %`;
   if (key === 'sinkLoss' && value === 0) return 'nichts';
   if (value === 1) return 'normal';
   const percent = `${Math.round(value * 100)} %`;

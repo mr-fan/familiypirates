@@ -72,6 +72,13 @@ export class Nav {
     return { x: (cx + 0.5) * this.cellSize, y: (cy + 0.5) * this.cellSize };
   }
 
+  /** Liegt dieser Punkt im offenen Wasser, mit Abstand zur Küste und zum Kartenrand? */
+  isOpenWater(p: Point): boolean {
+    const cx = Math.floor(p.x / this.cellSize);
+    const cy = Math.floor(p.y / this.cellSize);
+    return cx >= 1 && cy >= 1 && cx < this.cols - 1 && cy < this.rows - 1 && (this.clearance[cy * this.cols + cx] ?? 0) >= OPEN_WATER;
+  }
+
   /** Zufälliges Feld im offenen Wasser, nicht direkt am Kartenrand. */
   randomOpenWater(random: () => number, accept: (p: Point) => boolean = () => true): Point | null {
     for (let attempt = 0; attempt < 200; attempt++) {

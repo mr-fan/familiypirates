@@ -244,6 +244,13 @@ export class ChartPanel {
       }
     }
 
+    // Die Krake, solange sie ein Schiff festhält: So finden die anderen hin.
+    for (const thing of session.sea) {
+      if (thing.kind !== 'kraken' || !thing.holds) continue;
+      dot(px(thing.x), px(thing.y), 8, '#c9516b', '#ffffff');
+      text(`Krake bei ${session.ships.get(thing.holds)?.name ?? 'einem Schiff'}!`, px(thing.x), px(thing.y) + 22, 'bold 13px system-ui, sans-serif', '#b3261e');
+    }
+
     // Wer vor Kurzem etwas gerufen hat: ein Ausrufezeichen und was gerufen wurde.
     for (const signal of session.recentSignals(20_000)) {
       const state = states.find((one) => one.id === signal.from);

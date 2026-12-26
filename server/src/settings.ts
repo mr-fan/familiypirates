@@ -47,9 +47,12 @@ export function cleanSettings(raw: unknown, config: Config): GameSettings {
   const settings = defaultSettings(config);
   if (typeof raw !== 'object' || raw === null) return settings;
   const data = raw as Record<string, unknown>;
+  // Kam ein Regler erst nach diesem Spielstand dazu, gilt der Wert der Stufe, die dort gewählt war.
+  const level = DIFFICULTIES.find((one) => one === data.level);
   for (const key of SETTING_KEYS) {
     const value = data[key];
     if (isSettingValue(key, value)) settings[key] = value;
+    else if (value === undefined && level) settings[key] = config.settings.levels[level].values[key];
   }
   if (typeof data.pvp === 'boolean') settings.pvp = data.pvp;
   if (typeof data.boss === 'boolean') settings.boss = data.boss;
