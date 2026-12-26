@@ -1,10 +1,10 @@
 // Startpunkt im Browser: Anmeldefenster, dann das Spiel.
 
 import * as Phaser from 'phaser';
-import { NAME_MAX_LENGTH, SIGNALS, SIGNAL_TEXT, sanitizeName } from '../../shared/protocol.ts';
+import { NAME_MAX_LENGTH, SIGNALS, SIGNAL_TEXT, sanitizeName, type ScenePicture } from '../../shared/protocol.ts';
 import { SeaScene } from './scenes/SeaScene.ts';
 import { Session, loadLastName } from './session.ts';
-import { Sound } from './sound.ts';
+import { Sound, type EffectName } from './sound.ts';
 import { BayPanel } from './bayPanel.ts';
 import { ChartPanel } from './chartPanel.ts';
 import { ExamCard } from './examCard.ts';
@@ -152,16 +152,47 @@ const menu = new MenuPanel(session, sound);
 applyPrefs();
 // Die Symbolleiste unten rechts. Ton an und aus gibt es nur noch im Menü.
 const toolbar = element<HTMLDivElement>('toolbar');
-// Szenenbilder: Gefahr läutet die Glocke, alles andere bekommt einen Tusch.
+// Szenenbilder: Gefahr läutet die Glocke, Schatz und Verwandte haben ihr eigenes Geräusch.
+// Beim Sieg über Blackbeard hat der Untergang seines Schiffs schon geklungen. Der Rest bekommt einen Tusch.
+const SCENE_SOUND: Partial<Record<ScenePicture, EffectName | null>> = {
+  piratenangriff: 'bell',
+  blackbeard: 'bell',
+  schatzflotte: 'bell',
+  schatzsuche: 'treasure',
+  verwandte_frau: 'relative',
+  verwandter_mann: 'relative',
+  sieg: null,
+};
 scene.onShow = (shown) => {
   // Auch was auf einem Szenenbild stand, lässt sich im Logbuch nachlesen.
   logbook.add(`${shown.title} ${shown.text}`);
-  sound.play(shown.picture === 'piratenangriff' || shown.picture === 'blackbeard' || shown.picture === 'schatzflotte' ? 'bell' : 'success');
+  const noise = shown.picture in SCENE_SOUND ? SCENE_SOUND[shown.picture] : 'success';
+  if (noise) sound.play(noise);
 };
+
+// Jedes Fenster der Symbolleiste hat sein eigenes Geräusch beim Öffnen, egal ob per Klick oder Taste.
+// Rangliste und Logbuch sind zwei Fenster hinter einem Symbol: Wer nur den Reiter wechselt, hört nichts.
+const WINDOW_SOUNDS: { ids: string[]; noise: EffectName }[] = [
+  { ids: ['chart'], noise: 'menuChart' },
+  { ids: ['ranking', 'logbook'], noise: 'menuLog' },
+  { ids: ['map'], noise: 'menuCargo' },
+  { ids: ['settings'], noise: 'menuSettings' },
+];
+for (const entry of WINDOW_SOUNDS) {
+  const nodes = entry.ids.map((id) => element<HTMLDivElement>(id));
+  let wasOpen = false;
+  const watcher = new MutationObserver(() => {
+    const open = nodes.some((node) => !node.hidden);
+    if (open && !wasOpen) sound.play(entry.noise);
+    wasOpen = open;
+  });
+  for (const node of nodes) watcher.observe(node, { attributes: true, attributeFilter: ['hidden'] });
+}
 // Jeder Klick auf einen Knopf klickt auch hörbar.
 document.addEventListener('click', (event) => {
   const target = event.target instanceof Element ? event.target.closest('button') : null;
-  if (target && !target.disabled) sound.play(target.classList.contains('panel-close') ? 'close' : 'click');
+  // Die Symbole unten rechts klicken nicht: Dort erklingt das Geräusch des Fensters.
+  if (target && !target.disabled && !target.closest('#toolbar')) sound.play(target.classList.contains('panel-close') ? 'close' : 'click');
 });
 session.onFailed(() => sound.play('error'));
 // Münzen klingeln, wenn Gold dazukommt.

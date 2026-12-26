@@ -43,6 +43,8 @@ const SHIP_SCALE = 0.8;
 const BAR_WIDTH = 46;
 
 const MAP_WIDTH = 320;
+/** Die Hafeneinfahrt erklingt höchstens so oft (Millisekunden), auch wenn jemand am Beckenrand hin- und herfährt. */
+const ARRIVAL_PAUSE_MS = 20_000;
 /** So lange steht ein Ruf als Sprechblase über dem Schiff und blinkt auf der kleinen Seekarte (Millisekunden). */
 const SIGNAL_BUBBLE_MS = 6000;
 const SIGNAL_MAP_MS = 15_000;
@@ -121,6 +123,9 @@ export class SeaScene extends Phaser.Scene {
   /** Die Lade-Anzeige am eigenen Schiff: ein Punkt je Breitseite. */
   private reloadDots!: Phaser.GameObjects.Graphics;
   private ownHeading = 0;
+  /** In welchem Hafenbecken das eigene Schiff zuletzt lag: leer = offene See, null = noch unbekannt oder gesunken. */
+  private basinPort: string | null = null;
+  private arrivedAt = -ARRIVAL_PAUSE_MS;
   /** Sprechblasen über Schiffen, deren Kapitän gerade etwas gerufen hat. */
   private readonly bubbles = new Map<number, Phaser.GameObjects.Text>();
   private ownAfloat = false;
@@ -323,6 +328,7 @@ export class SeaScene extends Phaser.Scene {
     if (this.shownIslandLevel !== (this.session.island?.level ?? -1)) this.drawIsland();
     const port = own ? this.portInRange(own) : null;
     this.trade.setNearby(port);
+    this.noteArrival(own ? (port?.id ?? '') : null);
     const bay = own ? this.bayInRange(own) : null;
     this.bay.setNearby(bay);
     // Verstecke liegen nie im Becken eines Hafens oder einer Bucht.
@@ -344,6 +350,8 @@ export class SeaScene extends Phaser.Scene {
         ashore: this.trade.place ?? (this.bay.isOpen ? 'bay' : null),
       }),
     );
+
+    this.sounds.setAmbience(this.trade.ambience);
 
     this.showNearbyThings();
 
@@ -857,6 +865,21 @@ export class SeaScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * Läuft das eigene Schiff in ein Hafenbecken ein, erklingt die Hafeneinfahrt.
+   * portId: der Hafen, in dessen Becken das Schiff liegt, leer auf offener See, null ohne Schiff.
+   * Wer im Becken ins Spiel kommt oder dort wieder auftaucht, ist nicht eingelaufen.
+   */
+  private noteArrival(portId: string | null): void {
+    const before = this.basinPort;
+    this.basinPort = portId;
+    if (portId === null || portId === '' || before !== '') return;
+    const now = performance.now();
+    if (now - this.arrivedAt < ARRIVAL_PAUSE_MS) return;
+    this.arrivedAt = now;
+    this.sounds.play('arrive');
+  }
+
   /** Mündungsfeuer am Schiff, das gerade geschossen hat: Es ist das nächste an der neuen Kugel. */
   private muzzleFlash(x: number, y: number, ships: ShipState[]): void {
     let nearest: ShipState | null = null;
@@ -887,8 +910,14 @@ export class SeaScene extends Phaser.Scene {
 
   private showFx(fx: FxMsg): void {
     // Hören kann man weiter, als man sieht.
-    const noise = fx.kind === 'hit' ? 'hit' : fx.kind === 'splash' ? 'splash' : fx.kind === 'land' ? 'land' : fx.kind === 'dig' ? 'dig' : 'sunk';
-    this.sounds.playAt(noise, fx.x, fx.y, this.ear);
+    const model = fx.kind === 'sunk' && fx.id !== undefined ? this.session.ships.get(fx.id)?.model : undefined;
+    if (model === 'piratenkoenig' || model === 'schatzgaleone') {
+      // Ein gemeinsamer Erfolg der Bande: Das hören alle gleich laut, egal wo sie gerade sind.
+      this.sounds.play(model === 'piratenkoenig' ? 'bossDown' : 'galleonDown');
+    } else {
+      const noise = fx.kind === 'hit' ? 'hit' : fx.kind === 'splash' ? 'splash' : fx.kind === 'land' ? 'land' : fx.kind === 'dig' ? 'dig' : 'sunk';
+      this.sounds.playAt(noise, fx.x, fx.y, this.ear);
+    }
 
     // Nur zeigen, was in der Nähe des Bildausschnitts liegt.
     const cam = this.cameras.main;

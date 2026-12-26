@@ -52,6 +52,16 @@ await lookAt(1088, 2030, 'e6-burg-truemmer', 1.3);
 // Zweiter Überfall: Anna stellt sich ihm und versenkt ihn.
 await page.waitForFunction(() => window.piraten.session.boss.state === 'sailing' && window.piraten.session.boss.level === 1, null, { timeout: 150000 });
 await sleep(600); await closeScene();
+// Ton: Sinkt sein Schiff, erklingt sein eigenes Geräusch statt des normalen Untergangs, und die Musik tritt zurück.
+// Hier wird nur die Meldung des Servers nachgestellt, mit der echten Nummer seines Schiffs.
+const tone = await page.evaluate(() => {
+  const s = window.piraten.session; const id = s.boss.shipId;
+  window.piraten.game().scene.getScene('sea').showFx({ type: 'fx', kind: 'sunk', x: 0, y: 0, id });
+  const st = window.piraten.sound.state;
+  return { model: s.ships.get(id)?.model, played: Object.keys(st.counts).filter((f) => f.startsWith('piratenkoenig_besiegt_')), ducked: st.ducked };
+});
+log('Ton beim Untergang von Blackbeard:', JSON.stringify(tone));
+if (tone.model !== 'piratenkoenig' || tone.played.length !== 1 || !tone.ducked) { console.error('FEHLER: Blackbeards Untergang hat nicht sein eigenes Geräusch'); process.exitCode = 1; }
 let held = null; let sails = 0; const t0 = Date.now();
 const hold = async (key) => { if (held === key) return; if (held) await page.keyboard.up(held); if (key) await page.keyboard.down(key); held = key; };
 while (Date.now() - t0 < 120000) {
@@ -79,4 +89,4 @@ log('Nach dem Kampf:', b.state, '| Stufe', b.level, '| Gold', y.gold, '| Ansehen
 log('Rangliste:', JSON.stringify(await page.evaluate(() => window.piraten.session.ranking.map((r) => [r.name, r.fame, r.boss]))));
 log('Fehler:', errors.length, errors.slice(0, 4));
 await browser.close(); server.kill('SIGINT');
-process.exit(errors.length ? 1 : 0);
+process.exit(errors.length || process.exitCode ? 1 : 0);

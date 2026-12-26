@@ -214,7 +214,26 @@ Die Buchten liegen an echten Orten: Bluefields Bay (Jamaika), Bucht von Guantán
 
 ## Ton und Musik
 
-Geräusche sind immer dabei: Kanonen, Treffer, die Schiffsglocke bei Gefahr, Münzen und Klicks. Was weiter weg passiert, klingt leiser. Im Menü (Steuerrad unten rechts, Bereich „Ton“) schaltet jeder an seinem Rechner den Ton aus und wieder an. Dort lässt sich auch der Ton beim Zuklappen eines Fensters aussuchen: fünf zur Wahl oder gar keiner.
+Geräusche sind immer dabei: Kanonen, Treffer, die Schiffsglocke bei Gefahr, Münzen und Klicks. Was weiter weg passiert, klingt leiser. Musik und Geräusche haben je einen eigenen Regler, jeder Kapitän stellt sie an seinem Rechner ein. Im Menü (Steuerrad unten rechts, Bereich „Ton“) schaltet jeder an seinem Rechner den Ton aus und wieder an. Dort lässt sich auch der Ton beim Zuklappen eines Fensters aussuchen: fünf zur Wahl oder gar keiner.
+
+Welches Geräusch wann erklingt (Dateien in `client/public/assets/sounds/`):
+
+| Geräusch | Wann |
+| --- | --- |
+| `kanone_1` bis `_3` | bei jedem Schuss, zufällig eine, mit leicht wechselnder Tonhöhe |
+| `schiff_versenkt_1` bis `_3` | wenn ein Schiff sinkt, zufällig eine |
+| `piratenkoenig_besiegt_1`, `_2` | wenn Blackbeards Schiff sinkt, bei allen gleich laut |
+| `schatzgaleone_besiegt` | wenn die Schatzgaleone sinkt, bei allen gleich laut |
+| `schatz_gefunden` | mit dem Bild zum gehobenen Schatz, bei allen Beteiligten |
+| `verwandter_gefunden` | mit dem Bild zum geretteten Verwandten, bei allen Beteiligten |
+| `hafen_einfahrt` | wenn das eigene Schiff in ein Hafenbecken einläuft, höchstens alle 20 Sekunden |
+| `menue_seekarte`, `menue_logbuch`, `menue_fracht`, `menue_einstellungen` | beim Öffnen des Fensters, per Symbol oder Taste |
+| `stadt_loop_1`, `_2` | Endlosschleife in der Ansicht der Stadt |
+| `hafen_loop_1`, `_2` | Endlosschleife im Hafen und in der Werft |
+| `taverne_loop` | Endlosschleife in der Taverne und beim Empfang im Piratennest |
+| `gouverneur_loop` | Endlosschleife beim Gouverneur |
+
+Die Schleifen laufen leise unter der Musik und blenden beim Wechsel des Ortes weich über, es läuft immer nur eine. Bei den vier gemeinsamen Ereignissen (Blackbeard, Schatzgaleone, Schatz, Verwandter) tritt die Musik kurz zurück. Lautstärken und Zuordnung stehen in `client/src/sound.ts`.
 
 Die Musik wechselt mit dem Anlass: offene See, Hafen, Taverne, eigene Bucht, Kampf, Blackbeard unterwegs, Überfall. Sie stammt von AlkaKrab und liegt nicht im Repository, weil ihre Lizenz die Weitergabe der Dateien nicht erlaubt. So kommt sie ins Spiel:
 
@@ -395,7 +414,8 @@ Der Server entscheidet alles (Positionen, Kollisionen, Handel, Treffer, Beute). 
 
 ## Grafik, Ton und Lizenzen
 
-- Geräusche: [Interface Sounds](https://kenney.nl/assets/interface-sounds) und [Impact Sounds](https://kenney.nl/assets/impact-sounds) von Kenney, Lizenz CC0, in `client/public/assets/ton/kenney/`.
+- Soundeffekte: [elevenlabs.io](https://elevenlabs.io). Die 22 Geräusche des Spiels (Kanonen, Untergänge, Ereignisse, Fenster, Hintergrund an Land) hat der Projektinhaber dort erzeugt, sie liegen in `client/public/assets/sounds/`.
+- Klicks, Treffer, Glocke und Münzen: [Interface Sounds](https://kenney.nl/assets/interface-sounds) und [Impact Sounds](https://kenney.nl/assets/impact-sounds) von Kenney, Lizenz CC0, in `client/public/assets/ton/kenney/`.
 - Musik: [AlkaKrab](https://alkakrab.itch.io/free-pirate-game-music-pack). Nicht im Repository, siehe „Ton und Musik".
 
 - Schiffe, Inseln und Festungen: [Kenney Pirate Pack](https://kenney.nl/assets/pirate-pack) von Kenney Vleugels, Lizenz CC0. Danke, Kenney!

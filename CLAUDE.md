@@ -158,9 +158,12 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 
 ## Ton
 
-- Alles dazu steht in `client/src/sound.ts`. Welches Geräusch aus welchen Dateien besteht, steht dort in der Tabelle `EFFECTS`. Welche Musik zu welchem Anlass passt, rechnet `client/src/musicChoice.ts`.
+- Alles dazu steht in `client/src/sound.ts`. Welches Geräusch aus welchen Dateien besteht, steht dort in der Tabelle `EFFECTS`. Die Endlosschleifen für die Orte an Land stehen in `AMBIENCES`: `setAmbience` blendet weich über, es läuft immer nur ein Ort, und sie werden erst beim ersten Betreten geladen. Welche Musik zu welchem Anlass passt, rechnet `client/src/musicChoice.ts`.
 - Die Musik darf nicht ins Repository: Die Lizenz von AlkaKrab verbietet die Weitergabe der Dateien und verlangt für quelloffene Spiele seine Erlaubnis. Sie liegt im Ordner `musik/` (von Git ausgelassen), der Server liefert sie unter `/musik/` aus und meldet den Clients nur Stücke, die wirklich da sind. Nie Musikdateien einchecken, auch nicht in Tests.
-- Die Geräusche (Kenney, CC0) liegen in `client/public/assets/ton/kenney/`. Nur Dateien ablegen, die benutzt werden. Der Ton beim Zuklappen steht zur Wahl (`CLOSE_SOUNDS` in `sound.ts`, Auswahl im Menü unter Ton).
+- Die Geräusche des Spiels (vom Projektinhaber, erzeugt mit elevenlabs.io) liegen in `client/public/assets/sounds/`, Klicks und Treffer von Kenney (CC0) in `client/public/assets/ton/kenney/`. Nur Dateien ablegen, die benutzt werden. Bei mehreren Varianten wird jedes Mal ausgelost.
+- Ein Geräusch mit `duck: true` ist ein gemeinsames Ereignis: Solange es klingt, tritt die Musik zurück. Wer es hört, entscheidet der Aufrufer: `play` für alle gleich laut, `playAt` je nach Entfernung.
+- Welches Schiff sinkt, erkennt der Client am Schiffsbild (`ShipInfo.model`): Der Server schickt den Untergang (`fx`) vor der neuen Schiffsliste. Diese Reihenfolge in `net.ts` nicht umdrehen.
+- Der Abspann steht im Menü (`CREDITS` in `menuPanel.ts`) und in der README unter „Grafik, Ton und Lizenzen“. Neue Quellen an beiden Stellen nennen. Der Ton beim Zuklappen steht zur Wahl (`CLOSE_SOUNDS` in `sound.ts`, Auswahl im Menü unter Ton).
 - Ton ist immer freiwillig: Fehlt die Musik oder kann der Browser keinen Ton, läuft das Spiel ohne. Ton beginnt erst nach einem Klick des Spielers (Anmeldung), sonst sperren ihn die Browser.
 - Phasers eigener Ton bleibt abgeschaltet (`noAudio`). In einer Phaser-Szene heißt das Feld deshalb `sounds`, weil `sound` schon vergeben ist.
 

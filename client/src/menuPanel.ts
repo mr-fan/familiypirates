@@ -16,6 +16,15 @@ import { SETTING_LABELS, dateText, durationText, milesText, settingValueText, sh
 import { prefs, savePrefs, type SceneMode } from './prefs.ts';
 import type { Session } from './session.ts';
 import { CLOSE_SOUNDS, type Sound } from './sound.ts';
+
+/** Die Zeilen des Abspanns im Menü. */
+const CREDITS = [
+  'Soundeffekte: elevenlabs.io',
+  'Musik: AlkaKrab',
+  'Klicks und Treffer, Schiffe und Inseln: Kenney (kenney.nl)',
+  'Küstenlinien: Natural Earth',
+  'Spieltechnik: Phaser',
+];
 import { playerColorName } from './shipArt.ts';
 import { button, element, make } from './ui.ts';
 
@@ -292,7 +301,11 @@ export class MenuPanel {
         },
       ),
     );
-    return [make('p', 'Das hier gilt nur für diesen Rechner. Jeder Kapitän stellt es für sich ein.', 'set-intro'), sound, display, scenes];
+    // Der Abspann: wem das Spiel seine Bilder und Töne verdankt.
+    const credits = make('section', '', 'set-credits');
+    credits.append(make('h3', 'Abspann'));
+    for (const line of CREDITS) credits.append(make('p', line));
+    return [make('p', 'Das hier gilt nur für diesen Rechner. Jeder Kapitän stellt es für sich ein.', 'set-intro'), sound, display, scenes, credits];
   }
 
   // -------------------------------------------------------------------------

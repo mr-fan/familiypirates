@@ -128,6 +128,19 @@ await anna.keyboard.press('Enter');
 const fleet = await anna.evaluate(() => { const s = window.piraten.session; return [...s.ships.values()].filter((x) => x.nation === 'spanien' && x.name !== 'Patrouille Spanien').map((x) => `${x.name} (${x.model}, Rumpf ${x.maxHp})`); });
 log('Schatzflotte:', fleet.join(', '));
 log('Gerücht:', (await quests(anna)).rumours.find((r) => r.includes('Schatzflotte')));
+// Ton: Sinkt die Schatzgaleone, erklingt ihr eigenes Geräusch, bei anderen Schiffen der normale Untergang.
+// Hier wird nur die Meldung des Servers nachgestellt, mit den echten Nummern der Schiffe.
+const tone = await anna.evaluate(() => {
+  const s = window.piraten.session; const sea = window.piraten.game().scene.getScene('sea');
+  const galleon = s.quests.fleet.galleonId; const other = [...s.ships.values()].find((x) => x.kind !== 'player' && x.id !== galleon);
+  const me = s.sampleShips().find((x) => x.id === s.selfId);
+  sea.showFx({ type: 'fx', kind: 'sunk', x: 0, y: 0, id: galleon });
+  sea.showFx({ type: 'fx', kind: 'sunk', x: me.x, y: me.y, id: other.id });
+  const c = window.piraten.sound.state.counts;
+  return { model: s.ships.get(galleon)?.model, galleon: c.schatzgaleone_besiegt ?? 0, normal: Object.keys(c).filter((f) => f.startsWith('schiff_versenkt_')).length, ducked: window.piraten.sound.state.ducked };
+});
+log('Ton beim Untergang:', JSON.stringify(tone));
+if (tone.model !== 'schatzgaleone' || tone.galleon !== 1 || tone.normal < 1 || !tone.ducked) fail('Die Untergänge klingen nicht richtig');
 const at = await anna.evaluate(() => { const s = window.piraten.session; const st = s.sampleShips().find((x) => x.id === s.quests.fleet.galleonId); return st && { x: st.x, y: st.y }; });
 await anna.evaluate(([x, y]) => { const sc = window.piraten.game().scene.getScene('sea'); sc.scene.pause(); sc.cameras.main.centerOn(x, y); }, [at.x, at.y]);
 await sleep(400); await anna.screenshot({ path: `${OUT}/e5-flotte.png` });

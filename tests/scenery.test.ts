@@ -3,7 +3,7 @@ import { buildScenery, pier } from '../client/src/scenery.ts';
 import { damageState, shipFrame } from '../client/src/shipArt.ts';
 import { Grid, buildMapTiles, interiorGrid, landGrid, zoneGrid, SHEET_TILES } from '../client/src/tiles.ts';
 import { buildingPicture, shipPicture } from '../client/src/ui.ts';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Game } from '../server/src/game.ts';
 import { MAP_PIECES, MUSIC_OCCASIONS, NATIONS, SCENE_PICTURES, type ShipInfo } from '../shared/protocol.ts';
@@ -282,9 +282,20 @@ describe('Ton', () => {
       for (const name of music[occasion]) expect(MUSIC_FILE_PATTERN.test(name), name).toBe(true);
     }
     const source = readFileSync(join(projectRoot, 'client', 'src', 'sound.ts'), 'utf8');
-    const files = [...source.matchAll(/'((?:impact|click|open|close|error|confirmation|pluck)[A-Za-z_]*_\d{3})'/g)].map((m) => m[1] ?? '');
-    expect(files.length).toBeGreaterThan(20);
-    for (const file of files) expect(existsSync(join(assets, 'ton', 'kenney', `${file}.ogg`)), file).toBe(true);
+    // Jede Datei, die sound.ts nennt, muss da sein: `${KENNEY}/name` liegt in ton/kenney, `${GAME}/name` in sounds.
+    const dirs: Record<string, string[]> = { KENNEY: ['ton', 'kenney'], GAME: ['sounds'] };
+    const files = [...source.matchAll(/`\$\{(KENNEY|GAME)\}\/([A-Za-z0-9_]+)`/g)].map((m) => ({ dir: dirs[m[1] ?? ''] ?? [], name: m[2] ?? '' }));
+    expect(files.length).toBeGreaterThan(40);
+    for (const file of files) expect(existsSync(join(assets, ...file.dir, `${file.name}.ogg`)), file.name).toBe(true);
+    // Und umgekehrt: Im Ordner liegt nichts, was nicht benutzt wird.
+    const used = new Set(files.map((file) => file.name));
+    for (const dir of Object.values(dirs)) {
+      for (const name of readdirSync(join(assets, ...dir))) {
+        if (name.endsWith('.ogg')) expect(used.has(name.slice(0, -4)), `${name} wird nicht benutzt`).toBe(true);
+      }
+    }
+    // Die 22 Geräusche des Projektinhabers sind alle eingebaut.
+    expect(files.filter((file) => file.dir[0] === 'sounds')).toHaveLength(22);
     // Die Musikdateien selbst gehören nicht ins Repository (Lizenz), nur der Hinweis dazu.
     expect(readFileSync(join(projectRoot, '.gitignore'), 'utf8')).toContain('musik/*');
     expect(existsSync(join(projectRoot, 'musik', 'LIESMICH.md'))).toBe(true);

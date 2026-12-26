@@ -292,7 +292,8 @@ tests/
 - Die Lizenz erlaubt die Nutzung in Spielen, aber nicht die Weitergabe der Dateien, und verlangt für quelloffene Spiele eine Erlaubnis des Urhebers. Deshalb liegt die Musik nicht im Repository, sondern im Ordner `musik/`, den Git auslässt. Wer das Spiel aufsetzt, legt die Dateien selbst dort hinein (`musik/LIESMICH.md`). Ohne Dateien läuft das Spiel ohne Musik.
 - Geräusche: Kenney Interface Sounds und Kenney Impact Sounds (beide CC0), im Repository unter `client/public/assets/ton/kenney/`. Kanonen, Treffer, Einschläge, sinkende Schiffe, Graben, Schiffsglocke bei Gefahr, Münzen, Klicks.
 - Geräusche auf See sind umso leiser, je weiter sie vom eigenen Schiff entfernt sind.
-- Ton an oder aus: Knopf unten rechts oder Taste `T`. Die Wahl merkt sich der Browser. Getrennte Lautstärke für Musik und Geräusche kommt mit dem Einstellungsmenü.
+- Ton an oder aus und getrennte Lautstärke für Musik und Geräusche: im Menü unter „Ton“. Die Wahl merkt sich der Browser, also jeder Kapitän für sich.
+- Geräusche des Projektinhabers (erzeugt mit elevenlabs.io): Kanonen, Untergänge, eigene Klänge für Blackbeard, Schatzgaleone, Schatz und Verwandte, Hafeneinfahrt, je ein Klang für die vier Fenster der Symbolleiste. An Land laufen Endlosschleifen leise unter der Musik: Stadt, Hafen mit Werft, Taverne, Gouverneur. Bei gemeinsamen Ereignissen tritt die Musik kurz zurück.
 - Nichts wird aus dem Internet nachgeladen.
 - Noch nicht gebaut: Wellen und Wind als Dauergeräusch, eigene Geräusche für Wasser (das Paket hat keine).
 

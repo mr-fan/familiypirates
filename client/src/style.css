@@ -2536,3 +2536,10 @@ html.big-text #signals {
 html.big-text .status-row {
   font-size: 23px;
 }
+
+/* Abspann im Menü */
+.set-credits p {
+  margin: 3px 4px;
+  font-size: 14px;
+  color: #5c4630;
+}

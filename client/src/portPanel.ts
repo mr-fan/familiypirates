@@ -6,6 +6,7 @@
 // Das Fenster zeigt nur an und schickt Wünsche an den Server. Ob etwas
 // klappt und was es kostet, entscheidet der Server.
 
+import type { Ambience } from './sound.ts';
 import { priceTip } from './helpText.ts';
 import type { Nation, PortInfo, ScenePicture, TradeAction } from '../../shared/protocol.ts';
 import type { ScenePanel } from './scenePanel.ts';
@@ -141,6 +142,16 @@ export class PortPanel {
   }
 
   /** Wo der Kapitän gerade an Land ist. Danach richtet sich die Musik. */
+  /** Welches Hintergrundgeräusch zum Raum passt, in dem der Spieler gerade steht. */
+  get ambience(): Ambience | null {
+    if (!this.open) return null;
+    if (this.room === 'overview') return 'town';
+    if (this.room === 'harbor') return 'harbor';
+    if (this.room === 'governor') return 'governor';
+    // Der Empfang im Piratennest klingt wie die Taverne: Dort sitzen dieselben Leute.
+    return 'tavern';
+  }
+
   get place(): 'port' | 'tavern' | null {
     if (!this.open) return null;
     return this.room === 'tavern' ? 'tavern' : 'port';
