@@ -1,0 +1,124 @@
+{
+ "anims": [
+  {
+   "key": "schiffbruechiger_winkt",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "schiffbruechige",
+     "frame": "schiffbruechiger_1"
+    },
+    {
+     "key": "schiffbruechige",
+     "frame": "schiffbruechiger_2"
+    },
+    {
+     "key": "schiffbruechige",
+     "frame": "schiffbruechiger_3"
+    },
+    {
+     "key": "schiffbruechige",
+     "frame": "schiffbruechiger_4"
+    },
+    {
+     "key": "schiffbruechige",
+     "frame": "schiffbruechiger_5"
+    },
+    {
+     "key": "schiffbruechige",
+     "frame": "schiffbruechiger_6"
+    },
+    {
+     "key": "schiffbruechige",
+     "frame": "schiffbruechiger_7"
+    },
+    {
+     "key": "schiffbruechige",
+     "frame": "schiffbruechiger_8"
+    }
+   ],
+   "frameRate": 7,
+   "repeat": -1
+  },
+  {
+   "key": "schiffbruechige_winkt",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "schiffbruechige",
+     "frame": "schiffbruechige_1"
+    },
+    {
+     "key": "schiffbruechige",
+     "frame": "schiffbruechige_2"
+    },
+    {
+     "key": "schiffbruechige",
+     "frame": "schiffbruechige_3"
+    },
+    {
+     "key": "schiffbruechige",
+     "frame": "schiffbruechige_4"
+    },
+    {
+     "key": "schiffbruechige",
+     "frame": "schiffbruechige_5"
+    },
+    {
+     "key": "schiffbruechige",
+     "frame": "schiffbruechige_6"
+    },
+    {
+     "key": "schiffbruechige",
+     "frame": "schiffbruechige_7"
+    },
+    {
+     "key": "schiffbruechige",
+     "frame": "schiffbruechige_8"
+    }
+   ],
+   "frameRate": 7,
+   "repeat": -1
+  },
+  {
+   "key": "floss_leer",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "schiffbruechige",
+     "frame": "floss_leer_1"
+    },
+    {
+     "key": "schiffbruechige",
+     "frame": "floss_leer_2"
+    },
+    {
+     "key": "schiffbruechige",
+     "frame": "floss_leer_3"
+    },
+    {
+     "key": "schiffbruechige",
+     "frame": "floss_leer_4"
+    },
+    {
+     "key": "schiffbruechige",
+     "frame": "floss_leer_5"
+    },
+    {
+     "key": "schiffbruechige",
+     "frame": "floss_leer_6"
+    },
+    {
+     "key": "schiffbruechige",
+     "frame": "floss_leer_7"
+    },
+    {
+     "key": "schiffbruechige",
+     "frame": "floss_leer_8"
+    }
+   ],
+   "frameRate": 7,
+   "repeat": -1
+  }
+ ]
+}

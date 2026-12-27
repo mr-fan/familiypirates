@@ -1,0 +1,84 @@
+{
+ "anims": [
+  {
+   "key": "marktschiff_faehrt",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "marktschiff",
+     "frame": "marktschiff_1"
+    },
+    {
+     "key": "marktschiff",
+     "frame": "marktschiff_2"
+    },
+    {
+     "key": "marktschiff",
+     "frame": "marktschiff_3"
+    },
+    {
+     "key": "marktschiff",
+     "frame": "marktschiff_4"
+    },
+    {
+     "key": "marktschiff",
+     "frame": "marktschiff_5"
+    },
+    {
+     "key": "marktschiff",
+     "frame": "marktschiff_6"
+    },
+    {
+     "key": "marktschiff",
+     "frame": "marktschiff_7"
+    },
+    {
+     "key": "marktschiff",
+     "frame": "marktschiff_8"
+    }
+   ],
+   "frameRate": 7,
+   "repeat": -1
+  },
+  {
+   "key": "marktschiff_handelt",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "marktschiff",
+     "frame": "marktschiff_handelt_1"
+    },
+    {
+     "key": "marktschiff",
+     "frame": "marktschiff_handelt_2"
+    },
+    {
+     "key": "marktschiff",
+     "frame": "marktschiff_handelt_3"
+    },
+    {
+     "key": "marktschiff",
+     "frame": "marktschiff_handelt_4"
+    },
+    {
+     "key": "marktschiff",
+     "frame": "marktschiff_handelt_5"
+    },
+    {
+     "key": "marktschiff",
+     "frame": "marktschiff_handelt_6"
+    },
+    {
+     "key": "marktschiff",
+     "frame": "marktschiff_handelt_7"
+    },
+    {
+     "key": "marktschiff",
+     "frame": "marktschiff_handelt_8"
+    }
+   ],
+   "frameRate": 7,
+   "repeat": -1
+  }
+ ]
+}

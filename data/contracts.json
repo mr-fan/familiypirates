@@ -1,0 +1,41 @@
+{
+  "offers": 3,
+  "refreshSeconds": 600,
+  "reputation": 5,
+  "pirateBonus": 0.25,
+  "deliveryAmount": [3, 8],
+  "deliveryBudget": 150,
+  "deliveryFactor": 1.4,
+  "kinds": {
+    "delivery": { "weight": 4, "need": 1, "gold": 25, "goldPerDistance": 0.01, "distance": [1200, 6000] },
+    "letter": { "weight": 3, "need": 1, "gold": 30, "goldPerDistance": 0.015, "distance": [1500, 8000] },
+    "explorer": { "weight": 2, "need": 3, "gold": 150, "goldPerDistance": 0, "distance": [0, 0] },
+    "flotsam": { "weight": 3, "need": 5, "gold": 70, "goldPerDistance": 0, "distance": [0, 0] },
+    "pirates": { "weight": 3, "need": 2, "gold": 120, "goldPerDistance": 0, "distance": [0, 0] },
+    "escort": { "weight": 2, "need": 1, "gold": 120, "goldPerDistance": 0.02, "distance": [2000, 5000] },
+    "kraken": { "weight": 1, "need": 1, "gold": 150, "goldPerDistance": 0, "distance": [0, 0] }
+  },
+  "escort": {
+    "ship": "handelsschiff",
+    "hullFactor": 3,
+    "raiderShip": "piratenschiff",
+    "raiders": 2,
+    "raiderGold": [20, 40]
+  },
+  "relief": {
+    "everySeconds": 1200,
+    "seconds": 900,
+    "goods": ["holz", "zucker", "tuch"],
+    "perCaptain": 12,
+    "factor": 1.8,
+    "reputation": 10
+  },
+  "race": {
+    "gatherSeconds": 60,
+    "aloneSeconds": 15,
+    "distance": [2500, 5500],
+    "parSpeed": 0.62,
+    "gold": 150,
+    "consolation": 40
+  }
+}

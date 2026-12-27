@@ -1,0 +1,124 @@
+{
+ "anims": [
+  {
+   "key": "delfin_schwimmen",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "delfine",
+     "frame": "delfin_1"
+    },
+    {
+     "key": "delfine",
+     "frame": "delfin_2"
+    },
+    {
+     "key": "delfine",
+     "frame": "delfin_3"
+    },
+    {
+     "key": "delfine",
+     "frame": "delfin_4"
+    },
+    {
+     "key": "delfine",
+     "frame": "delfin_5"
+    },
+    {
+     "key": "delfine",
+     "frame": "delfin_6"
+    },
+    {
+     "key": "delfine",
+     "frame": "delfin_7"
+    },
+    {
+     "key": "delfine",
+     "frame": "delfin_8"
+    }
+   ],
+   "frameRate": 10,
+   "repeat": -1
+  },
+  {
+   "key": "delfin_jung_schwimmen",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "delfine",
+     "frame": "delfin_jung_1"
+    },
+    {
+     "key": "delfine",
+     "frame": "delfin_jung_2"
+    },
+    {
+     "key": "delfine",
+     "frame": "delfin_jung_3"
+    },
+    {
+     "key": "delfine",
+     "frame": "delfin_jung_4"
+    },
+    {
+     "key": "delfine",
+     "frame": "delfin_jung_5"
+    },
+    {
+     "key": "delfine",
+     "frame": "delfin_jung_6"
+    },
+    {
+     "key": "delfine",
+     "frame": "delfin_jung_7"
+    },
+    {
+     "key": "delfine",
+     "frame": "delfin_jung_8"
+    }
+   ],
+   "frameRate": 13,
+   "repeat": -1
+  },
+  {
+   "key": "delfin_sprung",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "delfine",
+     "frame": "delfin_sprung_1"
+    },
+    {
+     "key": "delfine",
+     "frame": "delfin_sprung_2"
+    },
+    {
+     "key": "delfine",
+     "frame": "delfin_sprung_3"
+    },
+    {
+     "key": "delfine",
+     "frame": "delfin_sprung_4"
+    },
+    {
+     "key": "delfine",
+     "frame": "delfin_sprung_5"
+    },
+    {
+     "key": "delfine",
+     "frame": "delfin_sprung_6"
+    },
+    {
+     "key": "delfine",
+     "frame": "delfin_sprung_7"
+    },
+    {
+     "key": "delfine",
+     "frame": "delfin_sprung_8"
+    }
+   ],
+   "frameRate": 9,
+   "repeat": 0
+  }
+ ]
+}

@@ -130,6 +130,9 @@ export class Session {
     visited: [],
     family: [],
     female: false,
+    contract: null,
+    offers: [],
+    guest: '',
     exam: [],
   };
   /** Kapitänsprüfung: Gold je Aufgabe. bonus -1 heißt: Auf diesem Server gibt es keine Prüfung. */
@@ -192,7 +195,7 @@ export class Session {
     digRange: 0,
     demand: null,
     fleet: null,
-    rumours: [],
+    relief: null, race: null, rumours: [],
   };
   /** Zählt hoch, wenn sich bei den Aufgaben etwas ändert. */
   questsVersion = 0;

@@ -71,5 +71,26 @@
       "hits": 6,
       "gold": [80, 140]
     }
+  },
+  "encounters": {
+    "everySeconds": 110,
+    "weights": { "castaway": 3, "dolphins": 3, "whale": 2, "market": 2, "ghost": 2 },
+    "staySeconds": { "castaway": 150, "dolphins": 60, "whale": 40, "market": 120, "ghost": 45 },
+    "reach": 85,
+    "rescueGold": [50, 90],
+    "dolphinRange": 190,
+    "dolphinSeconds": 30,
+    "dolphinSpeed": 1.25,
+    "marketPrice": 0.6,
+    "marketStock": [8, 14],
+    "ghostLoot": 4
+  },
+  "weather": {
+    "everySeconds": 540,
+    "calmSeconds": 35,
+    "calmSpeed": 0.6,
+    "stormSeconds": 50,
+    "stormWith": 1.3,
+    "stormAgainst": 0.65
   }
 }

@@ -181,7 +181,7 @@ export class SeaEvents {
   }
 
   /** Ein Platz im offenen Wasser rund um den Kapitän. room > 0: so viel freies Wasser ringsum und weg von den Häfen. */
-  private spotNear(player: Player, [low, high]: [number, number], room: number): Point | null {
+  spotNear(player: Player, [low, high]: [number, number], room: number): Point | null {
     const game = this.game;
     const havens = room > 0 ? [...game.ports, ...game.economy.bayInfos(), ...game.economy.hideoutInfos()] : [];
     for (let attempt = 0; attempt < 20; attempt++) {
@@ -267,6 +267,7 @@ export class SeaEvents {
       game.emit({ type: 'ranking' });
     }
     game.dirty = true;
+    game.contracts.progress(player, 'flotsam');
     game.emit({ type: 'toast', playerId: player.id, text: `${name} aus dem Meer gefischt: ${found}!` });
     game.emit({ type: 'you', playerId: player.id });
   }
@@ -438,6 +439,7 @@ export class SeaEvents {
       const text = winners.length > 1 ? `Gemeinsam habt ihr die Krake vertrieben! In ihren Armen hing altes Piratengold: je ${gold} Gold für euch.` : `Du hast die Krake vertrieben! In ihren Armen hing altes Piratengold: ${gold} Gold.`;
       game.emit({ type: 'toast', playerId: player.id, text });
       game.emit({ type: 'you', playerId: player.id });
+      game.contracts.progress(player, 'kraken');
     }
     const held = kraken.holds ? game.getPlayer(kraken.holds) : undefined;
     if (held && !kraken.hitters.has(held.id)) game.emit({ type: 'toast', playerId: held.id, text: 'Deine Freunde haben die Krake vertrieben. Dein Schiff ist wieder frei!' });

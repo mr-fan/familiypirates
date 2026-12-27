@@ -3,7 +3,7 @@
 // Browser- noch Node-Funktionen verwenden.
 
 /** Wird erhöht, sobald sich das Nachrichtenformat ändert. */
-export const PROTOCOL_VERSION = 17;
+export const PROTOCOL_VERSION = 18;
 
 export const NAME_MAX_LENGTH = 16;
 /** Längste Nachricht, die der Server von einem Client annimmt (Zeichen). */
@@ -144,6 +144,30 @@ export interface SignalMsg {
   kind: SignalKind;
 }
 
+/** Einen angebotenen Auftrag annehmen (index: Platz in der Liste) oder den laufenden zurückgeben. */
+export interface ContractMsg {
+  type: 'contract';
+  action: 'take' | 'cancel';
+  index: number;
+}
+
+/** Waren für die Stadt abgeben, die nach einem Sturm Hilfe braucht. */
+export interface ReliefMsg {
+  type: 'relief';
+  amount: number;
+}
+
+/** Zur Wettfahrt rufen. */
+export interface RaceMsg {
+  type: 'race';
+}
+
+/** Beim Marktschiff kaufen. */
+export interface MarketMsg {
+  type: 'market';
+  amount: number;
+}
+
 /** Der Spieler legt fest, ob sein Kapitän eine Frau oder ein Mann ist. Davon hängen Bilder und Anrede ab. */
 export interface CaptainMsg {
   type: 'captain';
@@ -274,6 +298,11 @@ export interface CaptainStats {
   /** Wie oft das eigene Schiff versenkt wurde und wie oft es auf Grund lief. */
   sunk: number;
   grounded: number;
+  /** Erfüllte Aufträge, gewonnene Wettfahrten, gerettete Schiffbrüchige und beobachtete Wale. */
+  contracts: number;
+  races: number;
+  castaways: number;
+  whales: number;
   /** Gewinn aus dem Handel und das beste einzelne Geschäft. */
   tradeProfit: number;
   bestDeal: number;
@@ -379,6 +408,10 @@ export type ClientMsg =
   | ClaimMsg
   | SignalMsg
   | CaptainMsg
+  | ContractMsg
+  | ReliefMsg
+  | RaceMsg
+  | MarketMsg
   | StatsRequestMsg
   | GmMsg
   | GmOffMsg
@@ -687,7 +720,17 @@ export interface PieceInfo {
 export type HuntKind = 'treasure' | 'family';
 
 /** Was auf See passieren kann: Kiste und Fass zum Einsammeln, ein Strudel, die Krake. */
-export type SeaThingKind = 'crate' | 'barrel' | 'whirlpool' | 'kraken';
+export type SeaThingKind = 'crate' | 'barrel' | 'whirlpool' | 'kraken' | 'castaway' | 'dolphins' | 'whale' | 'market' | 'ghost';
+
+/** Was ein Marktschiff auf See verkauft. left: wie viel noch da ist. */
+export interface MarketDeal {
+  goodId: string;
+  price: number;
+  left: number;
+}
+
+/** Flaute oder Sturm. */
+export type WeatherKind = 'calm' | 'storm';
 
 export interface SeaThing {
   id: number;
@@ -698,12 +741,60 @@ export interface SeaThing {
   rich?: boolean;
   /** Bei der Krake: die Nummer des Schiffs, das sie festhält. 0 = keines. */
   holds?: number;
+  /** Kurs in Bogenmaß, bei allem, was sich bewegt. */
+  h?: number;
+  /** Bei Schiffbrüchigen: eine Frau. */
+  female?: boolean;
+  /** Schiffbrüchige: gerettet, das Floß ist leer. Wal: taucht ab. */
+  done?: boolean;
+  /** Bei Delfinen: die Nummer des Kapitäns, den sie begleiten. */
+  follows?: number;
+  /** Beim Marktschiff. */
+  deal?: MarketDeal;
+}
+
+/** Welche Aufträge es gibt: Lieferung, Brief, neue Häfen, Treibgut, Piraten, Geleitschutz, Krake. */
+export const CONTRACT_KINDS = ['delivery', 'letter', 'explorer', 'flotsam', 'pirates', 'escort', 'kraken'] as const;
+export type ContractKind = (typeof CONTRACT_KINDS)[number];
+
+/** Ein Auftrag, wie ihn der Kapitän sieht. */
+export interface ContractInfo {
+  kind: ContractKind;
+  title: string;
+  text: string;
+  gold: number;
+  need: number;
+  have: number;
+  /** Zielhafen. Leer, wenn der Ort egal ist. */
+  toId: string;
+  /** Beim Geleitschutz: die Nummer des Handelsschiffs. */
+  shipId?: number;
+}
+
+/** Eine Stadt braucht nach einem Sturm Hilfe von allen. */
+export interface ReliefInfo {
+  portId: string;
+  goodId: string;
+  need: number;
+  have: number;
+}
+
+/** Die Wettfahrt. gather: alle sammeln sich am Start. seconds: bis zum Start, oder allein die Zeit, die noch bleibt. */
+export interface RaceInfo {
+  phase: 'gather' | 'run';
+  fromId: string;
+  toId: string;
+  seconds: number;
+  racers: number[];
 }
 
 /** Die gemeinsamen Aufgaben: Schatzkarte, gesuchte Ware, Schatzflotte, Gerüchte. */
 export interface QuestsInfo {
   /** Die laufende Suche. null in der Pause zwischen zwei Suchen. */
   hunt: { id: number; kind: HuntKind; pieces: PieceInfo[] } | null;
+  /** Die große Lieferung und die Wettfahrt, wenn gerade eine läuft. */
+  relief: ReliefInfo | null;
+  race: RaceInfo | null;
   /** Preis für ein Kartenteil in der Taverne (kaufen und verkaufen). */
   piecePrice: number;
   pieceSellPrice: number;
@@ -779,6 +870,11 @@ export interface YouState {
   family: string[];
   /** true: Der Kapitän ist eine Kapitänin. */
   female: boolean;
+  /** Der laufende Auftrag, und was der Hafen anbietet, in dem das Schiff gerade liegt. */
+  contract: ContractInfo | null;
+  offers: ContractInfo[];
+  /** Ein geretteter Schiffbrüchiger an Bord. */
+  guest: '' | 'mann' | 'frau';
   /** Erledigte Aufgaben der Kapitänsprüfung. */
   exam: ExamTask[];
 }
@@ -849,8 +945,9 @@ export interface WelcomeMsg {
   hideoutRules: HideoutRules;
   /** Die Verwandten, die jeder Kapitän finden kann, in der Reihenfolge des Stammbaums. */
   relatives: RelativeInfo[];
-  /** Was gerade auf See zu sehen ist. */
+  /** Was gerade auf See zu sehen ist, und das Wetter. */
   sea: SeaThing[];
+  weather: WeatherKind | '';
   island: IslandInfo | null;
   quests: QuestsInfo;
   diplomacy: DiplomacyInfo;
@@ -917,6 +1014,7 @@ export interface RankingMsg {
 export interface SeaMsg {
   type: 'sea';
   things: SeaThing[];
+  weather: WeatherKind | '';
 }
 
 export interface QuestsMsg {
@@ -965,6 +1063,9 @@ export const SCENE_PICTURES = [
   'gefunden_tante',
   'gefunden_schwester',
   'gefunden_bruder',
+  // Ein Schiffbrüchiger kommt in den Hafen, und der Aufruf zur Wettfahrt.
+  'rettung',
+  'wettrennen',
   'kaperbrief_england',
   'kaperbrief_spanien',
   'kaperbrief_frankreich',
@@ -1171,6 +1272,14 @@ export function parseClientMsg(raw: string): ClientMsg | null {
   if (data.type === 'signal') {
     const kind = SIGNALS.find((one) => one === data.kind);
     return kind ? { type: 'signal', kind } : null;
+  }
+
+  if (data.type === 'race') return { type: 'race' };
+  if (data.type === 'relief' || data.type === 'market') return isAmount(data.amount) ? { type: data.type, amount: data.amount } : null;
+  if (data.type === 'contract') {
+    if (data.action === 'cancel') return { type: 'contract', action: 'cancel', index: 0 };
+    const index = data.index;
+    return data.action === 'take' && typeof index === 'number' && Number.isInteger(index) && index >= 0 && index < 10 ? { type: 'contract', action: 'take', index } : null;
   }
 
   if (data.type === 'captain') return typeof data.female === 'boolean' ? { type: 'captain', female: data.female } : null;
