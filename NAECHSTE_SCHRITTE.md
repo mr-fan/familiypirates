@@ -129,6 +129,6 @@ So hat es der Projektinhaber festgelegt:
    - Während des Spieltests gebaut (getestet, in `main`): Stammbaum mit sechs Verwandten je Kapitän, Vorteile in der Bucht, ein Fest je Kapitän. Hilferufe kommen umso öfter, je mehr Verwandte fehlen (80 % bei sechs bis 35 % bei zwei oder einem). Die Vorteile sind Startwerte.
    - Die Bilder des Projektinhabers sind eingebaut: sechs Porträts und ein leeres, je Verwandtem ein Fundbild am Strand, zwei Festbilder (Kapitänin und Kapitän) und ein Seil für die Verbindungen im Stammbaum. Dazu die Wahl „Kapitän oder Kapitänin“ im Menü.
 5. **Mehr Inhalt**, in dieser Reihenfolge vom Projektinhaber festgelegt:
-   - Ereignisse auf See (getestet, in `main`): Treibgut, Haie, Strudel, Krake. Häufigkeit, Belohnung und Schaden sind Startwerte. Eigene Geräusche dafür erzeugt der Projektinhaber: `krake_taucht_auf`, `strudel_loop`, `treibgut`.
+   - Ereignisse auf See (getestet, in `main`): Treibgut, Haie, Strudel, Krake. Häufigkeit, Belohnung und Schaden sind Startwerte. Die eigenen Geräusche dafür (Krake, Strudel, Treibgut) sind eingebaut (getestet, in `main`).
    - Aufträge: Der Projektinhaber sammelt dafür zuerst Ideen mit den Kindern. Nicht vorher bauen.
    - Danach offen: Vorteile durch gutes Ansehen, mehr Gerüchte, neue Schatzorte außerhalb von Kuba, Jamaika und Hispaniola, und was der Spieltest ergibt.

@@ -26,6 +26,8 @@ export class SeaThings {
   private readonly views = new Map<number, ThingView>();
   /** Wird aufgerufen, wenn die Krake auftaucht oder verschwindet. */
   onKraken: (x: number, y: number, rising: boolean) => void = () => {};
+  /** Wird aufgerufen, wenn Treibgut verschwindet: aufgefischt oder untergegangen. */
+  onFlotsamGone: (x: number, y: number) => void = () => {};
 
   /** depthLow: unter den Schiffen, für Treibgut und Strudel. depthHigh: darüber, für die Arme der Krake. */
   constructor(scene: Phaser.Scene, depthLow: number, depthHigh: number) {
@@ -97,6 +99,7 @@ export class SeaThings {
   private remove(view: ThingView): void {
     const all = [view.image, ...view.sharks];
     if (view.thing.kind === 'kraken') this.onKraken(view.image.x, view.image.y, false);
+    else if (view.thing.kind !== 'whirlpool') this.onFlotsamGone(view.thing.x, view.thing.y);
     this.scene.tweens.add({
       targets: all,
       alpha: 0,

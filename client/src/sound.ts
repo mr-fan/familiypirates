@@ -36,6 +36,9 @@ const EFFECTS = {
   galleonDown: { files: [`${GAME}/schatzgaleone_besiegt`], rate: 1, volume: 1, steady: true, duck: true },
   treasure: { files: [`${GAME}/schatz_gefunden`], rate: 1, volume: 1, steady: true, duck: true },
   relative: { files: [`${GAME}/verwandter_gefunden`], rate: 1, volume: 1, steady: true, duck: true },
+  // Ereignisse auf See. Der Strudel ist eine Schleife, siehe WHIRLPOOL_LOOPS.
+  kraken: { files: [`${GAME}/krake_1`, `${GAME}/krake_2`], rate: 1, volume: 1, steady: true, duck: true },
+  flotsam: { files: [`${GAME}/treibgut_1`, `${GAME}/treibgut_2`, `${GAME}/treibgut_3`], rate: 1, volume: 0.8 },
   arrive: { files: [`${GAME}/hafen_einfahrt`], rate: 1, volume: 0.7, steady: true },
   menuChart: { files: [`${GAME}/menue_seekarte`], rate: 1, volume: 0.7, steady: true },
   menuLog: { files: [`${GAME}/menue_logbuch`], rate: 1, volume: 0.7, steady: true },
@@ -64,6 +67,12 @@ const AMBIENCES = {
 } satisfies Record<string, string[]>;
 
 export type Ambience = keyof typeof AMBIENCES;
+
+/** Das Rauschen der Strudel, im Wechsel: Der nächste Strudel klingt immer anders als der letzte. */
+const WHIRLPOOL_LOOPS = [`${GAME}/strudel_loop_1`, `${GAME}/strudel_loop_2`];
+/** Ab dieser Entfernung (Pixel) hört man einen Strudel, in seiner Mitte ist er am lautesten. */
+const WHIRLPOOL_RANGE = 800;
+const WHIRLPOOL_VOLUME = 0.9;
 
 /** Grundlautstärke der Schleifen: Sie sollen unter der Musik liegen. */
 const AMBIENCE_VOLUME = 0.5;
@@ -143,17 +152,21 @@ export class Sound {
   /** Der Ort, dessen Hintergrundgeräusch laufen soll, und was gerade läuft. */
   private ambience: Ambience | null = null;
   private loop: { file: string; source: AudioBufferSourceNode; gain: GainNode } | null = null;
+  /** Der Strudel, der gerade zu hören ist. gain ist null, solange die Datei noch lädt. */
+  private pool: { id: number; volume: number; file: string; source: AudioBufferSourceNode | null; gain: GainNode | null } | null = null;
+  private nextPoolLoop = 0;
   /** Die letzten Geräusche, zum Nachsehen in Tests. */
   private readonly recent: string[] = [];
   private readonly counts = new Map<string, number>();
   private readonly fadeTurn = new WeakMap<HTMLAudioElement, number>();
 
   /** Zum Nachsehen in Tests und in der Browser-Konsole. */
-  get state(): { running: boolean; loaded: number; occasion: MusicOccasion | null; track: string; playing: boolean; ambience: string; recent: string[]; counts: Record<string, number>; ducked: boolean } {
+  get state(): { running: boolean; loaded: number; occasion: MusicOccasion | null; track: string; playing: boolean; ambience: string; whirlpool: { file: string; volume: number; playing: boolean } | null; recent: string[]; counts: Record<string, number>; ducked: boolean } {
     return {
       running: this.context?.state === 'running',
       loaded: this.buffers.size,
       ambience: this.loop?.file ?? '',
+      whirlpool: this.pool ? { file: this.pool.file, volume: this.pool.volume, playing: this.pool.gain !== null } : null,
       recent: [...this.recent],
       counts: Object.fromEntries(this.counts),
       ducked: performance.now() < this.duckedUntil,
@@ -347,6 +360,54 @@ export class Sound {
     old.gain.gain.setValueAtTime(old.gain.gain.value, now);
     old.gain.gain.linearRampToValueAtTime(0, now + AMBIENCE_FADE);
     old.source.stop(now + AMBIENCE_FADE + 0.05);
+  }
+
+  /**
+   * Der nächste Strudel in der Nähe, einmal je Bild. Je näher das Schiff, desto lauter rauscht er.
+   * null heißt: keiner in der Nähe, oder der Spieler ist an Land.
+   */
+  setWhirlpool(id: number | null, distance = 0): void {
+    const context = this.context;
+    const near = Math.max(0, 1 - distance / WHIRLPOOL_RANGE);
+    if (!context || !this.prefs.on || id === null || near <= 0) {
+      this.stopPool();
+      return;
+    }
+    const volume = WHIRLPOOL_VOLUME * near * near * this.prefs.effects;
+    if (this.pool?.id === id) {
+      if (Math.abs(this.pool.volume - volume) < 0.005) return;
+      this.pool.volume = volume;
+      this.pool.gain?.gain.setTargetAtTime(volume, context.currentTime, 0.15);
+      return;
+    }
+    this.stopPool();
+    const file = WHIRLPOOL_LOOPS[this.nextPoolLoop++ % WHIRLPOOL_LOOPS.length];
+    if (file === undefined) return;
+    const pool: NonNullable<Sound['pool']> = { id, volume, file: file.split('/').pop() ?? file, source: null, gain: null };
+    this.pool = pool;
+    void this.load(file).then((buffer) => {
+      // Inzwischen weitergefahren oder stumm geschaltet: dann nicht mehr anfangen.
+      if (!buffer || this.pool !== pool) return;
+      pool.source = context.createBufferSource();
+      pool.source.buffer = buffer;
+      pool.source.loop = true;
+      pool.gain = context.createGain();
+      pool.gain.gain.setValueAtTime(0, context.currentTime);
+      pool.gain.gain.setTargetAtTime(pool.volume, context.currentTime, 0.3);
+      pool.source.connect(pool.gain).connect(context.destination);
+      pool.source.start();
+      this.counts.set(pool.file, (this.counts.get(pool.file) ?? 0) + 1);
+    });
+  }
+
+  private stopPool(): void {
+    const old = this.pool;
+    this.pool = null;
+    if (!old?.gain || !old.source || !this.context) return;
+    const now = this.context.currentTime;
+    old.gain.gain.cancelScheduledValues(now);
+    old.gain.gain.setTargetAtTime(0, now, 0.25);
+    old.source.stop(now + 1.5);
   }
 
   /** Ein Geräusch auf See: je weiter weg vom eigenen Schiff, desto leiser. */

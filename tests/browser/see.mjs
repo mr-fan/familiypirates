@@ -68,18 +68,27 @@ const fished = await steer((now) => nearest(now, (t) => t.kind === 'crate' || t.
 }, 60000);
 const after = await look();
 log('Treibgut:', (await said(anna, 'aus dem Meer gefischt'))[0], '| Gold', start.gold, '→', after.gold, '| Ladung', after.cargo);
+const counts = () => anna.evaluate(() => window.piraten.sound.state.counts);
+const heard = async (prefix) => Object.keys(await counts()).filter((f) => f.startsWith(prefix));
+log('Geräusch dazu:', (await heard('treibgut_')).join(', '));
+if ((await heard('treibgut_')).length === 0) fail('Beim Auffischen ist nichts zu hören');
 if (!fished || (after.gold <= start.gold && after.cargo === 0)) fail('Anna hat kein Treibgut eingesammelt');
 if ((await said(anna, 'Treibgut voraus')).length + (await said(anna, 'Wo Haie kreisen')).length === 0) fail('Das Treibgut wird beim ersten Mal nicht erklärt');
 
 // --- Strudel ---
+let loudest = 0;
 shot = false;
 const spun = await steer((now) => nearest(now, (t) => t.kind === 'whirlpool') ?? home(now), async (now) => {
   const pool = nearest(now, (t) => t.kind === 'whirlpool');
+  loudest = Math.max(loudest, await anna.evaluate(() => window.piraten.sound.state.whirlpool?.volume ?? 0));
   if (!shot && pool && Math.hypot(pool.x - now.me.x, pool.y - now.me.y) < 240) { shot = true; await anna.screenshot({ path: `${OUT}/see-strudel.png` }); }
   if (!sharks && now.sea.some((t) => t.rich && Math.abs(t.x - now.me.x) < 550 && Math.abs(t.y - now.me.y) < 300)) { sharks = true; await anna.screenshot({ path: `${OUT}/see-haie.png` }); }
   return (await said(anna, 'ausgespuckt')).length > 0;
 }, 100000);
 log('Strudel:', (await said(anna, 'ausgespuckt'))[0] ?? 'nicht erreicht', '| Rumpf', Math.round((await look()).me?.hp ?? -1));
+// Das Rauschen: erst leise, in der Nähe laut, danach wieder still.
+log('Rauschen: lauteste Stelle', loudest.toFixed(2), '|', (await heard('strudel_loop_')).join(', '));
+if (loudest < 0.3 || (await heard('strudel_loop_')).length === 0) fail('Der Strudel ist nicht zu hören, oder er wird nicht lauter');
 if (!spun) fail('Der Strudel hat das Schiff nicht herumgewirbelt');
 
 // --- Krake: Anna fährt ihr entgegen und feuert, sobald sie festhängt ---
@@ -95,6 +104,8 @@ else {
   await sleep(600);
   const gone = await look();
   log('Krake:', (await said(anna, 'Krake')).join(' | '), '| Gold', before, '→', gone.gold, '| Rumpf', Math.round(gone.me?.hp ?? -1));
+  log('Geräusch dazu:', (await heard('krake_')).join(', '));
+  if ((await heard('krake_')).length === 0) fail('Die Krake taucht lautlos auf');
   if ((await said(anna, 'Du hast die Krake vertrieben')).length !== 1 || gone.gold < before + 80) fail('Die Krake ließ sich nicht mit Breitseiten vertreiben');
   if ((await said(ben, 'Eine Krake hält das Schiff von Anna fest')).length !== 1) fail('Ben erfährt nicht, dass Anna Hilfe braucht');
   if ((gone.me?.hp ?? 0) <= 0) fail('Die Krake hat das Schiff versenkt');

@@ -216,9 +216,10 @@ const toasts = element<HTMLDivElement>('toasts');
 const TOAST_MS = 7000;
 /** Lange Meldungen (ein Szenentext ohne Bild) bleiben länger stehen. */
 const LONG_TOAST_LENGTH = 140;
-session.onToast = (text) => showToast(text, 'notice');
-function showToast(text: string, noise: 'notice' | 'bell'): void {
-  sound.play(noise);
+// Beim Auffischen platscht und klappert es schon (siehe SeaScene), da stört der Ton der Meldung.
+session.onToast = (text) => showToast(text, text.includes('aus dem Meer gefischt') ? null : 'notice');
+function showToast(text: string, noise: 'notice' | 'bell' | null): void {
+  if (noise) sound.play(noise);
   logbook.add(text);
   const toast = document.createElement('div');
   toast.className = 'toast';
