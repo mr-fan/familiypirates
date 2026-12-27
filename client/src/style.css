@@ -2131,6 +2131,16 @@ html.few-effects #scene-image {
   font-size: 14px;
 }
 
+#chart-print {
+  margin: 0 0 14px;
+  text-align: center;
+}
+
+#chart-print a {
+  color: #7a3b12;
+  font-weight: bold;
+}
+
 #chart-legend i {
   display: inline-block;
   width: 12px;

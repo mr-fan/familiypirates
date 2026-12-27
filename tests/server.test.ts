@@ -1,6 +1,6 @@
 // Startet den echten Server und spricht über WebSocket mit ihm.
 
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { get } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -300,6 +300,16 @@ describe('Server', () => {
     client.send({ type: 'givePiece', piece, to: watcher.welcome.id });
     const got = await watcher.client.next('you', seen);
     expect(got.you.map.hints[piece]).not.toBe('');
+  });
+
+  it('liefert die Karte zum Ausdrucken als PDF', async () => {
+    await server.stop();
+    const clientDir = mkdtempSync(join(tmpdir(), 'piraten-client-'));
+    writeFileSync(join(clientDir, 'karte.pdf'), '%PDF-');
+    server = await startServer({ config: testConfig(), clientDir, host: '127.0.0.1', port: 0 });
+    const answer = await fetch(`http://127.0.0.1:${server.port}/karte.pdf`);
+    expect([answer.status, answer.headers.get('content-type'), await answer.text()]).toEqual([200, 'application/pdf', '%PDF-']);
+    expect(existsSync(join(projectRoot, 'client', 'public', 'druck', 'piratenkarte_a3.pdf'))).toBe(true);
   });
 
   it('liefert Musik nur aus dem Musikordner, meldet nur vorhandene Stücke und kann Teilabrufe', async () => {

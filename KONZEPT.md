@@ -232,6 +232,8 @@ So ist es gebaut (nach der großen Karte, Wunsch aus der Zielgruppe 8 bis 99):
 
 - **Kapitänsprüfung:** fünf Aufgaben für den Einstieg, als Tafel am linken Rand. Der Server entscheidet, was geschafft ist, und zahlt je Aufgabe etwas Gold. Auch Kapitäne aus älteren Spielständen bekommen sie: Was sie schon können, wird sofort abgehakt.
 - **Große Seekarte** (Taste `M`) mit allen Namen. Sie zeigt nichts, was die kleine Karte nicht auch zeigt, nur lesbar.
+- **Karte zum Ausdrucken** (Wunsch der Kinder): ein Plakat in DIN A3 mit Verzierungen, Kapitänsprüfung, Tasten und Platz für die eigene Bande. Die Namen der Schatzorte fehlen darauf mit Absicht, sie sind der letzte Hinweis bei einem Hilferuf.
+- **Mein Schiff** (Reiter im Menü): eigener Schiffsname, Segelfarbe und eine Flagge aus Tuch, Muster und Zeichen. Gleiche Segelfarben sind erlaubt (Entscheidung des Projektinhabers).
 - **Preisbuch:** Der Server merkt sich je Kapitän die besuchten Häfen. Die Preise selbst kennt jeder Client ohnehin. Das Preisbuch zeigt sie nur für besuchte Häfen, damit Entdecken einen Sinn hat.
 - **Logbuch** (Taste `L`): die Meldungen zum Nachlesen, nur im Browser gemerkt.
 - **Lade-Anzeige** am eigenen Schiff: ein Punkt je Breitseite, grün für geladen.

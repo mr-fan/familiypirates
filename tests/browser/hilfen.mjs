@@ -79,6 +79,11 @@ if (chart.colors < 6) fail('Die Seekarte ist leer');
 if (Math.abs(chart.width / chart.height - 248 / 144) > 0.02) fail('Die Seekarte hat nicht die Form der Karte');
 if (chart.rows.join() !== 'port_royal,santiago_de_cuba,tortuga') fail('Im Preisbuch stehen nicht die drei besuchten Häfen');
 if (!chart.intro.includes('12 Häfen fehlen')) fail('Das Preisbuch sagt nicht, wie viele Häfen fehlen');
+const poster = await page.evaluate(async () => {
+  const answer = await fetch(document.querySelector('#chart-print a').href);
+  return { type: answer.headers.get('content-type'), start: (await answer.text()).slice(0, 5) };
+});
+if (poster.type !== 'application/pdf' || poster.start !== '%PDF-') fail(`Die Karte zum Ausdrucken fehlt: ${JSON.stringify(poster)}`);
 if (chart.cheap < 5 || chart.dear < 5) fail('Die besten Preise sind nicht markiert');
 await page.screenshot({ path: `${OUT}/hilfen-seekarte.png` });
 await page.keyboard.press('Escape'); await sleep(200);

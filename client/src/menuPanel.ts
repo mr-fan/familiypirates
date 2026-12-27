@@ -23,6 +23,7 @@ const CREDITS = [
   'Musik: AlkaKrab',
   'Klicks und Treffer, Schiffe und Inseln: Kenney (kenney.nl)',
   'Küstenlinien: Natural Earth',
+  'Schriften der Karte zum Ausdrucken: Igino Marini, Rodrigo Fuenzalida, Nicolas Massi',
   'Spieltechnik: Phaser',
 ];
 import { flagImage } from './flagArt.ts';
