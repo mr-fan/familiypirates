@@ -17,8 +17,9 @@
   },
   "escort": {
     "ship": "handelsschiff",
-    "hullFactor": 3,
+    "hullFactor": 0.8,
     "raiderShip": "piratenschiff",
+    "raiderHullFactor": 0.6,
     "raiders": 2,
     "raiderGold": [20, 40]
   },
@@ -31,6 +32,7 @@
     "reputation": 10
   },
   "race": {
+    "pauseSeconds": 240,
     "gatherSeconds": 60,
     "aloneSeconds": 15,
     "distance": [2500, 5500],

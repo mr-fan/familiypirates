@@ -236,9 +236,9 @@ export function testConfig(overrides: Partial<Config['game']> = {}): Config {
         escort: { weight: 1, need: 1, gold: 80, goldPerDistance: 0, distance: [0, 99999] },
         kraken: { weight: 1, need: 1, gold: 90, goldPerDistance: 0, distance: [0, 0] },
       },
-      escort: { ship: 'test', hullFactor: 3, raiderShip: 'test', raiders: 1, raiderGold: [10, 10] },
+      escort: { ship: 'test', hullFactor: 3, raiderShip: 'test', raiderHullFactor: 1, raiders: 1, raiderGold: [10, 10] },
       relief: { everySeconds: 0, seconds: 60, goods: ['holz'], perCaptain: 4, factor: 2, reputation: 10 },
-      race: { gatherSeconds: 5, aloneSeconds: 5, distance: [0, 99999], parSpeed: 0.5, gold: 100, consolation: 30 },
+      race: { pauseSeconds: 0, gatherSeconds: 5, aloneSeconds: 5, distance: [0, 99999], parSpeed: 0.5, gold: 100, consolation: 30 },
     },
     diplomacy: {
       nations: {

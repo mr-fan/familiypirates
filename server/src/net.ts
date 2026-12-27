@@ -47,6 +47,7 @@ const CONTRACT_TEXT: Record<ContractProblem | Extract<MarketResult, { ok: false 
   noRelief: 'Gerade braucht keine Stadt Hilfe.',
   goods: 'Davon hast du nichts an Bord.',
   raceRunning: 'Es läuft schon eine Wettfahrt.',
+  racePause: 'Die Mannschaften ruhen sich noch von der letzten Wettfahrt aus. Versuch es in ein paar Minuten wieder.',
   noRace: 'Von hier aus gibt es kein passendes Ziel.',
   marketGone: 'Das Marktschiff ist zu weit weg.',
   gold: 'Dafür reicht dein Gold nicht.',

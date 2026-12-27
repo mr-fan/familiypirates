@@ -66,7 +66,7 @@ interface Race {
   ran: number;
 }
 
-export type ContractProblem = 'port' | 'noOffer' | 'busy' | 'noRelief' | 'goods' | 'raceRunning' | 'noRace';
+export type ContractProblem = 'port' | 'noOffer' | 'busy' | 'noRelief' | 'goods' | 'raceRunning' | 'racePause' | 'noRace';
 export type ContractResult = { ok: true } | { ok: false; problem: ContractProblem };
 
 export interface SavedContracts {
@@ -84,11 +84,14 @@ export class Contracts {
   private relief: Relief | null = null;
   private reliefIn: number;
   private race: Race | null = null;
+  /** Sekunden, bis wieder jemand zur Wettfahrt rufen darf. */
+  private racePause = 0;
 
   constructor(game: Game, config: Config) {
     this.game = game;
     this.config = config.contracts;
-    this.reliefIn = config.contracts.relief.everySeconds;
+    // Zum ersten Mal schon nach der halben Zeit.
+    this.reliefIn = config.contracts.relief.everySeconds / 2;
   }
 
   get racing(): boolean {
@@ -270,7 +273,10 @@ export class Contracts {
     if (!contract || contract.kind !== kind || amount < 1) return;
     contract.have = Math.min(contract.need, contract.have + amount);
     if (contract.have >= contract.need) this.complete(player, contract);
-    else this.you(player);
+    else {
+      this.toast(player.id, `${this.describe(contract, player).title}: ${contract.have} von ${contract.need} geschafft.`);
+      this.you(player);
+    }
   }
 
   private complete(player: Player, contract: Contract): void {
@@ -387,7 +393,7 @@ export class Contracts {
         def,
         name: 'Räuber',
         nation: '',
-        hullFactor: 1,
+        hullFactor: this.config.escort.raiderHullFactor,
         place,
         heading: Math.atan2(ship.y - place.y, ship.x - place.x),
         fleet: { group: 'convoy', role: 'raider', leader: ship, route: [], arrived: false, slot: 0 },
@@ -490,6 +496,7 @@ export class Contracts {
     const from = game.economy.portAt(player);
     if (!from) return { ok: false, problem: 'port' };
     if (this.race) return { ok: false, problem: 'raceRunning' };
+    if (this.racePause > 0) return { ok: false, problem: 'racePause' };
     const to = this.target(from, this.config.race.distance);
     if (!to) return { ok: false, problem: 'noRace' };
     const alone = game.onlinePlayers().length < 2;
@@ -512,6 +519,7 @@ export class Contracts {
 
   private stepRace(dt: number): void {
     const race = this.race;
+    if (this.racePause > 0) this.racePause -= dt;
     if (!race) return;
     const game = this.game;
     const before = race.left;
@@ -521,9 +529,8 @@ export class Contracts {
       if (before > 5 && race.left <= 5) for (const p of inside) this.toast(p.id, 'Macht euch bereit ...');
       if (race.left > 0) return;
       if (inside.length === 0) {
-        this.race = null;
+        this.endRace();
         game.emit({ type: 'toastAll', text: 'Die Wettfahrt fällt aus: Am Start war niemand da.' });
-        game.emit({ type: 'quests' });
         return;
       }
       const path = game.nav.findPath(race.from.dock, race.to.dock) ?? [race.to.dock];
@@ -556,9 +563,14 @@ export class Contracts {
       if (only !== undefined) this.toast(only, 'Die Zeit ist um. Fahr ruhig noch ins Ziel, einen Trostpreis gibt es trotzdem.');
     }
     if (race.left <= 0 || race.finished.length >= race.racers.size) {
-      this.race = null;
-      game.emit({ type: 'quests' });
+      this.endRace();
     }
+  }
+
+  private endRace(): void {
+    this.race = null;
+    this.racePause = this.config.race.pauseSeconds;
+    this.game.emit({ type: 'quests' });
   }
 
   private finish(race: Race, player: Player): void {

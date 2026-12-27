@@ -23,6 +23,7 @@
     <div id="toasts" aria-live="polite">
       <!-- Der böse Pirat ist unterwegs: bleibt stehen, solange die Gefahr anhält. -->
       <div id="boss-banner" hidden></div>
+      <div id="race-banner" hidden></div>
     </div>
 
     <div id="port-hint" class="hint" hidden>
@@ -34,6 +35,8 @@
     <div id="dig-hint" class="hint" hidden>
       <button id="dig-hint-button" type="button"></button>
     </div>
+    <!-- Handel mit dem Marktschiff mitten auf See -->
+    <div id="market-hint" hidden></div>
     <div id="hideout-hint" class="hint" hidden>
       <button id="hideout-hint-button" type="button"></button>
     </div>
@@ -131,12 +134,17 @@
           <button class="panel-close" type="button" data-close="crew" aria-label="Schließen">×</button>
           <h3>Crew anheuern</h3>
           <div id="tavern-crew"></div>
-          <p class="later">Später kannst du hier auch Gerüchte hören und Aufträge annehmen.</p>
         </div>
 
         <div id="port-island" class="parchment" hidden>
           <button class="panel-close" type="button" data-close="island" aria-label="Schließen">×</button>
           <div id="island-box"></div>
+        </div>
+
+        <div id="port-contracts" class="parchment port-text" hidden>
+          <button class="panel-close" type="button" data-close="contracts" aria-label="Schließen">×</button>
+          <h3>Aufträge</h3>
+          <div id="contract-box"></div>
         </div>
 
         <div id="port-governor" class="parchment port-text" hidden>

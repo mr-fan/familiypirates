@@ -418,9 +418,9 @@ export interface ContractsConfig {
   /** Lohn für die Ware, im Vergleich zum billigsten Einkaufspreis. */
   deliveryFactor: number;
   kinds: Record<ContractKind, { weight: number; need: number; gold: number; goldPerDistance: number; distance: [number, number] }>;
-  escort: { ship: string; hullFactor: number; raiderShip: string; raiders: number; raiderGold: [number, number] };
+  escort: { ship: string; hullFactor: number; raiderShip: string; raiderHullFactor: number; raiders: number; raiderGold: [number, number] };
   relief: { everySeconds: number; seconds: number; goods: string[]; perCaptain: number; factor: number; reputation: number };
-  race: { gatherSeconds: number; aloneSeconds: number; distance: [number, number]; parSpeed: number; gold: number; consolation: number };
+  race: { pauseSeconds: number; gatherSeconds: number; aloneSeconds: number; distance: [number, number]; parSpeed: number; gold: number; consolation: number };
 }
 
 /** Eine Nation: ihr Name und mit wem sie im Krieg liegt. */
@@ -1212,6 +1212,7 @@ function parseContracts(raw: unknown, ships: Record<string, ShipType>, goods: Re
     ship: str(`${file} ("escort")`, e, 'ship'),
     hullFactor: num(`${file} ("escort")`, e, 'hullFactor', 0.1, 50),
     raiderShip: str(`${file} ("escort")`, e, 'raiderShip'),
+    raiderHullFactor: num(`${file} ("escort")`, e, 'raiderHullFactor', 0.1, 50),
     raiders: int(`${file} ("escort")`, e, 'raiders', 0, 2),
     raiderGold: range(`${file} ("escort")`, e, 'raiderGold'),
   };
@@ -1237,6 +1238,7 @@ function parseContracts(raw: unknown, ships: Record<string, ShipType>, goods: Re
       reputation: int(`${file} ("relief")`, l, 'reputation', 0, 100),
     },
     race: {
+      pauseSeconds: num(`${file} ("race")`, r, 'pauseSeconds', 0, 86400),
       gatherSeconds: num(`${file} ("race")`, r, 'gatherSeconds', 3, 600),
       aloneSeconds: num(`${file} ("race")`, r, 'aloneSeconds', 3, 600),
       distance: range(`${file} ("race")`, r, 'distance'),

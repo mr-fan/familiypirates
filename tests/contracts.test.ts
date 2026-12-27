@@ -41,6 +41,7 @@ function calm(change: (config: Config) => void = () => {}): Config {
   config.events.hunt.pauseSeconds = 1e6;
   config.events.fleet.firstAfterSeconds = 1e6;
   config.contracts.relief.everySeconds = 0;
+  config.contracts.race.pauseSeconds = 0;
   change(config);
   return config;
 }
@@ -348,6 +349,18 @@ describe('Wettfahrt', () => {
     expect([anna.gold - gold[0]!, ben.gold - gold[1]!, papa.gold - gold[2]!]).toEqual([40, 150, 0]);
     expect([anna.tally.races, ben.tally.races]).toEqual([0, 1]);
     expect(game.contracts.raceInfo()).toBeNull();
+  });
+
+  it('macht nach jeder Wettfahrt eine Pause, damit niemand die anderen ständig ruft', () => {
+    const game = new Game(calm((c) => Object.assign(c.contracts.race, { aloneSeconds: 3, pauseSeconds: 20 })), seededRandom(4));
+    const anna = join(game, 'Anna', game.ports[0]!.dock);
+    game.contracts.callRace(anna);
+    Object.assign(anna, { x: 6400, y: 6400 });
+    run(game, 3.2);
+    Object.assign(anna, game.ports[0]!.dock);
+    expect(game.contracts.callRace(anna)).toEqual({ ok: false, problem: 'racePause' });
+    run(game, 20.2);
+    expect(game.contracts.callRace(anna)).toEqual({ ok: true });
   });
 
   it('geht allein gegen die Zeit und fällt aus, wenn am Start niemand ist', () => {

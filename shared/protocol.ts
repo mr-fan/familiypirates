@@ -729,6 +729,9 @@ export interface MarketDeal {
   left: number;
 }
 
+/** So nah muss ein Kapitän am Marktschiff sein, um zu handeln (Pixel). */
+export const MARKET_RANGE = 200;
+
 /** Flaute oder Sturm. */
 export type WeatherKind = 'calm' | 'storm';
 

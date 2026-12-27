@@ -1,7 +1,7 @@
 // Texte und kleine Rechnungen für die Hilfen: Kapitänsprüfung, Preisbuch, Logbuch.
 // Ohne Browser, damit sie sich testen lassen.
 
-import type { ExamTask, PortInfo } from '../../shared/protocol.ts';
+import type { ContractInfo, ExamTask, PortInfo } from '../../shared/protocol.ts';
 
 /** Wie eine Aufgabe der Kapitänsprüfung heißt und wie man sie schafft. */
 export const EXAM_TEXT: Record<ExamTask, { name: string; how: string }> = {
@@ -59,7 +59,7 @@ const PIXELS_PER_KNOT = 24;
 
 /** Die Zeilen der Statusanzeige: links was, rechts wie viel. */
 export function statusRows(
-  you: { gold: number; cargo: Record<string, number>; capacity: number; crew: number; maxCrew: number; wanted: boolean },
+  you: { gold: number; cargo: Record<string, number>; capacity: number; crew: number; maxCrew: number; wanted: boolean; guest: string; contract: ContractInfo | null },
   own: { hp: number; s: number; v: number } | undefined,
   maxHp: number,
 ): [string, string][] {
@@ -78,6 +78,11 @@ export function statusRows(
   } else {
     rows.push(['Schiff', 'gesunken, kommt gleich wieder']);
   }
+  if (you.contract) {
+    const { title, text, have, need } = you.contract;
+    rows.push(['Auftrag', `${title}: ${text}${need > 1 ? ` (${have} von ${need})` : ''}`]);
+  }
+  if (you.guest) rows.push(['Gast an Bord', `${you.guest === 'frau' ? 'eine Schiffbrüchige' : 'ein Schiffbrüchiger'}, will in den nächsten Hafen`]);
   if (you.wanted) rows.push(['Gesucht', 'ja, die Patrouillen jagen dich']);
   return rows;
 }

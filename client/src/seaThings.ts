@@ -2,11 +2,13 @@
 // Wo etwas ist und was es bewirkt, bestimmt allein der Server (server/src/seaEvents.ts).
 
 import * as Phaser from 'phaser';
-import type { SeaThing } from '../../shared/protocol.ts';
+import type { SeaThing, SeaThingKind } from '../../shared/protocol.ts';
 import { prefs } from './prefs.ts';
 
 /** So weit vom Schiff entfernt sieht man etwas auf der kleinen Seekarte (Pixel). */
 export const SEA_SIGHT = 1500;
+/** Was diese Datei zeichnet. Die friedlichen Begegnungen stehen in encounterArt.ts. */
+const FRAMES: Partial<Record<SeaThingKind, string>> = { crate: 'treibgut_kiste', barrel: 'treibgut_fass', whirlpool: 'strudel', kraken: 'krakenarme' };
 const SHARK_CIRCLE = 62;
 const KRAKEN_SCALE = 1.35;
 /** So lange dauert das Auftauchen (Millisekunden). Der Server lässt die Krake so lange in Ruhe. */
@@ -37,7 +39,8 @@ export class SeaThings {
   }
 
   /** Einmal je Bild: Neues anlegen, Verschwundenes wegräumen, alles bewegen. */
-  update(things: SeaThing[]): void {
+  update(all: SeaThing[]): void {
+    const things = all.filter((thing) => thing.kind in FRAMES);
     const now = this.scene.time.now;
     const ids = new Set(things.map((thing) => thing.id));
     for (const [id, view] of this.views) {
@@ -57,8 +60,7 @@ export class SeaThings {
   }
 
   private create(thing: SeaThing, now: number): ThingView {
-    const frames = { crate: 'treibgut_kiste', barrel: 'treibgut_fass', whirlpool: 'strudel', kraken: 'krakenarme' };
-    const image = this.scene.add.image(thing.x, thing.y, 'objekte', frames[thing.kind]);
+    const image = this.scene.add.image(thing.x, thing.y, 'objekte', FRAMES[thing.kind]);
     image.setDepth(thing.kind === 'kraken' ? this.depthHigh : thing.kind === 'whirlpool' ? this.depthLow - 0.5 : this.depthLow);
     // Der Strudel ist so groß gemalt, wie er spürbar zieht.
     if (thing.kind === 'whirlpool') image.setScale(3).setAlpha(0);
@@ -114,6 +116,7 @@ export class SeaThings {
   /** Punkte auf der kleinen Seekarte: nur, was in Sichtweite ist. Hält die Krake ein Schiff fest, sehen es alle. */
   drawOnMap(dots: Phaser.GameObjects.Graphics, things: SeaThing[], self: { x: number; y: number } | undefined, scale: number): void {
     for (const thing of things) {
+      if (!(thing.kind in FRAMES)) continue;
       const seen = self !== undefined && Math.hypot(thing.x - self.x, thing.y - self.y) <= SEA_SIGHT;
       if (!seen && !thing.holds) continue;
       const x = thing.x * scale;

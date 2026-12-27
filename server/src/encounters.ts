@@ -3,7 +3,7 @@
 // Wie bei den anderen Ereignissen entsteht alles in der Nähe fahrender Kapitäne.
 // Die Werte stehen in data/events.json unter "encounters" und "weather".
 
-import type { MarketDeal, SeaThing, WeatherKind } from '../../shared/protocol.ts';
+import { MARKET_RANGE, type MarketDeal, type SeaThing, type WeatherKind } from '../../shared/protocol.ts';
 import { ENCOUNTER_KINDS, type Config, type EncounterConfig, type EncounterKind, type WeatherConfig } from './config.ts';
 import type { Game, Player, Vessel } from './game.ts';
 import type { Point } from './nav.ts';
@@ -32,8 +32,6 @@ const WHALE_SPEED = 22;
 const GHOST_SPEED = 105;
 /** So nah muss ein Kapitän am Ende noch dran sein, damit das Geisterschiff etwas zurücklässt. */
 const GHOST_FOLLOW = 750;
-/** So nah kommt man zum Marktschiff heran, um zu handeln. */
-export const MARKET_RANGE = 200;
 
 interface Encounter {
   id: number;
