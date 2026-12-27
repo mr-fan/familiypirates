@@ -5,7 +5,7 @@
 // eigene Bilder mit den Segeln ihrer Nation.
 // Alle Bilder zeigen mit dem Bug nach unten.
 
-import type { Nation, ShipInfo, ShipKind } from '../../shared/protocol.ts';
+import type { Nation, ShipInfo, ShipKind, ShipModel } from '../../shared/protocol.ts';
 
 /** Phaser-Schlüssel der beiden Schiffsatlanten. */
 export const KENNEY_SHIPS = 'ships';
@@ -65,9 +65,16 @@ export function playerColor(look: number): number {
   return (PLAYER_COLORS[look % PLAYER_COLORS.length] ?? (PLAYER_COLORS[0] as Color)).color;
 }
 
-/** Name der Farbe für Flaggen und Kartenpunkte aus dem Symbol-Atlas. */
+/** Name der Farbe für Bilder und Kartenpunkte aus dem Symbol-Atlas. */
 export function playerColorName(look: number): string {
   return (PLAYER_COLORS[look % PLAYER_COLORS.length] ?? (PLAYER_COLORS[0] as Color)).name;
+}
+
+/** Bild eines heilen Spielerschiffs für die Fenster. Die Brigg stammt aus dem Kenney-Paket. */
+export function playerShipPicture(model: ShipModel, look: number): string {
+  const color = PLAYER_COLORS[look % PLAYER_COLORS.length] ?? (PLAYER_COLORS[0] as Color);
+  if (model === 'schaluppe' || model === 'fregatte') return `assets/piratenspiel/einzeln/PNG_2x/schiffe/${model}_${color.name}.png`;
+  return `assets/kenney_pirate_pack/PNG/Retina/Ships/ship%20(${color.kenney}).png`;
 }
 
 /** Atlas und Bild für ein Schiff im Schadenszustand state (0 bis 3). */

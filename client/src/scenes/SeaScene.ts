@@ -34,7 +34,8 @@ import type { ChartPanel } from '../chartPanel.ts';
 import type { LogPanel } from '../logPanel.ts';
 import { prefs } from '../prefs.ts';
 import { chooseOccasion } from '../musicChoice.ts';
-import { EXTRA_SHIPS, KENNEY_SHIPS, NATION_SHIPS, WRECK, colorOf, damageState, playerColorName, shipFrame } from '../shipArt.ts';
+import { EXTRA_SHIPS, KENNEY_SHIPS, NATION_SHIPS, WRECK, colorOf, damageState, shipFrame } from '../shipArt.ts';
+import { placeFlag } from '../flagArt.ts';
 import { FORT_TILES, buildMapTiles, landGrid, sheetPosition, type Grid } from '../tiles.ts';
 
 const KENNEY = 'assets/kenney_pirate_pack';
@@ -48,6 +49,8 @@ const BAR_WIDTH = 46;
 const MAP_WIDTH = 320;
 /** Die Hafeneinfahrt erklingt höchstens so oft (Millisekunden), auch wenn jemand am Beckenrand hin- und herfährt. */
 const ARRIVAL_PAUSE_MS = 20_000;
+/** Höhe der Flagge neben dem Namen eines Kapitäns (Pixel). */
+const SHIP_FLAG_HEIGHT = 32;
 /** So lange steht ein Ruf als Sprechblase über dem Schiff und blinkt auf der kleinen Seekarte (Millisekunden). */
 const SIGNAL_BUBBLE_MS = 6000;
 const SIGNAL_MAP_MS = 15_000;
@@ -108,6 +111,9 @@ interface ShipView {
   /** Feuer an Deck, solange das Schiff stark beschädigt ist. */
   fire: Phaser.GameObjects.Sprite | null;
   label: Phaser.GameObjects.Text;
+  /** Nur bei Kapitänen: die Flagge neben dem Namen und der Name des Schiffs darunter. */
+  flag: Phaser.GameObjects.Image | null;
+  title: Phaser.GameObjects.Text | null;
   bar: Phaser.GameObjects.Graphics;
   info: ShipInfo;
   /** Zuletzt gezeigter Schadenszustand und Rumpf, um nur bei Änderung neu zu malen. */
@@ -704,11 +710,9 @@ export class SeaScene extends Phaser.Scene {
         this.bayObjects.push(rubble, smoke);
       }
 
-      // Flagge in der Farbe des Besitzers.
+      // Die Flagge des Besitzers.
       if (taken) {
-        const flag = this.add
-          .image(plotX - 4, plotY - ts * 0.72, 'symbole', `spielerflagge_${playerColorName(bay.ownerLook)}`)
-          .setScale(0.7)
+        const flag = placeFlag(this, plotX - 4, plotY - ts * 0.72, bay.ownerFlag, 40)
           .setDepth(DEPTH_PROPS + (plotY + 2) / 1_000_000);
         this.bayObjects.push(flag);
       }
@@ -751,9 +755,7 @@ export class SeaScene extends Phaser.Scene {
       this.bayObjects.push(hut);
       if (taken) {
         const fire = this.add.image(x + ts * 0.6, y + 10, 'objekte', 'lagerfeuer').setScale(0.5).setDepth(DEPTH_PROPS + (y + 1) / 1_000_000);
-        const flag = this.add
-          .image(x - ts * 0.55, y - ts * 0.5, 'symbole', `spielerflagge_${playerColorName(hideout.ownerLook)}`)
-          .setScale(0.6)
+        const flag = placeFlag(this, x - ts * 0.55, y - ts * 0.5, hideout.ownerFlag, 34)
           .setDepth(DEPTH_PROPS + (y + 2) / 1_000_000);
         this.bayObjects.push(fire, flag);
       }
@@ -807,7 +809,7 @@ export class SeaScene extends Phaser.Scene {
       let view = this.ships.get(state.id);
       if (
         view &&
-        (view.info.look !== info.look || view.info.name !== info.name || view.info.kind !== info.kind || view.info.model !== info.model)
+        (view.info.look !== info.look || view.info.flag !== info.flag || view.info.ship !== info.ship || view.info.name !== info.name || view.info.kind !== info.kind || view.info.model !== info.model)
       ) {
         this.removeShip(state.id, view);
         view = undefined;
@@ -830,7 +832,14 @@ export class SeaScene extends Phaser.Scene {
           .setOrigin(0.5)
           .setDepth(DEPTH_LABEL);
         const bar = this.add.graphics().setDepth(DEPTH_LABEL);
-        view = { sprite, wake, fire: null, label, bar, info, state: 0, hp: -1 };
+        const flag = info.flag ? placeFlag(this, state.x, state.y, info.flag, SHIP_FLAG_HEIGHT).setDepth(DEPTH_LABEL) : null;
+        const title = info.ship
+          ? this.add
+              .text(state.x, state.y, info.ship, { ...TEXT_STYLE, fontSize: '14px', color: own ? '#fff3a6' : '#ffffff' })
+              .setOrigin(0.5)
+              .setDepth(DEPTH_LABEL)
+          : null;
+        view = { sprite, wake, fire: null, label, flag, title, bar, info, state: 0, hp: -1 };
         this.ships.set(state.id, view);
       }
       view.info = info;
@@ -876,7 +885,11 @@ export class SeaScene extends Phaser.Scene {
       // Beim eigenen Schiff sitzen Balken und Name etwas höher: Darunter liegen die Punkte der Lade-Anzeige.
       const lift = state.id === this.session.selfId ? 14 : 0;
       view.bar.setPosition(state.x, state.y - half - 12 - lift);
-      view.label.setPosition(state.x, state.y - half - 28 - lift);
+      // Von unten nach oben: Balken, Name des Schiffs, Flagge mit dem Namen des Kapitäns.
+      view.title?.setPosition(state.x, state.y - half - 26 - lift);
+      const nameY = state.y - half - 28 - lift - (view.title ? 18 : 0);
+      view.label.setPosition(state.x + (view.flag ? SHIP_FLAG_HEIGHT / 2 : 0), nameY);
+      view.flag?.setPosition(view.label.x - view.label.width / 2 - SHIP_FLAG_HEIGHT / 2 - 1, nameY - 2);
     }
 
     for (const [id, view] of this.ships) {
@@ -889,6 +902,8 @@ export class SeaScene extends Phaser.Scene {
     view.wake.destroy();
     view.fire?.destroy();
     view.label.destroy();
+    view.flag?.destroy();
+    view.title?.destroy();
     view.bar.destroy();
     this.ships.delete(id);
   }
@@ -1199,7 +1214,7 @@ export class SeaScene extends Phaser.Scene {
         this.bubbles.delete(id);
         continue;
       }
-      bubble.setText(SIGNAL_TEXT[signal.kind]).setPosition(state.x, state.y - 92);
+      bubble.setText(SIGNAL_TEXT[signal.kind]).setPosition(state.x, state.y - (this.ships.get(id)?.title ? 114 : 96));
     }
     for (const [id, signal] of speaking) {
       const state = states.find((one) => one.id === id);

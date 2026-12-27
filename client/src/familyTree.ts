@@ -4,16 +4,17 @@
 
 import type { RelativeInfo } from '../../shared/protocol.ts';
 import type { Session } from './session.ts';
-import { playerColor, playerColorName } from './shipArt.ts';
+import { flagImage } from './flagArt.ts';
+import { playerColor } from './shipArt.ts';
 import { make } from './ui.ts';
 
 const PICTURES = 'assets/familie';
-const FLAGS = 'assets/piratenspiel/einzeln/PNG/oberflaeche';
 
 interface Captain {
   id: number;
   name: string;
   look: number;
+  flag: string;
   family: string[];
   female: boolean;
 }
@@ -21,15 +22,17 @@ interface Captain {
 /** Alle Kapitäne, deren Stammbaum man ansehen kann. Man selbst steht vorn. */
 function captains(session: Session): Captain[] {
   const self = session.selfId;
-  const list: Captain[] = session.ranking.map((entry) => ({ id: entry.id, name: entry.name, look: entry.look, family: entry.family, female: entry.female }));
+  const list: Captain[] = session.ranking.map((entry) => ({ id: entry.id, name: entry.name, look: entry.look, flag: entry.flag, family: entry.family, female: entry.female }));
   const own = list.find((one) => one.id === self);
   // Was der Server zuletzt über einen selbst gemeldet hat, ist am frischesten.
   if (own) {
     own.family = session.you.family;
     own.female = session.you.female;
+    own.look = session.you.look;
+    own.flag = session.you.flag;
   } else if (self !== null) {
     const ship = session.ships.get(self);
-    list.unshift({ id: self, name: ship?.name ?? 'Du', look: ship?.look ?? 0, family: session.you.family, female: session.you.female });
+    list.unshift({ id: self, name: ship?.name ?? 'Du', look: session.you.look, flag: session.you.flag, family: session.you.family, female: session.you.female });
   }
   return list.sort((a, b) => Number(b.id === self) - Number(a.id === self));
 }
@@ -77,11 +80,8 @@ export function renderFamily(container: HTMLElement, session: Session, shown: nu
     const button = make('button', '', one.id === captain.id ? 'active' : '');
     button.type = 'button';
     button.dataset.captain = String(one.id);
-    const flag = make('img');
-    flag.alt = '';
-    flag.src = `${FLAGS}/spielerflagge_${playerColorName(one.look)}.png`;
     const count = relatives.filter((relative) => one.family.includes(relative.id)).length;
-    button.append(flag, `${one.id === session.selfId ? 'Deine Familie' : one.name}: ${count} von ${relatives.length}`);
+    button.append(flagImage(one.flag), `${one.id === session.selfId ? 'Deine Familie' : one.name}: ${count} von ${relatives.length}`);
     button.addEventListener('click', () => pick(one.id));
     tabs.append(button);
   }
@@ -95,9 +95,7 @@ export function renderFamily(container: HTMLElement, session: Session, shown: nu
         : `${have} von ${relatives.length} sind gefunden. Hast du selbst schon alle, findest du bei einem Hilferuf jemanden aus dieser Familie.`;
 
   const centre = make('div', '', 'family-person family-captain');
-  const ship = make('img');
-  ship.alt = '';
-  ship.src = `${FLAGS}/spielerflagge_${playerColorName(captain.look)}.png`;
+  const ship = flagImage(captain.flag);
   ship.style.borderColor = color;
   centre.append(ship, make('strong', mine ? `${captain.name} (du)` : captain.name), make('span', captain.female ? 'Kapitänin' : 'Kapitän', 'family-role'));
 

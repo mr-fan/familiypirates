@@ -248,7 +248,7 @@ describe('Verstecke', () => {
     expect(events).toContainEqual({ type: 'you', playerId: anna.id });
     expect(events.some((e) => e.type === 'toastAll' && e.text.includes('Südversteck') && e.text.includes('Anna'))).toBe(true);
     expect(game.youState(anna)).toMatchObject({ hideouts: [1], maxHideouts: 1 });
-    expect(game.economy.hideoutInfos()).toEqual([{ id: 1, name: 'Südversteck', plot: { x: 9, y: 11 }, dock: { x: 640, y: 819.2 }, ownerId: anna.id, ownerName: 'Anna', ownerLook: anna.look }]);
+    expect(game.economy.hideoutInfos()).toEqual([{ id: 1, name: 'Südversteck', plot: { x: 9, y: 11 }, dock: { x: 640, y: 819.2 }, ownerId: anna.id, ownerName: 'Anna', ownerLook: anna.look, ownerFlag: anna.flag }]);
     expect(game.economy.hideoutRules).toEqual({ minMainHouse: 2, perLevel: 1, cost: { gold: 40, goods: { holz: 2 } } });
     // Ein zweites Mal geht es nicht, und ein anderer bekommt es auch nicht.
     expect(game.economy.claimHideout(anna)).toEqual({ ok: false, problem: 'hideoutTaken' });

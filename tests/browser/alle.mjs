@@ -81,7 +81,7 @@ variant('data7', (edit) => {
 });
 
 // Die langen zuerst, dann sind am Ende beide Plätze etwa gleich lang belegt.
-const all = ['blackbeard', 'ueberfall', 'schatzsuche', 'ton', 'bucht', 'drei_kapitaene', 'see', 'auftraege', 'begegnungen', 'wal_und_geist', 'menue', 'handel', 'karte', 'hilfen', 'familie', 'kampf', 'hafen', 'szenenbilder'];
+const all = ['blackbeard', 'ueberfall', 'schatzsuche', 'ton', 'bucht', 'drei_kapitaene', 'see', 'auftraege', 'begegnungen', 'wal_und_geist', 'schiff', 'menue', 'handel', 'karte', 'hilfen', 'familie', 'kampf', 'hafen', 'szenenbilder'];
 const wanted = process.argv.slice(2);
 // Ein Name darf mehrfach vorkommen, um einen Durchlauf mehrmals zu prüfen.
 const runs = wanted.length > 0 ? wanted.filter((name) => all.includes(name)) : all;

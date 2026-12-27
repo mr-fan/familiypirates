@@ -26,6 +26,7 @@ const MIME: Record<string, string> = {
   '.woff2': 'font/woff2',
   '.ttf': 'font/ttf',
   '.glb': 'model/gltf-binary',
+  '.pdf': 'application/pdf',
 };
 
 function plain(res: ServerResponse, status: number, text: string): void {

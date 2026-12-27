@@ -1,11 +1,10 @@
 // Die Rangliste nach Ruhm und der Hinweis auf den bösen Piraten am oberen
 // Bildrand. Beides zeigt nur an, was der Server meldet.
 
-import { playerColorName } from './shipArt.ts';
+import { flagImage } from './flagArt.ts';
 import type { Session } from './session.ts';
 import { element, make } from './ui.ts';
 
-const FLAGS = 'assets/piratenspiel/einzeln/PNG/oberflaeche';
 
 export class RankPanel {
   private readonly session: Session;
@@ -90,10 +89,8 @@ export class RankPanel {
     const rows = session.ranking.map((entry, index) => {
       const row = make('tr', '', entry.id === session.selfId ? 'self' : '');
       const name = make('td', '', 'rank-name');
-      const flag = make('img');
-      flag.src = `${FLAGS}/spielerflagge_${playerColorName(entry.look)}.png`;
-      flag.alt = '';
-      name.append(flag, entry.online ? entry.name : `${entry.name} (nicht an Bord)`);
+      name.append(flagImage(entry.flag), entry.online ? entry.name : `${entry.name} (nicht an Bord)`);
+      if (entry.ship) name.append(make('small', entry.ship));
       const deeds = [
         entry.pirates > 0 ? `${entry.pirates} Piraten` : '',
         entry.treasures > 0 ? `${entry.treasures} Schätze` : '',

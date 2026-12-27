@@ -175,6 +175,17 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 - Für den eigenen Rechner: `client/src/prefs.ts` (Anzeige, Szenenbilder) und `sound.prefs` (Ton). Beides liegt im Speicher des Browsers, der Server weiß nichts davon.
 - Solange das Menü offen ist, schaltet `SeaScene.syncKeyboard` die Tasten des Spiels ab. Sonst steuert das Schiff beim Tippen mit, und Buchstaben wie A und D kommen im Eingabefeld nicht an.
 
+## Mein Schiff und Flaggen
+
+- Schiffsname, Segelfarbe (`look`) und Flagge wählt der Spieler im Menü (`client/src/shipTab.ts`), Nachricht `style`. Der Server prüft sie in `parseClientMsg` und setzt sie mit `game.setStyle`. Gleiche Segelfarben sind erlaubt.
+- Eine Flagge ist ein kurzer Text wie `rosa-halb-lila-herz-hell` (`shared/flag.ts`). Kennungen von Farben, Mustern und Zeichen nie umbenennen: Sie stehen in Spielständen. Gezeichnet wird nur in `client/src/flagArt.ts`, für Fenster (`flagImage`) und für die See (`placeFlag`).
+- Aussehen und Name überleben ein neues Spiel: `game.styles` steht im Spielstand, `newGame` übernimmt es mit `keepStyles`.
+
+## Karte zum Ausdrucken
+
+- `client/public/druck/piratenkarte_a3.pdf` zeichnet `node tools/druckkarte.mjs` aus `data/` (braucht Playwright). Ändern sich Karte, Häfen, Verstecke, Schatzorte, Tasten oder Kapitänsprüfung, neu erzeugen und ansehen: Die Plätze der Namen stehen als `LABELS` und `PORT_SIDE` im Werkzeug.
+- Namen und Hinweise der Schatzorte gehören nicht auf das Plakat, nur Kreuze.
+
 ## Hilfen für junge Kapitäne
 
 - Kapitänsprüfung: Aufgaben fest im Code (`EXAM_TASKS` in `shared/protocol.ts`), Belohnungen in `data/game.json` unter `exam`. Der Server hakt ab (`passExam` in `game.ts`), entweder direkt beim Handeln oder einmal in der Sekunde in `lookAround`. Die Erklärungen stehen in `client/src/helpText.ts`.

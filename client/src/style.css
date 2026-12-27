@@ -1240,6 +1240,13 @@ tr.wanted td.good::after {
   white-space: nowrap;
 }
 
+#rank-card .rank-name small {
+  display: block;
+  margin-left: 30px;
+  font-size: 13px;
+  font-weight: 400;
+}
+
 #rank-card .rank-name img {
   height: 26px;
   margin-right: 8px;
@@ -1665,6 +1672,155 @@ tr.wanted td.good::after {
   opacity: 1;
 }
 
+/* Mein Schiff: links die Vorschau, rechts Name, Segelfarbe und Flaggen-Baukasten. */
+.ship-tab {
+  display: grid;
+  grid-template-columns: 190px 1fr;
+  gap: 18px;
+  align-items: start;
+}
+
+.ship-preview {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 10px;
+  border: 3px solid #8a5a2b;
+  border-radius: 12px;
+  background: #8fd3ee;
+  text-align: center;
+}
+
+.ship-preview .ship-flag {
+  width: 130px;
+}
+
+.ship-preview .preview-ship {
+  height: 130px;
+  margin: 2px 0 6px;
+  /* Die Bilder zeigen mit dem Bug nach unten. Hier fährt das Schiff nach oben. */
+  transform: rotate(180deg);
+}
+
+.ship-preview strong {
+  font-size: 19px;
+}
+
+.ship-name {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ship-name input {
+  flex: 1;
+  min-width: 190px;
+  padding: 6px 10px;
+  border: 2px solid #8a5a2b;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 18px;
+}
+
+.ship-looks {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+#settings-card .ship-looks button {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  column-gap: 8px;
+  align-items: center;
+  padding: 5px 8px;
+  text-align: left;
+}
+
+.ship-looks img {
+  grid-row: span 2;
+  width: 34px;
+  height: 52px;
+  object-fit: contain;
+}
+
+.ship-looks small {
+  min-height: 1.3em;
+}
+
+.ship-choices h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+#settings-card .ship-choices h3 button {
+  padding: 4px 12px;
+  font-size: 15px;
+}
+
+.flag-line {
+  margin-bottom: 8px;
+}
+
+.flag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 3px;
+}
+
+#settings-card .flag-choice {
+  width: 80px;
+  padding: 4px 2px 3px;
+  text-align: center;
+}
+
+.flag-choice img {
+  display: block;
+  height: 40px;
+  margin: 0 auto 1px;
+}
+
+#settings-card .flag-color {
+  width: 40px;
+  height: 36px;
+  padding: 0;
+}
+
+#settings-card .flag-color:enabled:hover {
+  filter: brightness(1.1);
+}
+
+#settings-card .flag-choice.active,
+#settings-card .ship-looks button.active {
+  border-color: #3f7d3a;
+  background: #e6f2d6;
+  box-shadow: 0 0 0 2px #3f7d3a;
+}
+
+#settings-card .flag-color.active {
+  border-color: #fff8e6;
+  box-shadow: 0 0 0 3px #3f7d3a;
+}
+
+@media (max-width: 720px) {
+  .ship-tab {
+    grid-template-columns: 1fr;
+  }
+
+  .ship-preview {
+    position: static;
+  }
+
+  .ship-looks {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
 .set-captains {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
@@ -1973,6 +2129,16 @@ html.few-effects #scene-image {
   gap: 6px 20px;
   margin: 8px 0 14px;
   font-size: 14px;
+}
+
+#chart-print {
+  margin: 0 0 14px;
+  text-align: center;
+}
+
+#chart-print a {
+  color: #7a3b12;
+  font-weight: bold;
 }
 
 #chart-legend i {

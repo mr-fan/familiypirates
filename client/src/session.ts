@@ -1,6 +1,7 @@
 // Verbindung zum Server und alles, was der Client vom Spiel weiß.
 // Der Client entscheidet nichts: Er schickt Eingaben und zeigt an, was kommt.
 
+import { firstFlag } from '../../shared/flag.ts';
 import {
   PROTOCOL_VERSION,
   nameKey,
@@ -131,6 +132,9 @@ export class Session {
     visited: [],
     family: [],
     female: false,
+    ship: '',
+    look: 0,
+    flag: firstFlag(0),
     contract: null,
     offers: [],
     guest: '',
@@ -337,6 +341,11 @@ export class Session {
   /** Legt fest, ob der eigene Kapitän eine Frau oder ein Mann ist. */
   setCaptain(female: boolean): void {
     if (this.phase === 'playing') this.send({ type: 'captain', female });
+  }
+
+  /** Schiffsname, Segelfarbe und Flagge. Der Server prüft sie und sagt es allen. */
+  setStyle(ship: string, look: number, flag: string): void {
+    if (this.phase === 'playing') this.send({ type: 'style', ship, look, flag });
   }
 
   /** Ein Signal an alle Kapitäne geben. */

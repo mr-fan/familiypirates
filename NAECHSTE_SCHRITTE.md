@@ -73,7 +73,8 @@ Zu Nummer 3 schlage ich vor: Wer bei einer Nation geachtet ist (ab +30), bekommt
 
 ### Später oder nur bei Bedarf
 
-- Eigener Schiffsname und eigene Flagge.
+- Eigener Schiffsname und eigene Flagge. **Getestet, in `main`.** (Menü, Reiter „Mein Schiff“)
+- Karte zum Ausdrucken als Plakat in DIN A3 (Wunsch der Kinder). **Getestet, in `main`.**
 - Bedienung mit Maus oder Finger für Tablets.
 - Zuschauer-Ansicht für den Fernseher im Wohnzimmer, die allen folgt.
 - Enterkampf als kleines Spiel im Spiel. Das wäre ein großer Brocken, und der Kampf mit Breitseiten trägt bisher gut.

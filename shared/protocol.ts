@@ -2,10 +2,16 @@
 // Diese Datei wird von beiden Seiten benutzt und darf deshalb weder
 // Browser- noch Node-Funktionen verwenden.
 
+import { flagCode, parseFlag } from './flag.ts';
+
 /** Wird erhöht, sobald sich das Nachrichtenformat ändert. */
-export const PROTOCOL_VERSION = 19;
+export const PROTOCOL_VERSION = 20;
 
 export const NAME_MAX_LENGTH = 16;
+/** So lang darf der Name eines Schiffs sein. */
+export const SHIP_NAME_MAX_LENGTH = 18;
+/** So viele Segelfarben gibt es für Kapitäne: Rot, Blau, Gelb und Grün. */
+export const PLAYER_LOOKS = 4;
 /** Längste Nachricht, die der Server von einem Client annimmt (Zeichen). */
 export const MAX_CLIENT_MESSAGE_LENGTH = 512;
 /** Anzahl der Segelstellungen: 0 = eingeholt, 1 = halb, 2 = voll. */
@@ -174,6 +180,14 @@ export interface CaptainMsg {
   female: boolean;
 }
 
+/** Der Spieler gestaltet sein Schiff: Name (leer = keiner), Segelfarbe und Flagge (siehe flag.ts). */
+export interface StyleMsg {
+  type: 'style';
+  ship: string;
+  look: number;
+  flag: string;
+}
+
 /** Das freie Versteck beanspruchen, in dessen Becken das Schiff liegt. */
 export interface ClaimMsg {
   type: 'claim';
@@ -279,6 +293,7 @@ export interface CaptainStats {
   id: number;
   name: string;
   look: number;
+  flag: string;
   online: boolean;
   /** Zeit an Bord in Sekunden und gesegelte Strecke in Pixeln. */
   seconds: number;
@@ -408,6 +423,7 @@ export type ClientMsg =
   | ClaimMsg
   | SignalMsg
   | CaptainMsg
+  | StyleMsg
   | ContractMsg
   | ReliefMsg
   | RaceMsg
@@ -581,6 +597,9 @@ export interface RankEntry {
   id: number;
   name: string;
   look: number;
+  /** Flagge und Schiffsname (leer = keiner). */
+  flag: string;
+  ship: string;
   online: boolean;
   /** Ruhm insgesamt. */
   fame: number;
@@ -652,6 +671,7 @@ export interface BayInfo {
   ownerName: string;
   /** Farbe des Besitzers (wie bei seinem Schiff). */
   ownerLook: number;
+  ownerFlag: string;
   /** Ausbaustufen, die man von See aus sieht. */
   haupthaus: number;
   steg: number;
@@ -676,6 +696,7 @@ export interface HideoutInfo {
   ownerId: number;
   ownerName: string;
   ownerLook: number;
+  ownerFlag: string;
 }
 
 /** Was ein Versteck kostet und ab wann man eines beanspruchen darf. */
@@ -873,6 +894,10 @@ export interface YouState {
   family: string[];
   /** true: Der Kapitän ist eine Kapitänin. */
   female: boolean;
+  /** Name des Schiffs (leer = keiner), Segelfarbe und Flagge. */
+  ship: string;
+  look: number;
+  flag: string;
   /** Der laufende Auftrag, und was der Hafen anbietet, in dem das Schiff gerade liegt. */
   contract: ContractInfo | null;
   offers: ContractInfo[];
@@ -890,8 +915,11 @@ export interface ShipInfo {
   id: number;
   name: string;
   kind: ShipKind;
-  /** Farbe des Schiffs bei Spielern, vom Server vergeben. */
+  /** Segelfarbe bei Kapitänen. */
   look: number;
+  /** Nur bei Kapitänen: ihre Flagge und der Name des Schiffs, wenn es einen hat. */
+  flag?: string;
+  ship?: string;
   /** Welches Schiffsbild gezeigt wird. */
   model: ShipModel;
   /** Unter welcher Flagge das Schiff fährt. Leer bei Spielern, Händlern und Piraten. */
@@ -1284,6 +1312,14 @@ export function parseClientMsg(raw: string): ClientMsg | null {
     if (data.action === 'cancel') return { type: 'contract', action: 'cancel', index: 0 };
     const index = data.index;
     return data.action === 'take' && typeof index === 'number' && Number.isInteger(index) && index >= 0 && index < 10 ? { type: 'contract', action: 'take', index } : null;
+  }
+
+  if (data.type === 'style') {
+    const flag = parseFlag(data.flag);
+    const { ship, look } = data;
+    if (!flag || typeof ship !== 'string' || ship.length > 200) return null;
+    if (typeof look !== 'number' || !Number.isInteger(look) || look < 0 || look >= PLAYER_LOOKS) return null;
+    return { type: 'style', ship: sanitizeName(ship, SHIP_NAME_MAX_LENGTH) ?? '', look, flag: flagCode(flag) };
   }
 
   if (data.type === 'captain') return typeof data.female === 'boolean' ? { type: 'captain', female: data.female } : null;

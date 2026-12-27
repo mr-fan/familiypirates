@@ -256,13 +256,19 @@ Ohne die Dateien läuft das Spiel genauso, nur ohne Musik. Welches Stück zu wel
 
 ## Das Menü
 
-Das Steuerrad unten rechts oder die Taste `Esc` öffnet das Menü. Es hat fünf Bereiche.
+Das Steuerrad unten rechts oder die Taste `Esc` öffnet das Menü. Es hat sechs Bereiche.
 
 **Anzeige und Ton** gilt nur für den eigenen Rechner, jeder stellt es für sich ein:
 
 - Lautstärke für Musik und Geräusche
 - große Schrift, Meldungen bleiben länger stehen, Tastenhilfe, weniger Effekte für ältere Rechner
 - Szenenbilder: immer, nur beim ersten Mal oder nie. Wer sie abwählt, bekommt den Text als kurze Meldung.
+
+**Mein Schiff** gehört zum eigenen Kapitän und gilt auf jedem Rechner, auch nach „Neues Spiel":
+
+- Schiffsname, höchstens 18 Zeichen. Der Würfel schlägt einen vor.
+- Segelfarbe: vier zur Wahl. Zwei Kapitäne dürfen dieselbe Farbe haben, es steht dabei, wer sie schon fährt.
+- Flagge zum Selberbauen: Tuchfarbe, Muster mit zweiter Farbe und ein Zeichen, hell oder dunkel. „Überrasch mich!" würfelt eine aus. Sie weht am Schiff, an der eigenen Bucht und an den eigenen Verstecken und steht in der Rangliste.
 
 **Statistik** zeigt Zahlen zur ganzen Bande und zu jedem Kapitän: Spielzeit, gesegelte Strecke, Kugeln und Treffer, versenkte Schiffe, Schätze, Gewinn aus dem Handel, und auch, wie oft jemand versenkt wurde oder auf Grund lief.
 
@@ -403,6 +409,7 @@ Die Schatztruhe unten rechts (Taste `F`) zeigt auf einen Blick, was an Bord ist:
 
 - **Kapitänsprüfung:** Wer neu ist, sieht links eine kleine Tafel mit fünf Aufgaben: in See stechen, eine Ware kaufen, sie in einem anderen Hafen verkaufen, das Haupthaus bauen, einen Piraten versenken. Die nächste Aufgabe ist erklärt, für jede gibt es etwas Gold, für alle zusammen noch einmal 50. Ein Klick auf die Überschrift klappt die Tafel zu. Die Reihenfolge ist frei.
 - **Große Seekarte** (Taste `M`): die ganze Karibik mit den Namen der Inseln, Meere und Häfen, der eigenen Bucht, den Verstecken, den Schatzorten und allen Kapitänen. Blackbeard und sein Ziel sind zu sehen, solange er auf See ist.
+- **Karte zum Ausdrucken:** Unter der großen Seekarte öffnet ein Link das Plakat [`piratenkarte_a3.pdf`](client/public/druck/piratenkarte_a3.pdf), DIN A3 quer. Darauf sind alle Häfen, Inseln, Verstecke und Schatzorte, die Kapitänsprüfung zum Abhaken, die Tasten und Platz für Namen, Schiffe und selbst gemalte Flaggen. Die Schatzorte sind nur Kreuze: Ihre Namen tragen die Kapitäne selbst ein. Beim Drucken „An Seite anpassen" wählen, auf A4 geht es damit auch.
 - **Preisbuch:** Es steht unter der Seekarte und merkt sich die Preise aller Häfen, in denen man schon war. Der billigste Einkauf ist grün, der beste Verkauf gelb. Am Handelsposten steht bei jeder Ware, wo sie billiger ist oder mehr bringt. Häfen, die man noch nicht kennt, kommen im Preisbuch nicht vor: Entdecken lohnt sich.
 - **Logbuch** (Taste `L` oder das Buch unten rechts, das auch die Rangliste zeigt): alle Meldungen zum Nachlesen, die neueste oben. Auch was auf einem Szenenbild stand, findet sich dort. Nach dem Neuladen der Seite beginnt es von vorn.
 - **Kanonen:** Neben dem eigenen Schiff sitzt an jeder Seite ein Punkt. Grün heißt: Diese Breitseite ist geladen. Nach dem Schuss füllt er sich rot wie eine Uhr. Die Balken am unteren Rand zeigen dasselbe.
@@ -515,6 +522,7 @@ Der Server entscheidet alles (Positionen, Kollisionen, Handel, Treffer, Beute). 
 
 - Schiffe, Inseln und Festungen: [Kenney Pirate Pack](https://kenney.nl/assets/pirate-pack) von Kenney Vleugels, Lizenz CC0. Danke, Kenney!
 - Küstenlinien: Made with Natural Earth, gemeinfrei.
+- Schriften auf der Karte zum Ausdrucken: IM Fell English von Igino Marini und Pirata One von Rodrigo Fuenzalida und Nicolas Massi, beide SIL Open Font License, in `tools/schriften/`.
 - Schaluppe, Fregatte, Handelsschiff, Gebäude, Landschaft, Symbole und Effekte: Paket Piratenspiel-Assets vom Projektinhaber, Lizenz CC0, in `client/public/assets/piratenspiel/`.
 - Schiffe und Flaggen der vier Nationen: Ergänzungspaket vom Projektinhaber, in `client/public/assets/piratenspiel/nationen/`.
 - Startbild und Szenenbilder (Städte, Piratennest, Hafen, Taverne, Gouverneur, Piratenbucht, Piratenkönig, Schatzsuche, Verwandte, Schatzgaleone, Piratenangriff, Steckbrief, Kaperbriefe, Familienfest, die Verwandten am Strand), die Porträts der Familie in `client/public/assets/familie/` und die Symbole in `client/public/assets/symbole/`: vom Projektinhaber bereitgestellt, in `client/public/assets/szenen/`.
