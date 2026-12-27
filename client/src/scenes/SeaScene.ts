@@ -69,6 +69,8 @@ const STONE_GATE_TILE = 76;
 const TRADE_RANGE_MARGIN = 12;
 /** Eine Flaschenpost erscheint auf der Seekarte, sobald der Ausguck sie sehen kann (Pixel). */
 const BOTTLE_SIGHT = 1500;
+/** So nah an einem Kapitän verschwindet Treibgut, wenn er es auffischt (Pixel, etwas mehr als die Reichweite auf dem Server). */
+const FLOTSAM_REACH = 140;
 
 const DEPTH_SEA = 0;
 const DEPTH_DOCK = 1;
@@ -304,7 +306,12 @@ export class SeaScene extends Phaser.Scene {
     this.seaThings = new SeaThings(this, DEPTH_WRECK, DEPTH_SHIP + 1.5);
     this.seaThings.onKraken = (x, y, rising) => {
       this.playOnce('wassertreffer', x, y, 0, 1.6);
-      if (rising) this.sounds.playAt('bell', x, y, this.ear);
+      if (rising) this.sounds.playAt('kraken', x, y, this.ear);
+    };
+    // Verschwindet Treibgut direkt neben einem Kapitän, hat er es aufgefischt. Das hören auch die anderen in der Nähe.
+    this.seaThings.onFlotsamGone = (x, y) => {
+      const near = this.session.sampleShips().some((ship) => this.session.ships.get(ship.id)?.kind === 'player' && Math.hypot(ship.x - x, ship.y - y) < FLOTSAM_REACH);
+      if (near) this.sounds.playAt('flotsam', x, y, this.ear);
     };
   }
 
@@ -349,6 +356,7 @@ export class SeaScene extends Phaser.Scene {
     if (this.shownQuestsVersion !== this.session.questsVersion || this.shownTarget !== targetKey) this.drawQuests(targetKey);
 
     this.seaThings.update(this.session.sea);
+    this.hearWhirlpool(own !== undefined && !this.trade.isOpen && !this.bay.isOpen);
 
     // Musik: Kampf, solange in den letzten Sekunden geschossen oder getroffen wurde.
     const now = performance.now();
@@ -872,6 +880,20 @@ export class SeaScene extends Phaser.Scene {
       image.destroy();
       this.balls.delete(id);
     }
+  }
+
+  /** Der nächste Strudel rauscht umso lauter, je näher er ist. */
+  private hearWhirlpool(atSea: boolean): void {
+    let nearest: number | null = null;
+    let best = Infinity;
+    for (const thing of atSea ? this.session.sea : []) {
+      if (thing.kind !== 'whirlpool') continue;
+      const distance = Math.hypot(thing.x - this.ear.x, thing.y - this.ear.y);
+      if (distance >= best) continue;
+      best = distance;
+      nearest = thing.id;
+    }
+    this.sounds.setWhirlpool(nearest, best);
   }
 
   /**

@@ -105,8 +105,9 @@ await anna.screenshot({ path: `${OUT}/e5-karte-ganz.png` });
 await anna.keyboard.press('KeyK');
 // Zum Schatzort segeln: erst nach Osten um die Spitze, dann vor das Wrack.
 await sailTo(anna, 2050 + MAP_SHIFT.x, 2350 + MAP_SHIFT.y, 80);
-await sailTo(anna, 2020 + MAP_SHIFT.x, 2000 + MAP_SHIFT.y, 80);
+await sailTo(anna, 1975 + MAP_SHIFT.x, 1990 + MAP_SHIFT.y, 45); // nah genug, damit es nach dem Ausrollen noch zum Graben reicht
 await sleep(500);
+log('Abstand zum Schatzort:', await anna.evaluate(([x, y]) => { const s = window.piraten.session; const m = s.sampleShips().find((one) => one.id === s.selfId); return Math.round(Math.hypot(m.x - x, m.y - y)); }, [map.target.x, map.target.y]), 'Pixel, graben geht bis', JSON.parse(readFileSync(`${OUT}/data5/events.json`, 'utf8')).hunt.digRange);
 log('Hinweis am Ort:', await anna.isVisible('#dig-hint') ? await anna.textContent('#dig-hint-button') : '(keiner)');
 await anna.screenshot({ path: `${OUT}/e5-schatzort.png` });
 const gold = (await you(anna)).gold; const benGold = (await you(ben)).gold;
