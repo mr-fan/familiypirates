@@ -25,13 +25,13 @@ const CREDITS = [
   'Küstenlinien: Natural Earth',
   'Spieltechnik: Phaser',
 ];
-import { playerColorName } from './shipArt.ts';
+import { flagImage } from './flagArt.ts';
+import { ShipTab } from './shipTab.ts';
 import { button, element, make } from './ui.ts';
-
-const FLAGS = 'assets/piratenspiel/einzeln/PNG/oberflaeche';
 
 const TABS = [
   { id: 'display', name: 'Anzeige und Ton', gm: false },
+  { id: 'ship', name: 'Mein Schiff', gm: false },
   { id: 'stats', name: 'Statistik', gm: false },
   { id: 'level', name: 'Schwierigkeit', gm: true },
   { id: 'new', name: 'Neues Spiel', gm: true },
@@ -59,6 +59,7 @@ export class MenuPanel {
   private readonly pin = element<HTMLInputElement>('settings-pin');
   private readonly gmButton = element<HTMLButtonElement>('settings-gm-button');
   private readonly openButton = element<HTMLButtonElement>('menu-button');
+  private readonly shipTab: ShipTab;
   private open = false;
   private tab: TabId = 'display';
   private shownTab: TabId | null = null;
@@ -71,6 +72,7 @@ export class MenuPanel {
   constructor(session: Session, sound: Sound) {
     this.session = session;
     this.sound = sound;
+    this.shipTab = new ShipTab(session);
     this.openButton.addEventListener('click', () => this.toggle());
     element<HTMLButtonElement>('settings-close').addEventListener('click', () => this.close());
     this.gmRow.addEventListener('submit', (event) => {
@@ -82,7 +84,11 @@ export class MenuPanel {
       this.pin.value = '';
     });
     session.onMenu(() => this.render());
+    session.onYou(() => {
+      if (this.open && this.tab === 'ship') this.shipTab.refresh();
+    });
     session.onRanking(() => {
+      if (this.open && this.tab === 'ship') this.shipTab.refresh();
       if (this.tab === 'level') this.render();
     });
     session.onFailed((text) => {
@@ -165,6 +171,13 @@ export class MenuPanel {
       : `Ansehen darf jeder. Ändern kann nur, wer die Spielleiter-Zahl kennt.${session.gmText ? ` ${session.gmText}` : ''}`;
     this.pin.hidden = session.gm;
     this.gmButton.textContent = session.gm ? 'Abmelden' : 'Freischalten';
+
+    // Der Bereich hält sich selbst auf dem Laufenden. So geht beim Tippen des Namens nichts verloren.
+    if (this.tab === 'ship') {
+      if (this.shownTab !== 'ship') this.body.replaceChildren(this.shipTab.open());
+      this.shownTab = 'ship';
+      return;
+    }
 
     const parts =
       this.tab === 'display'
@@ -358,10 +371,7 @@ export class MenuPanel {
     head.append(make('th'));
     for (const captain of captains) {
       const cell = make('th', '', captain.id === this.session.selfId ? 'self' : '');
-      const flag = make('img');
-      flag.src = `${FLAGS}/spielerflagge_${playerColorName(captain.look)}.png`;
-      flag.alt = '';
-      cell.append(flag, captain.name);
+      cell.append(flagImage(captain.flag), captain.name);
       if (!captain.online) cell.append(make('small', 'nicht an Bord'));
       head.append(cell);
     }
@@ -461,10 +471,7 @@ export class MenuPanel {
     const list = make('div', '', 'set-captains');
     for (const captain of session.ranking) {
       const row = this.check(captain.online ? captain.name : `${captain.name} (nicht an Bord)`, '', settings.gentle.includes(captain.id), gm, (on) => session.setGentle(captain.id, on));
-      const flag = make('img');
-      flag.src = `${FLAGS}/spielerflagge_${playerColorName(captain.look)}.png`;
-      flag.alt = '';
-      row.prepend(flag);
+      row.prepend(flagImage(captain.flag));
       list.append(row);
     }
     gentle.append(list);

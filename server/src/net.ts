@@ -344,6 +344,11 @@ export function attachNet(
       return;
     }
 
+    if (msg.type === 'style') {
+      if (conn.playerId !== null) game.setStyle(conn.playerId, msg);
+      return;
+    }
+
     if (msg.type === 'signal') {
       // Wer zu schnell hintereinander ruft, wird einfach überhört.
       if (conn.playerId === null || !game.signal(conn.playerId, msg.kind)) stats.dropped++;

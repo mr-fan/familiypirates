@@ -198,6 +198,8 @@ export async function startServer(options: ServerOptions): Promise<RunningServer
         startShip: msg.startShip,
         campaign: msg.campaign,
       });
+      // Schiffsname, Farbe und Flagge gehören den Kindern, nicht dem Spielstand: Sie ziehen mit um.
+      next.keepStyles(game);
       backup('Vor dem neuen Spiel');
       replaceGame(next, 'Ein neues Spiel beginnt. Gleich geht es los.');
       return { ok: true, text: 'Das neue Spiel hat begonnen.' };

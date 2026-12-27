@@ -4,7 +4,9 @@
 import { randomBytes } from 'node:crypto';
 import {
   EXAM_TASKS,
+  PLAYER_LOOKS,
   SETTING_KEYS,
+  SHIP_NAME_MAX_LENGTH,
   nameKey,
   sanitizeName,
   type BallState,
@@ -34,6 +36,7 @@ import {
   type TradeAction,
   type YouState,
 } from '../../shared/protocol.ts';
+import { firstFlag, flagCode, parseFlag } from '../../shared/flag.ts';
 import { Boss, type SavedBoss } from './boss.ts';
 import type { CombatConfig, Config, FameConfig, Relative, ShipType } from './config.ts';
 import { Diplomacy, emptyReputation } from './diplomacy.ts';
@@ -49,8 +52,6 @@ import { MAX_ROUND, cleanSettings, levelOf } from './settings.ts';
 import { Wind, normalizeAngle } from './wind.ts';
 import { World } from './world.ts';
 
-/** Anzahl der Schiffsfarben für Spieler (Rot, Blau, Gelb, Grün). */
-const PLAYER_LOOKS = 4;
 /** So viele abgemeldete Kapitäne merkt sich der Server höchstens. */
 const MAX_REMEMBERED_PLAYERS = 64;
 /** Abstand der Kanonen einer Breitseite entlang des Rumpfs (Pixel). */
@@ -66,6 +67,12 @@ export interface Deeds {
   galleons: number;
   /** Wie oft der Kapitän geholfen hat, den bösen Piraten zu versenken. */
   boss: number;
+}
+
+/** Eine Flagge aus einem Spielstand, oder null, wenn sie nicht zu lesen ist. */
+function cleanFlag(raw: unknown): string | null {
+  const flag = parseFlag(raw);
+  return flag ? flagCode(flag) : null;
 }
 
 export function emptyDeeds(): Deeds {
@@ -199,6 +206,9 @@ export interface Player extends Vessel {
   feasted: boolean;
   /** true: Der Kapitän ist eine Kapitänin. Der Spieler stellt das im Menü ein. */
   female: boolean;
+  /** Name des Schiffs, leer = keiner. Und die Flagge (siehe shared/flag.ts). */
+  ship: string;
+  flag: string;
   /** Der laufende Auftrag. */
   contract: Contract | null;
   /** Ein geretteter Schiffbrüchiger an Bord, auf dem Weg in den nächsten Hafen. */
@@ -254,6 +264,15 @@ export type TradeResult =
   | { ok: true; amount: number; gold: number }
   | { ok: false; problem: TradeProblem };
 
+/** Was ein Spieler an seinem Kapitän selbst gestaltet hat. Es überlebt auch ein neues Spiel. */
+export interface SavedStyle {
+  key: string;
+  ship: string;
+  look: number;
+  flag: string;
+  female: boolean;
+}
+
 /** Ein Kapitän, wie er in der Speicherdatei steht. */
 export interface SavedPlayer {
   id: number;
@@ -283,6 +302,8 @@ export interface SavedPlayer {
   family?: string[];
   feasted?: boolean;
   female?: boolean;
+  ship?: string;
+  flag?: string;
   contract?: Contract | null;
   guest?: string;
   exam: ExamTask[];
@@ -296,6 +317,8 @@ export interface SaveData {
   island: SavedIsland;
   quests: SavedQuests;
   contracts?: SavedContracts;
+  /** Gestaltung der Kapitäne, die seit dem neuen Spiel noch nicht wieder da waren. */
+  styles?: SavedStyle[];
   boss: SavedBoss;
   settings: GameSettings;
   chronicle: Chronicle;
@@ -355,6 +378,8 @@ export class Game {
   tick = 0;
   /** true, sobald sich etwas geändert hat, das gespeichert werden sollte. */
   dirty = false;
+  /** Gestaltung aus dem vorigen Spiel, bis der Kapitän wieder da ist. */
+  private readonly styles = new Map<string, SavedStyle>();
 
   private readonly config: Config;
   private readonly ships: Record<string, ShipType>;
@@ -494,13 +519,16 @@ export class Game {
 
     const id = this.nextId++;
     const spawn = this.pickSpawn();
+    const style = this.styles.get(key);
+    this.styles.delete(key);
+    const look = style?.look ?? (id - 1) % PLAYER_LOOKS;
     const player: Player = {
       id,
       kind: 'player',
       name,
       key,
       token: randomBytes(16).toString('hex'),
-      look: (id - 1) % PLAYER_LOOKS,
+      look,
       online: true,
       shipType: this.startShip,
       x: spawn.x,
@@ -533,7 +561,9 @@ export class Game {
       visited: [],
       family: [],
       feasted: false,
-      female: false,
+      female: style?.female ?? false,
+      ship: style?.ship ?? '',
+      flag: style?.flag ?? firstFlag(look),
       contract: null,
       guest: '',
       familyWork: {},
@@ -879,6 +909,26 @@ export class Game {
     this.emit({ type: 'ranking' });
   }
 
+  /** Der Spieler gestaltet sein Schiff. Kostet nichts und geht überall. */
+  setStyle(playerId: number, style: { ship: string; look: number; flag: string }): void {
+    const player = this.players.get(playerId);
+    if (!player || (player.ship === style.ship && player.look === style.look && player.flag === style.flag)) return;
+    player.ship = style.ship;
+    player.look = style.look;
+    player.flag = style.flag;
+    this.dirty = true;
+    this.emit({ type: 'you', playerId });
+    // Alle sehen es sofort: am Schiff, über Bucht und Verstecken und in der Rangliste.
+    this.emit({ type: 'roster' });
+    this.emit({ type: 'bays' });
+  }
+
+  /** Übernimmt die Gestaltung aller Kapitäne aus dem vorigen Spiel, für ein neues Spiel. */
+  keepStyles(before: Game): void {
+    for (const [key, style] of before.styles) this.styles.set(key, style);
+    for (const { key, ship, look, flag, female } of before.players.values()) this.styles.set(key, { key, ship, look, flag, female });
+  }
+
   /** Sind alle Verwandten gefunden, feiert die Familie ein Fest in der Bucht: einmal je Kapitän. */
   private celebrate(player: Player): void {
     const all = this.config.events.hunt.relatives;
@@ -1163,6 +1213,9 @@ export class Game {
       visited: [...player.visited],
       family: [...player.family],
       female: player.female,
+      ship: player.ship,
+      look: player.look,
+      flag: player.flag,
       contract: player.contract ? this.contracts.describe(player.contract, player) : null,
       offers: this.contracts.offersFor(player).map((offer) => this.contracts.describe(offer, player)),
       guest: player.guest,
@@ -1237,7 +1290,7 @@ export class Game {
   shipInfos(): ShipInfo[] {
     const list: ShipInfo[] = [];
     for (const p of this.players.values()) {
-      if (p.online) list.push({ id: p.id, name: p.name, kind: p.kind, look: p.look, model: p.stats.model, nation: '', maxHp: p.stats.hull });
+      if (p.online) list.push({ id: p.id, name: p.name, kind: p.kind, look: p.look, flag: p.flag, ship: p.ship, model: p.stats.model, nation: '', maxHp: p.stats.hull });
     }
     for (const npc of this.npcs.list) {
       if (npc.alive) {
@@ -1265,6 +1318,8 @@ export class Game {
         id: p.id,
         name: p.name,
         look: p.look,
+        flag: p.flag,
+        ship: p.ship,
         online: p.online,
         fame: Math.round(loot + deeds + base + island),
         loot,
@@ -1292,6 +1347,7 @@ export class Game {
         id: p.id,
         name: p.name,
         look: p.look,
+        flag: p.flag,
         online: p.online,
         seconds: Math.round(p.tally.seconds),
         distance: Math.round(p.tally.distance),
@@ -1481,6 +1537,8 @@ export class Game {
         family: [...p.family],
         feasted: p.feasted,
         female: p.female,
+        ship: p.ship,
+        flag: p.flag,
         contract: p.contract ? { ...p.contract } : null,
         guest: p.guest,
         exam: [...p.exam],
@@ -1489,6 +1547,7 @@ export class Game {
       island: this.economy.exportIsland(),
       quests: this.quests.exportState(),
       contracts: this.contracts.exportState(),
+      styles: [...this.styles.values()],
       boss: this.boss.exportState(),
       settings: this.settingsInfo(),
       chronicle: { ...this.chronicle, seconds: Math.round(this.chronicle.seconds) },
@@ -1520,7 +1579,7 @@ export class Game {
    */
   importState(raw: unknown): number {
     if (typeof raw !== 'object' || raw === null) return 0;
-    const data = raw as { players?: unknown; nextId?: unknown; island?: unknown; quests?: unknown; contracts?: unknown; boss?: unknown; settings?: unknown; chronicle?: unknown; region?: unknown };
+    const data = raw as { players?: unknown; nextId?: unknown; island?: unknown; quests?: unknown; contracts?: unknown; boss?: unknown; settings?: unknown; chronicle?: unknown; region?: unknown; styles?: unknown };
     if (!Array.isArray(data.players)) return 0;
     // Stammt der Spielstand von einer kleineren Karte, rücken alle Orte an ihren neuen Platz.
     const shift = this.savedShift(data.region);
@@ -1567,13 +1626,14 @@ export class Game {
         }
       }
 
+      const look = finite(entry.look) ? Math.abs(Math.floor(entry.look)) % PLAYER_LOOKS : (id - 1) % PLAYER_LOOKS;
       const player: Player = {
         id,
         kind: 'player',
         name,
         key,
         token,
-        look: finite(entry.look) ? Math.abs(Math.floor(entry.look)) % PLAYER_LOOKS : (id - 1) % PLAYER_LOOKS,
+        look,
         online: false,
         shipType,
         x: place.x,
@@ -1610,6 +1670,9 @@ export class Game {
         family: Array.isArray(entry.family) ? this.config.events.hunt.relatives.map((one) => one.id).filter((id) => (entry.family as unknown[]).includes(id)) : [],
         feasted: entry.feasted === true,
         female: entry.female === true,
+        // Ältere Spielstände kennen beides nicht: kein Schiffsname, Flagge passend zur Farbe.
+        ship: sanitizeName(entry.ship, SHIP_NAME_MAX_LENGTH) ?? '',
+        flag: cleanFlag(entry.flag) ?? firstFlag(look),
         contract: this.contracts.cleanContract(entry.contract),
         guest: entry.guest === 'mann' || entry.guest === 'frau' ? entry.guest : '',
         familyWork: {},
@@ -1650,6 +1713,21 @@ export class Game {
 
     // Erst jetzt: Die Kartenteile gehören Kapitänen, die dafür bekannt sein müssen.
     this.quests.importState(shiftQuests(data.quests, shift));
+    if (Array.isArray(data.styles)) {
+      for (const raw of (data.styles as unknown[]).slice(0, MAX_REMEMBERED_PLAYERS)) {
+        if (typeof raw !== 'object' || raw === null) continue;
+        const style = raw as Partial<Record<keyof SavedStyle, unknown>>;
+        const flag = cleanFlag(style.flag);
+        if (typeof style.key !== 'string' || !flag || !finite(style.look)) continue;
+        this.styles.set(style.key, {
+          key: style.key,
+          ship: sanitizeName(style.ship, SHIP_NAME_MAX_LENGTH) ?? '',
+          look: Math.abs(Math.floor(style.look)) % PLAYER_LOOKS,
+          flag,
+          female: style.female === true,
+        });
+      }
+    }
     this.contracts.importState(data.contracts);
     this.boss.importState(data.boss);
     // Ein alter Spielstand mit besiegtem Piraten zählt als ein Sieg.

@@ -560,6 +560,7 @@ export class Economy {
         ownerId: owner ? owner.id : 0,
         ownerName: owner ? owner.name : '',
         ownerLook: owner ? owner.look : 0,
+        ownerFlag: owner ? owner.flag : '',
       };
     });
   }
@@ -575,6 +576,7 @@ export class Economy {
         ownerId: owner ? owner.id : 0,
         ownerName: owner ? owner.name : '',
         ownerLook: owner ? owner.look : 0,
+        ownerFlag: owner ? owner.flag : '',
         haupthaus: owner ? this.level(owner, 'haupthaus') : 0,
         steg: owner ? this.level(owner, 'steg') : 0,
         tuerme: owner ? this.level(owner, 'tuerme') : 0,

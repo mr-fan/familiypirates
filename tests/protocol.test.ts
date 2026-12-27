@@ -105,6 +105,13 @@ describe('parseClientMsg', () => {
   });
 
   it('nimmt die Wahl zwischen Kapitän und Kapitänin nur als ja oder nein an', () => {
+    const style = { type: 'style', ship: ' Wilde   Hilde ', look: 2, flag: 'rosa-halb-weiss-herz-hell' };
+    expect(parseClientMsg(JSON.stringify(style))).toEqual({ ...style, ship: 'Wilde Hilde' });
+    expect(parseClientMsg(JSON.stringify({ ...style, ship: '' }))).toMatchObject({ ship: '' });
+    expect(parseClientMsg(JSON.stringify({ ...style, ship: 'x'.repeat(50) }))).toMatchObject({ ship: 'x'.repeat(18) });
+    for (const bad of [{ look: 4 }, { look: -1 }, { look: 1.5 }, { look: '1' }, { ship: 5 }, { ship: 'x'.repeat(201) }, { flag: 'rosa' }, { flag: 'rosa-halb-weiss-herz-bunt' }, { flag: 'rosa-halb-weiss-<svg>-hell' }, { flag: null }]) {
+      expect(parseClientMsg(JSON.stringify({ ...style, ...bad }))).toBeNull();
+    }
     expect(parseClientMsg(JSON.stringify({ type: 'captain', female: true }))).toEqual({ type: 'captain', female: true });
     expect(parseClientMsg(JSON.stringify({ type: 'captain', female: false }))).toEqual({ type: 'captain', female: false });
     for (const bad of ['ja', 1, null, undefined, {}]) expect(parseClientMsg(JSON.stringify({ type: 'captain', female: bad }))).toBeNull();
