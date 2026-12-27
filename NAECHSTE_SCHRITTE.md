@@ -130,5 +130,5 @@ So hat es der Projektinhaber festgelegt:
 5. **Mehr Inhalt**, in dieser Reihenfolge vom Projektinhaber festgelegt:
    - Ereignisse auf See (getestet, in `main`): Treibgut, Haie, Strudel, Krake. Häufigkeit, Belohnung und Schaden sind Startwerte. Die eigenen Geräusche dafür (Krake, Strudel, Treibgut) sind eingebaut (getestet, in `main`).
    - Aufträge: Der Projektinhaber sammelt dafür zuerst Ideen mit den Kindern. Nicht vorher bauen.
-   - 13 neue Schatzorte in der ganzen Karibik (gebaut auf dem Zweig `claude/schatzorte`, wartet auf den Test). Dazu passt die große Seekarte jetzt ganz auf den Bildschirm.
+   - 13 neue Schatzorte in der ganzen Karibik (getestet, in `main`). Dazu passt die große Seekarte jetzt ganz auf den Bildschirm.
    - Danach offen: Vorteile durch gutes Ansehen, mehr Gerüchte, und was der Spieltest ergibt.
