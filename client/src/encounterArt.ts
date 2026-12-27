@@ -6,6 +6,7 @@ import * as Phaser from 'phaser';
 import type { SeaThing, SeaThingKind, ShipState, WeatherKind } from '../../shared/protocol.ts';
 import { prefs } from './prefs.ts';
 import { SEA_SIGHT } from './seaThings.ts';
+import type { EffectName } from './sound.ts';
 
 const EXTRA = 'assets/piratenspiel';
 /** Jeder Ordner ist zugleich der Name seines Atlas. */
@@ -17,6 +18,12 @@ const SPRITE_TURN = -Math.PI / 2;
 const SHIP_SCALE = 0.85;
 /** Ab dieser Nähe zieht der Nebel des Geisterschiffs auf (Pixel). */
 const FOG_RANGE = 900;
+/** Aus dieser Nähe läutet der Händler, und so weit trägt der Ruf vom Floß (Pixel). */
+const BELL_RANGE = 480;
+const CALL_RANGE = 750;
+/** So lange Pause machen Schiffbrüchige zwischen zwei Rufen, und Delfine zwischen zwei Lauten (Millisekunden). */
+const CALL_PAUSE_MS = 9000;
+const CHIRP_PAUSE_MS = 10_000;
 /** Die Plätze der Delfine neben einem Schiff: Abstand zur Seite, nach vorn, und welcher das Kind ist. */
 const POD = [
   { side: 78, ahead: 34, frame: 0, young: false },
@@ -33,6 +40,8 @@ interface EncounterView {
   /** Was das Bild gerade zeigt, damit eine Animation nur einmal startet. */
   shows: string;
   jumpAt: number;
+  /** Ab wann das nächste Geräusch dran ist. Infinity: Es hat seines schon gehabt. */
+  noiseAt: number;
 }
 
 export function isEncounter(thing: SeaThing): boolean {
@@ -55,6 +64,8 @@ export class EncounterArt {
   private readonly veil: Phaser.GameObjects.Graphics;
   private veilAlpha = 0;
   private veilColor = 0x23364a;
+  /** Wird aufgerufen, wenn eine Begegnung zu hören ist. */
+  onNoise: (name: EffectName, x: number, y: number) => void = () => {};
 
   /** depthWater: unter den Schiffen. depthShip: auf Höhe der Schiffe. depthVeil: über der ganzen Karte, unter den Anzeigen. */
   constructor(scene: Phaser.Scene, depthWater: number, depthShip: number, depthVeil: number) {
@@ -82,6 +93,7 @@ export class EncounterArt {
       }
       view.thing = thing;
       this.animate(view, ships, now);
+      this.hear(view, ear, now);
     }
     for (const [id, view] of this.views) {
       if (seen.has(id)) continue;
@@ -98,7 +110,7 @@ export class EncounterArt {
   }
 
   private create(thing: SeaThing): EncounterView {
-    const view: EncounterView = { thing, sprites: [], bubble: null, heading: thing.h ?? 0, shows: '', jumpAt: this.scene.time.now + 1500 };
+    const view: EncounterView = { thing, sprites: [], bubble: null, heading: thing.h ?? 0, shows: '', jumpAt: this.scene.time.now + 1500, noiseAt: 0 };
     if (thing.kind === 'dolphins') {
       for (const one of POD) {
         const sprite = this.sprite(thing, 'delfine', one.young ? 'delfin_jung_1' : 'delfin_1', this.depthWater);
@@ -125,6 +137,28 @@ export class EncounterArt {
       view.sprites.push(ghost);
     }
     return view;
+  }
+
+  /** Welches Geräusch jetzt dran ist: Wal und Geisterschiff beim Auftauchen, die anderen aus der Nähe. */
+  private hear(view: EncounterView, ear: { x: number; y: number }, now: number): void {
+    if (now < view.noiseAt) return;
+    const { thing } = view;
+    const away = Math.hypot(thing.x - ear.x, thing.y - ear.y);
+    let name: EffectName | null = null;
+    let pause = Infinity;
+    if (thing.kind === 'whale') name = 'whale';
+    else if (thing.kind === 'ghost') name = 'ghost';
+    else if (thing.kind === 'market' && away < BELL_RANGE) name = 'market';
+    else if (thing.kind === 'castaway' && !thing.done && away < CALL_RANGE) {
+      name = thing.female ? 'castawayWoman' : 'castawayMan';
+      pause = CALL_PAUSE_MS;
+    } else if (thing.kind === 'dolphins' && thing.follows) {
+      name = 'dolphins';
+      pause = CHIRP_PAUSE_MS;
+    }
+    if (!name) return;
+    view.noiseAt = now + pause;
+    this.onNoise(name, thing.x, thing.y);
   }
 
   private animate(view: EncounterView, ships: ShipState[], now: number): void {

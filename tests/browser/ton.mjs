@@ -43,11 +43,11 @@ const waitFor = async (occasion, track) => {
   await page.waitForFunction(([o, t]) => { const s = window.piraten.sound.state; return s.occasion === o && s.track === t && s.playing; }, [occasion, track], { timeout: 15000 })
     .catch(async () => fail(`Erwartet ${occasion} mit ${track}, ist aber ${JSON.stringify(await state())}`));
 };
-await page.waitForFunction(() => window.piraten.sound.state.loaded >= 38, null, { timeout: 15000 }).catch(() => {});
+await page.waitForFunction(() => window.piraten.sound.state.loaded >= 52, null, { timeout: 15000 }).catch(() => {});
 let s = await state();
 log('Nach dem Start:', JSON.stringify(s));
 if (!s.running) fail('Der Ton läuft nicht');
-if (s.loaded < 38) fail(`Nur ${s.loaded} Geräusche geladen`);
+if (s.loaded < 52) fail(`Nur ${s.loaded} Geräusche geladen`);
 if (await page.isHidden('#toolbar')) fail('Die Symbolleiste fehlt');
 
 if (withMusic) {

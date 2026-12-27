@@ -167,7 +167,8 @@ const SCENE_SOUND: Partial<Record<ScenePicture, EffectName | null>> = {
   verwandte_frau: 'relative',
   verwandter_mann: 'relative',
   sieg: null,
-  rettung: 'relative',
+  rettung_frau: 'relative',
+  rettung_mann: 'relative',
   wettrennen: 'bell',
 };
 scene.onShow = (shown) => {
@@ -206,7 +207,8 @@ session.onFailed(() => sound.play('error'));
 // Münzen klingeln, wenn Gold dazukommt.
 let lastGold: number | null = null;
 session.onYou(() => {
-  if (lastGold !== null && session.you.gold > lastGold) sound.play('coin');
+  // Beim Lohn für einen Auftrag klimpert der Beutel schon.
+  if (lastGold !== null && session.you.gold > lastGold && performance.now() - paidAt > 500) sound.play('coin');
   lastGold = session.you.gold;
 });
 // Die Schiffsglocke läutet, wenn der böse Pirat Kurs auf ein Ziel nimmt.
@@ -222,8 +224,14 @@ const TOAST_MS = 7000;
 /** Lange Meldungen (ein Szenentext ohne Bild) bleiben länger stehen. */
 const LONG_TOAST_LENGTH = 140;
 // Beim Auffischen platscht und klappert es schon (siehe SeaScene), da stört der Ton der Meldung.
-session.onToast = (text) => showToast(text, text.includes('aus dem Meer gefischt') ? null : text.startsWith('Räuber voraus') ? 'bell' : 'notice');
-function showToast(text: string, noise: 'notice' | 'bell' | null): void {
+// Ein erfüllter Auftrag und der Start der Wettfahrt haben ihr eigenes Geräusch.
+let paidAt = -Infinity;
+session.onToast = (text) => {
+  const paid = text.startsWith('Auftrag erfüllt') || text.includes('ist gerettet! Alle Helfer');
+  if (paid) paidAt = performance.now();
+  showToast(text, text.includes('aus dem Meer gefischt') ? null : paid ? 'contractDone' : text.startsWith('Los! ') ? 'raceStart' : text.startsWith('Räuber voraus') ? 'bell' : 'notice');
+};
+function showToast(text: string, noise: EffectName | null): void {
   if (noise) sound.play(noise);
   logbook.add(text);
   const toast = document.createElement('div');

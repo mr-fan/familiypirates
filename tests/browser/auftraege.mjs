@@ -20,7 +20,7 @@ const dock = ports[royalId].dock;
 const at = Array.isArray(dock) ? { x: (dock[0] + 0.5) * 64, y: (dock[1] + 0.5) * 64 } : { x: (dock.x + 0.5) * 64, y: (dock.y + 0.5) * 64 };
 writeFileSync(SAVE, JSON.stringify({
   version: 1, nextId: 3, region: { west: -89, north: 27 },
-  players: [captain(1, 'Anna', at.x, at.y, full), captain(2, 'Ben', at.x, at.y, full)],
+  players: [{ ...captain(1, 'Anna', at.x, at.y, full), guest: 'frau' }, { ...captain(2, 'Ben', at.x, at.y, full), guest: 'mann' }],
   island: { level: 0, have: { gold: 0, goods: {} }, contributions: {} },
   contracts: { relief: { portId: royalId, goodId: 'holz', need: 10, have: 0, left: 600, shares: [] } },
 }));
@@ -45,7 +45,15 @@ const you = (page) => page.evaluate(() => { const { gold, cargo, contract, offer
 const board = async (page) => { await page.keyboard.press('KeyH'); await page.click('#go-governor'); await page.click('#open-contracts'); await page.waitForSelector('#contract-box .contract'); };
 
 // --- Beim Gouverneur: Angebote, große Lieferung, Auftrag annehmen ---
-await sleep(1500);
+// --- Beide haben jemanden vom Floß an Bord: Im Hafen kommt das passende Bild ---
+for (const [page, name] of [[anna, 'rettung_frau'], [ben, 'rettung_mann']]) {
+  await page.waitForSelector('#scene:not([hidden])'); await sleep(700);
+  const shown = await page.evaluate(() => document.querySelector('#scene').innerHTML);
+  if (!shown.includes(`${name}.jpg`)) fail(`Im Hafen fehlt das Bild ${name}`);
+  await page.screenshot({ path: `${OUT}/auftraege-${name}.png` });
+  await page.keyboard.press('Enter'); await sleep(300);
+}
+await sleep(1000);
 await board(anna);
 await sleep(400);
 await anna.screenshot({ path: `${OUT}/auftraege-tafel.png` });
@@ -66,6 +74,8 @@ await anna.click('.contract[data-kind="relief"] button'); await sleep(400);
 await board(ben); await ben.click('.contract[data-kind="relief"] button'); await sleep(600);
 const won = [(await you(anna)).gold - golds[0], (await you(ben)).gold - golds[1]];
 log('Hilfe nach dem Sturm:', won.join(' und '), 'Gold |', (await said(anna, 'ist gerettet'))[0]);
+const heard = (page, file) => page.evaluate((f) => Object.entries(window.piraten.sound.state.counts).filter(([name]) => name.startsWith(f)).reduce((sum, [, n]) => sum + n, 0), file);
+if ((await heard(anna, 'auftrag_erfuellt_')) !== 1) fail('Der Lohn klingt nicht genau einmal');
 if (won[0] !== won[1] || won[0] <= 0) fail('Die Helfer bekommen nicht gleich viel');
 if ((await you(ben)).cargo.holz !== 2) fail('Ben hat falsch viel Holz abgegeben');
 
@@ -86,6 +96,7 @@ await ben.screenshot({ path: `${OUT}/auftraege-wettfahrt-ruf.png` });
 for (const page of [anna, ben]) { await page.keyboard.press('Enter'); await sleep(300); if (await page.locator('#port').isVisible()) await page.click('#port-leave'); }
 await anna.waitForFunction(() => window.said.some((t) => t.startsWith('Los!')), null, { timeout: 20000 });
 await anna.keyboard.press('ArrowUp'); await anna.keyboard.press('ArrowUp'); await sleep(2500);
+if ((await heard(anna, 'wettrennen_start')) !== 1) fail('Der Startschuss ist nicht genau einmal zu hören');
 await anna.screenshot({ path: `${OUT}/auftraege-wettfahrt.png` });
 const banner = await anna.textContent('#race-banner');
 log('Banner:', banner);

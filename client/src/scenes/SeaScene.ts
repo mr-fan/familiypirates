@@ -74,6 +74,8 @@ const BOTTLE_SIGHT = 1500;
 /** So nah an einem Kapitän verschwindet Treibgut, wenn er es auffischt (Pixel, etwas mehr als die Reichweite auf dem Server). */
 const FLOTSAM_REACH = 140;
 
+/** So weit weg (Pixel) hört man Wal, Geisterschiff oder die Rufe vom Floß nicht mehr. */
+const ENCOUNTER_HEARING = 1500;
 const DEPTH_SEA = 0;
 const DEPTH_DOCK = 1;
 const DEPTH_SHALLOW = 2;
@@ -314,6 +316,10 @@ export class SeaScene extends Phaser.Scene {
     this.session.onFx = (fx) => this.showFx(fx);
     this.seaThings = new SeaThings(this, DEPTH_WRECK, DEPTH_SHIP + 1.5);
     this.encounters = new EncounterArt(this, DEPTH_WRECK, DEPTH_SHIP, DEPTH_FX + 1);
+    // Rufe tragen auf dem Wasser weit: Sie werden mit der Entfernung langsamer leiser als ein Schuss.
+    this.encounters.onNoise = (name, x, y) => {
+      if (!this.trade.isOpen && !this.bay.isOpen) this.sounds.play(name, Math.max(0, 1 - Math.hypot(x - this.ear.x, y - this.ear.y) / ENCOUNTER_HEARING));
+    };
     this.goalArrow = this.add.triangle(0, 0, 0, 0, 26, 11, 0, 22, 0xffd23f).setStrokeStyle(3, 0x6b4420).setDepth(DEPTH_LABEL).setVisible(false);
     this.seaThings.onKraken = (x, y, rising) => {
       this.playOnce('wassertreffer', x, y, 0, 1.6);
@@ -390,7 +396,9 @@ export class SeaScene extends Phaser.Scene {
       }),
     );
 
-    this.sounds.setAmbience(this.trade.ambience);
+    // An Land klingt der Ort, auf See höchstens der Sturm.
+    const stormy = this.session.weather === 'storm' && !this.bay.isOpen;
+    this.sounds.setAmbience(this.trade.ambience ?? (stormy ? 'storm' : null));
 
     this.showNearbyThings();
 

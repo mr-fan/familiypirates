@@ -64,6 +64,8 @@ export class Encounters {
   private nextId = FIRST_ID;
   /** Je Kapitän: Sekunden bis zur nächsten Begegnung, und was zuletzt kam. */
   private readonly timers = new Map<number, { left: number; last: EncounterKind | '' }>();
+  /** Je Kapitän: War zuletzt eine Frau auf dem Floß? */
+  private readonly lastWasWoman = new Map<number, boolean>();
   weather: WeatherKind | '' = '';
   private weatherLeft = 0;
   private weatherIn: number;
@@ -170,7 +172,7 @@ export class Encounters {
       path: [],
       watched: new Map(),
     };
-    if (kind === 'castaway') one.female = this.game.random() < 0.5;
+    if (kind === 'castaway') one.female = this.womanNext(x, y);
     if (kind === 'market') one.deal = this.makeDeal();
     if (kind === 'ghost') {
       const goal = this.game.nav.randomOpenWater(this.game.random, (p) => Math.hypot(p.x - x, p.y - y) > 1800 && Math.hypot(p.x - x, p.y - y) < 5000 && !this.game.inBasin(p));
@@ -189,6 +191,14 @@ export class Encounters {
       if (Math.hypot(player.x - x, player.y - y) < 1300) this.toast(player.id, hello[kind]);
     }
     return one.id;
+  }
+
+  /** Frauen und Männer wechseln sich ab, für jeden Kapitän einzeln. Die Erste auf dem Floß ist eine Frau. */
+  private womanNext(x: number, y: number): boolean {
+    const near = this.game.onlinePlayers().sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
+    const woman = !this.lastWasWoman.get(near?.id ?? 0);
+    this.lastWasWoman.set(near?.id ?? 0, woman);
+    return woman;
   }
 
   /** Was eine Begegnung in diesem Schritt tut. false: Sie ist vorbei. */
@@ -247,9 +257,9 @@ export class Encounters {
     this.game.emit({
       type: 'scene',
       playerId: player.id,
-      picture: 'rettung',
+      picture: female ? 'rettung_frau' : 'rettung_mann',
       title: 'Endlich in Sicherheit!',
-      text: `${who} ist wohlbehalten in ${port.name} angekommen. Zum Dank gibt es ${gold} Gold.${joins ? ` Und ${female ? 'sie' : 'er'} möchte als Matrose bei dir bleiben!` : ''}`,
+      text: `${who} ist wohlbehalten in ${port.name} angekommen. Zum Dank gibt es ${gold} Gold.${joins ? ` Und ${female ? 'sie möchte als Matrosin' : 'er möchte als Matrose'} bei dir bleiben!` : ''}`,
     });
     this.game.emit({ type: 'you', playerId: player.id });
     this.game.emit({ type: 'ranking' });
