@@ -66,7 +66,7 @@ Zu Nummer 3 schlage ich vor: Wer bei einer Nation geachtet ist (ab +30), bekommt
 |---|---|
 | **Ton** | Kanonen, Wellen, Münzen, Musik. Macht mehr aus als jede andere einzelne Änderung. Hängt an den Dateien (Frage 11). |
 | **Ereignisse auf See** | Strudel, Krake, Treibgut und Haiflosse liegen im Grafikpaket bereit. Treibgut zum Einsammeln, ein Strudel, der Schiffe dreht, eine Krake als seltener Schreck. **Getestet, in `main`.** |
-| **Aufträge** | Beim Gouverneur und beim Piratenkönig: „Bring 10 Holz nach Santiago", „Versenke zwei Piraten", „Begleite ein Handelsschiff". Kurze Ziele für zwischendurch, mit Ansehen als Lohn. **Gebaut, wartet auf den Test.** |
+| **Aufträge** | Beim Gouverneur und beim Piratenkönig: „Bring 10 Holz nach Santiago", „Versenke zwei Piraten", „Begleite ein Handelsschiff". Kurze Ziele für zwischendurch, mit Ansehen als Lohn. **Getestet, in `main`.** |
 | **Mehr Karte** (entschieden: bald) | Havanna und Santo Domingo (Spanien), ein französischer und ein holländischer Hafen. Dann sind alle vier Kaperbriefe zu haben. Aufwand: neue Karte, alte Spielstände passen danach nicht mehr. |
 | **Wetter** | Flaute und Sturm. Flaute macht langsam, Sturm schiebt Schiffe und versteckt sie. Baut auf dem Wind auf, den es schon gibt. |
 | **Linienschiff und Handelsschiffe der Nationen** | Liegen im Grafikpaket bereit. Das Linienschiff als Geleit der Schatzflotte auf hoher Schwierigkeit. |
@@ -129,6 +129,6 @@ So hat es der Projektinhaber festgelegt:
    - Die Bilder des Projektinhabers sind eingebaut: sechs Porträts und ein leeres, je Verwandtem ein Fundbild am Strand, zwei Festbilder (Kapitänin und Kapitän) und ein Seil für die Verbindungen im Stammbaum. Dazu die Wahl „Kapitän oder Kapitänin“ im Menü.
 5. **Mehr Inhalt**, in dieser Reihenfolge vom Projektinhaber festgelegt:
    - Ereignisse auf See (getestet, in `main`): Treibgut, Haie, Strudel, Krake. Häufigkeit, Belohnung und Schaden sind Startwerte. Die eigenen Geräusche dafür (Krake, Strudel, Treibgut) sind eingebaut (getestet, in `main`).
-   - Aufträge und Begegnungen auf See (gebaut, warten auf den großen Spieltest): neun Arten von Aufträgen, Schiffbrüchige, Delfine, Wal, Marktschiff, Geisterschiff, Flaute und Sturm. Häufigkeit und Lohn sind Startwerte. Noch offen: eigene Geräusche dafür. Weitere Ideen sammelt der Projektinhaber mit den Kindern.
+   - Aufträge und Begegnungen auf See (getestet, in `main`): neun Arten von Aufträgen, Schiffbrüchige, Delfine, Wal, Marktschiff, Geisterschiff, Flaute und Sturm. Häufigkeit und Lohn sind Startwerte. Noch offen: eigene Geräusche dafür. Weitere Ideen sammelt der Projektinhaber mit den Kindern.
    - 13 neue Schatzorte in der ganzen Karibik (getestet, in `main`). Dazu passt die große Seekarte jetzt ganz auf den Bildschirm.
    - Danach offen: Vorteile durch gutes Ansehen, mehr Gerüchte, und was der Spieltest ergibt.
