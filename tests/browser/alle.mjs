@@ -29,7 +29,8 @@ function variant(name, change) {
     writeFileSync(path, JSON.stringify(fn(data) ?? data, null, 2));
   };
   // Treibgut, Strudel und Krake stören die Durchläufe, die etwas anderes prüfen.
-  edit('events.json', (d) => { d.sea.flotsam.perCaptain = 0; d.sea.whirlpool.everySeconds = 0; d.sea.kraken.everySeconds = 0; });
+  edit('events.json', (d) => { d.sea.flotsam.perCaptain = 0; d.sea.whirlpool.everySeconds = 0; d.sea.kraken.everySeconds = 0; d.encounters.everySeconds = 0; d.weather.everySeconds = 0; });
+  edit('contracts.json', (d) => { d.relief.everySeconds = 0; });
   change(edit);
 }
 
@@ -43,6 +44,17 @@ variant('data8', (edit) => {
     d.sea.kraken.everySeconds = 60;
     d.hunt.pauseSeconds = 9000; d.fleet.firstAfterSeconds = 9000;
   });
+  edit('npcs.json', (d) => { d.pirat.count = 0; d.handelsschiff.count = 0; });
+});
+
+// Aufträge und Begegnungen: Alles kommt schnell, Computerschiffe kommen nicht dazwischen.
+variant('data9', (edit) => {
+  edit('events.json', (d) => {
+    Object.assign(d.encounters, { everySeconds: 4, dolphinSeconds: 7, staySeconds: { castaway: 30, dolphins: 12, whale: 22, market: 22, ghost: 22 } });
+    Object.assign(d.weather, { everySeconds: 22, stormSeconds: 12, calmSeconds: 6 });
+    d.hunt.pauseSeconds = 9000; d.fleet.firstAfterSeconds = 9000; d.demand.pauseSeconds = 9000;
+  });
+  edit('contracts.json', (d) => { d.relief.everySeconds = 4; d.race.gatherSeconds = 12; for (const kind of ['delivery', 'explorer', 'pirates', 'kraken', 'flotsam']) d.kinds[kind].weight = 0; });
   edit('npcs.json', (d) => { d.pirat.count = 0; d.handelsschiff.count = 0; });
 });
 
@@ -66,7 +78,7 @@ variant('data7', (edit) => {
 });
 
 // Die langen zuerst, dann sind am Ende beide Plätze etwa gleich lang belegt.
-const all = ['blackbeard', 'ueberfall', 'schatzsuche', 'ton', 'bucht', 'drei_kapitaene', 'see', 'menue', 'handel', 'karte', 'hilfen', 'familie', 'kampf', 'hafen', 'szenenbilder'];
+const all = ['blackbeard', 'ueberfall', 'schatzsuche', 'ton', 'bucht', 'drei_kapitaene', 'see', 'auftraege', 'begegnungen', 'menue', 'handel', 'karte', 'hilfen', 'familie', 'kampf', 'hafen', 'szenenbilder'];
 const wanted = process.argv.slice(2);
 // Ein Name darf mehrfach vorkommen, um einen Durchlauf mehrmals zu prüfen.
 const runs = wanted.length > 0 ? wanted.filter((name) => all.includes(name)) : all;

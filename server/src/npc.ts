@@ -39,11 +39,14 @@ const ESCORT_LEASH = 1000;
 
 /** Ein Schiff der Schatzflotte. Es folgt einem festen Weg und kommt nicht wieder. */
 export interface FleetRole {
-  /** Zu welchem Verband das Schiff gehört: Schatzflotte oder der böse Pirat mit seinen Begleitern. */
-  group: 'fleet' | 'boss';
-  /** leader: das Schiff, um das es geht (Galeone, böser Pirat). escort: ein Begleiter. */
-  role: 'leader' | 'escort';
-  /** Die Galeone, bei der ein Geleitschiff bleibt. */
+  /**
+   * Zu welchem Verband das Schiff gehört: Schatzflotte, der böse Pirat mit seinen Begleitern
+   * oder ein Handelsschiff, das ein Kapitän beschützt (convoy).
+   */
+  group: 'fleet' | 'boss' | 'convoy';
+  /** leader: das Schiff, um das es geht (Galeone, böser Pirat). escort: ein Begleiter. raider: ein Räuber, der es jagt. */
+  role: 'leader' | 'escort' | 'raider';
+  /** Die Galeone, bei der ein Geleitschiff bleibt, oder das Schiff, das ein Räuber jagt. */
   leader: Npc | null;
   /** Wegpunkte, die noch vor dem Schiff liegen. rest: so viele Sekunden liegt die Flotte dort vor Anker. */
   route: (Point & { rest: number })[];
@@ -318,6 +321,15 @@ export class NpcDirector {
     if (this.list.length !== before) this.game.emit({ type: 'roster' });
   }
 
+  /** Nimmt einzelne Schiffe vom Meer, z. B. einen Schützling, der angekommen ist. */
+  removeShips(ships: Npc[]): void {
+    for (const ship of ships) {
+      const index = this.list.indexOf(ship);
+      if (index >= 0) this.list.splice(index, 1);
+    }
+    this.game.emit({ type: 'roster' });
+  }
+
   private spawn(npc: Npc): void {
     const game = this.game;
     const type = game.shipTypeOf(npc);
@@ -380,7 +392,7 @@ export class NpcDirector {
   /** Ist das andere Schiff für dieses ein Gegner, auf den es schießt? */
   private isHostile(npc: Npc, other: Vessel): boolean {
     if (!this.game.canDamage(npc.id, npc.kind, other)) return false;
-    if (npc.kind === 'pirate') return other.kind === 'player' || other.kind === 'patrol';
+    if (npc.kind === 'pirate') return other.kind === 'player' || other.kind === 'patrol' || (other as Npc).fleet?.group === 'convoy';
     // Patrouillen und Handelsschiffe lassen Kapitäne im Schonmodus in Ruhe. Piraten nicht: zum Üben.
     if (other.kind === 'player' && this.game.isLeftAlone(other.id)) return false;
     if (npc.kind === 'patrol') {
@@ -396,6 +408,8 @@ export class NpcDirector {
 
   /** Das nächste Schiff, dem dieses nachjagt. Handelsschiffe jagen niemanden. */
   private pickEnemy(npc: Npc): Vessel | null {
+    // Räuber haben es auf das Schiff abgesehen, das ein Kapitän beschützt.
+    if (npc.fleet?.role === 'raider') return npc.fleet.leader?.alive && this.isHostile(npc, npc.fleet.leader) ? npc.fleet.leader : null;
     // Handelsschiffe jagen niemanden. Auch der böse Pirat bleibt auf seinem Kurs
     // und schießt nur, wenn ihm jemand vor die Kanonen kommt.
     if (npc.kind === 'merchant' || npc.def.sightRange <= 0 || npc.fleet?.role === 'leader') return null;

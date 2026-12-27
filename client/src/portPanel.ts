@@ -9,6 +9,7 @@
 import type { Ambience } from './sound.ts';
 import { priceTip } from './helpText.ts';
 import type { Nation, PortInfo, ScenePicture, TradeAction } from '../../shared/protocol.ts';
+import { renderContracts } from './contractBoard.ts';
 import type { ScenePanel } from './scenePanel.ts';
 import type { Session } from './session.ts';
 import { colorOf } from './shipArt.ts';
@@ -19,7 +20,7 @@ const SCENES = 'assets/szenen';
 
 type Room = 'overview' | 'harbor' | 'tavern' | 'governor' | 'king';
 /** Tafeln, die über dem Bild aufklappen. */
-type Board = 'yard' | 'trade' | 'crew' | 'rumours' | 'audience' | 'tasks' | 'island';
+type Board = 'yard' | 'trade' | 'crew' | 'rumours' | 'audience' | 'contracts' | 'tasks' | 'island';
 
 /** Bild je Raum. Der Überblick nimmt das Stadtbild des Hafens. */
 const ROOM_PICTURE: Partial<Record<Room, string>> = {
@@ -54,12 +55,16 @@ const ROOM_SPOTS: Record<Exclude<Room, 'overview'>, PortSpot[]> = {
     { id: 'open-crew', label: 'Crew anheuern', symbol: 'crew', x: 38, y: 44, board: 'crew' },
     { id: 'open-rumours', label: 'Gerüchte', symbol: 'fernrohr', x: 70, y: 76, board: 'rumours' },
   ],
-  governor: [{ id: 'open-audience', label: 'Gouverneur', symbol: 'ruhm', x: 29, y: 40, board: 'audience' }],
+  governor: [
+    { id: 'open-audience', label: 'Gouverneur', symbol: 'ruhm', x: 29, y: 40, board: 'audience' },
+    { id: 'open-contracts', label: 'Aufträge', symbol: 'karte', x: 49, y: 60, board: 'contracts' },
+  ],
   // Im Piratennest empfangen Piratenkönig und Piratenkönigin. Ein Gesandter
   // des französischen Gouverneurs stellt dort Kaperbriefe aus.
   king: [
     { id: 'open-tasks', label: 'Aufgaben der Bande', symbol: 'piratenkoenig', x: 37, y: 44, board: 'tasks' },
     { id: 'open-audience', label: 'Kaperbrief', symbol: 'angriff', x: 67, y: 58, board: 'audience' },
+    { id: 'open-contracts', label: 'Aufträge', symbol: 'karte', x: 16, y: 72, board: 'contracts' },
   ],
 };
 
@@ -80,6 +85,7 @@ export class PortPanel {
     crew: element('port-tavern'),
     rumours: element('port-rumours'),
     audience: element('port-governor'),
+    contracts: element('port-contracts'),
     tasks: element('port-tasks'),
     island: element('port-island'),
   };
@@ -95,6 +101,7 @@ export class PortPanel {
   private readonly governorText = element<HTMLParagraphElement>('governor-text');
   private readonly governorTitle = element<HTMLHeadingElement>('governor-title');
   private readonly governorBox = element<HTMLDivElement>('governor-box');
+  private readonly contractBox = element<HTMLDivElement>('contract-box');
   private readonly islandBox = element<HTMLDivElement>('island-box');
 
   /** Hafen, in dessen Becken das eigene Schiff gerade liegt. */
@@ -283,6 +290,7 @@ export class PortPanel {
     if (this.shown.has('crew')) this.renderTavern();
     if (this.shown.has('rumours')) this.renderRumours(port);
     if (this.shown.has('audience')) this.renderGovernor(port);
+    if (this.shown.has('contracts')) renderContracts(this.contractBox, this.session, port);
     if (this.shown.has('tasks')) this.renderTasks();
     if (this.shown.has('island')) this.renderIsland();
   }

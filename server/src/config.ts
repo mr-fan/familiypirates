@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  CONTRACT_KINDS,
   RELATIVE_BONUSES,
   CAMPAIGNS,
   DIFFICULTIES,
@@ -18,6 +19,7 @@ import {
   isSettingValue,
   type CampaignLength,
   type Cost,
+  type ContractKind,
   type Difficulty,
   type ExamTask,
   type FeatureInfo,
@@ -361,6 +363,64 @@ export interface EventsConfig {
   hunt: HuntConfig;
   fleet: FleetConfig;
   sea: SeaConfig;
+  encounters: EncounterConfig;
+  weather: WeatherConfig;
+}
+
+/** Friedliche Begegnungen auf See. */
+export const ENCOUNTER_KINDS = ['castaway', 'dolphins', 'whale', 'market', 'ghost'] as const;
+export type EncounterKind = (typeof ENCOUNTER_KINDS)[number];
+
+export interface EncounterConfig {
+  /** So oft begegnet einem Kapitän etwas, in Sekunden Fahrt auf offener See. 0 schaltet alles ab. */
+  everySeconds: number;
+  /** Wie oft was kommt, im Vergleich zueinander. 0 = nie. */
+  weights: Record<EncounterKind, number>;
+  staySeconds: Record<EncounterKind, number>;
+  /** So nah muss man an ein Floß heran (Pixel). */
+  reach: number;
+  rescueGold: [number, number];
+  /** Ab dieser Nähe begleiten einen die Delfine, so lange und mit so viel Schwung. */
+  dolphinRange: number;
+  dolphinSeconds: number;
+  dolphinSpeed: number;
+  /** Preis beim Marktschiff als Teil des billigsten Hafenpreises, und wie viel es dabeihat. */
+  marketPrice: number;
+  marketStock: [number, number];
+  /** Wie viele Stücke Treibgut das Geisterschiff zurücklässt. */
+  ghostLoot: number;
+}
+
+export interface WeatherConfig {
+  /** 0 schaltet Flaute und Sturm ab. */
+  everySeconds: number;
+  calmSeconds: number;
+  /** Fahrt aller Schiffe bei Flaute, 1 = normal. */
+  calmSpeed: number;
+  stormSeconds: number;
+  /** Fahrt im Sturm, genau mit dem Wind und genau gegen ihn. */
+  stormWith: number;
+  stormAgainst: number;
+}
+
+/** Aufträge, große Lieferung und Wettfahrt. */
+export interface ContractsConfig {
+  /** Wie viele Aufträge ein Hafen anbietet. 0 schaltet Aufträge ab. */
+  offers: number;
+  refreshSeconds: number;
+  /** Ansehen für einen erfüllten Auftrag eines Gouverneurs. */
+  reputation: number;
+  /** Der Piratenkönig vergibt kein Ansehen, zahlt aber so viel mehr (0,25 = ein Viertel). */
+  pirateBonus: number;
+  deliveryAmount: [number, number];
+  /** So viel Gold soll der Einkauf für eine Lieferung höchstens kosten. */
+  deliveryBudget: number;
+  /** Lohn für die Ware, im Vergleich zum billigsten Einkaufspreis. */
+  deliveryFactor: number;
+  kinds: Record<ContractKind, { weight: number; need: number; gold: number; goldPerDistance: number; distance: [number, number] }>;
+  escort: { ship: string; hullFactor: number; raiderShip: string; raiderHullFactor: number; raiders: number; raiderGold: [number, number] };
+  relief: { everySeconds: number; seconds: number; goods: string[]; perCaptain: number; factor: number; reputation: number };
+  race: { pauseSeconds: number; gatherSeconds: number; aloneSeconds: number; distance: [number, number]; parSpeed: number; gold: number; consolation: number };
 }
 
 /** Eine Nation: ihr Name und mit wem sie im Krieg liegt. */
@@ -555,6 +615,7 @@ export interface Config {
   buildings: Record<BuildingId, BuildingDef>;
   island: IslandData;
   events: EventsConfig;
+  contracts: ContractsConfig;
   diplomacy: DiplomacyConfig;
   boss: BossConfig;
   fame: FameConfig;
@@ -1095,7 +1156,97 @@ function parseEvents(raw: unknown, ships: Record<string, ShipType>, goods: Recor
     lootCargo: range(fleetWhere, f, 'lootCargo'),
     escortLootGold: range(fleetWhere, f, 'escortLootGold'),
   };
-  return { demand, hunt, fleet, sea: parseSea(raw.sea) };
+  if (!isObject(raw.encounters) || !isObject(raw.weather)) return fail(file, 'erwartet auch die Abschnitte "encounters" und "weather".');
+  return { demand, hunt, fleet, sea: parseSea(raw.sea), encounters: parseEncounters(raw.encounters), weather: parseWeather(raw.weather) };
+}
+
+function parseEncounters(raw: Record<string, unknown>): EncounterConfig {
+  const file = 'events.json ("encounters")';
+  const each = (key: string, min: number, max: number): Record<EncounterKind, number> => {
+    const values = raw[key];
+    if (!isObject(values)) return fail(file, `"${key}" braucht einen Wert für ${ENCOUNTER_KINDS.join(', ')}.`);
+    return Object.fromEntries(ENCOUNTER_KINDS.map((kind) => [kind, num(`${file}, ${key}`, values, kind, min, max)])) as Record<EncounterKind, number>;
+  };
+  return {
+    everySeconds: num(file, raw, 'everySeconds', 0, 86400),
+    weights: each('weights', 0, 100),
+    staySeconds: each('staySeconds', 5, 3600),
+    reach: num(file, raw, 'reach', 40, 300),
+    rescueGold: range(file, raw, 'rescueGold'),
+    dolphinRange: num(file, raw, 'dolphinRange', 40, 600),
+    dolphinSeconds: num(file, raw, 'dolphinSeconds', 1, 600),
+    dolphinSpeed: num(file, raw, 'dolphinSpeed', 1, 2),
+    marketPrice: num(file, raw, 'marketPrice', 0.05, 1),
+    marketStock: range(file, raw, 'marketStock'),
+    ghostLoot: int(file, raw, 'ghostLoot', 0, 8),
+  };
+}
+
+function parseWeather(raw: Record<string, unknown>): WeatherConfig {
+  const file = 'events.json ("weather")';
+  return {
+    everySeconds: num(file, raw, 'everySeconds', 0, 86400),
+    calmSeconds: num(file, raw, 'calmSeconds', 1, 600),
+    calmSpeed: num(file, raw, 'calmSpeed', 0.2, 1),
+    stormSeconds: num(file, raw, 'stormSeconds', 1, 600),
+    stormWith: num(file, raw, 'stormWith', 1, 2),
+    stormAgainst: num(file, raw, 'stormAgainst', 0.2, 1),
+  };
+}
+
+function parseContracts(raw: unknown, ships: Record<string, ShipType>, goods: Record<string, GoodType>): ContractsConfig {
+  const file = 'contracts.json';
+  if (!isObject(raw) || !isObject(raw.kinds) || !isObject(raw.escort) || !isObject(raw.relief) || !isObject(raw.race)) {
+    return fail(file, 'erwartet die Abschnitte "kinds", "escort", "relief" und "race".');
+  }
+  const { kinds: k, escort: e, relief: l, race: r } = raw;
+  const kinds = Object.fromEntries(
+    CONTRACT_KINDS.map((kind) => {
+      const where = `${file} ("kinds"), ${kind}`;
+      const entry = k[kind];
+      if (!isObject(entry)) return fail(where, 'fehlt.');
+      return [kind, { weight: num(where, entry, 'weight', 0, 100), need: int(where, entry, 'need', 1, 1000), gold: num(where, entry, 'gold', 0, 100000), goldPerDistance: num(where, entry, 'goldPerDistance', 0, 10), distance: range(where, entry, 'distance') }];
+    }),
+  ) as ContractsConfig['kinds'];
+  const escort = {
+    ship: str(`${file} ("escort")`, e, 'ship'),
+    hullFactor: num(`${file} ("escort")`, e, 'hullFactor', 0.1, 50),
+    raiderShip: str(`${file} ("escort")`, e, 'raiderShip'),
+    raiderHullFactor: num(`${file} ("escort")`, e, 'raiderHullFactor', 0.1, 50),
+    raiders: int(`${file} ("escort")`, e, 'raiders', 0, 2),
+    raiderGold: range(`${file} ("escort")`, e, 'raiderGold'),
+  };
+  for (const ship of [escort.ship, escort.raiderShip]) if (!ships[ship]) return fail(file, `Das Schiff "${ship}" gibt es in ships.json nicht.`);
+  const wanted = l.goods;
+  if (!Array.isArray(wanted) || wanted.length === 0 || wanted.some((id) => typeof id !== 'string' || !goods[id])) return fail(`${file} ("relief")`, '"goods" braucht mindestens eine Ware aus goods.json.');
+  return {
+    offers: int(file, raw, 'offers', 0, 5),
+    refreshSeconds: num(file, raw, 'refreshSeconds', 5, 86400),
+    reputation: int(file, raw, 'reputation', 0, 100),
+    pirateBonus: num(file, raw, 'pirateBonus', 0, 5),
+    deliveryAmount: range(file, raw, 'deliveryAmount'),
+    deliveryBudget: num(file, raw, 'deliveryBudget', 1, 100000),
+    deliveryFactor: num(file, raw, 'deliveryFactor', 1, 20),
+    kinds,
+    escort,
+    relief: {
+      everySeconds: num(`${file} ("relief")`, l, 'everySeconds', 0, 86400),
+      seconds: num(`${file} ("relief")`, l, 'seconds', 10, 86400),
+      goods: wanted as string[],
+      perCaptain: int(`${file} ("relief")`, l, 'perCaptain', 1, 1000),
+      factor: num(`${file} ("relief")`, l, 'factor', 1, 20),
+      reputation: int(`${file} ("relief")`, l, 'reputation', 0, 100),
+    },
+    race: {
+      pauseSeconds: num(`${file} ("race")`, r, 'pauseSeconds', 0, 86400),
+      gatherSeconds: num(`${file} ("race")`, r, 'gatherSeconds', 3, 600),
+      aloneSeconds: num(`${file} ("race")`, r, 'aloneSeconds', 3, 600),
+      distance: range(`${file} ("race")`, r, 'distance'),
+      parSpeed: num(`${file} ("race")`, r, 'parSpeed', 0.1, 1),
+      gold: int(`${file} ("race")`, r, 'gold', 0, 100000),
+      consolation: int(`${file} ("race")`, r, 'consolation', 0, 100000),
+    },
+  };
 }
 
 function parseSea(raw: Record<string, unknown>): SeaConfig {
@@ -1415,9 +1566,10 @@ export function loadConfig(dataDir: string): Config {
   const buildings = parseBuildings(readJson(dataDir, 'buildings.json'), goods);
   const island = parseIsland(readJson(dataDir, 'island.json'), goods, ports);
   const events = parseEvents(readJson(dataDir, 'events.json'), ships, goods);
+  const contracts = parseContracts(readJson(dataDir, 'contracts.json'), ships, goods);
   const diplomacy = parseDiplomacy(readJson(dataDir, 'nations.json'));
   const campaign = parseCampaign(readJson(dataDir, 'campaign.json'), ships);
   const music = parseMusic(readJson(dataDir, 'music.json'));
   const settings = parseSettings(readJson(dataDir, 'settings.json'), game, ships);
-  return { game, ships, world, goods, ports, npcs, upgrades, buildings, island, events, diplomacy, ...campaign, music, settings };
+  return { game, ships, world, goods, ports, npcs, upgrades, buildings, island, events, contracts, diplomacy, ...campaign, music, settings };
 }

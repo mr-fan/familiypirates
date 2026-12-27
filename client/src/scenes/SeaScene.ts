@@ -28,6 +28,8 @@ import type { Sound } from '../sound.ts';
 import type { MenuPanel } from '../menuPanel.ts';
 import type { HideoutHint } from '../hideoutHint.ts';
 import { SeaThings } from '../seaThings.ts';
+import { EncounterArt, loadEncounters } from '../encounterArt.ts';
+import { destination, type MarketHint } from '../contractBoard.ts';
 import type { ChartPanel } from '../chartPanel.ts';
 import type { LogPanel } from '../logPanel.ts';
 import { prefs } from '../prefs.ts';
@@ -148,6 +150,11 @@ export class SeaScene extends Phaser.Scene {
   /** Flaschenpost im Meer und das Kreuz am Schatzort. Wird neu aufgebaut, wenn sich etwas ändert. */
   private questObjects: Phaser.GameObjects.GameObject[] = [];
   private seaThings!: SeaThings;
+  /** Delfine, Wal, Schiffbrüchige, Marktschiff, Geisterschiff und das Wetter. */
+  encounters!: EncounterArt;
+  private readonly market: MarketHint;
+  /** Goldener Pfeil am eigenen Schiff: Dort geht es zum Ziel des Auftrags oder der Wettfahrt. */
+  private goalArrow!: Phaser.GameObjects.Triangle;
   private shownQuestsVersion = -1;
   private shownTarget = '';
   private readonly balls = new Map<number, Phaser.GameObjects.Image>();
@@ -175,7 +182,7 @@ export class SeaScene extends Phaser.Scene {
   private mapHeight = 0;
   private shownRosterVersion = -1;
 
-  constructor(session: Session, trade: PortPanel, bay: BayPanel, map: MapPanel, scenes: ScenePanel, rank: RankPanel, sound: Sound, menu: MenuPanel, hideout: HideoutHint, chart: ChartPanel, logbook: LogPanel) {
+  constructor(session: Session, trade: PortPanel, bay: BayPanel, map: MapPanel, scenes: ScenePanel, rank: RankPanel, sound: Sound, menu: MenuPanel, hideout: HideoutHint, chart: ChartPanel, logbook: LogPanel, market: MarketHint) {
     super('sea');
     this.session = session;
     this.trade = trade;
@@ -188,6 +195,7 @@ export class SeaScene extends Phaser.Scene {
     this.hideout = hideout;
     this.chart = chart;
     this.logbook = logbook;
+    this.market = market;
   }
 
   preload(): void {
@@ -206,6 +214,7 @@ export class SeaScene extends Phaser.Scene {
     // Schiffe und Flaggen der vier Nationen.
     this.load.atlas(NATION_SHIPS, `${EXTRA}/nationen/1x/nationen.png`, `${EXTRA}/nationen/1x/nationen.json`);
     this.load.animation('nationen_anim', `${EXTRA}/nationen/animationen.json`);
+    loadEncounters(this);
   }
 
   create(): void {
@@ -304,6 +313,8 @@ export class SeaScene extends Phaser.Scene {
     this.scale.on(Phaser.Scale.Events.RESIZE, this.layoutHud, this);
     this.session.onFx = (fx) => this.showFx(fx);
     this.seaThings = new SeaThings(this, DEPTH_WRECK, DEPTH_SHIP + 1.5);
+    this.encounters = new EncounterArt(this, DEPTH_WRECK, DEPTH_SHIP, DEPTH_FX + 1);
+    this.goalArrow = this.add.triangle(0, 0, 0, 0, 26, 11, 0, 22, 0xffd23f).setStrokeStyle(3, 0x6b4420).setDepth(DEPTH_LABEL).setVisible(false);
     this.seaThings.onKraken = (x, y, rising) => {
       this.playOnce('wassertreffer', x, y, 0, 1.6);
       if (rising) this.sounds.playAt('kraken', x, y, this.ear);
@@ -356,6 +367,17 @@ export class SeaScene extends Phaser.Scene {
     if (this.shownQuestsVersion !== this.session.questsVersion || this.shownTarget !== targetKey) this.drawQuests(targetKey);
 
     this.seaThings.update(this.session.sea);
+    this.encounters.update(this.session.sea, view.ships, this.ear, this.session.weather);
+    this.market.setShip(own);
+    this.windText.setText(this.session.weather === 'storm' ? 'Sturm!' : this.session.weather === 'calm' ? 'Flaute' : 'Wind');
+    const goal = own ? destination(this.session) : null;
+    const goalAway = own && goal ? Math.hypot(goal.dock.x - own.x, goal.dock.y - own.y) : 0;
+    this.goalArrow.setVisible(goalAway > 300);
+    if (own && goal) {
+      const angle = Math.atan2(goal.dock.y - own.y, goal.dock.x - own.x);
+      const out = 128 + 5 * Math.sin(this.time.now / 250);
+      this.goalArrow.setPosition(own.x + Math.cos(angle) * out, own.y + Math.sin(angle) * out).setRotation(angle);
+    }
     this.hearWhirlpool(own !== undefined && !this.trade.isOpen && !this.bay.isOpen);
 
     // Musik: Kampf, solange in den letzten Sekunden geschossen oder getroffen wurde.
@@ -409,7 +431,7 @@ export class SeaScene extends Phaser.Scene {
           break;
         case 'KeyH':
           // Im Hafen oder in der eigenen Bucht an Land gehen, vor einem Schatzort graben.
-          if (!this.trade.toggle() && !this.bay.toggle() && !this.hideout.claim()) this.map.dig();
+          if (!this.trade.toggle() && !this.bay.toggle() && !this.hideout.claim() && !this.market.buy()) this.map.dig();
           break;
         case 'KeyF':
         case 'KeyK':
@@ -1234,6 +1256,15 @@ export class SeaScene extends Phaser.Scene {
     }
     // Treibgut, Strudel und Krake in Sichtweite.
     this.seaThings.drawOnMap(this.mapDots, this.session.sea, self, this.mapScale);
+    this.encounters.drawOnMap(this.mapDots, self, this.mapScale);
+    // Wohin der Auftrag oder die Wettfahrt führt: ein goldener Ring um den Hafen.
+    const goal = destination(this.session);
+    if (goal) {
+      const tile = (this.session.world?.tileSize ?? 64) * this.mapScale;
+      const radius = 6 + 1.5 * Math.sin(this.time.now / 250);
+      this.mapDots.lineStyle(4, 0x6b4420, 1).strokeCircle((goal.fort.x + 1) * tile, (goal.fort.y + 1) * tile, radius);
+      this.mapDots.lineStyle(2.2, 0xffd23f, 1).strokeCircle((goal.fort.x + 1) * tile, (goal.fort.y + 1) * tile, radius);
+    }
     // Mit der ganzen Karte: ein rotes Kreuz am Schatzort.
     const target = this.session.you.map.target;
     if (target) {
@@ -1260,6 +1291,12 @@ export class SeaScene extends Phaser.Scene {
       if (state.id === boss.shipId) {
         this.mapDots.fillStyle(0xd0261e, 1).fillCircle(x, y, 5.5);
         this.mapDots.fillStyle(0x1b1b1b, 1).fillCircle(x, y, 3.8);
+        continue;
+      }
+      if (state.id === this.session.you.contract?.shipId) {
+        // Das Handelsschiff, das der Kapitän gerade beschützt.
+        this.mapDots.fillStyle(0x1f5e3a, 1).fillCircle(x, y, 5);
+        this.mapDots.fillStyle(0x8df0a8, 1).fillCircle(x, y, 3.4);
         continue;
       }
       if (state.id === galleonId) {

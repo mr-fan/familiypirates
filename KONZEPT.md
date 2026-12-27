@@ -51,7 +51,7 @@ Wer in einem Hafen anlegt, sieht zuerst ein Bild der Stadt, passend zur Nation (
 | Piratenkönig und Piratenkönigin | Im Piratennest statt des Gouverneurs: die Aufgaben der Bande (Schatzkarte, Schatzflotte, Festung) | 5 (gebaut) |
 | Empfang beim Gouverneur | Ansehen bei den Nationen, Kaperbrief, Begnadigung | 6 (gebaut) |
 | Piratenkönig und Piratenkönigin | Im Piratennest stellt ein Gesandter Kaperbriefe von Frankreich aus | 6 (gebaut) |
-| Empfang beim Gouverneur | Eigene Aufträge über den Kaperbrief hinaus | offen |
+| Empfang beim Gouverneur | Eigene Aufträge über den Kaperbrief hinaus | gebaut |
 
 In jedem Bild sitzen Schilder auf den passenden Stellen (z. B. Werft am großen Schiff, Handel am Handelsposten). Die Tafeln mit den Formularen klappen erst nach einem Klick auf das Schild auf, damit die Bilder nicht verdeckt sind und man nur öffnet, was man braucht. Das gilt auch für die eigene Bucht (Gebäude bauen, Lager).
 
@@ -96,7 +96,7 @@ So ist es in Etappe 6 gebaut (alles **[Vorschlag]**, die Werte stehen in `data/n
 - Piratenjäger: Jeder versenkte Pirat bringt bei allen Nationen 3 Punkte Ansehen, mit einer Meldung. Wer einen Hafen vor Blackbeard rettet, bekommt bei der Nation des Hafens 20 Punkte dazu. So kommt man auch ohne Begnadigung aus dem Minus.
 - Wer mit wem im Krieg liegt, folgt dem Spanischen Erbfolgekrieg (1701 bis 1714): England und Holland gegen Frankreich und Spanien.
 - Briefe gibt es in Port Royal (England), Santiago de Cuba (Spanien) und auf Tortuga (Frankreich, dort durch einen Gesandten: Die französischen Gouverneure von Tortuga stellten den Bukanieren im 17. Jahrhundert Kaperbriefe aus). Der holländische Kaperbrief liegt als Bild bereit, bis die Karte einen holländischen Hafen hat.
-- Noch nicht gebaut: Ansehen, das mehr bringt als Ruhe vor den Patrouillen (z. B. bessere Preise), und eigene Aufträge vom Gouverneur.
+- Noch nicht gebaut: Ansehen, das mehr bringt als Ruhe vor den Patrouillen (z. B. bessere Preise).
 - Beute von einem versenkten Computerschiff wird gleichmäßig unter allen Spielern geteilt, die getroffen haben. Ein Rest kommt in die Kasse der Pirateninsel („Beutekasse“).
 - Wer versenkt wird, verliert die halbe Ladung, behält sein Gold und startet repariert im nächsten Hafen. **[Vorschlag]**
 
@@ -142,6 +142,15 @@ So ist es gebaut (Entscheidung des Projektinhabers: Abwechslung beim Fahren). Di
 - Kindgerecht: Beide versenken nie ein Schiff. Kapitäne im Schonmodus lässt die Krake in Ruhe. Der Spielleiter kann Strudel und Krake abschalten.
 - Computerschiffe spüren beides nicht: Sie kennen ihre Gewässer.
 - Gemessen mit diesen Werten, auf Fahrt von Hafen zu Hafen: etwa jede Minute Treibgut im Bild, je rund viermal in der Stunde ein Strudel und eine Krake. Zugepackt hat sie etwa einmal in der Stunde.
+
+### Begegnungen und Aufträge
+
+Entscheidung des Projektinhabers: alle fünfzehn Ideen bauen, vor dem großen Spieltest. Die Zahlen sind **[Vorschlag]** und stehen in `data/events.json` (`encounters`, `weather`) und `data/contracts.json`:
+
+- Begegnungen ohne Gefahr: Schiffbrüchige, Delfine, Wal, Marktschiff, Geisterschiff, etwa alle 110 Sekunden Fahrt eine, nie zweimal hintereinander dieselbe. Dazu Flaute und Sturm etwa alle neun Minuten, für alle gleichzeitig und ohne Schaden.
+- Sieben Aufträge für einen Kapitän: Lieferung, Flaschenpost, Entdecker, Treibgut, Piratenjagd, Geleitschutz, Krake. Drei Angebote je Hafen, einer auf einmal, ohne Zeitdruck und ohne Strafe beim Zurückgeben. Lohn: Gold, beim Gouverneur dazu 5 Punkte Ansehen.
+- Zwei Vorhaben für alle: die große Lieferung nach einem Sturm (je Kapitän 12 Stück, gleicher Lohn für jeden Helfer) und die Wettfahrt. Ein Sieg bringt 150 Gold, Ankommen 40.
+- Geleitschutz mit den echten Werten durchgespielt: Das Handelsschiff kommt in etwa fünf von sechs Fahrten an, eine Fahrt dauert gut eine Minute.
 
 ### Landschaften und Schatzorte
 - Landschaften: Grasland, Dschungel, Savanne, Sumpf und Vulkaninsel, dazu Teiche, Berge und Wege.

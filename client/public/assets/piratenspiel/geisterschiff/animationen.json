@@ -1,0 +1,84 @@
+{
+ "anims": [
+  {
+   "key": "geisterschiff_faehrt",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "geisterschiff",
+     "frame": "geisterschiff_1"
+    },
+    {
+     "key": "geisterschiff",
+     "frame": "geisterschiff_2"
+    },
+    {
+     "key": "geisterschiff",
+     "frame": "geisterschiff_3"
+    },
+    {
+     "key": "geisterschiff",
+     "frame": "geisterschiff_4"
+    },
+    {
+     "key": "geisterschiff",
+     "frame": "geisterschiff_5"
+    },
+    {
+     "key": "geisterschiff",
+     "frame": "geisterschiff_6"
+    },
+    {
+     "key": "geisterschiff",
+     "frame": "geisterschiff_7"
+    },
+    {
+     "key": "geisterschiff",
+     "frame": "geisterschiff_8"
+    }
+   ],
+   "frameRate": 7,
+   "repeat": -1
+  },
+  {
+   "key": "geisterschiff_verschwindet",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "geisterschiff",
+     "frame": "geisterschiff_verschwindet_1"
+    },
+    {
+     "key": "geisterschiff",
+     "frame": "geisterschiff_verschwindet_2"
+    },
+    {
+     "key": "geisterschiff",
+     "frame": "geisterschiff_verschwindet_3"
+    },
+    {
+     "key": "geisterschiff",
+     "frame": "geisterschiff_verschwindet_4"
+    },
+    {
+     "key": "geisterschiff",
+     "frame": "geisterschiff_verschwindet_5"
+    },
+    {
+     "key": "geisterschiff",
+     "frame": "geisterschiff_verschwindet_6"
+    },
+    {
+     "key": "geisterschiff",
+     "frame": "geisterschiff_verschwindet_7"
+    },
+    {
+     "key": "geisterschiff",
+     "frame": "geisterschiff_verschwindet_8"
+    }
+   ],
+   "frameRate": 7,
+   "repeat": 0
+  }
+ ]
+}

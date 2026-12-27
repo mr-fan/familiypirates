@@ -5,6 +5,7 @@
 
 import { SIGNAL_TEXT } from '../../shared/protocol.ts';
 import { bestPrices } from './helpText.ts';
+import { destination } from './contractBoard.ts';
 import type { Session } from './session.ts';
 import { colorOf } from './shipArt.ts';
 import { amountOf, element, make, symbol } from './ui.ts';
@@ -233,6 +234,17 @@ export class ChartPanel {
       g.lineTo(x - 7, y + 7);
       g.stroke();
       text(target.name, x, y + 16, 'bold 12px system-ui, sans-serif', '#b3261e');
+    }
+
+    // Wohin der Auftrag oder die Wettfahrt führt: ein goldener Ring um den Hafen.
+    const goal = destination(session);
+    if (goal) {
+      g.strokeStyle = '#c98a00';
+      g.lineWidth = 4;
+      g.beginPath();
+      g.arc((goal.fort.x + 1) * scale, (goal.fort.y + 1) * scale, 12, 0, Math.PI * 2);
+      g.stroke();
+      text('Dein Ziel', (goal.fort.x + 1) * scale, (goal.fort.y + 1) * scale + 22, 'bold 13px system-ui, sans-serif', '#8a5a00');
     }
 
     // Der böse Pirat, solange er auf See ist, und sein Ziel.

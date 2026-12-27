@@ -1,0 +1,180 @@
+{
+ "anims": [
+  {
+   "key": "wal_taucht_auf",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "wal",
+     "frame": "wal_taucht_auf_1"
+    },
+    {
+     "key": "wal",
+     "frame": "wal_taucht_auf_2"
+    },
+    {
+     "key": "wal",
+     "frame": "wal_taucht_auf_3"
+    },
+    {
+     "key": "wal",
+     "frame": "wal_taucht_auf_4"
+    },
+    {
+     "key": "wal",
+     "frame": "wal_taucht_auf_5"
+    },
+    {
+     "key": "wal",
+     "frame": "wal_taucht_auf_6"
+    },
+    {
+     "key": "wal",
+     "frame": "wal_taucht_auf_7"
+    },
+    {
+     "key": "wal",
+     "frame": "wal_taucht_auf_8"
+    },
+    {
+     "key": "wal",
+     "frame": "wal_taucht_auf_9"
+    },
+    {
+     "key": "wal",
+     "frame": "wal_taucht_auf_10"
+    }
+   ],
+   "frameRate": 7,
+   "repeat": 0
+  },
+  {
+   "key": "wal_schwimmt",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "wal",
+     "frame": "wal_1"
+    },
+    {
+     "key": "wal",
+     "frame": "wal_2"
+    },
+    {
+     "key": "wal",
+     "frame": "wal_3"
+    },
+    {
+     "key": "wal",
+     "frame": "wal_4"
+    },
+    {
+     "key": "wal",
+     "frame": "wal_5"
+    },
+    {
+     "key": "wal",
+     "frame": "wal_6"
+    },
+    {
+     "key": "wal",
+     "frame": "wal_7"
+    },
+    {
+     "key": "wal",
+     "frame": "wal_8"
+    }
+   ],
+   "frameRate": 6,
+   "repeat": -1
+  },
+  {
+   "key": "wal_blaest",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "wal",
+     "frame": "wal_blaest_1"
+    },
+    {
+     "key": "wal",
+     "frame": "wal_blaest_2"
+    },
+    {
+     "key": "wal",
+     "frame": "wal_blaest_3"
+    },
+    {
+     "key": "wal",
+     "frame": "wal_blaest_4"
+    },
+    {
+     "key": "wal",
+     "frame": "wal_blaest_5"
+    },
+    {
+     "key": "wal",
+     "frame": "wal_blaest_6"
+    },
+    {
+     "key": "wal",
+     "frame": "wal_blaest_7"
+    },
+    {
+     "key": "wal",
+     "frame": "wal_blaest_8"
+    }
+   ],
+   "frameRate": 7,
+   "repeat": 0
+  },
+  {
+   "key": "wal_taucht_ab",
+   "type": "frame",
+   "frames": [
+    {
+     "key": "wal",
+     "frame": "wal_taucht_ab_1"
+    },
+    {
+     "key": "wal",
+     "frame": "wal_taucht_ab_2"
+    },
+    {
+     "key": "wal",
+     "frame": "wal_taucht_ab_3"
+    },
+    {
+     "key": "wal",
+     "frame": "wal_taucht_ab_4"
+    },
+    {
+     "key": "wal",
+     "frame": "wal_taucht_ab_5"
+    },
+    {
+     "key": "wal",
+     "frame": "wal_taucht_ab_6"
+    },
+    {
+     "key": "wal",
+     "frame": "wal_taucht_ab_7"
+    },
+    {
+     "key": "wal",
+     "frame": "wal_taucht_ab_8"
+    },
+    {
+     "key": "wal",
+     "frame": "wal_taucht_ab_9"
+    },
+    {
+     "key": "wal",
+     "frame": "wal_taucht_ab_10"
+    }
+   ],
+   "frameRate": 7,
+   "repeat": 0
+  }
+ ]
+}

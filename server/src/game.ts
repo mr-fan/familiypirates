@@ -43,6 +43,8 @@ import { NpcDirector, type Npc } from './npc.ts';
 import { buildPorts } from './ports.ts';
 import { Quests, type SavedQuests } from './quests.ts';
 import { SeaEvents } from './seaEvents.ts';
+import { Contracts, type Contract, type SavedContracts } from './contracts.ts';
+import { Encounters } from './encounters.ts';
 import { MAX_ROUND, cleanSettings, levelOf } from './settings.ts';
 import { Wind, normalizeAngle } from './wind.ts';
 import { World } from './world.ts';
@@ -87,10 +89,15 @@ export interface Tally {
   tradeProfit: number;
   bestDeal: number;
   bestDealText: string;
+  /** Erfüllte Aufträge, gewonnene Wettfahrten, gerettete Schiffbrüchige und beobachtete Wale. */
+  contracts: number;
+  races: number;
+  castaways: number;
+  whales: number;
 }
 
 export function emptyTally(): Tally {
-  return { seconds: 0, distance: 0, shots: 0, hits: 0, merchants: 0, patrols: 0, sunk: 0, grounded: 0, tradeProfit: 0, bestDeal: 0, bestDealText: '' };
+  return { seconds: 0, distance: 0, shots: 0, hits: 0, merchants: 0, patrols: 0, sunk: 0, grounded: 0, tradeProfit: 0, bestDeal: 0, bestDealText: '', contracts: 0, races: 0, castaways: 0, whales: 0 };
 }
 
 /** Was die Piratenbande zusammen erlebt hat. */
@@ -192,6 +199,10 @@ export interface Player extends Vessel {
   feasted: boolean;
   /** true: Der Kapitän ist eine Kapitänin. Der Spieler stellt das im Menü ein. */
   female: boolean;
+  /** Der laufende Auftrag. */
+  contract: Contract | null;
+  /** Ein geretteter Schiffbrüchiger an Bord, auf dem Weg in den nächsten Hafen. */
+  guest: '' | 'mann' | 'frau';
   /** Sekunden, seit ein Verwandter zuletzt etwas ins Lager gebracht hat, je Kennung. Steht nicht im Spielstand. */
   familyWork: Record<string, number>;
   /** Erledigte Aufgaben der Kapitänsprüfung und der Hafen des letzten Einkaufs. */
@@ -272,6 +283,8 @@ export interface SavedPlayer {
   family?: string[];
   feasted?: boolean;
   female?: boolean;
+  contract?: Contract | null;
+  guest?: string;
   exam: ExamTask[];
   boughtAt: string;
 }
@@ -282,6 +295,7 @@ export interface SaveData {
   players: SavedPlayer[];
   island: SavedIsland;
   quests: SavedQuests;
+  contracts?: SavedContracts;
   boss: SavedBoss;
   settings: GameSettings;
   chronicle: Chronicle;
@@ -332,6 +346,10 @@ export class Game {
   readonly quests: Quests;
   /** Treibgut, Strudel und Krake. */
   readonly sea: SeaEvents;
+  /** Schiffbrüchige, Delfine, Wal, Marktschiff, Geisterschiff und das Wetter. */
+  readonly encounters: Encounters;
+  /** Aufträge, große Lieferung und Wettfahrt. */
+  readonly contracts: Contracts;
   readonly diplomacy: Diplomacy;
   readonly boss: Boss;
   tick = 0;
@@ -375,6 +393,8 @@ export class Game {
     this.economy = new Economy(this, config);
     this.quests = new Quests(this, config);
     this.sea = new SeaEvents(this, config);
+    this.encounters = new Encounters(this, config);
+    this.contracts = new Contracts(this, config);
     this.boss = new Boss(this, config);
     this.npcs.applyCounts();
   }
@@ -514,6 +534,8 @@ export class Game {
       family: [],
       feasted: false,
       female: false,
+      contract: null,
+      guest: '',
       familyWork: {},
       exam: [],
       boughtAt: '',
@@ -560,6 +582,8 @@ export class Game {
     this.quests.step(dt);
     this.boss.step(dt);
     this.sea.step(dt);
+    this.encounters.step(dt);
+    this.contracts.step(dt);
 
     let someoneAboard = false;
     for (const player of this.players.values()) {
@@ -619,7 +643,7 @@ export class Game {
       }
     }
 
-    const target = type.maxSpeed * (type.sailSpeedFactors[v.sails] ?? 0) * this.wind.speedFactor(v.heading);
+    const target = type.maxSpeed * (type.sailSpeedFactors[v.sails] ?? 0) * this.wind.speedFactor(v.heading) * this.encounters.speedFactor(v);
     if (v.speed < target) v.speed = Math.min(target, v.speed + type.acceleration * dt);
     else if (v.speed > target) v.speed = Math.max(target, v.speed - type.deceleration * dt);
 
@@ -655,7 +679,8 @@ export class Game {
     if (target.protectedFor > 0 || this.inBasin(target)) return false;
     // Die Türme einer Bucht schießen nur auf Piraten.
     if (ownerKind === 'tower') return target.kind === 'pirate';
-    if (ownerKind === 'player') return target.kind === 'player' ? this.pvp : true;
+    // Das Handelsschiff, das ein Kapitän beschützt, trifft kein Kapitän aus Versehen.
+    if (ownerKind === 'player') return target.kind === 'player' ? this.pvp : (target as Npc).fleet?.group !== 'convoy' || target.kind === 'pirate';
     if (ownerKind === 'pirate') return target.kind !== 'pirate';
     // Handelsschiffe und Patrouillen halten zusammen.
     return target.kind === 'player' || target.kind === 'pirate';
@@ -784,6 +809,8 @@ export class Game {
     }
     this.economy.familyWork(player);
     this.celebrate(player);
+    this.contracts.lookAround(player);
+    this.encounters.landGuest(player);
     if (!this.examInfo || player.exam.length >= EXAM_TASKS.length) return;
     if (!this.inBasin(player) && player.speed > 0) this.passExam(player, 'sea');
     if (this.economy.level(player, 'haupthaus') > 0) this.passExam(player, 'build');
@@ -1025,6 +1052,7 @@ export class Game {
     this.npcs.kill(npc);
     this.diplomacy.onNpcSunk(npc, sharers);
     this.quests.onNpcSunk(npc, sharers, lastHit);
+    this.contracts.onNpcSunk(npc, sharers);
     this.boss.onNpcSunk(npc, sharers);
   }
 
@@ -1135,6 +1163,9 @@ export class Game {
       visited: [...player.visited],
       family: [...player.family],
       female: player.female,
+      contract: player.contract ? this.contracts.describe(player.contract, player) : null,
+      offers: this.contracts.offersFor(player).map((offer) => this.contracts.describe(offer, player)),
+      guest: player.guest,
       exam: [...player.exam],
     };
   }
@@ -1279,6 +1310,10 @@ export class Game {
         tradeProfit: p.tally.tradeProfit,
         bestDeal: p.tally.bestDeal,
         bestDealText: p.tally.bestDealText,
+        contracts: p.tally.contracts,
+        races: p.tally.races,
+        castaways: p.tally.castaways,
+        whales: p.tally.whales,
         islandGold: given.gold,
         islandGoods: Object.values(given.goods).reduce((sum, n) => sum + n, 0),
       };
@@ -1446,11 +1481,14 @@ export class Game {
         family: [...p.family],
         feasted: p.feasted,
         female: p.female,
+        contract: p.contract ? { ...p.contract } : null,
+        guest: p.guest,
         exam: [...p.exam],
         boughtAt: p.boughtAt,
       })),
       island: this.economy.exportIsland(),
       quests: this.quests.exportState(),
+      contracts: this.contracts.exportState(),
       boss: this.boss.exportState(),
       settings: this.settingsInfo(),
       chronicle: { ...this.chronicle, seconds: Math.round(this.chronicle.seconds) },
@@ -1482,7 +1520,7 @@ export class Game {
    */
   importState(raw: unknown): number {
     if (typeof raw !== 'object' || raw === null) return 0;
-    const data = raw as { players?: unknown; nextId?: unknown; island?: unknown; quests?: unknown; boss?: unknown; settings?: unknown; chronicle?: unknown; region?: unknown };
+    const data = raw as { players?: unknown; nextId?: unknown; island?: unknown; quests?: unknown; contracts?: unknown; boss?: unknown; settings?: unknown; chronicle?: unknown; region?: unknown };
     if (!Array.isArray(data.players)) return 0;
     // Stammt der Spielstand von einer kleineren Karte, rücken alle Orte an ihren neuen Platz.
     const shift = this.savedShift(data.region);
@@ -1572,6 +1610,8 @@ export class Game {
         family: Array.isArray(entry.family) ? this.config.events.hunt.relatives.map((one) => one.id).filter((id) => (entry.family as unknown[]).includes(id)) : [],
         feasted: entry.feasted === true,
         female: entry.female === true,
+        contract: this.contracts.cleanContract(entry.contract),
+        guest: entry.guest === 'mann' || entry.guest === 'frau' ? entry.guest : '',
         familyWork: {},
         exam: Array.isArray(entry.exam) ? EXAM_TASKS.filter((task) => (entry.exam as unknown[]).includes(task)) : [],
         boughtAt: typeof entry.boughtAt === 'string' && this.ports.some((port) => port.id === entry.boughtAt) ? entry.boughtAt : '',
@@ -1610,6 +1650,7 @@ export class Game {
 
     // Erst jetzt: Die Kartenteile gehören Kapitänen, die dafür bekannt sein müssen.
     this.quests.importState(shiftQuests(data.quests, shift));
+    this.contracts.importState(data.contracts);
     this.boss.importState(data.boss);
     // Ein alter Spielstand mit besiegtem Piraten zählt als ein Sieg.
     if (this.boss.defeated && this.chronicle.victories === 0) this.chronicle.victories = 1;

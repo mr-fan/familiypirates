@@ -6,6 +6,7 @@ import { SeaScene } from './scenes/SeaScene.ts';
 import { Session, loadLastName } from './session.ts';
 import { Sound, type EffectName } from './sound.ts';
 import { BayPanel } from './bayPanel.ts';
+import { MarketHint, RaceBanner } from './contractBoard.ts';
 import { ChartPanel } from './chartPanel.ts';
 import { ExamCard } from './examCard.ts';
 import { HideoutHint } from './hideoutHint.ts';
@@ -56,7 +57,7 @@ const session = new Session({
       audio: { noAudio: true },
       banner: false,
       disableContextMenu: true,
-      scene: [new SeaScene(session, trade, bay, map, scene, rank, sound, menu, hideout, chart, logbook)],
+      scene: [new SeaScene(session, trade, bay, map, scene, rank, sound, menu, hideout, chart, logbook, market)],
     });
   },
   onLoginError(text) {
@@ -87,6 +88,8 @@ const trade = new PortPanel(session, scene);
 const bay = new BayPanel(session);
 const map = new MapPanel(session);
 const hideout = new HideoutHint(session);
+const market = new MarketHint(session);
+new RaceBanner(session);
 // Hilfen: große Seekarte mit Preisbuch, Logbuch zum Nachlesen, Kapitänsprüfung für den Einstieg.
 const chart = new ChartPanel(session);
 const logbook = new LogPanel(session);
@@ -164,6 +167,8 @@ const SCENE_SOUND: Partial<Record<ScenePicture, EffectName | null>> = {
   verwandte_frau: 'relative',
   verwandter_mann: 'relative',
   sieg: null,
+  rettung: 'relative',
+  wettrennen: 'bell',
 };
 scene.onShow = (shown) => {
   // Auch was auf einem Szenenbild stand, lässt sich im Logbuch nachlesen.
@@ -217,7 +222,7 @@ const TOAST_MS = 7000;
 /** Lange Meldungen (ein Szenentext ohne Bild) bleiben länger stehen. */
 const LONG_TOAST_LENGTH = 140;
 // Beim Auffischen platscht und klappert es schon (siehe SeaScene), da stört der Ton der Meldung.
-session.onToast = (text) => showToast(text, text.includes('aus dem Meer gefischt') ? null : 'notice');
+session.onToast = (text) => showToast(text, text.includes('aus dem Meer gefischt') ? null : text.startsWith('Räuber voraus') ? 'bell' : 'notice');
 function showToast(text: string, noise: 'notice' | 'bell' | null): void {
   if (noise) sound.play(noise);
   logbook.add(text);

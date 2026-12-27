@@ -20,7 +20,7 @@ npm run typecheck  # tsc --noEmit
 
 Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchlaufen.
 
-`npm run test:browser` spielt das Spiel zusätzlich im Browser durch (`tests/browser/`, etwa eine Viertelstunde, braucht Playwright mit Chromium). Vor dem Abschluss einer Etappe laufen lassen. Neue Abläufe bekommen dort einen eigenen Durchlauf und einen Eintrag in `alle.mjs`. Es laufen zwei gleichzeitig: Jeder Durchlauf nimmt seinen Port aus `TEST_PORT` und hat einen eigenen Spielstand. Außer in `see` ist die See ruhig (eigene Kopie von `data/`), damit Ereignisse nicht dazwischenkommen.
+`npm run test:browser` spielt das Spiel zusätzlich im Browser durch (`tests/browser/`, etwa eine Viertelstunde, braucht Playwright mit Chromium). Vor dem Abschluss einer Etappe laufen lassen. Neue Abläufe bekommen dort einen eigenen Durchlauf und einen Eintrag in `alle.mjs`. Es laufen zwei gleichzeitig: Jeder Durchlauf nimmt seinen Port aus `TEST_PORT` und hat einen eigenen Spielstand. Außer in `see` und `begegnungen` ist die See ruhig (eigene Kopie von `data/`), damit Ereignisse nicht dazwischenkommen.
 
 ## Netzwerkregeln (nicht verhandelbar)
 
@@ -111,6 +111,19 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 - Nie versenken: Schaden läuft immer über `hurt`, das ein Drittel Rumpf übrig lässt und Schwierigkeit und Schonmodus beachtet. Die Krake sucht sich nie einen Kapitän im Schonmodus.
 - Zug und Drehung des Strudels müssen unter der Fahrt des langsamsten Spielerschiffs bleiben (`tests/sea.test.ts`), sonst kommt niemand heraus.
 - Der Regler `hazards` gilt für Strudel und Krake, nicht für Treibgut. Kommt ein neuer Regler dazu, bekommt ein älterer Spielstand den Wert seiner Stufe (`cleanSettings`).
+
+## Begegnungen, Wetter und Aufträge
+
+- Begegnungen ohne Gefahr und das Wetter: Regeln in `server/src/encounters.ts`, Werte in `data/events.json` (`encounters`, `weather`), Zeichnung in `client/src/encounterArt.ts`. Sie kommen beim Client zusammen mit den Ereignissen aus `seaEvents.ts` als eine Liste an (`sea`), die Nummern überschneiden sich nicht.
+- Delfine und Wetter wirken nur über `encounters.speedFactor`, das jedes Schiff in seiner Fahrt berücksichtigt. Schaden macht hier nichts. Flaute und Sturm hängen am Regler `hazards`, die Begegnungen nicht. Während einer Wettfahrt wechselt das Wetter nicht.
+- Der gerettete Schiffbrüchige ist `player.guest` (im Spielstand).
+- Aufträge, große Lieferung und Wettfahrt: `server/src/contracts.ts`, Werte in `data/contracts.json`, Tafel und Banner in `client/src/contractBoard.ts`. Die Texte baut der Server (`describe`).
+- Der laufende Auftrag ist `player.contract` (im Spielstand). Geleitschutz lässt sich nicht fortsetzen und fällt beim Laden weg, weil das Schiff nicht mehr da ist. Erfüllt wird immer über `complete`, gezählt über `progress`.
+- Kapitäne im Schonmodus bekommen nur Aufträge aus `PEACEFUL`. Neue Arten kommen in `CONTRACT_KINDS`, nach `contracts.json`, in `describe` und in `PICTURES`.
+- Handelsschiff und Räuber beim Geleitschutz sind `Npc` mit `fleet.group === 'convoy'`. `canDamage` schützt das Handelsschiff vor Kugeln der Kapitäne.
+- Aufgeben oder Scheitern kostet nie etwas. Die Wettfahrt hat eine Pause (`pauseSeconds`), sonst wäre sie eine Goldquelle und würde die anderen ständig stören.
+- Das Ziel (`destination` in `contractBoard.ts`) zeigen der goldene Pfeil am Schiff und der Ring auf beiden Seekarten.
+- Der Text auf dem Geleitbrief ist erfunden und geschichtlich falsch (Hamburg 1748). Das Bild nur klein zeigen, so dass man ihn nicht lesen kann.
 
 ## Die Familie
 

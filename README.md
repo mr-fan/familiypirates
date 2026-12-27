@@ -294,6 +294,45 @@ Weder Strudel noch Krake versenken ein Schiff: Ab einem Drittel Rumpf ist Schlus
 
 Die Werte stehen in `data/events.json` unter `sea`.
 
+### Begegnungen ohne Gefahr
+
+Etwa alle zwei Minuten auf Fahrt begegnet einem Kapitän etwas Schönes oder Seltsames:
+
+- **Schiffbrüchige:** Jemand winkt von einem Floß. Fahr hin, nimm ihn an Bord und bring ihn in einen Hafen, egal welchen. Zum Dank gibt es Gold, und mancher bleibt als Matrose. Es passt immer nur ein Gast an Bord.
+- **Delfine:** Wer in ihre Nähe fährt, den begleiten sie eine halbe Minute. So lange fährt das Schiff ein Viertel schneller.
+- **Wal:** Er taucht auf und bläst. Wer ihm mit etwas Abstand zusieht, bekommt einen Eintrag ins Logbuch, und das Menü zählt die Wale mit. Wer zu nah heranfährt, verscheucht ihn.
+- **Marktschiff:** Ein Händler verkauft mitten auf See eine Ware, billiger als in jedem Hafen. Kaufen mit der Taste H oder mit den Knöpfen unten.
+- **Geisterschiff:** Es tut niemandem etwas. Wer ihm folgt, bis es im Nebel verschwindet, findet Treibgut.
+
+Dazu kommt das **Wetter**: Bei Flaute werden alle Schiffe langsamer. Bei Sturm geht es mit dem Wind im Rücken sehr schnell und gegen ihn kaum voran. Schaden macht beides nicht. Der Regler „Gefahren auf See“ gilt auch hier: Auf 0 gibt es weder Flaute noch Sturm.
+
+Die Werte stehen in `data/events.json` unter `encounters` und `weather`.
+
+## Aufträge
+
+Beim Gouverneur und beim Piratenkönig hängt ein Schild „Aufträge“. In jedem Hafen gibt es drei zur Auswahl, einen davon kann man annehmen. Zeitdruck gibt es keinen, und Zurückgeben kostet nichts.
+
+| Auftrag | Was zu tun ist |
+| --- | --- |
+| Eilige Lieferung | Eine Ware kaufen und in einen bestimmten Hafen bringen |
+| Flaschenpost | Einen Brief in einen anderen Hafen bringen, ganz ohne Gold und Ladung |
+| Entdecker | Drei Häfen besuchen, in denen man noch nie war |
+| Treibgut sammeln | Fünf Kisten oder Fässer auffischen |
+| Piratenjagd | Zwei Piratenschiffe versenken |
+| Geleitschutz | Ein Handelsschiff sicher in einen anderen Hafen bringen. Es wartet, wenn man zu weit weg ist, und unterwegs kommen Räuber |
+| Krakenjäger | Eine Krake vertreiben, gern zusammen |
+
+Abgeben muss man nichts von Hand: Wer mit der Ware oder dem Brief im richtigen Hafen liegt, hat geliefert. Gouverneure zahlen Gold und geben Ansehen bei ihrer Nation. Der Piratenkönig gibt kein Ansehen, zahlt dafür ein Viertel mehr. Kapitäne im Schonmodus bekommen nur die vier friedlichen Aufträge.
+
+Wohin es geht, zeigen ein goldener Pfeil am eigenen Schiff und ein goldener Ring auf den Seekarten. Der laufende Auftrag steht im Buch unter „Status“.
+
+Zwei Dinge gibt es für alle zusammen:
+
+- **Große Lieferung:** Alle zwanzig Minuten trifft ein Sturm eine Stadt, zum ersten Mal nach zehn. Dann sammeln alle gemeinsam und geben die Ware dort beim Gouverneur ab. Jeder, der etwas gebracht hat, bekommt gleich viel. Reicht die Zeit nicht, bezahlt die Stadt trotzdem jedem seine Waren.
+- **Wettfahrt:** Jeder kann im Hafen dazu rufen. Alle haben eine Minute, um in diesen Hafen zu kommen. Wer beim Start im Hafenbecken liegt, fährt mit, und wer zuerst im Ziel ist, gewinnt. Wer allein spielt, fährt gegen die Zeit. Danach ist vier Minuten Pause.
+
+Die Werte stehen in `data/contracts.json`.
+
 ## Die Familie
 
 Jeder Kapitän hat sechs verschollene Verwandte. Wer gefunden ist, zieht in die Bucht des Kapitäns und hilft dort dauerhaft:
@@ -405,6 +444,7 @@ Spielwerte stehen in `data/` und nicht im Code. Nach einer Änderung den Server 
 | `data/campaign.json` | Der böse Pirat: Name, ab welcher Stufe der Festung er kommt (`fortress.minLevel`), welche Buchten er überfällt (`minWall`, `minTowers`), wann er kommt, wie stark er je Stufe ist, wie lange er schießt, was er plündert, wie lange die Festung hält. Dazu die Gewichte für den Ruhm in der Rangliste |
 | `data/settings.json` | Was das Menü zur Auswahl hat: die drei Stufen der Schwierigkeit mit ihren Reglern, der Schonmodus, Startgold und Startschiffe, die Längen der Kampagne |
 | `data/music.json` | Welche Musikdatei zu welchem Anlass spielt. Mehrere Dateien wechseln sich ab. |
+| `data/contracts.json` | Aufträge: wie oft welcher kommt, Mengen und Lohn, Schiffe beim Geleitschutz, große Lieferung und Wettfahrt |
 | `data/events.json` | Gemeinsame Aufgaben: wie oft und wie stark eine Ware gesucht wird, Preise und Reichweiten rund um die Schatzkarte, Gold im Schatz, Weg, Stärke und Beute der Schatzflotte |
 | `data/upgrades.json` | Ausbau fürs Schiff: Wirkung und Kosten je Stufe |
 | `data/buildings.json` | Gebäude der Bucht: Kosten je Stufe |

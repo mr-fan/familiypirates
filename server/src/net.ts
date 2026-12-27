@@ -2,6 +2,8 @@
 // Spielzustand. Die Regeln selbst stehen in game.ts.
 
 import type { Server as HttpServer } from 'node:http';
+import type { ContractProblem } from './contracts.ts';
+import type { MarketResult } from './encounters.ts';
 import { WebSocketServer, type WebSocket } from 'ws';
 import {
   MAX_CLIENT_MESSAGE_LENGTH,
@@ -35,6 +37,21 @@ const TRADE_TEXT: Record<TradeProblem, string> = {
   space: 'Dein Laderaum ist voll.',
   nothing: 'Davon hast du nichts an Bord.',
   closed: 'Der Handelsposten ist geplündert und noch geschlossen.',
+};
+
+/** Warum ein Auftrag, die Hilfe nach dem Sturm, die Wettfahrt oder ein Kauf auf See nicht geklappt hat. */
+const CONTRACT_TEXT: Record<ContractProblem | Extract<MarketResult, { ok: false }>['problem'], string> = {
+  port: 'Dafür musst du im richtigen Hafen liegen.',
+  noOffer: 'Diesen Auftrag gibt es nicht mehr.',
+  busy: 'Du hast schon einen Auftrag. Erledige ihn zuerst oder gib ihn zurück.',
+  noRelief: 'Gerade braucht keine Stadt Hilfe.',
+  goods: 'Davon hast du nichts an Bord.',
+  raceRunning: 'Es läuft schon eine Wettfahrt.',
+  racePause: 'Die Mannschaften ruhen sich noch von der letzten Wettfahrt aus. Versuch es in ein paar Minuten wieder.',
+  noRace: 'Von hier aus gibt es kein passendes Ziel.',
+  marketGone: 'Das Marktschiff ist zu weit weg.',
+  gold: 'Dafür reicht dein Gold nicht.',
+  capacity: 'Dein Laderaum ist voll.',
 };
 
 const ECONOMY_TEXT: Record<EconomyProblem, string> = {
@@ -232,7 +249,7 @@ export function attachNet(
     const island = islandChanged ? game.economy.islandInfo() : null;
     if (island) broadcast({ type: 'island', island });
     if (questsChanged) broadcast({ type: 'quests', quests: game.quests.info() });
-    if (seaChanged) broadcast({ type: 'sea', things: game.sea.info() });
+    if (seaChanged) broadcast({ type: 'sea', things: [...game.sea.info(), ...game.encounters.info()], weather: game.encounters.weather });
     if (bossChanged) broadcast({ type: 'boss', boss: game.boss.info() });
     if (settingsChanged) broadcast({ type: 'settings', settings: game.settingsInfo() });
     // Auch Bauen und Einzahlen bringen Ruhm.
@@ -298,6 +315,27 @@ export function attachNet(
               ? quests.givePiece(player, msg.piece, msg.to)
               : quests.dig(player);
       if (!result.ok) send(ws, { type: 'failed', text: QUEST_TEXT[result.problem] });
+      return;
+    }
+
+    if (msg.type === 'contract' || msg.type === 'relief' || msg.type === 'race' || msg.type === 'market') {
+      const player = conn.playerId === null ? undefined : game.getPlayer(conn.playerId);
+      if (!player || player.sunkFor > 0) {
+        stats.dropped++;
+        return;
+      }
+      const contracts = game.contracts;
+      const result =
+        msg.type === 'contract'
+          ? msg.action === 'take'
+            ? contracts.take(player, msg.index)
+            : contracts.cancel(player)
+          : msg.type === 'relief'
+            ? contracts.help(player, msg.amount)
+            : msg.type === 'race'
+              ? contracts.callRace(player)
+              : game.encounters.buy(player, msg.amount);
+      if (!result.ok) send(ws, { type: 'failed', text: CONTRACT_TEXT[result.problem] });
       return;
     }
 
@@ -465,7 +503,8 @@ export function attachNet(
       hideouts: game.economy.hideoutInfos(),
       hideoutRules: game.economy.hideoutRules,
       relatives: game.relativeInfos,
-      sea: game.sea.info(),
+      sea: [...game.sea.info(), ...game.encounters.info()],
+      weather: game.encounters.weather,
       island: game.economy.islandInfo(),
       quests: game.quests.info(),
       diplomacy: game.diplomacy.info,

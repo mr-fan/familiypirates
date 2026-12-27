@@ -30,6 +30,7 @@ import {
   type ServerMsg,
   type RelativeInfo,
   type SeaThing,
+  type WeatherKind,
   type SettingKey,
   type SettingsOptions,
   type SignalKind,
@@ -130,6 +131,9 @@ export class Session {
     visited: [],
     family: [],
     female: false,
+    contract: null,
+    offers: [],
+    guest: '',
     exam: [],
   };
   /** Kapitänsprüfung: Gold je Aufgabe. bonus -1 heißt: Auf diesem Server gibt es keine Prüfung. */
@@ -192,7 +196,7 @@ export class Session {
     digRange: 0,
     demand: null,
     fleet: null,
-    rumours: [],
+    relief: null, race: null, rumours: [],
   };
   /** Zählt hoch, wenn sich bei den Aufgaben etwas ändert. */
   questsVersion = 0;
@@ -210,6 +214,10 @@ export class Session {
   relatives: RelativeInfo[] = [];
   /** Treibgut, Strudel und Krake, die gerade zu sehen sind. */
   sea: SeaThing[] = [];
+  /** Flaute oder Sturm, leer bei gutem Wetter. */
+  weather: WeatherKind | '' = '';
+  /** Wann die gemeinsamen Aufgaben zuletzt gemeldet wurden: Danach zählt die Wettfahrt ihre Sekunden. */
+  questsAt = 0;
   baysVersion = 0;
   bayRange = 0;
   hirePrice = 0;
@@ -346,6 +354,22 @@ export class Session {
   /** Das freie Versteck beanspruchen, in dessen Becken das Schiff liegt. */
   claim(): void {
     if (this.phase === 'playing') this.send({ type: 'claim' });
+  }
+
+  contract(action: 'take' | 'cancel', index = 0): void {
+    if (this.phase === 'playing') this.send({ type: 'contract', action, index });
+  }
+
+  relief(amount: number): void {
+    if (this.phase === 'playing' && amount > 0) this.send({ type: 'relief', amount });
+  }
+
+  race(): void {
+    if (this.phase === 'playing') this.send({ type: 'race' });
+  }
+
+  market(amount: number): void {
+    if (this.phase === 'playing') this.send({ type: 'market', amount });
   }
 
   buyLetter(): void {
@@ -524,6 +548,8 @@ export class Session {
         this.hideoutRules = msg.hideoutRules;
         this.relatives = msg.relatives;
         this.sea = msg.sea;
+        this.weather = msg.weather;
+        this.questsAt = performance.now();
         this.baysVersion++;
         this.island = msg.island;
         this.quests = msg.quests;
@@ -607,9 +633,11 @@ export class Session {
         break;
       case 'sea':
         this.sea = msg.things;
+        this.weather = msg.weather;
         break;
       case 'quests':
         this.quests = msg.quests;
+        this.questsAt = performance.now();
         this.questsVersion++;
         for (const listener of this.listeners.quests) listener();
         break;

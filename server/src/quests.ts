@@ -682,6 +682,12 @@ export class Quests {
     const game = this.game;
     const hunt = this.hunt;
     const rumours: string[] = [];
+    const relief = this.game.contracts.reliefInfo();
+    if (relief) {
+      const town = this.game.ports.find((port) => port.id === relief.portId)?.name ?? '';
+      const good = this.game.goods.find((one) => one.id === relief.goodId)?.name ?? '';
+      rumours.push(`${town} wurde von einem Sturm getroffen. Die Stadt braucht noch ${relief.need - relief.have} ${good}.`);
+    }
 
     const demand = this.demand;
     let demandInfo: QuestsInfo['demand'] = null;
@@ -729,6 +735,8 @@ export class Quests {
       demand: demandInfo,
       fleet: fleet ? { galleonId: fleet.galleon.id } : null,
       rumours,
+      relief: this.game.contracts.reliefInfo(),
+      race: this.game.contracts.raceInfo(),
     };
   }
 
