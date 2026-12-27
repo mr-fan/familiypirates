@@ -19,6 +19,9 @@ function css(color: number): string {
   return `#${color.toString(16).padStart(6, '0')}`;
 }
 
+/** So viel Höhe brauchen Rahmen und Überschrift rund um die Karte (Pixel). */
+const CHART_AROUND = 160;
+
 export class ChartPanel {
   private readonly session: Session;
   private readonly panel = element<HTMLDivElement>('chart');
@@ -75,8 +78,12 @@ export class ChartPanel {
     if (!this.open || !world) return;
     const session = this.session;
     const canvas = this.canvas;
-    // So breit, wie das Fenster Platz lässt. Die Höhe ergibt sich aus der Form der Karte.
-    const width = Math.max(320, Math.floor(canvas.parentElement?.clientWidth ?? 900));
+    // So breit wie das Fenster, aber nur so hoch, dass die ganze Karte ohne Blättern zu sehen ist.
+    const frame = canvas.parentElement;
+    const card = frame?.parentElement;
+    const room = card ? card.clientWidth - parseFloat(getComputedStyle(card).paddingLeft) * 2 - 6 : 900;
+    const width = Math.max(320, Math.floor(Math.min(room, ((window.innerHeight - CHART_AROUND) * world.width) / world.height)));
+    if (frame) frame.style.width = `${width}px`;
     const scale = width / world.width; // Bildpunkte je Kachel
     const height = Math.round(world.height * scale);
     const ratio = Math.min(2, window.devicePixelRatio || 1);

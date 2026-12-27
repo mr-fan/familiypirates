@@ -103,7 +103,7 @@ export class World {
       landscape: [...data.landscape],
       features: data.features.map((feature) => ({ ...feature })),
       // Die Hinweise bleiben auf dem Server.
-      landmarks: data.landmarks.map(({ id, name, x, y }) => ({ id, name, x, y })),
+      landmarks: data.landmarks.map(({ id, name, sprite, x, y }) => ({ id, name, sprite, x, y })),
       labels: data.labels.map((label) => ({ ...label })),
     };
   }

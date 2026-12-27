@@ -153,7 +153,9 @@ Stand nach dem Zwischenschritt vor Etappe 5:
 
 - Gebaut: Dschungel, Savanne, Sumpf und ein See als Flächen auf den Inseln, dazu Bäume, Büsche und Felsen. Passend zur echten Karte: die Sierra Maestra auf Kuba, die Blue Mountains auf Jamaika, die Cordillera Central und der Enriquillo-See auf Hispaniola. Die Landschaft steht in `data/world.json` (`landscape`, `features`) und ist nur zum Ansehen da.
 - Gebaut in Etappe 5: elf Schatzorte an den Küsten (Schädelfels, Tempelruine, Alter Anker, Gekreuzte Palmen, Totempfahl, Schiffswrack, Steinkopf, Höhle, Walskelett, Strandhütte, Steinkreis) und das Graben. Die Orte mit ihren Hinweisen stehen in `data/world.json` unter `landmarks`. Der Server wählt den Ort und verrät ihn erst mit der ganzen Karte.
-- Noch nicht gebaut: Vulkaninsel (passt erst, wenn die Karte bis zu den Kleinen Antillen reicht) und Wege.
+- Dazugekommen, damit die Schatzsuche über die ganze Karte führt: 13 weitere Orte. Zwei Gräber (Florida), Pfeilstein (Andros), Maya-Tempel (Yucatán), Verlassene Fischerhütte (Honduras), Altes Signalfeuer (Moskitoküste), Verrosteter Anker (Panama), Walknochen (Guajira), Windschiefe Palmen (Curaçao), Tropfhöhle (Venezuela), Pechschwarzes Wrack (Trinidad), Feuerberg (Guadeloupe, die Vulkaninsel aus der ersten Liste), Steinerne Wächter (Barbados), Stein der Taíno (Puerto Rico).
+- Einige Hinweise tragen etwas Echtes: Die Maya beobachteten die Sterne, die Taíno ritzten Gesichter in Steine, mit dem Pech von Trinidad dichteten Seeleute ihre Schiffe ab, und auf Curaçao biegt der Wind die Bäume.
+- Noch nicht gebaut: Wege.
 
 ### Der böse Pirat (gemeinsamer Gegner)
 - Zieht über die Karte, wird mit der Zeit stärker und greift Häfen und Basen an.

@@ -2704,3 +2704,10 @@ html.big-text .family-lost,
 html.big-text .family-intro {
   font-size: 16px;
 }
+
+/* Die große Seekarte ist so breit, dass sie ganz auf den Bildschirm passt, und steht in der Mitte. */
+#chart-map {
+  box-sizing: content-box;
+  margin-left: auto;
+  margin-right: auto;
+}
