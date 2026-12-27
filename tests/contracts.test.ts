@@ -404,9 +404,28 @@ describe('Begegnungen auf See', () => {
     const gold = anna.gold;
     Object.assign(anna, game.ports[0]!.dock);
     const events = run(game, 1.1);
-    expect(scenes(events, anna.id)).toEqual(['rettung']);
+    expect(scenes(events, anna.id)).toEqual(['rettung_frau']);
     expect(anna).toMatchObject({ guest: '', gold: gold + 50 });
     expect(anna.tally.castaways).toBe(1);
+  });
+
+  it('Auf dem Floß wechseln sich Frauen und Männer ab, mit passendem Bild im Hafen', () => {
+    const { game, anna } = open();
+    const pictures: string[] = [];
+    for (let i = 0; i < 4; i++) {
+      Object.assign(anna, OPEN);
+      game.encounters.place('castaway', anna.x + 40, anna.y);
+      run(game, 0.1);
+      const guest = anna.guest;
+      Object.assign(anna, game.ports[0]!.dock);
+      const events = run(game, 1.1);
+      const [picture] = scenes(events, anna.id);
+      expect(picture).toBe(`rettung_${guest}`);
+      const text = events.flatMap((e) => (e.type === 'scene' ? [e.text] : [])).join('');
+      expect(text).toContain(guest === 'frau' ? 'Die Schiffbrüchige' : 'Der Schiffbrüchige');
+      pictures.push(picture!);
+    }
+    expect(pictures).toEqual(['rettung_frau', 'rettung_mann', 'rettung_frau', 'rettung_mann']);
   });
 
   it('Delfine begleiten ein Schiff und machen es eine Weile schneller', () => {

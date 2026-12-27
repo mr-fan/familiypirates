@@ -1,4 +1,4 @@
-// Ton: Musik je nach Anlass, kurze Geräusche und Hintergrundgeräusche an Land.
+// Ton: Musik je nach Anlass, kurze Geräusche und Hintergrundgeräusche.
 // Alles ist freiwillig: Fehlt die Musik auf dem Server oder kann der Browser
 // keinen Ton abspielen, läuft das Spiel einfach ohne.
 // Geräusche des Spiels: assets/sounds/ (vom Projektinhaber, erzeugt mit elevenlabs.io).
@@ -39,6 +39,15 @@ const EFFECTS = {
   // Ereignisse auf See. Der Strudel ist eine Schleife, siehe WHIRLPOOL_LOOPS.
   kraken: { files: [`${GAME}/krake_1`, `${GAME}/krake_2`], rate: 1, volume: 1, steady: true, duck: true },
   flotsam: { files: [`${GAME}/treibgut_1`, `${GAME}/treibgut_2`, `${GAME}/treibgut_3`], rate: 1, volume: 0.8 },
+  // Begegnungen auf See (siehe encounterArt.ts) und Aufträge. Der Sturm ist eine Schleife, siehe AMBIENCES.
+  dolphins: { files: [`${GAME}/delfine_1`], rate: 1, volume: 0.9 },
+  whale: { files: [`${GAME}/wal_1`, `${GAME}/wal_2`], rate: 1, volume: 1, steady: true, duck: true },
+  ghost: { files: [`${GAME}/geisterschiff_1`, `${GAME}/geisterschiff_2`], rate: 1, volume: 1, steady: true, duck: true },
+  market: { files: [`${GAME}/marktschiff`], rate: 1, volume: 0.8, steady: true },
+  castawayWoman: { files: [`${GAME}/schiffbruechige_1`, `${GAME}/schiffbruechige_2`], rate: 1, volume: 0.9, steady: true },
+  castawayMan: { files: [`${GAME}/schiffbruechiger_1`, `${GAME}/schiffbruechiger_2`], rate: 1, volume: 0.9, steady: true },
+  raceStart: { files: [`${GAME}/wettrennen_start`], rate: 1, volume: 1, steady: true, duck: true },
+  contractDone: { files: [`${GAME}/auftrag_erfuellt_1`, `${GAME}/auftrag_erfuellt_2`, `${GAME}/auftrag_erfuellt_3`], rate: 1, volume: 1, steady: true },
   arrive: { files: [`${GAME}/hafen_einfahrt`], rate: 1, volume: 0.7, steady: true },
   menuChart: { files: [`${GAME}/menue_seekarte`], rate: 1, volume: 0.7, steady: true },
   menuLog: { files: [`${GAME}/menue_logbuch`], rate: 1, volume: 0.7, steady: true },
@@ -56,7 +65,7 @@ const EFFECTS = {
 } satisfies Record<string, EffectDef>;
 
 /**
- * Hintergrundgeräusche an Land: Sie laufen als Endlosschleife leise unter der Musik.
+ * Hintergrundgeräusche an Land und der Sturm auf See: Sie laufen als Endlosschleife leise unter der Musik.
  * Gibt es für einen Ort mehrere, wird bei jedem Betreten zufällig eine gewählt.
  */
 const AMBIENCES = {
@@ -64,6 +73,7 @@ const AMBIENCES = {
   harbor: [`${GAME}/hafen_loop_1`, `${GAME}/hafen_loop_2`],
   tavern: [`${GAME}/taverne_loop`],
   governor: [`${GAME}/gouverneur_loop`],
+  storm: [`${GAME}/sturm_loop_1`, `${GAME}/sturm_loop_2`],
 } satisfies Record<string, string[]>;
 
 export type Ambience = keyof typeof AMBIENCES;
@@ -321,7 +331,7 @@ export class Sound {
   }
 
   /**
-   * Das Hintergrundgeräusch des Ortes, an dem der Spieler gerade an Land ist. null heißt: keines.
+   * Das Hintergrundgeräusch des Ortes, an dem der Spieler gerade an Land ist, oder der Sturm auf See. null heißt: keines.
    * Beim Wechsel blendet das alte aus und das neue ein. Es läuft immer nur ein Ort.
    */
   setAmbience(place: Ambience | null): void {

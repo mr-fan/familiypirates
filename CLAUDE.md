@@ -20,7 +20,7 @@ npm run typecheck  # tsc --noEmit
 
 Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchlaufen.
 
-`npm run test:browser` spielt das Spiel zusätzlich im Browser durch (`tests/browser/`, etwa eine Viertelstunde, braucht Playwright mit Chromium). Vor dem Abschluss einer Etappe laufen lassen. Neue Abläufe bekommen dort einen eigenen Durchlauf und einen Eintrag in `alle.mjs`. Es laufen zwei gleichzeitig: Jeder Durchlauf nimmt seinen Port aus `TEST_PORT` und hat einen eigenen Spielstand. Außer in `see` und `begegnungen` ist die See ruhig (eigene Kopie von `data/`), damit Ereignisse nicht dazwischenkommen.
+`npm run test:browser` spielt das Spiel zusätzlich im Browser durch (`tests/browser/`, etwa eine Viertelstunde, braucht Playwright mit Chromium). Vor dem Abschluss einer Etappe laufen lassen. Neue Abläufe bekommen dort einen eigenen Durchlauf und einen Eintrag in `alle.mjs`. Es laufen zwei gleichzeitig: Jeder Durchlauf nimmt seinen Port aus `TEST_PORT` und hat einen eigenen Spielstand. Außer in `see`, `begegnungen` und `wal_und_geist` ist die See ruhig (eigene Kopie von `data/`), damit Ereignisse nicht dazwischenkommen.
 
 ## Netzwerkregeln (nicht verhandelbar)
 
@@ -116,7 +116,7 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 
 - Begegnungen ohne Gefahr und das Wetter: Regeln in `server/src/encounters.ts`, Werte in `data/events.json` (`encounters`, `weather`), Zeichnung in `client/src/encounterArt.ts`. Sie kommen beim Client zusammen mit den Ereignissen aus `seaEvents.ts` als eine Liste an (`sea`), die Nummern überschneiden sich nicht.
 - Delfine und Wetter wirken nur über `encounters.speedFactor`, das jedes Schiff in seiner Fahrt berücksichtigt. Schaden macht hier nichts. Flaute und Sturm hängen am Regler `hazards`, die Begegnungen nicht. Während einer Wettfahrt wechselt das Wetter nicht.
-- Der gerettete Schiffbrüchige ist `player.guest` (im Spielstand).
+- Der gerettete Schiffbrüchige ist `player.guest` (`frau` oder `mann`, im Spielstand). Auf dem Floß wechseln sich Frauen und Männer ab (Wunsch der Kinder, `womanNext`). Ruf, Bild (`rettung_frau`, `rettung_mann`) und Text passen dazu.
 - Aufträge, große Lieferung und Wettfahrt: `server/src/contracts.ts`, Werte in `data/contracts.json`, Tafel und Banner in `client/src/contractBoard.ts`. Die Texte baut der Server (`describe`).
 - Der laufende Auftrag ist `player.contract` (im Spielstand). Geleitschutz lässt sich nicht fortsetzen und fällt beim Laden weg, weil das Schiff nicht mehr da ist. Erfüllt wird immer über `complete`, gezählt über `progress`.
 - Kapitäne im Schonmodus bekommen nur Aufträge aus `PEACEFUL`. Neue Arten kommen in `CONTRACT_KINDS`, nach `contracts.json`, in `describe` und in `PICTURES`.
@@ -198,6 +198,7 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 - Die Musik darf nicht ins Repository: Die Lizenz von AlkaKrab verbietet die Weitergabe der Dateien und verlangt für quelloffene Spiele seine Erlaubnis. Sie liegt im Ordner `musik/` (von Git ausgelassen), der Server liefert sie unter `/musik/` aus und meldet den Clients nur Stücke, die wirklich da sind. Nie Musikdateien einchecken, auch nicht in Tests.
 - Die Geräusche des Spiels (vom Projektinhaber, erzeugt mit elevenlabs.io) liegen in `client/public/assets/sounds/`, Klicks und Treffer von Kenney (CC0) in `client/public/assets/ton/kenney/`. Nur Dateien ablegen, die benutzt werden. Bei mehreren Varianten wird jedes Mal ausgelost.
 - Der Strudel rauscht als eigene Schleife (`setWhirlpool`, einmal je Bild aus `SeaScene`): Es zählt der nächste, die Lautstärke folgt dem Abstand, die beiden Dateien wechseln sich ab. Neue Schleifen vor dem Einbau am Übergang prüfen und die Enden überblenden, sonst knackt es. Dateien als OGG ablegen, Stille am Anfang wegschneiden.
+- Begegnungen auf See melden ihre Geräusche über `encounters.onNoise` (`hear` in `encounterArt.ts`). Der Sturm läuft als Schleife über `setAmbience`, an Land geht der Ort vor. Lohn für Aufträge und Startschuss erkennt `main.ts` am Anfang der Meldung: Wer diese Texte im Server ändert, muss dort nachziehen.
 - Ein Geräusch mit `duck: true` ist ein gemeinsames Ereignis: Solange es klingt, tritt die Musik zurück. Wer es hört, entscheidet der Aufrufer: `play` für alle gleich laut, `playAt` je nach Entfernung.
 - Welches Schiff sinkt, erkennt der Client am Schiffsbild (`ShipInfo.model`): Der Server schickt den Untergang (`fx`) vor der neuen Schiffsliste. Diese Reihenfolge in `net.ts` nicht umdrehen.
 - Der Abspann steht im Menü (`CREDITS` in `menuPanel.ts`) und in der README unter „Grafik, Ton und Lizenzen“. Neue Quellen an beiden Stellen nennen. Der Ton beim Zuklappen steht zur Wahl (`CLOSE_SOUNDS` in `sound.ts`, Auswahl im Menü unter Ton).

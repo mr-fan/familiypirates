@@ -48,9 +48,12 @@ variant('data8', (edit) => {
 });
 
 // Aufträge und Begegnungen: Alles kommt schnell, Computerschiffe kommen nicht dazwischen.
-variant('data9', (edit) => {
+for (const [name, weights] of [
+  ['data9', { castaway: 3, dolphins: 1, market: 1, whale: 0, ghost: 0 }],
+  ['data10', { castaway: 0, dolphins: 0, market: 0, whale: 1, ghost: 1 }],
+]) variant(name, (edit) => {
   edit('events.json', (d) => {
-    Object.assign(d.encounters, { everySeconds: 4, dolphinSeconds: 7, staySeconds: { castaway: 30, dolphins: 12, whale: 22, market: 22, ghost: 22 } });
+    Object.assign(d.encounters, { everySeconds: 4, weights, dolphinSeconds: 7, staySeconds: { castaway: 30, dolphins: 12, whale: 22, market: 22, ghost: 22 } });
     Object.assign(d.weather, { everySeconds: 22, stormSeconds: 12, calmSeconds: 6 });
     d.hunt.pauseSeconds = 9000; d.fleet.firstAfterSeconds = 9000; d.demand.pauseSeconds = 9000;
   });
@@ -78,7 +81,7 @@ variant('data7', (edit) => {
 });
 
 // Die langen zuerst, dann sind am Ende beide Plätze etwa gleich lang belegt.
-const all = ['blackbeard', 'ueberfall', 'schatzsuche', 'ton', 'bucht', 'drei_kapitaene', 'see', 'auftraege', 'begegnungen', 'menue', 'handel', 'karte', 'hilfen', 'familie', 'kampf', 'hafen', 'szenenbilder'];
+const all = ['blackbeard', 'ueberfall', 'schatzsuche', 'ton', 'bucht', 'drei_kapitaene', 'see', 'auftraege', 'begegnungen', 'wal_und_geist', 'menue', 'handel', 'karte', 'hilfen', 'familie', 'kampf', 'hafen', 'szenenbilder'];
 const wanted = process.argv.slice(2);
 // Ein Name darf mehrfach vorkommen, um einen Durchlauf mehrmals zu prüfen.
 const runs = wanted.length > 0 ? wanted.filter((name) => all.includes(name)) : all;

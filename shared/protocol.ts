@@ -3,7 +3,7 @@
 // Browser- noch Node-Funktionen verwenden.
 
 /** Wird erhöht, sobald sich das Nachrichtenformat ändert. */
-export const PROTOCOL_VERSION = 18;
+export const PROTOCOL_VERSION = 19;
 
 export const NAME_MAX_LENGTH = 16;
 /** Längste Nachricht, die der Server von einem Client annimmt (Zeichen). */
@@ -1066,8 +1066,9 @@ export const SCENE_PICTURES = [
   'gefunden_tante',
   'gefunden_schwester',
   'gefunden_bruder',
-  // Ein Schiffbrüchiger kommt in den Hafen, und der Aufruf zur Wettfahrt.
-  'rettung',
+  // Eine Schiffbrüchige oder ein Schiffbrüchiger kommt in den Hafen, und der Aufruf zur Wettfahrt.
+  'rettung_frau',
+  'rettung_mann',
   'wettrennen',
   'kaperbrief_england',
   'kaperbrief_spanien',

@@ -229,6 +229,14 @@ Welches Geräusch wann erklingt (Dateien in `client/public/assets/sounds/`):
 | `krake_1`, `_2` | wenn die Krake auftaucht, je näher, desto lauter |
 | `strudel_loop_1`, `_2` | Endlosschleife am Strudel, im Wechsel. Je näher das Schiff, desto lauter |
 | `treibgut_1` bis `_3` | wenn jemand in der Nähe Treibgut auffischt, zufällig eine |
+| `delfine_1` | wenn Delfine das Schiff begleiten, alle zehn Sekunden wieder |
+| `wal_1`, `_2` | wenn in der Nähe ein Wal auftaucht |
+| `geisterschiff_1`, `_2` | wenn in der Nähe das Geisterschiff auftaucht |
+| `marktschiff` | wenn man dem Marktschiff näher kommt |
+| `schiffbruechige_1`, `_2` und `schiffbruechiger_1`, `_2` | Rufe vom Floß, von einer Frau oder einem Mann, alle neun Sekunden, bis jemand hilft |
+| `sturm_loop_1`, `_2` | Endlosschleife, solange auf See ein Sturm tobt |
+| `wettrennen_start` | beim Start der Wettfahrt, bei allen, die mitfahren |
+| `auftrag_erfuellt_1` bis `_3` | wenn ein Auftrag oder die große Lieferung geschafft ist |
 | `hafen_einfahrt` | wenn das eigene Schiff in ein Hafenbecken einläuft, höchstens alle 20 Sekunden |
 | `menue_seekarte`, `menue_logbuch`, `menue_fracht`, `menue_einstellungen` | beim Öffnen des Fensters, per Symbol oder Taste |
 | `stadt_loop_1`, `_2` | Endlosschleife in der Ansicht der Stadt |
@@ -236,7 +244,7 @@ Welches Geräusch wann erklingt (Dateien in `client/public/assets/sounds/`):
 | `taverne_loop` | Endlosschleife in der Taverne und beim Empfang im Piratennest |
 | `gouverneur_loop` | Endlosschleife beim Gouverneur |
 
-Die Schleifen laufen leise unter der Musik und blenden beim Wechsel des Ortes weich über, es läuft immer nur eine. Bei den vier gemeinsamen Ereignissen (Blackbeard, Schatzgaleone, Schatz, Verwandter) und bei der Krake tritt die Musik kurz zurück. Lautstärken und Zuordnung stehen in `client/src/sound.ts`.
+Die Schleifen laufen leise unter der Musik und blenden beim Wechsel des Ortes weich über, es läuft immer nur eine. Bei den vier gemeinsamen Ereignissen (Blackbeard, Schatzgaleone, Schatz, Verwandter) und bei Krake, Wal, Geisterschiff und Startschuss tritt die Musik kurz zurück. Lautstärken und Zuordnung stehen in `client/src/sound.ts`.
 
 Die Musik wechselt mit dem Anlass: offene See, Hafen, Taverne, eigene Bucht, Kampf, Blackbeard unterwegs, Überfall. Sie stammt von AlkaKrab und liegt nicht im Repository, weil ihre Lizenz die Weitergabe der Dateien nicht erlaubt. So kommt sie ins Spiel:
 
@@ -298,7 +306,7 @@ Die Werte stehen in `data/events.json` unter `sea`.
 
 Etwa alle zwei Minuten auf Fahrt begegnet einem Kapitän etwas Schönes oder Seltsames:
 
-- **Schiffbrüchige:** Jemand winkt von einem Floß. Fahr hin, nimm ihn an Bord und bring ihn in einen Hafen, egal welchen. Zum Dank gibt es Gold, und mancher bleibt als Matrose. Es passt immer nur ein Gast an Bord.
+- **Schiffbrüchige:** Jemand winkt von einem Floß, mal eine Frau, mal ein Mann. Fahr hin, nimm ihn an Bord und bring ihn in einen Hafen, egal welchen. Zum Dank gibt es Gold, und mancher bleibt als Matrose. Es passt immer nur ein Gast an Bord.
 - **Delfine:** Wer in ihre Nähe fährt, den begleiten sie eine halbe Minute. So lange fährt das Schiff ein Viertel schneller.
 - **Wal:** Er taucht auf und bläst. Wer ihm mit etwas Abstand zusieht, bekommt einen Eintrag ins Logbuch, und das Menü zählt die Wale mit. Wer zu nah heranfährt, verscheucht ihn.
 - **Marktschiff:** Ein Händler verkauft mitten auf See eine Ware, billiger als in jedem Hafen. Kaufen mit der Taste H oder mit den Knöpfen unten.
@@ -501,7 +509,7 @@ Der Server entscheidet alles (Positionen, Kollisionen, Handel, Treffer, Beute). 
 
 ## Grafik, Ton und Lizenzen
 
-- Soundeffekte: [elevenlabs.io](https://elevenlabs.io). Die 29 Geräusche des Spiels (Kanonen, Untergänge, Ereignisse, Fenster, Hintergrund an Land) hat der Projektinhaber dort erzeugt, sie liegen in `client/public/assets/sounds/`.
+- Soundeffekte: [elevenlabs.io](https://elevenlabs.io). Die 45 Geräusche des Spiels (Kanonen, Untergänge, Ereignisse, Fenster, Hintergrund an Land) hat der Projektinhaber dort erzeugt, sie liegen in `client/public/assets/sounds/`.
 - Klicks, Treffer, Glocke und Münzen: [Interface Sounds](https://kenney.nl/assets/interface-sounds) und [Impact Sounds](https://kenney.nl/assets/impact-sounds) von Kenney, Lizenz CC0, in `client/public/assets/ton/kenney/`.
 - Musik: [AlkaKrab](https://alkakrab.itch.io/free-pirate-game-music-pack). Nicht im Repository, siehe „Ton und Musik".
 
