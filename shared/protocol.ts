@@ -3,7 +3,7 @@
 // Browser- noch Node-Funktionen verwenden.
 
 /** Wird erhöht, sobald sich das Nachrichtenformat ändert. */
-export const PROTOCOL_VERSION = 16;
+export const PROTOCOL_VERSION = 17;
 
 export const NAME_MAX_LENGTH = 16;
 /** Längste Nachricht, die der Server von einem Client annimmt (Zeichen). */
@@ -413,9 +413,11 @@ export interface FeatureInfo {
 
 /** Ein markanter Punkt an Land, an dem ein Schatz liegen kann. */
 export interface LandmarkInfo {
-  /** Kennung und zugleich Bildname im Atlas "objekte", z. B. "schaedelfels". */
+  /** Kennung, steht auch im Spielstand. */
   id: string;
   name: string;
+  /** Bildname im Atlas "objekte", z. B. "schaedelfels". Mehrere Orte dürfen dasselbe Bild haben. */
+  sprite: string;
   /** Mitte in Kacheln. */
   x: number;
   y: number;

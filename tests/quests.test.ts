@@ -481,10 +481,32 @@ describe('Schatzkarte', () => {
     expect(fresh.quests.info().hunt?.pieces.every((p) => p.where !== 'player')).toBe(true);
   });
 
+  it('führt nie zweimal hintereinander an denselben Ort', () => {
+    const { game, anna } = startHunt();
+    let last = '';
+    for (let round = 0; round < 6; round++) {
+      collectAll(game, anna);
+      const name = game.youState(anna).map.target?.name ?? '';
+      expect(name).not.toBe('');
+      expect(name).not.toBe(last);
+      last = name;
+      Object.assign(anna, DIG_SPOT[name]);
+      expect(game.quests.dig(anna)).toEqual({ ok: true });
+      run(game, 1.5);
+    }
+  });
+
   it('liegt auf der echten Karte an Orten, an denen man graben kann', () => {
     const config = realConfig();
     const game = new Game(config, seededRandom(1));
-    expect(game.world.landmarks.length).toBeGreaterThanOrEqual(8);
+    expect(game.world.landmarks.length).toBe(24);
+    // Jeder Name kommt nur einmal vor: Beim Hilferuf ist er der entscheidende Hinweis.
+    expect(new Set(game.world.landmarks.map((one) => one.name)).size).toBe(24);
+    // Die ganze Karte ist dabei: Jeder Hafen hat einen Schatzort in erreichbarer Nähe.
+    for (const port of game.ports) {
+      const nearest = Math.min(...game.world.landmarks.map((one) => Math.hypot(one.px - port.dock.x, one.py - port.dock.y)));
+      expect(nearest / 64, port.name).toBeLessThan(36);
+    }
     const reach = config.events.hunt.digRange * 0.75;
     for (const landmark of game.world.landmarks) {
       // Irgendwo im Umkreis muss freies Wasser für ein großes Schiff sein.

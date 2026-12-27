@@ -93,6 +93,7 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 ## Gemeinsame Aufgaben (Etappe 5)
 
 - Alles dazu steht in `server/src/quests.ts`, die Werte in `data/events.json`, die Schatzorte mit ihren Hinweisen in `data/world.json` unter `landmarks`.
+- Ein Schatzort hat eine Kennung (`id`, steht in Spielständen, nie umbenennen) und ein Bild (`sprite`, darf sich wiederholen). Namen müssen eindeutig sein: Beim Hilferuf ist der Name der letzte Hinweis. Texte passen in „Der Schatz liegt {island}.“ und „Sucht {coast}.“. Neue Orte mindestens drei Kacheln weg von Festungen, Buchten und Verstecken.
 - Geheim bleibt, wo der Schatz liegt. `quests.info()` ist für alle (wo die Teile sind, Gerüchte, gesuchte Ware, Schatzflotte). Hinweise und Ziel stehen nur in `youState().map` des Besitzers, das Ziel erst mit allen drei Teilen. Die Hinweistexte der Schatzorte gehen nie an Clients (`World.info` lässt sie weg). `tests/quests.test.ts` prüft das.
 - Wer ein Kartenteil gefunden, gekauft oder weitergegeben hat, steht in dessen `contributors` und bekommt beim Graben denselben Anteil wie alle anderen. Verkaufen streicht ihn dort.
 - Der Preis, der in einem Hafen gerade gilt, kommt immer aus `quests.priceAt` (Server) und `session.priceAt` (Client), nie direkt aus `port.prices`. Die festen Preise in `PortInfo` ändern sich nicht.

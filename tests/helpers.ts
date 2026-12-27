@@ -112,8 +112,8 @@ export function testConfig(overrides: Partial<Config['game']> = {}): Config {
       features: [],
       // Zwei Schatzorte: an der Südküste und an der Westküste der Insel.
       landmarks: [
-        { id: 'suedfels', name: 'Südfels', x: 10, y: 11.5, island: 'auf der Testinsel', coast: 'an der Südküste', hint: 'Im Süden.' },
-        { id: 'westfels', name: 'Westfels', x: 8.5, y: 10, island: 'auf der Testinsel', coast: 'an der Westküste', hint: 'Im Westen.' },
+        { id: 'suedfels', name: 'Südfels', sprite: 'schaedelfels', x: 10, y: 11.5, island: 'auf der Testinsel', coast: 'an der Südküste', hint: 'Im Süden.' },
+        { id: 'westfels', name: 'Westfels', sprite: 'steinkopf', x: 8.5, y: 10, island: 'auf der Testinsel', coast: 'an der Westküste', hint: 'Im Westen.' },
       ],
       // Zwei Buchten: eine an der Nordküste der Insel (Becken um 640, 416),
       // eine an der Ostküste (Becken um 819, 608).

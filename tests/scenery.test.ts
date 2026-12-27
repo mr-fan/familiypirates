@@ -117,14 +117,14 @@ describe('Berge, Bäume und Städte', () => {
   it('lässt die Schatzorte frei und hat für jeden ein Bild', () => {
     expect(world.landmarks.length).toBeGreaterThan(5);
     for (const landmark of world.landmarks) {
-      expect(objekte.has(landmark.id), landmark.id).toBe(true);
+      expect(objekte.has(landmark.sprite), landmark.id).toBe(true);
       expect(game.world.isLandAt(landmark.x * 64, landmark.y * 64), landmark.id).toBe(true);
       for (const prop of props) {
         if (prop.frame.startsWith('steg_') || prop.frame.startsWith('kai_')) continue;
         expect(Math.hypot(prop.x - landmark.x * 64, prop.y - landmark.y * 64), `${prop.frame} bei ${landmark.id}`).toBeGreaterThan(48);
       }
       // Die Hinweise bleiben auf dem Server.
-      expect(Object.keys(landmark).sort()).toEqual(['id', 'name', 'x', 'y']);
+      expect(Object.keys(landmark).sort()).toEqual(['id', 'name', 'sprite', 'x', 'y']);
     }
   });
 

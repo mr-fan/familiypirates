@@ -981,9 +981,13 @@ function parseWorld(raw: unknown): WorldData {
     if (!isObject(entry)) return fail(where, 'erwartet ein Objekt.');
     const id = str(where, entry, 'id');
     if (!ID_PATTERN.test(id)) return fail(where, '"id" besteht aus Kleinbuchstaben, Ziffern und "_".');
+    // Ohne eigene Angabe heißt das Bild wie der Ort.
+    const sprite = entry.sprite === undefined ? id : str(where, entry, 'sprite');
+    if (!ID_PATTERN.test(sprite)) return fail(where, '"sprite" ist kein gültiger Bildname.');
     return {
       id,
       name: str(where, entry, 'name'),
+      sprite,
       x: num(where, entry, 'x', 0, width),
       y: num(where, entry, 'y', 0, height),
       island: str(where, entry, 'island'),

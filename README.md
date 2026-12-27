@@ -134,7 +134,7 @@ Jeder Hafen hat eigene Preise. Billig einkaufen, woanders teurer verkaufen: Welc
 
 - Mit `K` oder dem Knopf unten rechts öffnet man die Schatzkarte. Dort steht, wo jedes Teil gerade ist und wer es hat. Auf den eigenen Teilen steht je ein Hinweis: die Insel, die Küste, ein Rätselspruch zum Ort.
 - **Weitergeben:** Liegen zwei Schiffe nah beieinander, kann man dem anderen Kapitän ein Teil geben. **Verkaufen:** in jeder Taverne für 30 Gold, der Wirt bietet es dann anderen an.
-- Wer alle drei Teile hat, sieht ein rotes Kreuz auf der Seekarte. Dort liegt ein Schatzort an der Küste (Schädelfels, Schiffswrack, Totempfahl ...). Mit dem Schiff davor anhalten und mit `H` graben.
+- Wer alle drei Teile hat, sieht ein rotes Kreuz auf der Seekarte. Dort liegt einer von 24 Schatzorten an den Küsten der ganzen Karibik (Schädelfels auf Kuba, Maya-Tempel in Yucatán, Feuerberg auf Guadeloupe ...). Nie kommt zweimal hintereinander derselbe dran. Mit dem Schiff davor anhalten und mit `H` graben.
 - **Piratenehre:** Jeder, der ein Teil gefunden, gekauft oder weitergegeben hat, bekommt gleich viel Gold. Wer teilt, verliert also nichts. Nur wer sein Teil verkauft hat, geht leer aus.
 - Viele Karten sind ein Hilferuf: Dann wartet am Ort jemand aus der Familie, und zum Dank gibt es Gold für alle Helfer. Je mehr Verwandte noch fehlen, desto öfter. Mehr dazu unter „Die Familie“.
 - Nach einer Pause kommt die nächste Karte, mit einem neuen Ort.

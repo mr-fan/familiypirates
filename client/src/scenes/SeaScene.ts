@@ -245,7 +245,7 @@ export class SeaScene extends Phaser.Scene {
     for (const landmark of world.landmarks) {
       this.fixedThing(
         this.add
-          .image(landmark.x * ts, landmark.y * ts, 'objekte', landmark.id)
+          .image(landmark.x * ts, landmark.y * ts, 'objekte', landmark.sprite)
           .setScale(0.85)
           .setDepth(DEPTH_PROPS + (landmark.y * ts) / 1_000_000),
       );

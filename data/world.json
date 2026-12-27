@@ -50,7 +50,10 @@
     { "name": "Martinique", "x": 224.0, "y": 94.8, "kind": "land" },
     { "name": "Barbados", "x": 236.0, "y": 108.8, "kind": "land" },
     { "name": "Trinidad", "x": 221.6, "y": 131.2, "kind": "land" },
-    { "name": "Sint Eustatius", "x": 208.8, "y": 72.4, "kind": "land" }
+    { "name": "Sint Eustatius", "x": 208.8, "y": 72.4, "kind": "land" },
+    { "name": "Guajira", "x": 137, "y": 120.4, "kind": "land" },
+    { "name": "Venezuela", "x": 170, "y": 137.2, "kind": "land" },
+    { "name": "Guadeloupe", "x": 219.4, "y": 82.6, "kind": "land" }
   ],
   "features": [
     { "sprite": "berg_gruen", "x": 99, "y": 53.2 },
@@ -86,7 +89,20 @@
     { "id": "hoehle", "name": "Höhle", "x": 149, "y": 58.8, "island": "auf Hispaniola", "coast": "an der Nordküste, bei der Cordillera Central", "hint": "Wo der Fels sein Maul aufreißt, wird es golden." },
     { "id": "walskelett", "name": "Walskelett", "x": 164.4, "y": 66.9, "island": "auf Hispaniola", "coast": "ganz im Osten, hinter dem Sumpf", "hint": "Beim Riesen, von dem nur Rippen blieben." },
     { "id": "strandhuette", "name": "Strandhütte", "x": 139.5, "y": 73.1, "island": "auf Hispaniola", "coast": "an der Südküste, an der südlichsten Spitze", "hint": "Hinter der Hütte aus Stroh hat einer etwas vergraben." },
-    { "id": "steinkreis", "name": "Steinkreis", "x": 128, "y": 69.1, "island": "auf Hispaniola", "coast": "auf der langen Halbinsel im Südwesten", "hint": "Acht Wächter stehen im Kreis, in ihrer Mitte liegt der Lohn." }
+    { "id": "steinkreis", "name": "Steinkreis", "x": 128, "y": 69.1, "island": "auf Hispaniola", "coast": "auf der langen Halbinsel im Südwesten", "hint": "Acht Wächter stehen im Kreis, in ihrer Mitte liegt der Lohn." },
+    { "id": "graeber_florida", "name": "Zwei Gräber", "sprite": "graeber", "x": 59.4, "y": 6.6, "island": "in Florida", "coast": "an der Westküste, am Golf von Mexiko", "hint": "Zwei ruhen hier. Unter dem linken Kreuz liegt aber nur eine Truhe." },
+    { "id": "pfeilstein", "name": "Pfeilstein", "sprite": "runenstein", "x": 88.8, "y": 23.0, "island": "auf Andros, auf den Bahamas", "coast": "im Südwesten", "hint": "Folgt dem Pfeil im alten Stein." },
+    { "id": "maya_tempel", "name": "Maya-Tempel", "sprite": "tempelruine", "x": 10.6, "y": 53.4, "island": "in Yucatán", "coast": "an der Ostküste, gegenüber von Cozumel", "hint": "Die Maya, die hier bauten, kannten den Lauf der Sterne." },
+    { "id": "fischerhuette", "name": "Verlassene Fischerhütte", "sprite": "strandhuette", "x": 38.4, "y": 91.2, "island": "in Honduras", "coast": "an der Nordküste, ein Stück östlich von Trujillo", "hint": "Der Fischer ist lange fort. Sein bester Fang liegt noch hier." },
+    { "id": "signalfeuer", "name": "Altes Signalfeuer", "sprite": "signalfeuer", "x": 42.8, "y": 109.2, "island": "an der Moskitoküste", "coast": "südlich vom Kap Gracias a Dios", "hint": "Der Rauch rief früher Schiffe herbei. Heute ruft er euch." },
+    { "id": "verrosteter_anker", "name": "Verrosteter Anker", "sprite": "alter_anker", "x": 84.4, "y": 140.9, "island": "in Panama", "coast": "an der Küste, ein Stück östlich von Portobelo", "hint": "Rostig und schwer: Wer mich anhebt, findet mehr als Sand." },
+    { "id": "walknochen", "name": "Walknochen", "sprite": "walskelett", "x": 140.6, "y": 116.9, "island": "auf der Halbinsel Guajira", "coast": "ganz im Norden, östlich vom Kap de la Vela", "hint": "Zählt die Rippen des Riesen. Unter der letzten müsst ihr graben." },
+    { "id": "windschiefe_palmen", "name": "Windschiefe Palmen", "sprite": "gekreuzte_palmen", "x": 162.4, "y": 115.4, "island": "auf Curaçao", "coast": "an der Nordostküste, wo der Wind immer weht", "hint": "Der Wind hat sie krumm gebogen. Wo sie sich treffen, liegt das Gold." },
+    { "id": "tropfhoehle", "name": "Tropfhöhle", "sprite": "hoehle", "x": 178.4, "y": 130.9, "island": "in Venezuela", "coast": "an der Küste, nördlich von Caracas", "hint": "Drinnen tropft es, und ganz hinten funkelt es." },
+    { "id": "pechschiff", "name": "Pechschwarzes Wrack", "sprite": "schiffswrack", "x": 221.2, "y": 133.2, "island": "auf Trinidad", "coast": "an der Westküste", "hint": "Mit dem Pech dieser Insel dichteten Seeleute ihre Schiffe ab. Diesem hier half es nicht mehr." },
+    { "id": "feuerberg", "name": "Feuerberg", "sprite": "vulkan", "x": 219, "y": 87, "island": "auf Guadeloupe", "coast": "rund um den Vulkan", "hint": "Mein Kopf raucht, doch an meinen Füßen liegt ein Schatz." },
+    { "id": "steinerne_waechter", "name": "Steinerne Wächter", "sprite": "steinkreis", "x": 238.6, "y": 111.2, "island": "auf Barbados", "coast": "an der Ostküste, wo die Wellen vom Atlantik kommen", "hint": "Sie stehen im Kreis und sagen kein Wort. Fragt den in der Mitte." },
+    { "id": "taino_stein", "name": "Stein der Taíno", "sprite": "steinkopf", "x": 175, "y": 70.6, "island": "auf Puerto Rico", "coast": "an der Westküste, an der Mona-Passage", "hint": "Die Taíno ritzten Gesichter in Steine. Dieses hier schaut auf den Schatz." }
   ],
   "rows": [
     "...........................#########........................................................................................",

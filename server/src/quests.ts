@@ -105,6 +105,8 @@ export class Quests {
   private readonly config: EventsConfig;
   private hunt: Hunt | null = null;
   private nextHuntId = 1;
+  /** Wo die letzte Suche hinführte. */
+  private lastLandmarkId = '';
   private huntIn: number;
   private demand: Demand | null = null;
   private demandIn: number;
@@ -274,7 +276,9 @@ export class Quests {
   /** Beginnt eine neue Suche: Der Server wählt den Ort und verteilt die drei Teile. */
   private startHunt(): void {
     const game = this.game;
-    const landmarks = game.world.landmarks;
+    // Nie zweimal hintereinander derselbe Ort, sonst weiß ihn jeder schon.
+    const all = game.world.landmarks;
+    const landmarks = all.length > 1 ? all.filter((one) => one.id !== this.lastLandmarkId) : all;
     const landmark = landmarks[Math.floor(game.random() * landmarks.length)];
     if (!landmark) {
       // Karte ohne Schatzorte: Dann gibt es keine Suche.
@@ -301,6 +305,7 @@ export class Quests {
     }
     if (third && !game.npcs.list.some((npc) => npc.kind === 'pirate' && !npc.fleet)) this.toBottle(third);
 
+    this.lastLandmarkId = landmark.id;
     this.hunt = { id: this.nextHuntId++, kind, landmarkId: landmark.id, roll, pieces };
     game.dirty = true;
     game.emit({
@@ -765,6 +770,7 @@ export class Quests {
     const game = this.game;
     const landmark = game.world.landmarks.find((l) => l.id === saved.landmarkId);
     if (!landmark || !Array.isArray(saved.pieces) || saved.pieces.length !== MAP_PIECES) return;
+    this.lastLandmarkId = landmark.id;
 
     const pieces: Piece[] = [];
     for (const entry of saved.pieces as Record<string, unknown>[]) {
