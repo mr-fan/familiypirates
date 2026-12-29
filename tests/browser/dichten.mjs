@@ -96,10 +96,14 @@ const index = await ben.evaluate(() => {
   const { own } = window.piraten.session.fencing; const said = document.querySelector('#fence-foe-words').textContent;
   return [...document.querySelectorAll('.fence-answer span')].findIndex((node) => node.textContent === own.find((one) => one.taunt === said)?.answer);
 });
+// Für eigene Sprüche gibt es keine Aufnahme, dafür eine Floskel: erst vom Admiral, dann vom Kapitän.
+const spoken = () => ben.evaluate(() => Object.keys(window.piraten.sound.state.counts).filter((name) => name.startsWith('stimmen/')));
+if (!(await spoken()).some((name) => name.startsWith('stimmen/admiral/floskel_'))) fail('Der Admiral ruft keine Floskel');
 await ben.keyboard.press(`Digit${index + 1}`);
 await ben.waitForSelector('.fence-next:has-text("Weiter")');
+if (!(await spoken()).some((name) => /^stimmen\/kapitaen(in)?\/floskel_/.test(name))) fail('Der Kapitän ruft keine Floskel');
 if (!(await ben.textContent('#fence-foot')).includes('Spruchbuch')) fail('Der Spruch ist nicht gelernt');
-await ben.waitForSelector('.fence-answer:enabled'); await ben.click('#fence-quit'); await ben.waitForSelector('.fence-next:has-text("Zurück")'); await ben.keyboard.press('Enter');
+await ben.waitForSelector('.fence-answer:enabled'); await ben.click('#fence-quit'); await ben.waitForSelector('.fence-next:has-text("Zurück")'); await ben.keyboard.press('Enter'); await sleep(300);
 await openBook(ben); await sleep(200);
 if ((await ben.$$('#sayings .saying strong')).length !== 1) fail('Ben kennt nicht genau eine Antwort');
 

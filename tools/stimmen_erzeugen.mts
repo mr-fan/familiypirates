@@ -1,0 +1,155 @@
+// Erzeugt die gesprochenen Sprüche fürs Fechten mit einer künstlichen Stimme und legt sie nach
+// client/public/assets/stimmen/. Nur für die Entwicklung, das Spiel selbst braucht kein Internet.
+//
+//   npx tsx tools/stimmen_erzeugen.mts            nur, was fehlt oder dessen Text sich geändert hat
+//   npx tsx tools/stimmen_erzeugen.mts --liste    zeigt nur, was fehlt (kostet nichts)
+//   npx tsx tools/stimmen_erzeugen.mts rotbart/   nur neu, was diesen Text im Pfad hat
+//
+// Braucht ffmpeg und einen Schlüssel von openrouter.ai in OPENROUTER_API_KEY (nie einchecken).
+// Hinter einem Proxy: NODE_USE_ENV_PROXY=1. Jede Aufnahme kostet etwa ein Zehntel Cent.
+// Ein zweites Modell schreibt jede Aufnahme ab. Stimmt der Text nicht, wird neu gesprochen.
+// Welche Aufnahme welchen Text spricht, steht in stimmen/texte.json.
+
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { recordings, VOICE_DIR, type Recording, type Voice } from '../client/src/voiceLines.ts';
+
+const ASSETS = join(import.meta.dirname, '..', 'client', 'public', 'assets');
+const LIST = join(ASSETS, VOICE_DIR, 'texte.json');
+const API = 'https://openrouter.ai/api/v1';
+const SPEAKER = 'google/gemini-3.8-flash-tts';
+const LISTENER = 'google/gemini-3.5-flash-lite';
+const AT_ONCE = 6;
+const TRIES = 4;
+
+/** Stimme des Modells und Anweisung, wie sie klingen soll. */
+const CAST: Record<Voice, { voice: string; style: string }> = {
+  kaufmann: { voice: 'Puck', style: 'Rundlicher, aufgeregter Kaufmann in einem lustigen Kinderhörspiel. Helle, etwas quiekende Männerstimme, empört und wichtigtuerisch. Hochdeutsch, deutlich gesprochen.' },
+  rotbart: { voice: 'Algenib', style: 'Rauer, frecher Piratenkapitän in einem lustigen Kinderhörspiel. Kratzige Stimme, laut und übermütig über das Deck gerufen, mit einem Grinsen. Hochdeutsch, deutlich gesprochen.' },
+  offizier: { voice: 'Orus', style: 'Strammer junger Marineoffizier in einem lustigen Kinderhörspiel. Zackig und streng im Befehlston, übertrieben korrekt. Hochdeutsch, deutlich gesprochen.' },
+  admiral: { voice: 'Charon', style: 'Vornehmer, eingebildeter alter Admiral in einem lustigen Kinderhörspiel. Näselnd, steif und herablassend, jedes Wort überdeutlich betont. Hochdeutsch.' },
+  blackbeard: { voice: 'Fenrir', style: 'Riesiger Piratenkapitän Blackbeard in einem lustigen Kinderhörspiel. Sehr tiefe, brummige, polternde Stimme, langsam und prahlerisch, eher komisch als gruselig. Hochdeutsch, deutlich gesprochen.' },
+  kapitaen: { voice: 'Sadachbia', style: 'Junger, mutiger Kapitän, der Held in einem lustigen Kinderhörspiel. Fröhlich, schlagfertig und frech, mit einem Lachen in der Stimme, zügig gesprochen. Hochdeutsch, deutlich.' },
+  kapitaenin: { voice: 'Leda', style: 'Junge, mutige Kapitänin, die Heldin in einem lustigen Kinderhörspiel. Fröhlich, schlagfertig und frech, mit einem Lachen in der Stimme, zügig gesprochen. Hochdeutsch, deutlich.' },
+};
+
+const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+if (process.env.OPENROUTER_API_KEY) headers.Authorization = `Bearer ${process.env.OPENROUTER_API_KEY}`;
+
+async function post(path: string, body: unknown): Promise<Response> {
+  for (let i = 0; ; i++) {
+    const response = await fetch(`${API}${path}`, { method: 'POST', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(90_000) }).catch((error: unknown) => error as Error);
+    if (response instanceof Response && response.ok) return response;
+    const why = response instanceof Response ? `${response.status} ${(await response.text()).slice(0, 200)}` : response.message;
+    // Kein Schlüssel oder kein Guthaben: Da hilft kein zweiter Versuch.
+    if (i >= 3 || (response instanceof Response && [400, 401, 402, 403].includes(response.status))) throw new Error(why);
+    await new Promise((done) => setTimeout(done, 2000 * 2 ** i));
+  }
+}
+
+function ffmpeg(...args: string[]): string {
+  const run = spawnSync('ffmpeg', ['-y', '-hide_banner', ...args], { encoding: 'utf8' });
+  if (run.status !== 0) throw new Error(`ffmpeg: ${run.stderr.slice(-300)}`);
+  return run.stderr;
+}
+
+/** Nur die Buchstaben. Ausrufe wie „Uff“ oder „Haha“ zählen nicht: Die schreibt jeder anders auf. */
+const plain = (text: string): string => text.toLowerCase().replaceAll('ß', 'ss').replace(/(?<![a-zäöü])(?:uff?|oh?|pah|bah|ah?|ha(?:ha)*|aua|au|autsch|oje|oh je)(?![a-zäöü])/g, '').replace(/[^a-zäöü]/g, '');
+
+/** Stille wegschneiden, alle gleich laut machen, als OGG ablegen. */
+function finish(raw: string, target: string): void {
+  const clean = `${raw}.sauber.wav`;
+  const cut = 'silenceremove=start_periods=1:start_threshold=-45dB';
+  ffmpeg('-i', raw, '-af', `${cut},areverse,${cut},areverse`, '-ac', '1', '-ar', '44100', clean);
+  const loud = Number(/mean_volume: (-?[\d.]+) dB/.exec(ffmpeg('-i', clean, '-af', 'volumedetect', '-f', 'null', '-'))?.[1]);
+  if (!Number.isFinite(loud)) throw new Error('Die Aufnahme ist stumm');
+  mkdirSync(dirname(target), { recursive: true });
+  ffmpeg('-i', clean, '-af', `volume=${(-19 - loud).toFixed(1)}dB,alimiter=limit=0.9:level=false,apad=pad_dur=0.06`, '-map_metadata', '-1', '-c:a', 'libvorbis', '-q:a', '3', target);
+}
+
+async function heard(raw: string): Promise<string> {
+  const audio = `${raw}.mp3`;
+  ffmpeg('-i', raw, '-b:a', '64k', audio);
+  const response = await post('/chat/completions', {
+    model: LISTENER,
+    temperature: 0,
+    max_tokens: 300,
+    messages: [{ role: 'user', content: [
+      { type: 'text', text: 'Schreibe genau auf, was hier auf Deutsch gesprochen wird. Antworte nur mit dem gesprochenen Text.' },
+      { type: 'input_audio', input_audio: { data: readFileSync(audio).toString('base64'), format: 'mp3' } },
+    ] }],
+  });
+  const answer = (await response.json()) as { choices?: { message?: { content?: string } }[] };
+  return answer.choices?.[0]?.message?.content ?? '';
+}
+
+async function record(one: Recording, dir: string): Promise<string | null> {
+  const target = join(ASSETS, `${one.file}.ogg`);
+  let last = '';
+  for (let i = 0; i < TRIES; i++) {
+    const raw = join(dir, `${one.file.replaceAll('/', '_')}_${i}.wav`);
+    const { voice, style } = CAST[one.voice];
+    const response = await post('/audio/speech', { model: SPEAKER, input: one.text, voice, instructions: style, response_format: 'wav' });
+    writeFileSync(raw, Buffer.from(await response.arrayBuffer()));
+    try {
+      finish(raw, target);
+    } catch (error) {
+      last = String(error);
+      continue;
+    }
+    last = await heard(raw);
+    if (plain(last) === plain(one.text)) return null;
+  }
+  return last;
+}
+
+const { foes, sayings } = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'data', 'fencing.json'), 'utf8'));
+const all = recordings(Object.values(foes), sayings);
+const texts: Record<string, string> = existsSync(LIST) ? JSON.parse(readFileSync(LIST, 'utf8')) : {};
+const args = process.argv.slice(2);
+const wishes = args.filter((arg) => !arg.startsWith('--'));
+const todo = all.filter((one) => wishes.length > 0 ? wishes.some((wish) => `${one.file}.`.includes(wish)) : texts[one.file] !== one.text || !existsSync(join(ASSETS, `${one.file}.ogg`)));
+console.log(`${all.length} Aufnahmen, davon ${todo.length} zu erzeugen (${todo.reduce((sum, one) => sum + one.text.length, 0)} Zeichen).`);
+if (args.includes('--liste')) {
+  for (const one of todo) console.log(`  ${one.file}: ${one.text}`);
+  process.exit(0);
+}
+
+const dir = mkdtempSync(join(tmpdir(), 'stimmen-'));
+const queue = [...todo];
+const doubtful: string[] = [];
+let done = 0;
+const save = (): void => {
+  mkdirSync(dirname(LIST), { recursive: true });
+  // In fester Reihenfolge, und nur, was es noch geben soll.
+  writeFileSync(LIST, `${JSON.stringify(Object.fromEntries(all.filter((one) => texts[one.file] !== undefined).map((one) => [one.file, texts[one.file]])), null, 1)}\n`);
+};
+await Promise.all(Array.from({ length: AT_ONCE }, async () => {
+  for (let one = queue.shift(); one; one = queue.shift()) {
+    try {
+      const wrong = await record(one, dir);
+      if (wrong !== null) doubtful.push(`${one.file}: „${one.text}“ klingt wie „${wrong.trim()}“`);
+      texts[one.file] = one.text;
+      save();
+      if (++done % 25 === 0) console.log(`  ${done} von ${todo.length}`);
+    } catch (error) {
+      doubtful.push(`${one.file}: nicht erzeugt (${String(error)})`);
+    }
+  }
+}));
+rmSync(dir, { recursive: true });
+
+// Aufnahmen, die niemand mehr braucht, nur nennen und nicht selbst löschen.
+const wanted = new Set(all.map((one) => `${one.file}.ogg`));
+let bytes = 0;
+for (const voice of readdirSync(join(ASSETS, VOICE_DIR), { withFileTypes: true })) {
+  if (!voice.isDirectory()) continue;
+  for (const name of readdirSync(join(ASSETS, VOICE_DIR, voice.name))) {
+    bytes += statSync(join(ASSETS, VOICE_DIR, voice.name, name)).size;
+    if (!wanted.has(`${VOICE_DIR}/${voice.name}/${name}`)) console.log(`Nicht mehr gebraucht: ${voice.name}/${name}`);
+  }
+}
+console.log(`Fertig: ${done} erzeugt, zusammen ${(bytes / 1e6).toFixed(1)} MB. Zum Nachhören (${doubtful.length}):`);
+for (const line of doubtful) console.log(`  ${line}`);

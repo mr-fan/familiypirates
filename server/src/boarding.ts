@@ -294,6 +294,7 @@ export class Boarding {
       text,
       foe: foe.name,
       figure: foe.figure,
+      voice: foe.voice,
       ship: duel.npc.name,
       lead: duel.lead,
       steps: foe.steps,

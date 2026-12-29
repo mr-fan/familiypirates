@@ -2,11 +2,12 @@
 // den beiden Fechtern an Deck. Der Server entscheidet jede Runde. Hier wird nur
 // gezeigt, was er meldet: erst die Bewegung zur letzten Antwort, dann der nächste Spott.
 
-import type { DuelInfo, FoeFigure, ShipState } from '../../shared/protocol.ts';
+import type { DuelInfo, DuelRound, FoeFigure, ShipState } from '../../shared/protocol.ts';
 import { prefs } from './prefs.ts';
 import type { Session } from './session.ts';
 import type { EffectName, Sound } from './sound.ts';
 import { element, make } from './ui.ts';
+import { answerFile, type CaptainVoice, FOE_HIT, FOE_WINS, introFile, OWN_INTRO, reactionFile, tauntFile, turn } from './voiceLines.ts';
 
 /** Reihenfolge der Posen im Bildstreifen (siehe tools/figuren_freistellen.py). */
 const POSES = ['stand', 'attack', 'parry', 'hit', 'laugh', 'fall'] as const;
@@ -18,14 +19,12 @@ const REACH = 27;
 /** Der Hinweis erscheint erst etwas innerhalb der Reichweite, damit der Server sicher zustimmt. */
 const RANGE_MARGIN = 10;
 
-/** Was der Gegner ruft, wenn er getroffen hat oder getroffen wurde. */
-const FOE_WINS = ['Ha! Das reimt sich nicht!', 'Haha! War das alles?', 'Pah! Da lachen ja die Möwen!'];
-const FOE_HIT = ['Autsch! Der saß!', 'Uff! Frechheit!', 'Aua! Na warte!', 'Oje, mein schöner Hut!'];
-
 /** So lange dauern die Schritte einer Runde (Millisekunden). */
 const SAY_MS = 700;
 const HIT_MS = 1100;
 const NEXT_MS = 2600;
+/** Eine kleine Atempause, nachdem jemand ausgeredet hat. */
+const BREATH_MS = 200;
 
 /** Eine Figur an Deck: ein Bildstreifen, von dem immer nur eine Pose zu sehen ist. */
 class Fencer {
@@ -78,6 +77,8 @@ export class FencePanel {
   private onNext: (() => void) | null = null;
   /** Warten gerade Antworten auf eine Wahl? */
   private choosing = false;
+  /** Solange der Kapitän redet: Ein Klick oder die Eingabetaste kürzt es ab. */
+  private skip: (() => void) | null = null;
   private timers: number[] = [];
 
   constructor(session: Session, sound: Sound) {
@@ -88,6 +89,7 @@ export class FencePanel {
       this.board();
     });
     this.quit.addEventListener('click', () => session.giveUp());
+    this.panel.addEventListener('click', () => this.skip?.());
     session.onDuel = (duel) => this.show(duel);
     document.addEventListener('keydown', (event) => this.onKey(event));
   }
@@ -133,6 +135,7 @@ export class FencePanel {
   close(): void {
     if (!this.isOpen) return;
     this.stopTimers();
+    this.sound.setTalking(false);
     this.duel = null;
     this.onNext = null;
     this.choosing = false;
@@ -147,6 +150,7 @@ export class FencePanel {
   private stopTimers(): void {
     for (const timer of this.timers) window.clearTimeout(timer);
     this.timers = [];
+    this.skip = null;
   }
 
   private after(ms: number, action: () => void): void {
@@ -155,6 +159,21 @@ export class FencePanel {
 
   private play(noise: EffectName): void {
     this.sound.play(noise);
+  }
+
+  private get myVoice(): CaptainVoice {
+    return this.session.you.female ? 'kapitaenin' : 'kapitaen';
+  }
+
+  /** Die Aufnahme zum Spott. Selbst gedichtete Sprüche haben keine: Dafür gibt es eine Floskel. */
+  private tauntVoice(duel: DuelInfo): string {
+    const one = this.session.fencing.sayings.find((saying) => saying.taunt === duel.taunt);
+    return one ? tauntFile(duel.voice, one.id) : introFile(duel.voice, turn(OWN_INTRO[duel.voice], duel.round));
+  }
+
+  private answerVoice(answer: string, round: number): string {
+    const one = this.session.fencing.sayings.find((saying) => saying.answer === answer);
+    return one ? answerFile(this.myVoice, one.id) : introFile(this.myVoice, turn(OWN_INTRO[this.myVoice], round));
   }
 
   private show(duel: DuelInfo): void {
@@ -171,6 +190,8 @@ export class FencePanel {
       this.foe.dress(duel.figure);
       this.panel.classList.remove('me-falls', 'foe-falls');
       this.play('bell');
+      this.sound.setTalking(true);
+      this.sound.prepareVoices([...FOE_WINS.map((_, i) => reactionFile(duel.voice, 'lacht', i)), ...FOE_HIT.map((_, i) => reactionFile(duel.voice, 'getroffen', i))]);
     }
     if (fresh || !duel.last || (duel.state === 'lost' && duel.lead > -duel.back)) {
       // Der erste Spott, oder der Kampf endet, ohne dass jemand ins Wasser fällt.
@@ -206,6 +227,8 @@ export class FencePanel {
     this.choosing = true;
     this.quit.hidden = false;
     this.say('foe', duel.taunt);
+    this.sound.speak(this.tauntVoice(duel));
+    this.sound.prepareVoices(duel.answers.map((answer) => this.answerVoice(answer, duel.round)));
     const { sayings, own } = this.session.fencing;
     const known = [...sayings, ...own].some((one) => one.taunt === duel.taunt && this.session.you.sayings.includes(one.id));
     const head = make('p', known ? 'Diesen Spruch kennst du schon: Er zählt doppelt! Welche Antwort reimt sich?' : 'Welche Antwort reimt sich?', 'fence-ask');
@@ -239,18 +262,29 @@ export class FencePanel {
     this.quit.hidden = true;
     this.foot.hidden = true;
     this.say('me', last.chosen);
-    this.after(SAY_MS, () => {
-      const [winner, loser] = last.right ? [this.me, this.foe] : [this.foe, this.me];
-      winner.pose('attack');
-      loser.pose('parry');
+    // Erst ausreden, dann fechten. Die Floskel gehört zur Runde, in der die Antwort zur Wahl stand.
+    const talk = this.sound.speak(this.answerVoice(last.chosen, duel.round - (duel.state === 'running' ? 1 : 0)));
+    this.after(Math.max(SAY_MS, talk + BREATH_MS), () => this.clash(duel, last));
+    this.skip = () => {
+      this.stopTimers();
+      this.sound.hush();
+      this.clash(duel, last);
+    };
+  }
+
+  /** Die Säbel klirren, und einer von beiden weicht zurück. */
+  private clash(duel: DuelInfo, last: DuelRound): void {
+    this.skip = null;
+    const [winner, loser] = last.right ? [this.me, this.foe] : [this.foe, this.me];
+    winner.pose('attack');
+    loser.pose('parry');
+    this.play('sword');
+    this.after(HIT_MS / 3, () => {
+      loser.pose('hit');
+      this.place(duel);
       this.play('sword');
-      this.after(HIT_MS / 3, () => {
-        loser.pose('hit');
-        this.place(duel);
-        this.play('sword');
-      });
     });
-    this.after(SAY_MS + HIT_MS, () => {
+    this.after(HIT_MS, () => {
       const over = duel.state !== 'running';
       if (over) {
         this.splashDown(duel);
@@ -258,18 +292,20 @@ export class FencePanel {
       }
       if (last.right) {
         this.me.pose('stand');
-        this.say('foe', pickLine(FOE_HIT, duel.round));
       } else {
         this.me.pose('parry');
         this.foe.pose('laugh');
-        this.say('foe', pickLine(FOE_WINS, duel.round));
       }
+      const lineup = last.right ? FOE_HIT : FOE_WINS;
+      const index = turn(lineup, duel.round);
+      this.say('foe', lineup[index]);
+      const talk = this.sound.speak(reactionFile(duel.voice, last.right ? 'getroffen' : 'lacht', index));
       const lines = last.right
         ? [make('strong', last.known ? 'Volltreffer! Den Spruch kanntest du schon.' : 'Treffer! Das reimt sich.'), make('span', last.learned ? 'Der Spruch steht jetzt in deinem Spruchbuch. Beim nächsten Mal zählt er doppelt.' : `${duel.foe} weicht zwei Schritte zurück.`)]
         : [make('strong', 'Das hat sich nicht gereimt.'), make('span', `„${last.taunt}“ – „${last.answer}“`)];
       this.next(lines, 'Weiter', () => this.ask(duel));
       // Wer getroffen hat, muss nicht klicken. Nach einem Fehler bleibt Zeit, den richtigen Reim zu lesen.
-      if (last.right) this.after(prefs.longToasts ? NEXT_MS * 2 : NEXT_MS, () => this.ask(duel));
+      if (last.right) this.after(Math.max(prefs.longToasts ? NEXT_MS * 2 : NEXT_MS, talk + BREATH_MS), () => this.ask(duel));
     });
   }
 
@@ -322,13 +358,9 @@ export class FencePanel {
     if (!this.isOpen || event.repeat) return;
     const digit = /^(?:Digit|Numpad)([1-9])$/.exec(event.code);
     if (digit) this.choose(Number(digit[1]) - 1);
-    else if ((event.code === 'Enter' || event.code === 'NumpadEnter' || event.code === 'Space') && this.onNext) {
+    else if ((event.code === 'Enter' || event.code === 'NumpadEnter' || event.code === 'Space') && (this.onNext ?? this.skip)) {
       event.preventDefault();
-      this.onNext();
+      (this.onNext ?? this.skip)?.();
     }
   }
-}
-
-function pickLine(lines: string[], round: number): string {
-  return lines[round % lines.length] ?? '';
 }

@@ -91,6 +91,9 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 - Das ist der einzige freie Text, den andere Kinder lesen (Entscheidung des Projektinhabers: sofort dabei, mit Namen, löschen dürfen Dichter und Spielleiter). Daraus keinen Chat machen.
 - Ob sich etwas reimt, schätzt `shared/rhyme.ts` nach dem Klang. Es warnt nur und verbietet nie. Falsche Antworten zu eigenen Sprüchen prüft `soundsAlike`.
 - Solange jemand dichtet, bekommt das Schiff keine Tasten (`logbook.isWriting` in `SeaScene.syncKeyboard`). Neue Eingabefelder brauchen dasselbe.
+- Stimmen: Texte und Dateinamen in `client/src/voiceLines.ts`, Aufnahmen in `client/public/assets/stimmen/`, abgespielt mit `sound.speak` (es redet immer nur eine). Wer Sprüche, Ausrufe oder Floskeln ändert, erzeugt die Aufnahmen neu (`tools/stimmen_erzeugen.mts`, kostet etwas Geld: vorher fragen). `tests/voices.test.ts` vergleicht jeden Text mit `stimmen/texte.json`.
+- Selbst gedichtete Sprüche werden nicht vertont. Dafür ruft die Stimme eine Floskel (`OWN_INTRO`, Idee des Projektinhabers).
+- Nichts darf von den Stimmen abhängen: `speak` gibt 0 zurück, wenn es still bleibt, und jeder Text steht auch im Bild. Der Säbelhieb wartet, bis der Kapitän ausgeredet hat, abkürzen geht immer.
 - Szenenbilder warten, solange gefochten wird (`scenePanel.hold`).
 
 ## Ausbau, Buchten und Pirateninsel

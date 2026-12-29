@@ -23,6 +23,7 @@ const CREDITS = [
   'Musik: AlkaKrab',
   'Klicks und Treffer, Schiffe und Inseln: Kenney (kenney.nl)',
   'Bilder vom Fechtkampf: erzeugt mit Nano Banana 3',
+  'Stimmen vom Fechtkampf: künstlich erzeugt mit Gemini 3.8 Flash TTS',
   'Küstenlinien: Natural Earth',
   'Schriften der Karte zum Ausdrucken: Igino Marini, Rodrigo Fuenzalida, Nicolas Massi',
   'Spieltechnik: Phaser',
@@ -30,6 +31,7 @@ const CREDITS = [
 import { flagImage } from './flagArt.ts';
 import { ShipTab } from './shipTab.ts';
 import { button, element, make } from './ui.ts';
+import { introFile } from './voiceLines.ts';
 
 const TABS = [
   { id: 'display', name: 'Anzeige und Ton', gm: false },
@@ -234,7 +236,7 @@ export class MenuPanel {
     return group;
   }
 
-  private volume(label: string, kind: 'music' | 'effects'): HTMLLabelElement {
+  private volume(label: string, kind: 'music' | 'effects' | 'voices'): HTMLLabelElement {
     const row = make('label', '', 'set-slider');
     const value = make('output', `${Math.round(this.sound.prefs[kind] * 100)} %`);
     const slider = make('input');
@@ -250,6 +252,7 @@ export class MenuPanel {
     });
     // Zum Probehören: ein Klick, sobald der Regler losgelassen wird.
     if (kind === 'effects') slider.addEventListener('change', () => this.sound.play('coin'));
+    if (kind === 'voices') slider.addEventListener('change', () => this.sound.speak(introFile('rotbart', 0)));
     row.append(make('strong', label), slider, value);
     return row;
   }
@@ -265,6 +268,8 @@ export class MenuPanel {
       this.check('Ton an', 'Schaltet Musik und Geräusche zusammen ein oder aus.', this.sound.prefs.on, true, () => this.sound.toggle()),
       this.volume('Musik', 'music'),
       this.volume('Geräusche', 'effects'),
+      this.volume('Stimmen', 'voices'),
+      make('p', 'Beim Fechten rufen alle ihre Sprüche laut. Ganz links bleiben sie still.', 'set-note'),
       make('p', 'Ton beim Zuklappen eines Fensters. Ein Klick spielt ihn zur Probe.', 'set-note'),
       this.choice(
         'close-sound',

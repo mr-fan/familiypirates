@@ -92,6 +92,8 @@ const AMBIENCE_VOLUME = 0.5;
 const AMBIENCE_FADE = 1.2;
 /** Bei einem gemeinsamen Ereignis sinkt die Musik auf diesen Teil ihrer Lautstärke. */
 const DUCK_LEVEL = 0.25;
+/** Wird geredet, spielt die Musik nur so laut. Das gilt den ganzen Fechtkampf lang, sonst schwankt sie bei jedem Satz. */
+const TALK_LEVEL = 0.4;
 
 export type EffectName = keyof typeof EFFECTS;
 
@@ -125,17 +127,20 @@ interface Prefs {
   /** Lautstärke von 0 bis 1. */
   music: number;
   effects: number;
+  /** Die Stimmen beim Fechten. 0 heißt: nur lesen. */
+  voices: number;
   /** Welcher Ton beim Zuklappen eines Fensters erklingt. */
   close: CloseSound;
 }
 
 function loadPrefs(): Prefs {
-  const prefs: Prefs = { on: true, music: 0.5, effects: 0.8, close: CLOSE_SOUNDS[0].id };
+  const prefs: Prefs = { on: true, music: 0.5, effects: 0.8, voices: 0.9, close: CLOSE_SOUNDS[0].id };
   try {
     const saved = JSON.parse(window.localStorage.getItem('piraten.ton') ?? '{}') as Partial<Prefs>;
     if (typeof saved.on === 'boolean') prefs.on = saved.on;
     if (typeof saved.music === 'number' && saved.music >= 0 && saved.music <= 1) prefs.music = saved.music;
     if (typeof saved.effects === 'number' && saved.effects >= 0 && saved.effects <= 1) prefs.effects = saved.effects;
+    if (typeof saved.voices === 'number' && saved.voices >= 0 && saved.voices <= 1) prefs.voices = saved.voices;
     const close = CLOSE_SOUNDS.find((one) => one.id === saved.close);
     if (close) prefs.close = close.id;
   } catch {
@@ -170,10 +175,13 @@ export class Sound {
   /** Die letzten Geräusche, zum Nachsehen in Tests. */
   private readonly recent: string[] = [];
   private readonly counts = new Map<string, number>();
+  /** Die Stimme, die gerade spricht. Es redet immer nur eine. */
+  private speech: { file: string; source: AudioBufferSourceNode | null; gain: GainNode | null } | null = null;
+  private talking = false;
   private readonly fadeTurn = new WeakMap<HTMLAudioElement, number>();
 
   /** Zum Nachsehen in Tests und in der Browser-Konsole. */
-  get state(): { running: boolean; loaded: number; occasion: MusicOccasion | null; track: string; playing: boolean; ambience: string; whirlpool: { file: string; volume: number; playing: boolean } | null; recent: string[]; counts: Record<string, number>; ducked: boolean } {
+  get state(): { running: boolean; loaded: number; occasion: MusicOccasion | null; track: string; playing: boolean; ambience: string; whirlpool: { file: string; volume: number; playing: boolean } | null; recent: string[]; counts: Record<string, number>; ducked: boolean; voice: string } {
     return {
       running: this.context?.state === 'running',
       loaded: this.buffers.size,
@@ -182,6 +190,7 @@ export class Sound {
       recent: [...this.recent],
       counts: Object.fromEntries(this.counts),
       ducked: performance.now() < this.duckedUntil,
+      voice: this.speech?.file ?? '',
       occasion: this.occasion,
       track: this.current ? decodeURIComponent(this.current.src.split('/').pop() ?? '') : '',
       playing: this.current !== null && !this.current.paused,
@@ -245,17 +254,19 @@ export class Sound {
     }
   }
 
-  /** Lautstärke für Musik oder Geräusche, von 0 bis 1. */
-  setVolume(kind: 'music' | 'effects', value: number): void {
+  /** Lautstärke für Musik, Geräusche oder Stimmen, von 0 bis 1. */
+  setVolume(kind: 'music' | 'effects' | 'voices', value: number): void {
     this.prefs[kind] = Math.min(1, Math.max(0, value));
     this.save();
     if (kind === 'music' && this.current && this.prefs.on) this.current.volume = this.musicVolume();
+    if (kind === 'voices' && this.speech?.gain) this.speech.gain.gain.value = this.prefs.voices;
     if (kind === 'effects' && this.loop && this.context) this.loop.gain.gain.setTargetAtTime(this.ambienceVolume(), this.context.currentTime, 0.05);
   }
 
   /** So laut soll die Musik gerade sein: leiser, solange ein gemeinsames Ereignis klingt. */
   private musicVolume(): number {
-    return this.prefs.music * (performance.now() < this.duckedUntil ? DUCK_LEVEL : 1);
+    if (performance.now() < this.duckedUntil) return this.prefs.music * DUCK_LEVEL;
+    return this.prefs.music * (this.talking && this.prefs.voices > 0 ? TALK_LEVEL : 1);
   }
 
   private ambienceVolume(): number {
@@ -279,6 +290,7 @@ export class Sound {
       this.current?.pause();
       this.leaving?.pause();
     }
+    if (!this.prefs.on) this.hush();
     // Die Hintergrundgeräusche gehen mit aus und wieder an.
     const place = this.ambience;
     this.ambience = null;
@@ -315,6 +327,65 @@ export class Sound {
     if (this.recent.length > 12) this.recent.shift();
     this.counts.set(short, (this.counts.get(short) ?? 0) + 1);
     if (effect.duck) this.duckMusic(buffer.duration / effect.rate);
+  }
+
+  /** Lädt Stimmen im Voraus, damit sie ohne Pause einsetzen. */
+  prepareVoices(files: string[]): void {
+    if (this.prefs.on && this.prefs.voices > 0) for (const file of files) void this.load(file);
+  }
+
+  /**
+   * Lässt eine Stimme sprechen (Dateien siehe voiceLines.ts). Wer gerade redet, wird unterbrochen.
+   * Gibt zurück, wie viele Millisekunden sie redet. 0 heißt: Es bleibt still, oder die Datei lädt noch.
+   */
+  speak(file: string): number {
+    this.hush();
+    const context = this.context;
+    if (!context || !this.prefs.on || this.prefs.voices <= 0 || context.state !== 'running') return 0;
+    const speech: NonNullable<Sound['speech']> = { file, source: null, gain: null };
+    this.speech = speech;
+    const begin = (buffer: AudioBuffer): void => {
+      speech.source = context.createBufferSource();
+      speech.source.buffer = buffer;
+      speech.gain = context.createGain();
+      speech.gain.gain.value = this.prefs.voices;
+      speech.source.connect(speech.gain).connect(context.destination);
+      speech.source.addEventListener('ended', () => {
+        if (this.speech === speech) this.speech = null;
+      });
+      speech.source.start();
+      this.counts.set(file, (this.counts.get(file) ?? 0) + 1);
+    };
+    const ready = this.buffers.get(file);
+    if (ready) {
+      begin(ready);
+      return ready.duration * 1000;
+    }
+    void this.load(file).then((buffer) => {
+      // Inzwischen redet jemand anderes, oder es ist still geworden.
+      if (this.speech !== speech) return;
+      if (buffer) begin(buffer);
+      else this.speech = null;
+    });
+    return 0;
+  }
+
+  /** Bringt die Stimme zum Schweigen, ohne Knacken. */
+  hush(): void {
+    const old = this.speech;
+    this.speech = null;
+    if (!old?.source || !old.gain || !this.context) return;
+    const now = this.context.currentTime;
+    old.gain.gain.setTargetAtTime(0, now, 0.02);
+    old.source.stop(now + 0.12);
+  }
+
+  /** Beginn und Ende eines Fechtkampfs: Solange geredet wird, bleibt die Musik im Hintergrund. */
+  setTalking(on: boolean): void {
+    if (!on) this.hush();
+    if (this.talking === on) return;
+    this.talking = on;
+    if (this.current && this.prefs.on) this.fade(this.current, this.musicVolume(), () => {}, 600);
   }
 
   /** Die Musik tritt für ein paar Sekunden zurück und kommt danach von selbst wieder. */

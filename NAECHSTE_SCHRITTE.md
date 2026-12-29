@@ -136,4 +136,5 @@ So hat es der Projektinhaber festgelegt:
    - Gutes Ansehen und mehr Gerüchte (getestet, in `main`): Vorteile ab +30, bis zu vier Angebote zugleich. Startwerte, auf die es sich zu achten lohnt: Wie schnell sind die Kinder geachtet (ein Pirat bringt 3, ein Auftrag 5 Punkte)? Sind vier Angebote zu viel? Reichen acht Minuten zwischen zwei Neuigkeiten?
    - Entern und Fechten mit Reimen (getestet, in `main`). Startwerte, auf die es sich zu achten lohnt: Ist die Beute zu groß? Sind die Sprüche für Achtjährige zu schwer oder für Erwachsene zu leicht? Dauert ein Kampf zu lang? Für das Klirren der Säbel dient ein Geräusch von Kenney als Ersatz.
    - Eigene Sprüche dichten (getestet, in `main`). Zu beobachten: Kommen eigene Sprüche zu oft oder zu selten (`ownShare` in `data/fencing.json`, jetzt 35 %)?
+   - Stimmen beim Fechten (gebaut auf dem Zweig `claude/stimmen`, noch nicht getestet). Zu beobachten: Versteht man das Reimwort? Ist Blackbeard zu langsam oder zu gruselig? Einzelne Stimmen lassen sich mit `tools/stimmen_erzeugen.mts` neu sprechen.
    - Danach offen: was der Spieltest ergibt.
