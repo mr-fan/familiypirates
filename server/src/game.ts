@@ -1068,17 +1068,16 @@ export class Game {
 
   /**
    * Das Schiff ist geentert: Es gibt mehr Beute als beim Versenken. Gibt zurück, was jeder bekommen hat.
-   * Gewöhnliche Schiffe segeln danach ohne Ladung davon. Galeone, böser Pirat und ihr Geleit sinken.
+   * Gewöhnliche Schiffe gehen kurz danach unter, damit man es nach dem Fechten noch sieht.
+   * Galeone, böser Pirat und ihr Geleit sinken sofort, weil an ihrem Ende noch mehr hängt.
    */
   plunder(npc: Npc): Map<number, string> {
     return this.defeatNpc(npc, true);
   }
 
   private defeatNpc(npc: Npc, boarded: boolean): Map<number, string> {
-    const sinks = !boarded || npc.fleet !== null;
     const { goldFactor, cargoFactor } = boarded ? this.config.fencing : { goldFactor: 1, cargoFactor: 1 };
     const booty = new Map<number, string>();
-    if (sinks) this.emit({ type: 'fx', kind: 'sunk', x: Math.round(npc.x), y: Math.round(npc.y), id: npc.id });
     const sharers = [...npc.lootShares]
       .map((id) => this.players.get(id))
       .filter((p): p is Player => p !== undefined && p.online);
@@ -1137,8 +1136,8 @@ export class Game {
       this.dirty = true;
       this.emit({ type: 'ranking' });
     }
-    if (sinks) this.npcs.kill(npc);
-    else this.npcs.sendOff(npc);
+    if (boarded && npc.fleet === null) this.npcs.scuttle(npc);
+    else this.npcs.sink(npc);
     this.diplomacy.onNpcSunk(npc, sharers, boarded ? this.config.fencing.reputationFactor : 1);
     this.quests.onNpcSunk(npc, sharers, lastHit);
     this.contracts.onNpcSunk(npc, sharers);

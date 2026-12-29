@@ -249,9 +249,8 @@ export class Boarding {
   private lose(player: Player, duel: Duel, text: string): void {
     const npc = duel.npc;
     this.duels.delete(player.id);
-    const end = `${text} Das andere Schiff entkommt mitsamt seiner Ladung.`;
-    if (npc.fleet) npc.noBoarding = this.config.restSeconds;
-    else this.game.npcs.sendOff(npc);
+    const end = `${text} Das andere Schiff segelt mitsamt seiner Ladung weiter.`;
+    npc.noBoarding = this.config.restSeconds;
     this.send(player, duel, 'lost', end);
     this.game.emit({ type: 'toast', playerId: player.id, text: end });
     this.rest(player);

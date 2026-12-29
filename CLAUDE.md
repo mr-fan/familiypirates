@@ -84,6 +84,7 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 - Sprüche sind eigene, nie aus anderen Spielen. Frech ja, verletzend nein, keine Witze über Mütter, passend für Kapitän und Kapitänin (`tests/boarding.test.ts`).
 - Der Server schickt nie mit, welche Antwort richtig ist. Das steht erst in `last` nach der Wahl. (Die Sprüche mit Antworten kennt der Client fürs Spruchbuch. Das ist für die Familie in Ordnung.)
 - Wer ficht, hat ein stehendes, geschütztes Schiff: `boarding.holds` fragen alle, die Schiffe bewegen oder treffen. Kein Zeitdruck, nur `idleSeconds` gegen vergessene Kämpfe.
+- Ein geentertes Schiff bleibt nicht auf See (Wunsch nach dem Spieltest): Es liegt noch acht Sekunden still und sinkt dann (`npcs.scuttle`). Nach einem verlorenen Kampf fährt es ganz normal weiter und lässt sich nur eine Weile nicht entern (`noBoarding`).
 - Versenken und Entern laufen beide über `defeatNpc` in `game.ts`. Neue Folgen eines Siegs gehören dorthin.
 - Figuren: `client/public/assets/fechten/<Figur>.webp`, sechs Posen von 560 × 480 nebeneinander, Blick nach rechts, Füße bei 210 / 470. Neue Figuren macht `tools/figuren_freistellen.py` aus einem Bogen auf Magenta. Der Gegner wird gespiegelt, deshalb keine Schrift auf der Kleidung.
 - Szenenbilder warten, solange gefochten wird (`scenePanel.hold`).
