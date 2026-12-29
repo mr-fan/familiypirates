@@ -37,6 +37,7 @@ const TRADE_TEXT: Record<TradeProblem, string> = {
   space: 'Dein Laderaum ist voll.',
   nothing: 'Davon hast du nichts an Bord.',
   closed: 'Der Handelsposten ist geplündert und noch geschlossen.',
+  soldOut: 'Diese Ware ist hier ausverkauft. Die Stadt sucht sie selbst.',
 };
 
 /** Warum ein Auftrag, die Hilfe nach dem Sturm, die Wettfahrt oder ein Kauf auf See nicht geklappt hat. */
@@ -100,6 +101,8 @@ const DIPLOMACY_TEXT: Record<DiplomacyProblem, string> = {
   enemyLetter: 'Du fährst schon für die Feinde dieser Nation.',
   gold: 'Dafür reicht dein Gold nicht.',
   notNeeded: 'Du hast hier nichts zu büßen.',
+  respect: 'Neuigkeiten gibt es nur für geachtete Kapitäne.',
+  noNews: 'Es gibt gerade nichts Neues. Komm in ein paar Minuten wieder.',
 };
 
 /** Mehr Nachrichten pro Sekunde werden verworfen. */
@@ -355,13 +358,14 @@ export function attachNet(
       return;
     }
 
-    if (msg.type === 'buyLetter' || msg.type === 'pardon') {
+    if (msg.type === 'buyLetter' || msg.type === 'pardon' || msg.type === 'news') {
       const player = conn.playerId === null ? undefined : game.getPlayer(conn.playerId);
       if (!player) {
         stats.dropped++;
         return;
       }
-      const result = msg.type === 'buyLetter' ? game.diplomacy.buyLetter(player) : game.diplomacy.pardon(player);
+      const { diplomacy } = game;
+      const result = msg.type === 'buyLetter' ? diplomacy.buyLetter(player) : msg.type === 'news' ? diplomacy.askNews(player) : diplomacy.pardon(player);
       if (!result.ok) send(ws, { type: 'failed', text: DIPLOMACY_TEXT[result.problem] });
       return;
     }

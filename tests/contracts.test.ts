@@ -224,7 +224,11 @@ describe('Geleitschutz', () => {
     const ship = (): (typeof game.npcs.list)[number] | undefined => game.npcs.list.find((npc) => npc.id === shipId);
     expect(ship()).toBeDefined();
     // Der Kapitän bleibt zurück: Das Schiff fährt ein Stück und wartet dann.
-    run(game, 40);
+    // Räuber dürfen es dabei nicht versenken, hier geht es um den Weg.
+    run(game, 40, () => {
+      const one = ship();
+      if (one) one.hp = one.maxHp;
+    });
     const waited = { x: ship()!.x, y: ship()!.y };
     run(game, 5);
     expect(Math.hypot(ship()!.x - waited.x, ship()!.y - waited.y)).toBeLessThan(60);

@@ -240,12 +240,23 @@ export interface LandmarkData extends LandmarkInfo {
 }
 
 /** Eine Ware wird in einem Hafen eine Weile dringend gesucht. */
-export interface DemandConfig {
-  /** So lange hält die Nachfrage an und so lange ist danach Pause. */
+/** Gesuchte oder besonders billige Waren. */
+export interface OfferConfig {
+  /** So lange gilt ein Angebot. Ist noch Platz, kommt nach der Pause das nächste. */
   seconds: number;
   pauseSeconds: number;
+  /** So viele davon gibt es höchstens zugleich. */
+  most: number;
+}
+
+export interface DemandConfig extends OfferConfig {
   /** Der Verkaufspreis steigt in dieser Zeit auf das So-und-so-Fache. */
   sellFactor: number;
+}
+
+export interface BargainConfig extends OfferConfig {
+  /** Der Kaufpreis sinkt in dieser Zeit auf diesen Anteil. */
+  buyFactor: number;
 }
 
 export interface Relative {
@@ -360,6 +371,7 @@ export interface SeaConfig {
 
 export interface EventsConfig {
   demand: DemandConfig;
+  bargain: BargainConfig;
   hunt: HuntConfig;
   fleet: FleetConfig;
   sea: SeaConfig;
@@ -429,6 +441,22 @@ export interface NationDef {
   enemies: Nation[];
 }
 
+/** Was es bringt, bei einer Nation geachtet zu sein. */
+export interface RespectConfig {
+  /** Ab diesem Ansehen ist ein Kapitän dort geachtet. */
+  at: number;
+  /** Um so viel Prozent sind die Preise in ihren Häfen besser. */
+  pricePercent: number;
+  /** Ein Kartenteil in der Taverne kostet nur diesen Anteil. */
+  pieceFactor: number;
+  /** So lange hat ein Gouverneur nach einer Neuigkeit nichts Neues zu erzählen (Sekunden, je Nation). */
+  newsSeconds: number;
+  /** Wie oft es statt einer Neuigkeit ein Kartenteil gibt, wenn noch eins zu haben ist (0 bis 1). */
+  pieceChance: number;
+  /** Ist ein Pirat so nah an einem geachteten Kapitän, kommt die Patrouille zu Hilfe (Pixel). */
+  helpRange: number;
+}
+
 /** Ansehen bei den Nationen und Kaperbriefe. */
 export interface DiplomacyConfig {
   nations: Record<Nation, NationDef>;
@@ -442,6 +470,7 @@ export interface DiplomacyConfig {
    * sehen dann weg, wenn er Schiffe ihrer Feinde angreift, wie bei einem Kaperbrief.
    */
   allyAt: number;
+  respect: RespectConfig;
   /** Wie sich das Ansehen ändert, wenn man ein Schiff versenkt. */
   sinkMerchant: number;
   sinkPatrol: number;
@@ -1066,8 +1095,8 @@ function parseWorld(raw: unknown): WorldData {
 function parseEvents(raw: unknown, ships: Record<string, ShipType>, goods: Record<string, GoodType>): EventsConfig {
   const file = 'events.json';
   const goodIds = Object.keys(goods);
-  if (!isObject(raw) || !isObject(raw.demand) || !isObject(raw.hunt) || !isObject(raw.fleet) || !isObject(raw.sea)) {
-    return fail(file, 'erwartet die Abschnitte "demand", "hunt", "fleet" und "sea".');
+  if (!isObject(raw) || !isObject(raw.demand) || !isObject(raw.bargain) || !isObject(raw.hunt) || !isObject(raw.fleet) || !isObject(raw.sea)) {
+    return fail(file, 'erwartet die Abschnitte "demand", "bargain", "hunt", "fleet" und "sea".');
   }
   const d = raw.demand;
   const demandWhere = `${file} ("demand")`;
@@ -1075,6 +1104,7 @@ function parseEvents(raw: unknown, ships: Record<string, ShipType>, goods: Recor
     seconds: num(demandWhere, d, 'seconds', 10, 86400),
     pauseSeconds: num(demandWhere, d, 'pauseSeconds', 1, 86400),
     sellFactor: num(demandWhere, d, 'sellFactor', 1, 10),
+    most: int(demandWhere, d, 'most', 0, 10),
   };
 
   const h = raw.hunt;
@@ -1157,7 +1187,14 @@ function parseEvents(raw: unknown, ships: Record<string, ShipType>, goods: Recor
     escortLootGold: range(fleetWhere, f, 'escortLootGold'),
   };
   if (!isObject(raw.encounters) || !isObject(raw.weather)) return fail(file, 'erwartet auch die Abschnitte "encounters" und "weather".');
-  return { demand, hunt, fleet, sea: parseSea(raw.sea), encounters: parseEncounters(raw.encounters), weather: parseWeather(raw.weather) };
+  const bargainWhere = `${file} ("bargain")`;
+  const bargain: BargainConfig = {
+    seconds: num(bargainWhere, raw.bargain, 'seconds', 10, 86400),
+    pauseSeconds: num(bargainWhere, raw.bargain, 'pauseSeconds', 1, 86400),
+    buyFactor: num(bargainWhere, raw.bargain, 'buyFactor', 0.1, 1),
+    most: int(bargainWhere, raw.bargain, 'most', 0, 10),
+  };
+  return { demand, bargain, hunt, fleet, sea: parseSea(raw.sea), encounters: parseEncounters(raw.encounters), weather: parseWeather(raw.weather) };
 }
 
 function parseEncounters(raw: Record<string, unknown>): EncounterConfig {
@@ -1390,6 +1427,8 @@ function parseDiplomacy(raw: unknown): DiplomacyConfig {
     }
   }
   const r = raw.reputation;
+  const respectWhere = `${file} ("respect")`;
+  if (!isObject(raw.respect)) return fail(respectWhere, 'Dieser Abschnitt fehlt.');
   const where = `${file} ("reputation")`;
   return {
     nations,
@@ -1397,6 +1436,14 @@ function parseDiplomacy(raw: unknown): DiplomacyConfig {
     pardonGoldPerPoint: num(file, raw, 'pardonGoldPerPoint', 0, 10_000),
     bounty: int(file, raw, 'bounty', 0, 1_000_000),
     allyAt: int(file, raw, 'allyAt', 1, 100),
+    respect: {
+      at: int(respectWhere, raw.respect, 'at', 1, 100),
+      pricePercent: num(respectWhere, raw.respect, 'pricePercent', 0, 50),
+      pieceFactor: num(respectWhere, raw.respect, 'pieceFactor', 0, 1),
+      newsSeconds: num(respectWhere, raw.respect, 'newsSeconds', 1, 86400),
+      pieceChance: num(respectWhere, raw.respect, 'pieceChance', 0, 1),
+      helpRange: num(respectWhere, raw.respect, 'helpRange', 0, 10_000),
+    },
     sinkMerchant: int(where, r, 'sinkMerchant', -100, 0),
     sinkPatrol: int(where, r, 'sinkPatrol', -100, 0),
     sinkGalleon: int(where, r, 'sinkGalleon', -100, 0),

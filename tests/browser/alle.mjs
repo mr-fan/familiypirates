@@ -28,6 +28,8 @@ function variant(name, change) {
     const data = JSON.parse(readFileSync(path, 'utf8'));
     writeFileSync(path, JSON.stringify(fn(data) ?? data, null, 2));
   };
+  // Billige Waren kommen nur dort vor, wo es ein Durchlauf will: Sonst schwanken die Preise.
+  edit('events.json', (d) => { d.bargain.most = 0; d.demand.most = 1; });
   // Treibgut, Strudel und Krake stören die Durchläufe, die etwas anderes prüfen.
   edit('events.json', (d) => { d.sea.flotsam.perCaptain = 0; d.sea.whirlpool.everySeconds = 0; d.sea.kraken.everySeconds = 0; d.encounters.everySeconds = 0; d.weather.everySeconds = 0; });
   edit('contracts.json', (d) => { d.relief.everySeconds = 0; });
@@ -66,6 +68,15 @@ for (const [name, weights] of [
 variant('data5', (edit) => {
   edit('events.json', (d) => { d.demand.pauseSeconds = 3; d.demand.seconds = 600; d.hunt.pauseSeconds = 5; d.fleet.firstAfterSeconds = 65; });
 });
+// Ansehen: vier Häfen und vier Angebote zugleich, also hat jeder Hafen eins. Der Gouverneur weiß von der Schatzflotte.
+variant('data11', (edit) => {
+  edit('ports.json', (d) => ({ port_royal: d.port_royal, santiago_de_cuba: d.santiago_de_cuba, tortuga: d.tortuga, havanna: d.havanna }));
+  edit('events.json', (d) => {
+    Object.assign(d.demand, { pauseSeconds: 1, most: 2 }); Object.assign(d.bargain, { pauseSeconds: 1, most: 2 });
+    d.hunt.pauseSeconds = 9000; d.fleet.firstAfterSeconds = 500;
+  });
+  edit('npcs.json', (d) => { d.pirat.count = 0; d.handelsschiff.count = 0; });
+});
 // Blackbeard: Er kommt nach gut einer Minute und schießt kürzer.
 variant('data6', (edit) => {
   edit('events.json', (d) => { d.demand.pauseSeconds = 3; d.hunt.pauseSeconds = 600; d.fleet.firstAfterSeconds = 25; });
@@ -81,7 +92,7 @@ variant('data7', (edit) => {
 });
 
 // Die langen zuerst, dann sind am Ende beide Plätze etwa gleich lang belegt.
-const all = ['blackbeard', 'ueberfall', 'schatzsuche', 'ton', 'bucht', 'drei_kapitaene', 'see', 'auftraege', 'begegnungen', 'wal_und_geist', 'schiff', 'menue', 'handel', 'karte', 'hilfen', 'familie', 'kampf', 'hafen', 'szenenbilder'];
+const all = ['blackbeard', 'ueberfall', 'schatzsuche', 'ton', 'bucht', 'drei_kapitaene', 'see', 'auftraege', 'begegnungen', 'wal_und_geist', 'schiff', 'ansehen', 'menue', 'handel', 'karte', 'hilfen', 'familie', 'kampf', 'hafen', 'szenenbilder'];
 const wanted = process.argv.slice(2);
 // Ein Name darf mehrfach vorkommen, um einen Durchlauf mehrmals zu prüfen.
 const runs = wanted.length > 0 ? wanted.filter((name) => all.includes(name)) : all;

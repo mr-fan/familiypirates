@@ -9,6 +9,14 @@
   "pardonGoldPerPoint": 4,
   "bounty": 25,
   "allyAt": 80,
+  "respect": {
+    "at": 30,
+    "pricePercent": 10,
+    "pieceFactor": 0.5,
+    "newsSeconds": 480,
+    "pieceChance": 0.25,
+    "helpRange": 520
+  },
   "reputation": {
     "sinkMerchant": -12,
     "sinkPatrol": -20,

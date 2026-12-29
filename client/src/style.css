@@ -1158,16 +1158,37 @@ body {
   cursor: default;
 }
 
-/* Gesuchte Ware im Handelsposten */
-tr.wanted td.good::after {
+/* Gesuchte und billige Waren im Handelsposten: Name und Schild bleiben in einer Zeile */
+tr.wanted td.good,
+tr.cheap td.good {
+  white-space: nowrap;
+}
+
+tr.wanted td.good::after,
+tr.cheap td.good::after {
   content: 'gesucht!';
-  margin-left: 8px;
-  padding: 1px 7px;
+  margin-left: 6px;
+  padding: 1px 6px;
   border-radius: 8px;
   background: #b3261e;
   font-size: 12px;
   font-weight: 700;
   color: #fff;
+}
+
+tr.cheap td.good::after {
+  content: 'billig!';
+  background: #1f6e3a;
+}
+
+/* Was der Gouverneur einem geachteten Kapitän zuletzt verraten hat */
+.news-text {
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border-left: 4px solid #c9982b;
+  background: rgba(255, 255, 255, 0.5);
+  text-align: left;
+  line-height: 1.4;
 }
 
 /* Der böse Pirat ist unterwegs */

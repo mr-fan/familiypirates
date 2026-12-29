@@ -3,8 +3,9 @@
 // greifen ihre Patrouillen sofort an. Ein Kaperbrief macht aus einem Piraten
 // einen Kaperfahrer: Die Nation zahlt Prisengeld für versenkte Feinde.
 
-import { NATIONS, type DiplomacyInfo, type Nation, type ScenePicture } from '../../shared/protocol.ts';
-import type { Config, DiplomacyConfig } from './config.ts';
+import { friendPrice } from '../../shared/prices.ts';
+import { NATIONS, type DiplomacyInfo, type Nation, type PortInfo, type PortPrice, type ScenePicture } from '../../shared/protocol.ts';
+import type { Config, DiplomacyConfig, RespectConfig } from './config.ts';
 import type { Game, Player } from './game.ts';
 import type { Npc } from './npc.ts';
 
@@ -12,7 +13,7 @@ export const REPUTATION_MIN = -100;
 export const REPUTATION_MAX = 100;
 
 /** Warum es mit Kaperbrief oder Begnadigung nicht geklappt hat. */
-export type DiplomacyProblem = 'offline' | 'noGovernor' | 'reputation' | 'hasLetter' | 'enemyLetter' | 'gold' | 'notNeeded';
+export type DiplomacyProblem = 'offline' | 'noGovernor' | 'reputation' | 'hasLetter' | 'enemyLetter' | 'gold' | 'notNeeded' | 'respect' | 'noNews';
 
 export type DiplomacyResult = { ok: true } | { ok: false; problem: DiplomacyProblem };
 
@@ -20,21 +21,105 @@ export function emptyReputation(): Record<Nation, number> {
   return { england: 0, spanien: 0, frankreich: 0, holland: 0 };
 }
 
+/** So lange steht eine Neuigkeit noch beim Gouverneur (Sekunden). Danach stimmen ihre Zeitangaben nicht mehr, und sie steht nur im Logbuch. */
+const NEWS_SHOWN_SECONDS = 60;
+
 export class Diplomacy {
   readonly info: DiplomacyInfo;
+  /** Was es bringt, geachtet zu sein (nations.json, "respect"). */
+  readonly respect: RespectConfig;
+  /** Wer gerade bei welchen Nationen geachtet wurde. Gemeldet wird es gesammelt in step(). */
+  private readonly newlyRespected = new Map<number, Nation[]>();
   private readonly game: Game;
   private readonly config: DiplomacyConfig;
 
   constructor(game: Game, config: Config) {
     this.game = game;
     this.config = config.diplomacy;
+    this.respect = config.diplomacy.respect;
     this.info = {
       nations: NATIONS.map((id) => ({ id, name: this.config.nations[id].name, enemies: [...this.config.nations[id].enemies] })),
       letterPrice: this.config.letterPrice,
       pardonGoldPerPoint: this.config.pardonGoldPerPoint,
       bounty: this.config.bounty,
       allyAt: this.config.allyAt,
+      respectAt: this.respect.at,
+      pricePercent: this.respect.pricePercent,
     };
+  }
+
+  step(dt: number): void {
+    const game = this.game;
+    for (const player of game.onlinePlayers()) {
+      if (player.newsText !== '') {
+        player.newsTextFor -= dt;
+        if (player.newsTextFor <= 0) {
+          player.newsText = '';
+          game.emit({ type: 'you', playerId: player.id });
+        }
+      }
+      for (const nation of NATIONS) {
+        if (player.newsIn[nation] <= 0) continue;
+        player.newsIn[nation] = Math.max(0, player.newsIn[nation] - dt);
+        // Der Gouverneur weiß wieder etwas: Das zeigt sein Schild im Hafen.
+        if (player.newsIn[nation] <= 0 && this.respected(nation, player)) game.emit({ type: 'you', playerId: player.id });
+      }
+    }
+    for (const [playerId, nations] of this.newlyRespected) {
+      const names = nations.map((nation) => this.nameOf(nation));
+      const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} und ${names[names.length - 1] ?? ''}` : (names[0] ?? '');
+      game.emit({
+        type: 'toast',
+        playerId,
+        text: `Du bist jetzt geachtet in ${list}! In den Häfen dort bekommst du bessere Preise, die Patrouillen helfen dir gegen Piraten, und der Gouverneur hat Neuigkeiten für dich.`,
+      });
+    }
+    this.newlyRespected.clear();
+  }
+
+  /** Geachtet ist, wer bei einer Nation gutes Ansehen hat. */
+  respected(nation: Nation | '', player: Player): boolean {
+    return nation !== '' && player.reputation[nation] >= this.respect.at;
+  }
+
+  /** Was diese Ware diesen Kapitän in diesem Hafen gerade kostet und bringt. */
+  priceFor(player: Player, port: PortInfo, goodId: string): PortPrice | undefined {
+    const quests = this.game.quests;
+    const price = quests.priceAt(port, goodId);
+    return price && this.respected(port.flag, player) ? friendPrice(price, this.respect.pricePercent, quests.offerAt(port, goodId)) : price;
+  }
+
+  /** Nationen, deren Gouverneure diesem Kapitän gerade etwas zu erzählen haben. */
+  newsReady(player: Player): Nation[] {
+    return NATIONS.filter((nation) => player.newsIn[nation] <= 0 && this.respected(nation, player));
+  }
+
+  /** Einen Gouverneur nach Neuigkeiten fragen. */
+  askNews(player: Player): DiplomacyResult {
+    if (!player.online || player.sunkFor > 0) return { ok: false, problem: 'offline' };
+    const nation = this.nationHere(player);
+    const port = this.game.economy.portAt(player);
+    if (!nation || !port) return { ok: false, problem: 'noGovernor' };
+    if (!this.respected(nation, player)) return { ok: false, problem: 'respect' };
+    const text = player.newsIn[nation] > 0 ? null : this.game.quests.tellNews(player, port, this.respect.pieceChance);
+    if (text === null) return { ok: false, problem: 'noNews' };
+    const game = this.game;
+    player.newsIn[nation] = this.respect.newsSeconds;
+    player.newsText = `${port.governor ? 'Der Gouverneur' : 'Der Gesandte'} in ${port.name} verrät dir: „${text}“`;
+    player.newsTextFor = NEWS_SHOWN_SECONDS;
+    game.dirty = true;
+    // Auch als Meldung, damit es im Logbuch steht.
+    game.emit({ type: 'toast', playerId: player.id, text: player.newsText });
+    game.emit({ type: 'you', playerId: player.id });
+    return { ok: true };
+  }
+
+  /** Der geachtete Kapitän, dem dieser Pirat gerade zu nahe kommt. Seine Patrouille eilt ihm dann zu Hilfe. */
+  friendInNeed(nation: Nation | '', pirate: Npc): Player | undefined {
+    if (nation === '') return undefined;
+    return this.game
+      .onlinePlayers()
+      .find((player) => player.sunkFor <= 0 && this.respected(nation, player) && Math.hypot(player.x - pirate.x, player.y - pirate.y) <= this.respect.helpRange);
   }
 
   nameOf(nation: Nation): string {
@@ -84,6 +169,11 @@ export class Diplomacy {
       }
     } else if (before < 0 && after >= 0) {
       game.emit({ type: 'toast', playerId: player.id, text: `${name} hat dir vergeben. Die Patrouillen lassen dich wieder in Ruhe.` });
+    }
+    if (before < this.respect.at && after >= this.respect.at) {
+      this.newlyRespected.set(player.id, [...(this.newlyRespected.get(player.id) ?? []), nation]);
+    } else if (before >= this.respect.at && after < this.respect.at) {
+      game.emit({ type: 'toast', playerId: player.id, text: `In ${name} bist du nicht mehr geachtet. Die besseren Preise gibt es dort erst wieder, wenn dein Ansehen steigt.` });
     }
     // Verbündeter wird man auch ohne Kaperbrief, wenn das Ansehen hoch genug ist.
     const allyAt = this.config.allyAt;
@@ -200,6 +290,17 @@ export class Diplomacy {
       if (typeof value === 'number' && Number.isFinite(value)) {
         result[nation] = Math.max(REPUTATION_MIN, Math.min(REPUTATION_MAX, Math.round(value)));
       }
+    }
+    return result;
+  }
+
+  /** Gespeicherte Wartezeiten bis zur nächsten Neuigkeit. Fehlendes wird 0: Es gibt gleich eine. */
+  cleanNewsIn(raw: unknown): Record<Nation, number> {
+    const result = emptyReputation();
+    if (typeof raw !== 'object' || raw === null) return result;
+    for (const nation of NATIONS) {
+      const value = Object.hasOwn(raw, nation) ? (raw as Record<string, unknown>)[nation] : 0;
+      if (typeof value === 'number' && Number.isFinite(value)) result[nation] = Math.max(0, Math.min(this.respect.newsSeconds, value));
     }
     return result;
   }

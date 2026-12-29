@@ -89,7 +89,7 @@ await anna.click('.piece-offer[data-offer="buy"] button');
 await anna.waitForFunction(() => window.piraten.session.you.map.hints[1] !== '');
 log('Nach dem Kauf: Gold', (await you(anna)).gold, '| Hinweis 2:', (await you(anna)).map.hints[1]);
 // Gesuchte Ware: Preis im Handelsposten.
-const demand = (await quests(anna)).demand;
+const demand = (await quests(anna)).market.find((offer) => offer.kind === 'wanted');
 log('Gesucht:', JSON.stringify(demand));
 await anna.click('#port-back'); await anna.click('#go-governor'); await anna.click('#open-audience'); await sleep(300);
 log('Gouverneur:', await anna.textContent('#governor-text'));

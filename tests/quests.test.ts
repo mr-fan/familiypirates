@@ -526,53 +526,88 @@ describe('Schatzkarte', () => {
   });
 });
 
-describe('Gesuchte Ware', () => {
-  function demandGame(): Game {
+describe('Gesuchte und billige Waren', () => {
+  /** Nur die Sorte, um die es geht, und davon most zugleich. */
+  function marketGame(kind: 'wanted' | 'cheap', most = 1, seed = 11): Game {
     const config = realConfig();
-    config.events.demand.pauseSeconds = 1;
-    config.events.demand.seconds = 20;
+    Object.assign(config.events.demand, { pauseSeconds: 1, seconds: 20, most: kind === 'wanted' ? most : 0 });
+    Object.assign(config.events.bargain, { pauseSeconds: 1, seconds: 20, most: kind === 'cheap' ? most : 0 });
     config.npcs = {};
-    return new Game(config, seededRandom(11));
+    return new Game(config, seededRandom(seed));
+  }
+
+  function firstOffer(game: Game) {
+    const offer = game.quests.info().market[0];
+    const port = game.ports.find((p) => p.id === offer?.portId);
+    const base = offer && port?.prices[offer.goodId];
+    if (!offer || !port || !base) throw new Error('kein Angebot');
+    return { offer, port, base };
   }
 
   it('hebt den Verkaufspreis in einem Hafen und erzählt davon in der Taverne', () => {
-    const game = demandGame();
-    expect(game.quests.info().demand).toBeNull();
+    const game = marketGame('wanted');
+    expect(game.quests.info().market).toEqual([]);
     run(game, 1.5);
-    const demand = game.quests.info().demand;
-    if (!demand) throw new Error('keine Nachfrage');
-    const port = game.ports.find((p) => p.id === demand.portId);
-    const base = port?.prices[demand.goodId];
-    if (!port || !base) throw new Error('Hafen oder Ware fehlt');
-    expect(demand.sell).toBe(Math.round(base.sell * 1.8));
-    expect(demand.sell).toBeLessThanOrEqual(demand.buy);
-    expect(game.quests.priceAt(port, demand.goodId)).toEqual({ buy: demand.buy, sell: demand.sell });
-    expect(game.quests.info().rumours.join(' ')).toContain(port.name);
+    const { offer, port, base } = firstOffer(game);
+    expect(offer.kind).toBe('wanted');
+    expect(offer.sell).toBe(Math.round(base.sell * 1.8));
+    expect(offer.sell).toBeLessThanOrEqual(offer.buy);
+    expect(game.quests.priceAt(port, offer.goodId)).toEqual({ buy: offer.buy, sell: offer.sell });
+    expect(game.quests.info().rumours.join(' ')).toContain(`${port.name} sucht dringend`);
     // Die festen Preise des Hafens bleiben unverändert, auch für andere Waren.
-    expect(port.prices[demand.goodId]).toEqual(base);
+    expect(port.prices[offer.goodId]).toEqual(base);
 
     const anna = join(game, 'Anna', port.dock.x, port.dock.y);
-    anna.cargo[demand.goodId] = 3;
-    const gold = anna.gold;
-    expect(game.trade(anna.id, port.id, demand.goodId, 'sell', 3)).toMatchObject({ ok: true, gold: 3 * demand.sell });
-    expect(anna.gold).toBe(gold + 3 * demand.sell);
+    anna.cargo[offer.goodId] = 3;
+    anna.gold = 1000;
+    // Was die Stadt sucht, verkauft sie nicht. Sonst gäbe es Ansehen fürs Hin- und Herhandeln.
+    expect(game.trade(anna.id, port.id, offer.goodId, 'buy', 1)).toEqual({ ok: false, problem: 'soldOut' });
+    expect(game.trade(anna.id, port.id, offer.goodId, 'sell', 3)).toMatchObject({ ok: true, gold: 3 * offer.sell });
+    expect(anna.gold).toBe(1000 + 3 * offer.sell);
 
-    run(game, 20);
-    expect(game.quests.info().demand).toBeNull();
-    expect(game.quests.priceAt(port, demand.goodId)).toEqual(base);
+    run(game, 19.8);
+    expect(game.quests.info().market).toEqual([]);
+    expect(game.quests.priceAt(port, offer.goodId)).toEqual(base);
   });
 
-  it('lohnt sich immer: Woanders gibt es die Ware billiger', () => {
-    for (let seed = 1; seed <= 12; seed++) {
+  it('senkt den Kaufpreis, wenn es etwas billig gibt, aber nie unter den Verkaufspreis', () => {
+    const game = marketGame('cheap');
+    run(game, 1.5);
+    const { offer, port, base } = firstOffer(game);
+    expect(offer.kind).toBe('cheap');
+    expect(offer.buy).toBe(Math.round(base.buy * 0.6));
+    expect(offer.sell).toBeLessThanOrEqual(offer.buy);
+    expect(game.quests.info().rumours.join(' ')).toContain('besonders billig');
+    const anna = join(game, 'Anna', port.dock.x, port.dock.y);
+    anna.gold = 1000;
+    expect(game.trade(anna.id, port.id, offer.goodId, 'buy', 2)).toMatchObject({ ok: true, gold: -2 * offer.buy });
+  });
+
+  it('kennt mehrere zugleich, aber höchstens eins je Hafen', () => {
+    for (let seed = 1; seed <= 8; seed++) {
       const config = realConfig();
-      config.events.demand.pauseSeconds = 1;
+      Object.assign(config.events.demand, { pauseSeconds: 2 });
+      Object.assign(config.events.bargain, { pauseSeconds: 2 });
       config.npcs = {};
       const game = new Game(config, seededRandom(seed));
-      run(game, 1.5);
-      const demand = game.quests.info().demand;
-      if (!demand) continue;
-      const cheapest = Math.min(...game.ports.filter((p) => p.id !== demand.portId).map((p) => p.prices[demand.goodId]?.buy ?? Infinity));
-      expect(cheapest).toBeLessThan(demand.sell);
+      run(game, 12);
+      const market = game.quests.info().market;
+      expect(market.filter((one) => one.kind === 'wanted')).toHaveLength(2);
+      expect(market.filter((one) => one.kind === 'cheap')).toHaveLength(2);
+      expect(new Set(market.map((one) => one.portId)).size).toBe(4);
+    }
+  });
+
+  it('lohnt sich immer: Gesuchtes gibt es woanders billiger, Billiges bringt woanders mehr', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      for (const kind of ['wanted', 'cheap'] as const) {
+        const game = marketGame(kind, 1, seed);
+        run(game, 1.5);
+        const { offer } = firstOffer(game);
+        const others = game.ports.filter((p) => p.id !== offer.portId).map((p) => p.prices[offer.goodId]);
+        if (kind === 'wanted') expect(Math.min(...others.map((price) => price?.buy ?? Infinity))).toBeLessThan(offer.sell);
+        else expect(Math.max(...others.map((price) => price?.sell ?? 0))).toBeGreaterThan(offer.buy);
+      }
     }
   });
 });

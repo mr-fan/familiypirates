@@ -94,13 +94,15 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 
 - Alles dazu steht in `server/src/quests.ts`, die Werte in `data/events.json`, die Schatzorte mit ihren Hinweisen in `data/world.json` unter `landmarks`.
 - Ein Schatzort hat eine Kennung (`id`, steht in Spielständen, nie umbenennen) und ein Bild (`sprite`, darf sich wiederholen). Namen müssen eindeutig sein: Beim Hilferuf ist der Name der letzte Hinweis. Texte passen in „Der Schatz liegt {island}.“ und „Sucht {coast}.“. Neue Orte mindestens drei Kacheln weg von Festungen, Buchten und Verstecken.
-- Geheim bleibt, wo der Schatz liegt. `quests.info()` ist für alle (wo die Teile sind, Gerüchte, gesuchte Ware, Schatzflotte). Hinweise und Ziel stehen nur in `youState().map` des Besitzers, das Ziel erst mit allen drei Teilen. Die Hinweistexte der Schatzorte gehen nie an Clients (`World.info` lässt sie weg). `tests/quests.test.ts` prüft das.
+- Geheim bleibt, wo der Schatz liegt. `quests.info()` ist für alle (wo die Teile sind, Gerüchte, Angebote, Schatzflotte). Hinweise und Ziel stehen nur in `youState().map` des Besitzers, das Ziel erst mit allen drei Teilen. Die Hinweistexte der Schatzorte gehen nie an Clients (`World.info` lässt sie weg). `tests/quests.test.ts` prüft das.
 - Wer ein Kartenteil gefunden, gekauft oder weitergegeben hat, steht in dessen `contributors` und bekommt beim Graben denselben Anteil wie alle anderen. Verkaufen streicht ihn dort.
-- Der Preis, der in einem Hafen gerade gilt, kommt immer aus `quests.priceAt` (Server) und `session.priceAt` (Client), nie direkt aus `port.prices`. Die festen Preise in `PortInfo` ändern sich nicht.
+- Was eine Ware einen Kapitän gerade kostet oder bringt, kommt immer aus `diplomacy.priceFor` (Server) und `session.priceAt` (Client), nie direkt aus `port.prices`. `quests.priceAt` ist der Preis für alle, also mit Angebot, aber ohne Ansehen. Den Nachlass rechnet auf beiden Seiten `friendPrice` (`shared/prices.ts`). Die festen Preise in `PortInfo` ändern sich nicht.
+- Angebote (`quests.info().market`): `wanted` (gesucht) und `cheap` (billig), je Hafen höchstens eins. Das nächste steht schon einige Minuten vorher fest (`plans`), damit ein Gouverneur es verraten kann. In den Gerüchten und in `info()` darf es vorher nicht stehen.
+- Im selben Hafen darf Kaufen und Verkaufen nie Gewinn bringen, auch nicht mit Angebot und Ansehen. Eine gesuchte Ware ist dort ausverkauft, sonst gäbe es endlos Ansehen.
 - Schiffe der Schatzflotte sind `Npc` mit `fleet`. Sie werden mit `npcs.addFleetShip` eingesetzt, kommen nach dem Versenken nicht wieder und werden mit `npcs.removeFleetShips` vom Meer genommen. Die Galeone zählt als Handelsschiff (wehrt sich nur), das Geleit als Patrouille.
 - Meldungen an alle: Ereignis `toastAll`. Szenenbilder: Ereignis `scene` an jeden Beteiligten. Neue Bilder in `SCENE_PICTURES` (`shared/protocol.ts`) eintragen und nach `client/public/assets/szenen/` legen.
 - Texte baut der Server zusammen (Gerüchte, Szenen). Auf Mehrzahl achten: „Tortuga sucht dringend Kanonen“ statt „wird gesucht“.
-- Die laufende Suche steht im Spielstand (`quests.exportState`). Gesuchte Ware und Schatzflotte nicht.
+- Die laufende Suche steht im Spielstand (`quests.exportState`). Angebote und Schatzflotte nicht.
 - Zum Ausprobieren mit kurzen Wartezeiten: `data/` kopieren, in der Kopie `events.json` ändern und mit `DATA_DIR=/pfad npm start` starten.
 
 ## Ereignisse auf See
@@ -143,6 +145,7 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 - Ansehen und Kaperbriefe stehen in `server/src/diplomacy.ts`, die Werte in `data/nations.json`. Jedes Ansehen ändert sich nur über `diplomacy.change`: Dort werden Meldungen verschickt und Kaperbriefe eingezogen.
 - Ob eine Patrouille sofort angreift, entscheidet `diplomacy.hostile` (Ansehen im Minus). Die Zeugenregel aus Etappe 3 (`grudges`) gilt daneben weiter, mit einer Ausnahme (`diplomacy.defends`): Greift ein Verbündeter der Nation (Kaperbrief oder Ansehen ab `allyAt`) ein Schiff ihrer Feinde an, sieht ihre Patrouille weg. Eigene Schiffe und die der Verbündeten schützt sie immer.
 - Ansehen gewinnt man durch versenkte Piraten (alle Nationen), gelieferte gesuchte Waren und einen vor dem bösen Piraten geretteten Hafen (`diplomacy.onPortDefended`). Jede Änderung, die ein Spieler nicht von selbst bemerkt, bekommt eine Meldung.
+- Geachtet (`diplomacy.respected`, Werte in `nations.json` unter `respect`) ist man allein durch Ansehen, ein Kaperbrief zählt nicht. Daran hängen Preise, halber Preis für Kartenteile, Neuigkeiten (`askNews`, Wartezeit `player.newsIn` je Nation im Spielstand) und die Hilfe der Patrouillen (`friendInNeed`, der Pirat wehrt sich dann gegen sie: `isDuel` in `npc.ts`, sonst bringt die Hilfe messbar nichts). Neue Vorteile dort anschließen und im Text beim Gouverneur nennen.
 - Handelsschiffe und Patrouillen haben eine `nation` (Flagge des Hafens). Piraten haben keine.
 - Geschichtliches muss stimmen: Die Bündnisse in `nations.json` folgen dem Spanischen Erbfolgekrieg (1701 bis 1714).
 - Der böse Pirat steht in `server/src/boss.ts`, die Werte in `data/campaign.json`. Er und seine Begleiter sind `Npc` mit `fleet.group === 'boss'` und nutzen dieselbe Steuerung wie die Schatzflotte (`group === 'fleet'`).

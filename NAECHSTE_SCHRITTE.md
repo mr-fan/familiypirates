@@ -30,12 +30,12 @@ Der Projektinhaber hat alle offenen Fragen einzeln beantwortet. Was hier steht, 
 |---|---|---|---|
 | 1 | Was gilt als „Burg", bevor Blackbeard kommt? | Nur die Festung der Piratenbande auf Tortuga (Stufe 1). Die Buchten spielen dafür keine Rolle. | umgesetzt |
 | 2 | Wie oft kommen Szenenbilder? | Einstellbar im Menü: immer, nur beim ersten Mal, aus. Bis dahin immer. | kommt mit dem Menü |
-| 3 | Was bringt gutes Ansehen? | Drei Dinge: 10 Prozent bessere Preise in den Häfen der Nation, Hilfe ihrer Patrouillen, und der Gouverneur gibt öfter Hinweise oder Kartenteile. | geplant |
+| 3 | Was bringt gutes Ansehen? | Drei Dinge: 10 Prozent bessere Preise in den Häfen der Nation, Hilfe ihrer Patrouillen, und der Gouverneur gibt öfter Hinweise oder Kartenteile. | getestet, in `main` |
 | 4 | Welche Zeit? | „Anfang des 18. Jahrhunderts" statt „um 1700". | umgesetzt |
 | 5 | Holländischer Hafen, größere Karte? | Die Karte bald erweitern. | umgesetzt auf dem Zweig `claude/karte`: die ganze Karibik mit zwölf Häfen, Willemstad ist holländisch |
 | 6 | Was bringt die gerettete Familie? | Gerettete helfen in der Bucht, dazu eine Übersicht als Stammbaum (Großeltern, Tante, Onkel, Schwester, Bruder). Bilder dafür kommen vom Projektinhaber. | getestet, in `main`, mit den Bildern des Projektinhabers |
 | 7 | Soll ein Überfall mehr kosten? | Nein. Nur Waren aus dem Lager, nie Gold, nie Gebäude. | bleibt so |
-| 8 | Sollen Preise schwanken? | Nein. Feste Preise, dafür mehr Gerüchte: öfter, mehrere zugleich, auch „billig zu haben". | geplant |
+| 8 | Sollen Preise schwanken? | Nein. Feste Preise, dafür mehr Gerüchte: öfter, mehrere zugleich, auch „billig zu haben". | getestet, in `main` |
 | 9 | 3D-Sequenzen? | Gestrichen. Die Szenenbilder bewegen sich leicht. | langsames Heranfahren umgesetzt, Funkeln und Wolken offen |
 | 10 | Wie stark ist Blackbeard am Anfang? | Erst einmal leichter. | umgesetzt (weniger Rumpf, weniger Begleiter, 60 statt 45 Sekunden zum Abwehren, längere Pause) |
 | 11 | Ton? | Der Projektinhaber lädt Musik und Geräusche hoch. | umgesetzt auf dem Zweig `claude/ton`. Die Musik liegt wegen ihrer Lizenz nicht im Repository, sondern im Ordner `musik/`. Lautstärke-Regler kommen mit dem Menü. |
@@ -44,7 +44,7 @@ Der Projektinhaber hat alle offenen Fragen einzeln beantwortet. Was hier steht, 
 | 14 | Wie viele Kapitäne? | Bis zu vier. Die vierte Farbe ist Grün. | umgesetzt |
 | 15 | Browsertests ins Projekt? | Ja. | umgesetzt: `npm run test:browser` |
 
-Zu Nummer 3 schlage ich vor: Wer bei einer Nation geachtet ist (ab +30), bekommt beim Gouverneur ab und zu einen Hinweis geschenkt, zum Beispiel wo genau die Flaschenpost treibt oder welche Ware als Nächstes gesucht wird. Liegt in seiner Stadt ein Kartenteil in der Taverne, gibt es das zum halben Preis.
+Zu Nummer 3 ist gebaut: Wer bei einer Nation geachtet ist (ab +30), kann den Gouverneur nach Neuigkeiten fragen: welche Ware bald gesucht oder billig wird, wann die Schatzflotte kommt, manchmal ein geschenktes Kartenteil. Liegt in einer Taverne der Nation ein Kartenteil, gibt es das zum halben Preis.
 
 ## 3. Ideen für Verbesserungen
 
@@ -132,4 +132,5 @@ So hat es der Projektinhaber festgelegt:
    - Ereignisse auf See (getestet, in `main`): Treibgut, Haie, Strudel, Krake. Häufigkeit, Belohnung und Schaden sind Startwerte. Die eigenen Geräusche dafür (Krake, Strudel, Treibgut) sind eingebaut (getestet, in `main`).
    - Aufträge und Begegnungen auf See (getestet, in `main`): neun Arten von Aufträgen, Schiffbrüchige, Delfine, Wal, Marktschiff, Geisterschiff, Flaute und Sturm. Häufigkeit und Lohn sind Startwerte. Der Spieltest läuft gut: Erfolge machen Spaß, die Ereignisse kommen nicht zu oft, und auf See wird es nicht mehr langweilig. Die eigenen Geräusche dafür sind eingebaut (getestet, in `main`), und auf dem Floß wechseln sich Frauen und Männer ab. Weitere Ideen sammelt der Projektinhaber mit den Kindern.
    - 13 neue Schatzorte in der ganzen Karibik (getestet, in `main`). Dazu passt die große Seekarte jetzt ganz auf den Bildschirm.
-   - Danach offen: Vorteile durch gutes Ansehen, mehr Gerüchte, und was der Spieltest ergibt.
+   - Gutes Ansehen und mehr Gerüchte (getestet, in `main`): Vorteile ab +30, bis zu vier Angebote zugleich. Startwerte, auf die es sich zu achten lohnt: Wie schnell sind die Kinder geachtet (ein Pirat bringt 3, ein Auftrag 5 Punkte)? Sind vier Angebote zu viel? Reichen acht Minuten zwischen zwei Neuigkeiten?
+   - Danach offen: was der Spieltest ergibt.

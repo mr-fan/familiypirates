@@ -104,7 +104,7 @@ Vor jedem Hafen liegt ein heller Kreis im Wasser, das Hafenbecken. Wer hineinfä
 
 - **Hafen:** Ein Klick auf das Schild am großen Schiff klappt die Werft auf (Schiffe kaufen und ausbauen), ein Klick auf das Schild am Handelsposten das Kaufen und Verkaufen.
 - **Taverne:** Schild „Crew anheuern“ und Schild „Gerüchte“: was man sich erzählt, dazu Kartenteile kaufen und verkaufen.
-- **Gouverneur:** Er lässt ausrichten, wenn seine Stadt eine Ware dringend sucht. Hier sieht man sein Ansehen bei den Nationen, kauft einen Kaperbrief und lässt sich begnadigen.
+- **Gouverneur:** Er lässt ausrichten, wenn seine Stadt eine Ware dringend sucht. Geachteten Kapitänen erzählt er Neuigkeiten. Hier sieht man sein Ansehen bei den Nationen, kauft einen Kaperbrief und lässt sich begnadigen.
 - **Piratenkönig** (nur auf Tortuga, dort gibt es keinen Gouverneur): die Aufgaben der Bande auf einen Blick. Ein Gesandter stellt dort Kaperbriefe von Frankreich aus.
 - **Festung der Piratenbande** (nur auf Tortuga): die gemeinsame Pirateninsel, siehe unten.
 
@@ -122,14 +122,14 @@ Jeder Hafen hat eigene Preise. Billig einkaufen, woanders teurer verkaufen: Welc
 
 ## Gemeinsame Aufgaben
 
-**Gerüchte und gesuchte Waren.** Immer wieder sucht ein Hafen dringend eine Ware und zahlt dafür fast das Doppelte. Wo und was, erfährt man in jeder Taverne unter „Gerüchte“. Im Handelsposten steht dann „gesucht!“ an der Ware. Wer sie rechtzeitig hinbringt, macht ein gutes Geschäft, ganz ohne Kampf.
+**Gerüchte: gesuchte und billige Waren.** Mal sucht ein Hafen dringend eine Ware und zahlt dafür fast das Doppelte, mal verkauft einer etwas besonders billig, gut ein Drittel unter dem üblichen Preis. Bis zu vier solche Angebote gibt es zugleich, jedes gilt fünf Minuten. Wo und was, erfährt man in jeder Taverne unter „Gerüchte“. Im Handelsposten steht dann „gesucht!“ oder „billig!“ an der Ware, im Preisbuch der Preis, der gerade gilt. Wer schnell ist, macht ein gutes Geschäft, ganz ohne Kampf. Was eine Stadt dringend sucht, hat sie selbst nicht zu verkaufen: Dort steht „Ausverkauft“.
 
 **Die Schatzkarte.** Eine Karte ist in drei Teile zerrissen:
 
 | Teil | Wie man es bekommt |
 |---|---|
 | Flaschenpost | Treibt glitzernd im Meer. Einfach hinfahren. In der Taverne hört man, in welcher Richtung von welchem Hafen. Auf der Seekarte erscheint sie als grüner Punkt, sobald man nah genug ist. |
-| Taverne | Ein Wirt bietet es an (Schild „Gerüchte“), für 60 Gold. |
+| Taverne | Ein Wirt bietet es an (Schild „Gerüchte“), für 60 Gold. Geachtete Kapitäne zahlen nur 30 (siehe „Ansehen und Kaperbriefe“). |
 | Pirat | Hat einer der Piraten an Bord. Wer ihn versenkt, bekommt es. |
 
 - Mit `K` oder dem Knopf unten rechts öffnet man die Schatzkarte. Dort steht, wo jedes Teil gerade ist und wer es hat. Auf den eigenen Teilen steht je ein Hinweis: die Insel, die Küste, ein Rätselspruch zum Ort.
@@ -147,6 +147,11 @@ Bei jeder Nation hat man ein Ansehen von -100 bis 100. Man sieht es beim Gouvern
 
 - **Im Minus** greifen die Patrouillen dieser Nation sofort an. Ins Minus kommt, wer ihre Schiffe versenkt: Handelsschiffe fahren unter der Flagge des Hafens, aus dem sie auslaufen.
 - **Ansehen gewinnt,** wer Piraten versenkt (bei allen Nationen, je Pirat 3 Punkte), wer einer Stadt die Ware bringt, die sie dringend sucht, und wer einen Hafen vor Blackbeard rettet (20 Punkte bei der Nation des Hafens). So kommt auch ein Pirat wieder ins Reine, und wer mag, macht Karriere als Piratenjäger.
+- **Geachtet** ist man bei einer Nation ab +30. Dann hat man es dort besser:
+  - Bessere Preise in allen Häfen der Nation: Kaufen ist bis zu 10 Prozent billiger, Verkaufen bringt bis zu 10 Prozent mehr. Liegen Kauf und Verkauf eng beieinander, treffen sie sich in der Mitte. Sonst könnte man in einem Hafen kaufen und gleich teurer verkaufen.
+  - Kommt einem ein Pirat zu nahe, eilt eine Patrouille der Nation zu Hilfe, wenn eine in der Nähe ist.
+  - Der Gouverneur (auf Tortuga der Gesandte) hat Neuigkeiten. Dann steht es auf seinem Schild. Er verrät, was bald gesucht oder billig wird und wann die Schatzflotte in See sticht, oder er verschenkt ein Kartenteil. Danach weiß die Nation acht Minuten lang nichts Neues.
+  - Ein Kartenteil kostet in ihren Tavernen nur die Hälfte.
 - **Patrouillen** jagen jeden, den sie bei einem Angriff auf ein Handelsschiff oder eine Patrouille sehen. Sie schützen ihre eigenen Schiffe und die ihrer Verbündeten immer.
 - **Verbündeter** einer Nation ist, wer ihren Kaperbrief hat oder bei ihr mindestens 80 Punkte Ansehen. Bei Verbündeten sehen ihre Patrouillen weg, wenn es ein Schiff ihrer Feinde trifft: Ein englischer Kaperfahrer darf vor den Augen der Engländer spanische und französische Schiffe angreifen, aber keine englischen und keine holländischen.
 - **Begnadigung:** Beim Gouverneur der Nation, gegen Gold. Danach steht das Ansehen wieder auf 0. Im Hafenbecken ist man auch mit schlechtem Ansehen sicher.
@@ -455,12 +460,12 @@ Spielwerte stehen in `data/` und nicht im Code. Nach einer Änderung den Server 
 | `data/game.json` | Port, Höchstzahl der Spieler (`maxPlayers`, zurzeit 4), Startgold, Reichweite zum Handeln, Abstand der Speicherungen, Kampf unter Spielern (`pvp`), Kampfwerte (`combat`), Wind (`wind`), Crew (`crew`), Wirkung der Gebäude (`bay`) |
 | `data/ships.json` | Geschwindigkeit, Wendigkeit, Größe, Laderaum, Rumpf, Kanonen, Nachladezeit und Crew der Schiffe. Schiffe mit `price` gibt es in der Werft zu kaufen. |
 | `data/npcs.json` | Computerschiffe: Art, Schiffstyp, Anzahl, Sichtweite, Beute. Mehr Patrouillen (`count`, je Hafen) machen das Kapern schwerer. |
-| `data/nations.json` | Wer mit wem im Krieg liegt, Preis für Kaperbrief und Begnadigung, Prisengeld, wie stark sich das Ansehen ändert |
+| `data/nations.json` | Wer mit wem im Krieg liegt, Preis für Kaperbrief und Begnadigung, Prisengeld, wie stark sich das Ansehen ändert, und was geachtete Kapitäne davon haben (`respect`) |
 | `data/campaign.json` | Der böse Pirat: Name, ab welcher Stufe der Festung er kommt (`fortress.minLevel`), welche Buchten er überfällt (`minWall`, `minTowers`), wann er kommt, wie stark er je Stufe ist, wie lange er schießt, was er plündert, wie lange die Festung hält. Dazu die Gewichte für den Ruhm in der Rangliste |
 | `data/settings.json` | Was das Menü zur Auswahl hat: die drei Stufen der Schwierigkeit mit ihren Reglern, der Schonmodus, Startgold und Startschiffe, die Längen der Kampagne |
 | `data/music.json` | Welche Musikdatei zu welchem Anlass spielt. Mehrere Dateien wechseln sich ab. |
 | `data/contracts.json` | Aufträge: wie oft welcher kommt, Mengen und Lohn, Schiffe beim Geleitschutz, große Lieferung und Wettfahrt |
-| `data/events.json` | Gemeinsame Aufgaben: wie oft und wie stark eine Ware gesucht wird, Preise und Reichweiten rund um die Schatzkarte, Gold im Schatz, Weg, Stärke und Beute der Schatzflotte |
+| `data/events.json` | Gemeinsame Aufgaben: wie oft, wie viele zugleich und wie stark eine Ware gesucht (`demand`) oder billig (`bargain`) ist, Preise und Reichweiten rund um die Schatzkarte, Gold im Schatz, Weg, Stärke und Beute der Schatzflotte |
 | `data/upgrades.json` | Ausbau fürs Schiff: Wirkung und Kosten je Stufe |
 | `data/buildings.json` | Gebäude der Bucht: Kosten je Stufe |
 | `data/island.json` | Die Pirateninsel: Hafen, Stufen und was sie kosten |

@@ -66,6 +66,7 @@ describe('parseClientMsg', () => {
     expect(parseClientMsg('{"type":"dig","x":5,"y":7}')).toEqual({ type: 'dig' });
     expect(parseClientMsg('{"type":"buyLetter","nation":"spanien"}')).toEqual({ type: 'buyLetter' });
     expect(parseClientMsg('{"type":"pardon","gold":0}')).toEqual({ type: 'pardon' });
+    expect(parseClientMsg('{"type":"news","nation":"england"}')).toEqual({ type: 'news' });
     expect(parseClientMsg('{"type":"sellPiece","piece":2,"to":4}')).toEqual({ type: 'sellPiece', piece: 2 });
     expect(parseClientMsg('{"type":"givePiece","piece":0,"to":3}')).toEqual({ type: 'givePiece', piece: 0, to: 3 });
   });

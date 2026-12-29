@@ -161,7 +161,8 @@ export function testConfig(overrides: Partial<Config['game']> = {}): Config {
     // Die gemeinsamen Aufgaben ruhen, damit sie andere Tests nicht stören.
     // Tests dazu stellen sich ihre Zeiten selbst ein.
     events: {
-      demand: { seconds: 60, pauseSeconds: 86400, sellFactor: 2 },
+      demand: { seconds: 60, pauseSeconds: 86400, sellFactor: 2, most: 1 },
+      bargain: { seconds: 60, pauseSeconds: 86400, buyFactor: 0.5, most: 1 },
       hunt: {
         pauseSeconds: 86400,
         bottleRange: 60,
@@ -251,6 +252,7 @@ export function testConfig(overrides: Partial<Config['game']> = {}): Config {
       pardonGoldPerPoint: 2,
       bounty: 15,
       allyAt: 80,
+      respect: { at: 30, pricePercent: 10, pieceFactor: 0.5, newsSeconds: 60, pieceChance: 0, helpRange: 500 },
       sinkMerchant: -10,
       sinkPatrol: -20,
       sinkGalleon: -30,

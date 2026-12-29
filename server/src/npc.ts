@@ -34,6 +34,8 @@ const STUCK_REPLAN = 6;
 const STUCK_RESET = 20;
 /** Ein Wegpunkt der Schatzflotte gilt als erreicht, wenn die Galeone so nah ist (Pixel). */
 const ROUTE_REACHED = 170;
+/** So lange meldet sich nach der ersten keine weitere Patrouille bei demselben Kapitän (Sekunden). */
+const HELP_TOLD_SECONDS = 90;
 /** Geleitschiffe jagen Angreifer höchstens so weit von der Galeone weg (Pixel). */
 const ESCORT_LEASH = 1000;
 
@@ -75,6 +77,8 @@ export interface Npc extends Vessel {
   respawnIn: number;
   /** Heimathafen einer Patrouille. */
   home: PortInfo | null;
+  /** Nummer des Piraten, gegen den diese Patrouille gerade einem Kapitän hilft, sonst 0. */
+  helps: number;
   /** Flagge, unter der das Schiff fährt. Leer bei Händlern und Piraten. */
   nation: Nation | '';
   /** Rumpfpunkte des heilen Schiffs. */
@@ -110,6 +114,8 @@ export class NpcDirector {
   private readonly game: Game;
   /** Zähler, damit jedes Schiff der Schatzflotte eine neue Nummer bekommt. */
   private fleetShips = 0;
+  /** Kapitäne, denen gerade eine Patrouille hilft, und wie lange noch keine neue Meldung kommt. */
+  private readonly helpTold = new Map<number, number>();
 
   private readonly defs: NpcDef[];
   private nextId = FIRST_NPC_ID;
@@ -154,6 +160,7 @@ export class NpcDirector {
       // Gestaffelt, damit nicht alle im selben Augenblick erscheinen.
       respawnIn: 0.2 + this.list.length * 0.3,
       home,
+      helps: 0,
       nation: home ? home.flag : '',
       maxHp: this.game.shipTypeById(def.ship)?.hull ?? 1,
       fleet: null,
@@ -197,7 +204,20 @@ export class NpcDirector {
     }
   }
 
+  /** Meldet dem Kapitän, dass eine Patrouille ihm hilft. Nicht bei jedem Schritt neu. */
+  private tellHelp(patrol: Npc, pirate: Npc): void {
+    const nation = patrol.nation;
+    const friend = this.game.diplomacy.friendInNeed(nation, pirate);
+    if (nation === '' || !friend || this.helpTold.has(friend.id)) return;
+    this.helpTold.set(friend.id, HELP_TOLD_SECONDS);
+    this.game.emit({ type: 'toast', playerId: friend.id, text: `Eine Patrouille aus ${this.game.diplomacy.nameOf(nation)} eilt dir gegen den Piraten zu Hilfe!` });
+  }
+
   step(dt: number): void {
+    for (const [id, left] of this.helpTold) {
+      if (left - dt <= 0) this.helpTold.delete(id);
+      else this.helpTold.set(id, left - dt);
+    }
     for (const npc of this.list) {
       if (!npc.alive) {
         // Schiffe der Schatzflotte kommen nicht wieder, abgewählte auch nicht.
@@ -218,6 +238,8 @@ export class NpcDirector {
       }
       if (!this.escapeLand(npc, dt)) {
         const enemy = this.pickEnemy(npc);
+        npc.helps = enemy && enemy.kind === 'pirate' ? enemy.id : 0;
+        if (npc.helps) this.tellHelp(npc, enemy as Npc);
         if (enemy) this.engage(npc, enemy);
         else this.cruise(npc, dt);
         this.avoidLand(npc);
@@ -291,6 +313,7 @@ export class NpcDirector {
       alive: true,
       respawnIn: 0,
       home: null,
+      helps: 0,
       nation: ship.nation,
       maxHp,
       fleet: ship.fleet,
@@ -407,6 +430,15 @@ export class NpcDirector {
   }
 
   /** Das nächste Schiff, dem dieses nachjagt. Handelsschiffe jagen niemanden. */
+  /**
+   * Kommt ein Pirat einem geachteten Kapitän zu nahe, eilt die Patrouille herbei. Der Pirat wehrt sich
+   * gegen sie, wenn sie näher ist: Erst dadurch lässt er vom Kapitän ab, und beide kommen zum Schuss.
+   */
+  private isDuel(npc: Npc, other: Npc): boolean {
+    if (npc.kind === 'pirate') return !npc.fleet && other.helps === npc.id;
+    return npc.home !== null && this.game.diplomacy.friendInNeed(npc.nation, other) !== undefined;
+  }
+
   private pickEnemy(npc: Npc): Vessel | null {
     // Räuber haben es auf das Schiff abgesehen, das ein Kapitän beschützt.
     if (npc.fleet?.role === 'raider') return npc.fleet.leader?.alive && this.isHostile(npc, npc.fleet.leader) ? npc.fleet.leader : null;
@@ -418,8 +450,8 @@ export class NpcDirector {
     for (const other of this.game.activeVessels()) {
       if (other === npc || !this.isHostile(npc, other)) continue;
       // Gejagt werden nur Spieler. Auf andere Gegner wird geschossen, wenn sie
-      // vor die Kanonen kommen (siehe fireWhenBearing).
-      if (other.kind !== 'player') continue;
+      // vor die Kanonen kommen (siehe fireWhenBearing). Die Ausnahme steht in isDuel.
+      if (other.kind !== 'player' && !this.isDuel(npc, other as Npc)) continue;
       if (npc.home) {
         const dock = npc.home.dock;
         if (Math.hypot(other.x - dock.x, other.y - dock.y) > PATROL_LEASH) continue;

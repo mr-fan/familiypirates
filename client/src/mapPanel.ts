@@ -114,7 +114,7 @@ export class MapPanel {
     if (piece.where === 'pirate') return 'Hat ein Pirat an Bord.';
     if (piece.where === 'tavern') {
       const port = session.ports.find((p) => p.id === piece.portId);
-      return `Gibt es in der Taverne von ${port?.name ?? '?'} für ${session.quests.piecePrice} Gold.`;
+      return `Gibt es in der Taverne von ${port?.name ?? '?'} für ${port && session.respected(port.flag) ? session.quests.friendPiecePrice : session.quests.piecePrice} Gold.`;
     }
     return piece.holderId === session.selfId ? 'Hast du.' : `Hat ${piece.holderName ?? '?'}.`;
   }

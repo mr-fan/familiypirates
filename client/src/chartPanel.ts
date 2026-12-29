@@ -3,7 +3,7 @@
 // heißen, wo die eigene Bucht und die Verstecke liegen und wo man gerade ist.
 // Das Preisbuch kennt die Preise aller Häfen, in denen der Kapitän schon war.
 
-import { SIGNAL_TEXT } from '../../shared/protocol.ts';
+import { SIGNAL_TEXT, type PortInfo, type PortPrice } from '../../shared/protocol.ts';
 import { bestPrices } from './helpText.ts';
 import { destination } from './contractBoard.ts';
 import type { Session } from './session.ts';
@@ -335,26 +335,28 @@ export class ChartPanel {
       top.append(head);
       const body = make('tbody');
       const here = session.sampleShips().find((state) => state.id === session.selfId);
-      const demand = session.quests.demand;
+      const priceOf = (one: PortInfo, goodId: string): PortPrice | undefined => session.bookPrice(one, goodId);
       for (const port of known) {
         const row = make('tr');
         row.dataset.port = port.id;
         const name = make('th');
-        name.append(make('strong', port.name), make('small', port.nation));
+        name.append(make('strong', port.name), make('small', session.respected(port.flag) ? `${port.nation} ★` : port.nation));
         row.append(name);
         const atPort = here !== undefined && Math.hypot(here.x - port.dock.x, here.y - port.dock.y) <= session.tradeRange;
         if (atPort) row.classList.add('here');
         for (const good of session.goods) {
-          const price = Object.hasOwn(port.prices, good.id) ? port.prices[good.id] : undefined;
+          const price = priceOf(port, good.id);
           const cell = make('td');
           if (!price) {
             cell.textContent = '–';
           } else {
-            const best = bestPrices(session.ports, visited, good.id);
+            const best = bestPrices(session.ports, visited, good.id, priceOf);
             const buy = make('span', `Kauf ${price.buy}`, known.length > 1 && price.buy === best.buy ? 'cheap' : '');
             const sell = make('span', `Verkauf ${price.sell}`, known.length > 1 && price.sell === best.sell ? 'dear' : '');
             cell.append(buy, sell);
-            if (demand && demand.portId === port.id && demand.goodId === good.id) cell.append(make('small', `gesucht: zahlt jetzt ${demand.sell}`));
+            const offer = session.offerAt(port, good.id);
+            const now = session.priceAt(port, good.id);
+            if (offer && now) cell.append(make('small', offer.kind === 'wanted' ? `gesucht: zahlt jetzt ${now.sell}` : `billig: jetzt für ${now.buy}`, offer.kind));
           }
           row.append(cell);
         }
