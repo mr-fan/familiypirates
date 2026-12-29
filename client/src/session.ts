@@ -13,7 +13,9 @@ import {
   type CampaignLength,
   type ClientMsg,
   type Difficulty,
+  type DuelInfo,
   type ExamInfo,
+  type FencingInfo,
   type FireSide,
   type FxMsg,
   type GameSettings,
@@ -141,10 +143,14 @@ export class Session {
     flag: firstFlag(0),
     contract: null,
     offers: [],
+    sayings: [],
+    duels: 0,
     guest: '',
     exam: [],
   };
   /** Kapitänsprüfung: Gold je Aufgabe. bonus -1 heißt: Auf diesem Server gibt es keine Prüfung. */
+  /** Ab wann man entern kann, und alle Sprüche für das Spruchbuch. */
+  fencing: FencingInfo = { hullShare: 0, range: 0, sayings: [] };
   exam: ExamInfo = { rewards: { sea: 0, buy: 0, sell: 0, build: 0, pirate: 0 }, bonus: -1 };
   /** Nationen, ihre Feinde und was Kaperbrief und Begnadigung kosten. */
   diplomacy: DiplomacyInfo = { nations: [], letterPrice: 0, pardonGoldPerPoint: 0, bounty: 0, allyAt: 100, respectAt: 100, pricePercent: 0 };
@@ -249,6 +255,8 @@ export class Session {
   onFx: (fx: FxMsg) => void = () => {};
   /** Wird aufgerufen, wenn der Server eine kurze Meldung für diesen Spieler hat. */
   onToast: (text: string) => void = () => {};
+  /** Wird aufgerufen, wenn sich im eigenen Fechtkampf etwas tut. */
+  onDuel: (duel: DuelInfo) => void = () => {};
   /** Wird aufgerufen, wenn ein Kapitän ein Signal gegeben hat. */
   onSignal: (signal: SignalledMsg) => void = () => {};
   /** Die Signale der letzten Sekunden, für die Seekarten. at: wann es ankam (eigene Uhr). */
@@ -438,6 +446,19 @@ export class Session {
     if (this.phase === 'playing') this.send({ type: 'dig' });
   }
 
+  /** Das beschädigte Schiff nebenan entern. */
+  board(): void {
+    if (this.phase === 'playing') this.send({ type: 'board' });
+  }
+
+  answer(round: number, choice: number): void {
+    if (this.phase === 'playing') this.send({ type: 'answer', round, choice });
+  }
+
+  giveUp(): void {
+    if (this.phase === 'playing') this.send({ type: 'giveUp' });
+  }
+
   /** Meldet sich, wenn der Server einen Handel, Ausbau oder eine Einzahlung abgelehnt hat. */
   onFailed(listener: (text: string) => void): void {
     this.listeners.failed.push(listener);
@@ -597,6 +618,7 @@ export class Session {
         this.settings = msg.settings;
         this.options = msg.options;
         this.exam = msg.exam;
+        this.fencing = msg.fencing;
         this.stats = null;
         this.slots = null;
         this.you = msg.you;
@@ -678,6 +700,9 @@ export class Session {
         break;
       case 'scene':
         this.onScene(msg);
+        break;
+      case 'duel':
+        this.onDuel(msg.duel);
         break;
       case 'you':
         this.you = msg.you;

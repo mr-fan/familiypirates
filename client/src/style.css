@@ -3010,3 +3010,457 @@ html.big-text .family-intro {
   font-weight: 700;
   color: #3b2a1a;
 }
+
+/* ------------------------------------------------------------------------- */
+/* Entern und Fechten                                                         */
+#board-hint {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 96px;
+  z-index: 4;
+}
+
+#board-hint[hidden] {
+  display: none;
+}
+
+#board-hint button {
+  box-sizing: border-box;
+  display: block;
+  height: 64px;
+  max-width: 98vw;
+  margin: 0 auto;
+  padding: 0 4px 13px;
+  border: solid transparent;
+  border-width: 0 50px;
+  border-image: url('/assets/oberflaeche/banner.webp') 0 200 fill / 0 50px stretch;
+  background: none;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.4));
+  font: inherit;
+  font-size: clamp(14px, 1.4vw, 20px);
+  font-weight: 700;
+  line-height: 51px;
+  white-space: nowrap;
+  color: #8c1f14;
+  cursor: pointer;
+}
+
+#board-hint button:hover {
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.4)) brightness(1.08);
+}
+
+#fence {
+  background: rgba(10, 30, 45, 0.9);
+  z-index: 7;
+}
+
+/* Alles im Bild misst sich an seiner Breite (cqw), damit Figuren und Schrift auf jedem Schirm zusammenpassen. */
+#fence-card {
+  container-type: inline-size;
+  position: relative;
+  width: min(96vw, calc((100vh - 28px) * 16 / 9), 1344px);
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 4px solid #8a5a2b;
+  border-radius: 14px;
+  background: #24170d url('/assets/fechten/deck.jpg') center / cover no-repeat;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
+}
+
+#fence-goal {
+  position: absolute;
+  top: 2%;
+  left: 50%;
+  margin: 0;
+  padding: 0.5cqw 1.8cqw;
+  transform: translateX(-50%);
+  font-size: max(15px, 1.6cqw);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#fence-quit {
+  position: absolute;
+  top: 2%;
+  right: 1.2%;
+  padding: 0.5cqw 1.2cqw;
+  border: 2px solid #8a5a2b;
+  border-radius: 8px;
+  background: rgba(251, 233, 198, 0.9);
+  font: inherit;
+  font-size: max(13px, 1.2cqw);
+  font-weight: 700;
+  color: #5c4630;
+  cursor: pointer;
+}
+
+#fence-quit[hidden] {
+  display: none;
+}
+
+/* Ein Feld im Bildstreifen ist 560 x 480 groß, die Füße stehen bei 210 / 470. */
+.fencer {
+  position: absolute;
+  top: 74.5%;
+  width: 41.7%;
+  aspect-ratio: 560 / 480;
+  transform: translate(-37.5%, -97.9%);
+  transition: left 0.55s cubic-bezier(0.3, 0.9, 0.4, 1);
+}
+
+/* Alle Figuren schauen im Bild nach rechts. Der Gegner steht rechts und wird gespiegelt. */
+#fence-foe.fencer {
+  transform: translate(-37.5%, -97.9%) scaleX(-1);
+  transform-origin: 37.5% 97.9%;
+}
+
+.fencer-picture {
+  width: 100%;
+  height: 100%;
+  background: 0 0 / 600% 100% no-repeat;
+  filter: drop-shadow(0 0.5cqw 0.3cqw rgba(40, 25, 10, 0.35));
+  transform-origin: 37.5% 97.9%;
+}
+
+.fencer[data-pose='stand'] .fencer-picture {
+  animation: fence-bob 1.6s ease-in-out infinite alternate;
+}
+
+#fence-foe[data-pose='stand'] .fencer-picture {
+  animation-duration: 1.35s;
+}
+
+.fencer[data-pose='attack'] .fencer-picture {
+  animation: fence-lunge 0.45s ease-out;
+}
+
+.fencer[data-pose='hit'] .fencer-picture {
+  animation: fence-shake 0.5s ease-out;
+}
+
+.fencer[data-pose='laugh'] .fencer-picture {
+  animation: fence-laugh 0.35s ease-in-out infinite alternate;
+}
+
+@keyframes fence-bob {
+  from {
+    transform: scale(1, 1);
+  }
+
+  to {
+    transform: scale(1.012, 0.975);
+  }
+}
+
+@keyframes fence-lunge {
+  from {
+    transform: translateX(-9%);
+  }
+
+  55% {
+    transform: translateX(5%);
+  }
+
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes fence-shake {
+  from {
+    transform: rotate(0);
+  }
+
+  30% {
+    transform: rotate(-9deg);
+  }
+
+  65% {
+    transform: rotate(5deg);
+  }
+
+  to {
+    transform: rotate(0);
+  }
+}
+
+@keyframes fence-laugh {
+  from {
+    transform: translateY(0) scale(1, 1);
+  }
+
+  to {
+    transform: translateY(-1.6%) scale(0.99, 1.015);
+  }
+}
+
+/* Der Sturz: ein Hopser über die Planke hinaus, einmal gedreht, dann ist nur noch das Wasser zu sehen. */
+.me-falls #fence-me .fencer-picture,
+.foe-falls #fence-foe .fencer-picture {
+  animation: fence-fall 0.95s cubic-bezier(0.4, 0, 0.9, 0.6) forwards;
+  transform-origin: 40% 65%;
+}
+
+@keyframes fence-fall {
+  from {
+    transform: translate(0, 0) rotate(0);
+    opacity: 1;
+  }
+
+  30% {
+    transform: translate(-1%, -17%) rotate(-15deg);
+  }
+
+  85% {
+    transform: translate(2%, 34%) rotate(-65deg);
+    opacity: 1;
+  }
+
+  to {
+    transform: translate(2%, 46%) rotate(-75deg);
+    opacity: 0;
+  }
+}
+
+#fence-splash {
+  position: absolute;
+  bottom: 14%;
+  width: 22%;
+  aspect-ratio: 420 / 339;
+  transform: translateX(-50%);
+  transform-origin: 50% 100%;
+  background: url('/assets/fechten/platsch.webp') center / contain no-repeat;
+  opacity: 0;
+}
+
+.me-falls #fence-splash,
+.foe-falls #fence-splash {
+  animation: fence-splash 0.9s 0.7s ease-out;
+}
+
+@keyframes fence-splash {
+  from {
+    transform: translateX(-50%) scale(0.6, 0.1);
+    opacity: 1;
+  }
+
+  35% {
+    transform: translateX(-50%) scale(1, 1.05);
+    opacity: 1;
+  }
+
+  70% {
+    transform: translateX(-50%) scale(1.08, 0.8);
+    opacity: 1;
+  }
+
+  to {
+    transform: translateX(-50%) scale(1.15, 0.15);
+    opacity: 0;
+  }
+}
+
+/* Sprechblasen */
+.fence-words {
+  position: absolute;
+  top: 11.5%;
+  box-sizing: border-box;
+  max-width: 45%;
+  margin: 0;
+  padding: 1.1cqw 1.8cqw;
+  border: 3px solid #3b2a1a;
+  border-radius: 2.2cqw;
+  background: #fffdf4;
+  font-size: max(16px, 2.15cqw);
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  color: #3b2a1a;
+}
+
+.fence-words[hidden] {
+  display: none;
+}
+
+.fence-words::after {
+  content: '';
+  position: absolute;
+  bottom: -1.15cqw;
+  width: 1.9cqw;
+  height: 1.9cqw;
+  border: solid #3b2a1a;
+  border-width: 0 3px 3px 0;
+  background: #fffdf4;
+  transform: rotate(45deg);
+}
+
+#fence-my-words {
+  left: 5%;
+}
+
+#fence-my-words::after {
+  right: 35%;
+}
+
+#fence-foe-words {
+  right: 5%;
+}
+
+#fence-foe-words::after {
+  left: 35%;
+}
+
+#fence-foot {
+  position: absolute;
+  right: 2%;
+  bottom: 2%;
+  left: 2%;
+  padding: 0.7cqw 1.2cqw 1cqw;
+}
+
+#fence-foot[hidden] {
+  display: none;
+}
+
+.fence-ask {
+  margin: 0 0 0.6cqw;
+  font-size: max(14px, 1.45cqw);
+  font-weight: 700;
+}
+
+.fence-answers {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1cqw;
+}
+
+.fence-answer {
+  display: flex;
+  align-items: center;
+  gap: 0.9cqw;
+  min-height: 5.6cqw;
+  padding: 0.5cqw 1cqw;
+  border: 3px solid #1f5e3a;
+  border-radius: 10px;
+  background: #2f7d4f;
+  font: inherit;
+  font-size: max(14px, 1.65cqw);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: left;
+  color: #fff;
+  cursor: pointer;
+}
+
+.fence-answer:hover:enabled,
+.fence-next:hover {
+  background: #25653f;
+}
+
+.fence-answer:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.fence-answer kbd {
+  flex: none;
+  width: 2.2em;
+  border-radius: 6px;
+  background: #fbe9c6;
+  font: inherit;
+  line-height: 1.8;
+  text-align: center;
+  color: #3b2a1a;
+}
+
+.fence-after {
+  display: flex;
+  align-items: center;
+  gap: 1.6cqw;
+  min-height: 6cqw;
+}
+
+.fence-result {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.3cqw;
+  margin: 0;
+  font-size: max(15px, 1.7cqw);
+  line-height: 1.3;
+  text-align: left;
+}
+
+.fence-result strong {
+  font-size: 1.15em;
+}
+
+.fence-next {
+  flex: none;
+  padding: 0.8cqw 2cqw;
+  border: 3px solid #1f5e3a;
+  border-radius: 10px;
+  background: #2f7d4f;
+  font: inherit;
+  font-size: max(16px, 1.7cqw);
+  font-weight: 700;
+  color: #fff;
+  cursor: pointer;
+}
+
+/* Weniger Effekte oder weniger Bewegung: Die Figuren wechseln nur die Pose und den Platz. */
+html.few-effects .fencer .fencer-picture {
+  animation-iteration-count: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fencer .fencer-picture {
+    animation-iteration-count: 1;
+  }
+}
+
+/* Spruchbuch */
+#sayings[hidden] {
+  display: none;
+}
+
+.sayings-count {
+  margin: 0 0 4px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.sayings-help {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.4;
+}
+
+#sayings h3 {
+  margin: 16px 0 6px;
+  font-size: 17px;
+}
+
+.sayings-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr));
+  gap: 8px;
+}
+
+.saying {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 12px;
+  border: 2px solid #c9a56a;
+  border-radius: 10px;
+  background: #fff8e6;
+  font-size: 16px;
+  line-height: 1.3;
+  text-align: left;
+}
+
+.saying strong {
+  color: #1f6e3a;
+}

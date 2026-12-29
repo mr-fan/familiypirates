@@ -77,6 +77,12 @@ variant('data11', (edit) => {
   });
   edit('npcs.json', (d) => { d.pirat.count = 0; d.handelsschiff.count = 0; });
 });
+// Fechten: Die Schatzgaleone läuft sofort aus und ankert ohne Geleit gleich um die Ecke. Entern kann man auch ein heiles Schiff.
+variant('data12', (edit) => {
+  edit('events.json', (d) => { d.demand.pauseSeconds = 9000; d.hunt.pauseSeconds = 9000; d.fleet.firstAfterSeconds = 14; d.fleet.maxEscorts = 0; d.fleet.route.splice(1, 0, [113.5, 126, 300]); });
+  edit('npcs.json', (d) => { d.pirat.count = 0; d.handelsschiff.count = 0; d.patrouille.count = 0; });
+  edit('fencing.json', (d) => { d.hullShare = 1; d.foes.galleon.steps = 3; d.restSeconds = 0; });
+});
 // Blackbeard: Er kommt nach gut einer Minute und schießt kürzer.
 variant('data6', (edit) => {
   edit('events.json', (d) => { d.demand.pauseSeconds = 3; d.hunt.pauseSeconds = 600; d.fleet.firstAfterSeconds = 25; });
@@ -92,7 +98,7 @@ variant('data7', (edit) => {
 });
 
 // Die langen zuerst, dann sind am Ende beide Plätze etwa gleich lang belegt.
-const all = ['blackbeard', 'ueberfall', 'schatzsuche', 'ton', 'bucht', 'drei_kapitaene', 'see', 'auftraege', 'begegnungen', 'wal_und_geist', 'schiff', 'ansehen', 'menue', 'handel', 'karte', 'hilfen', 'familie', 'kampf', 'hafen', 'szenenbilder'];
+const all = ['blackbeard', 'ueberfall', 'schatzsuche', 'ton', 'bucht', 'drei_kapitaene', 'see', 'auftraege', 'begegnungen', 'wal_und_geist', 'schiff', 'ansehen', 'fechten', 'menue', 'handel', 'karte', 'hilfen', 'familie', 'kampf', 'hafen', 'szenenbilder'];
 const wanted = process.argv.slice(2);
 // Ein Name darf mehrfach vorkommen, um einen Durchlauf mehrmals zu prüfen.
 const runs = wanted.length > 0 ? wanted.filter((name) => all.includes(name)) : all;

@@ -24,6 +24,8 @@ const PATROL_RADIUS = 650;
 const PIRATE_SPAWN_DISTANCE = 900;
 /** Ein im Menü abgewähltes Schiff verschwindet, wenn kein Kapitän näher ist (Pixel). */
 const RETIRE_DISTANCE = 1100;
+/** So lange segelt ein geentertes Schiff höchstens noch herum, wenn ihm jemand folgt (Sekunden). */
+const LEAVE_SECONDS = 60;
 /** Piraten halten beim Kreuzen diesen Abstand zu den Häfen (Pixel). */
 const PIRATE_PORT_DISTANCE = 700;
 /** So lange dreht ein aufgelaufenes Schiff vom Land weg, bevor es neu plant (Sekunden). */
@@ -101,6 +103,10 @@ export interface Npc extends Vessel {
   /** Spieler, die getroffen haben und sich die Beute teilen. */
   lootShares: Set<number>;
   lastHitBy: number;
+  /** Sekunden, bis man das Schiff nach einem verlorenen Fechtkampf wieder entern kann. */
+  noBoarding: number;
+  /** Nach einem Fechtkampf: Sekunden, die das Schiff schon davonsegelt. Es kämpft nicht mehr und wird nicht mehr getroffen. 0 = nein. */
+  leavingFor: number;
   stuckFor: number;
   stuckX: number;
   stuckY: number;
@@ -171,6 +177,8 @@ export class NpcDirector {
       grudges: new Map(),
       lootShares: new Set(),
       lastHitBy: 0,
+      noBoarding: 0,
+      leavingFor: 0,
       stuckFor: 0,
       stuckX: 0,
       stuckY: 0,
@@ -232,6 +240,13 @@ export class NpcDirector {
         this.game.emit({ type: 'roster' });
         continue;
       }
+      // Hier wird gerade gefochten: Das Schiff liegt still.
+      if (this.game.boarding.holds(npc.id)) continue;
+      if (npc.noBoarding > 0) npc.noBoarding -= dt;
+      if (npc.leavingFor > 0) {
+        this.leave(npc, dt);
+        continue;
+      }
       for (const [id, left] of npc.grudges) {
         if (left - dt <= 0) npc.grudges.delete(id);
         else npc.grudges.set(id, left - dt);
@@ -276,6 +291,31 @@ export class NpcDirector {
   /** Nach dem Versenken ist die Sache erledigt: Niemand trägt dem Schiff mehr etwas nach. */
   forgive(vesselId: number): void {
     for (const npc of this.list) npc.grudges.delete(vesselId);
+  }
+
+  /** Nach einem Fechtkampf segelt das Schiff davon und verschwindet, sobald es niemand mehr sieht. */
+  sendOff(npc: Npc): void {
+    npc.leavingFor = 0.001;
+    npc.protectedFor = Math.max(npc.protectedFor, 1);
+    npc.grudges.clear();
+    npc.helps = 0;
+    npc.wait = 0;
+    npc.path = [];
+  }
+
+  private leave(npc: Npc, dt: number): void {
+    npc.leavingFor += dt;
+    npc.protectedFor = Math.max(npc.protectedFor, 1);
+    const seen = this.game.onlinePlayers().some((p) => Math.hypot(p.x - npc.x, p.y - npc.y) <= RETIRE_DISTANCE);
+    if (!seen || npc.leavingFor >= LEAVE_SECONDS) {
+      this.kill(npc);
+      return;
+    }
+    if (!this.escapeLand(npc, dt)) {
+      this.cruise(npc, dt);
+      this.avoidLand(npc);
+    }
+    this.checkStuck(npc, dt);
   }
 
   /** Schiff ist versenkt: nach einer Weile kommt ein neues. */
@@ -324,6 +364,8 @@ export class NpcDirector {
       grudges: new Map(),
       lootShares: new Set(),
       lastHitBy: 0,
+      noBoarding: 0,
+      leavingFor: 0,
       stuckFor: 0,
       stuckX: resolved.x,
       stuckY: resolved.y,
@@ -400,6 +442,8 @@ export class NpcDirector {
     npc.grudges.clear();
     npc.lootShares.clear();
     npc.lastHitBy = 0;
+    npc.noBoarding = 0;
+    npc.leavingFor = 0;
     npc.stuckFor = 0;
     npc.stuckX = npc.x;
     npc.stuckY = npc.y;

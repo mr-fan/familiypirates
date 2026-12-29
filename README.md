@@ -71,14 +71,15 @@ PORT=8080 npm start
 | `Q` | Breitseite nach links (Backbord) feuern |
 | `E` | Breitseite nach rechts (Steuerbord) feuern |
 | Leertaste | Beide Breitseiten feuern |
-| `H` | Im Hafenbecken oder in der eigenen Bucht an Land gehen und wieder ablegen. Vor einem Schatzort: graben |
+| `H` | Im Hafenbecken oder in der eigenen Bucht an Land gehen und wieder ablegen. Neben einem beschädigten Schiff: entern. Vor einem Schatzort: graben |
 | `F` | Fracht und Schatzkarte öffnen und schließen (`K` geht auch) |
 | `M` | Große Seekarte mit Preisbuch öffnen und schließen |
 | `L` | Logbuch öffnen und schließen |
 | `R` | Rangliste öffnen und schließen |
 | `1` bis `4` | Signal an die anderen: „Ahoi!“, „Hilfe!“, „Komm her!“, „Danke!“ |
 | `Esc` | Auf See: das Menü öffnen und schließen. An Land einen Schritt zurück: Tafel zuklappen, zurück zur Stadt, aufs Schiff. Schließt auch Schatzkarte und Szenenbild |
-| `Enter` | Szenenbild schließen |
+| `Enter` | Szenenbild schließen, beim Fechten weiter |
+| `1` bis `3` | Beim Fechten: eine Antwort wählen |
 
 Ein Schiff dreht sich auch im Stand ein wenig. So kommt man von einer Küste wieder weg.
 
@@ -97,6 +98,19 @@ Der Pfeil unter der Seekarte zeigt, wohin der Wind weht. Mit dem Wind im Rücken
 - **Beute** wird gleichmäßig unter allen Spielern geteilt, die getroffen haben. Ein Rest, der nicht aufgeht, wandert in die Kasse der Pirateninsel.
 - **Wer versenkt wird,** verliert die halbe Ladung und ein paar Matrosen, behält sein Gold und taucht nach ein paar Sekunden repariert im nächsten Hafen auf. Danach ist das Schiff kurz geschützt (es erscheint durchscheinend), bis es selbst schießt.
 - Spieler können sich gegenseitig nicht treffen. Das lässt sich mit `"pvp": true` in `data/game.json` ändern.
+
+### Entern und Fechten
+
+Ein Computerschiff, das höchstens noch den halben Rumpf hat, lässt sich entern statt versenken: nah heranfahren und `H` drücken. Dann wird an Deck gefochten, mit frechen Sprüchen statt mit schnellen Fingern.
+
+- Der Gegner ruft einen Spott, und drei Antworten stehen zur Wahl. Richtig ist die, die sich reimt. Dann muss er einen Schritt zurück. Reimt es sich nicht, musst du selbst zurück, und der richtige Reim steht zum Nachlesen da. Wer am Ende der Planke steht, fällt ins Wasser.
+- Zeitdruck gibt es keinen. Beide Schiffe sind so lange geschützt, die anderen spielen weiter. Erst nach vier Minuten ohne Antwort ist der Kampf vorbei.
+- Jeder Spruch mit richtiger Antwort kommt ins **Spruchbuch** (Logbuch, Reiter „Sprüche“). Kommt er noch einmal dran, zählt er doppelt. Es gibt 53 Sprüche. Kaufleute kennen leichte, Offiziere und Admirale schwere, Blackbeard die frechsten.
+- Ein Sieg bringt mehr als das Versenken: gut anderthalbmal so viel Gold und doppelt so viele Waren. Das Schiff segelt danach ohne Ladung davon, und die Nation nimmt es nur halb so übel. Für Aufträge, Kapitänsprüfung und Rangliste zählt es wie versenkt.
+- Wer verliert, wird nass und bekommt keine Beute. Sonst kostet es nichts. Im Schonmodus muss man bei einem falschen Reim nicht einmal zurück.
+- Ob ein Kapitän oder eine Kapitänin ficht, steht im Menü unter „Dein Kapitän“.
+
+Die Sprüche und alle Werte stehen in `data/fencing.json`. Eigene Sprüche lassen sich dort anhängen: `taunt` ist der Spott, `answer` die Antwort, `rhyme` der gemeinsame Reim, `level` die Stufe von 1 bis 4.
 
 ## Handeln
 
@@ -464,6 +478,7 @@ Spielwerte stehen in `data/` und nicht im Code. Nach einer Änderung den Server 
 | `data/campaign.json` | Der böse Pirat: Name, ab welcher Stufe der Festung er kommt (`fortress.minLevel`), welche Buchten er überfällt (`minWall`, `minTowers`), wann er kommt, wie stark er je Stufe ist, wie lange er schießt, was er plündert, wie lange die Festung hält. Dazu die Gewichte für den Ruhm in der Rangliste |
 | `data/settings.json` | Was das Menü zur Auswahl hat: die drei Stufen der Schwierigkeit mit ihren Reglern, der Schonmodus, Startgold und Startschiffe, die Längen der Kampagne |
 | `data/music.json` | Welche Musikdatei zu welchem Anlass spielt. Mehrere Dateien wechseln sich ab. |
+| `data/fencing.json` | Entern und Fechten: ab wann, wie nah, wie viel Beute, die Gegner und alle Sprüche |
 | `data/contracts.json` | Aufträge: wie oft welcher kommt, Mengen und Lohn, Schiffe beim Geleitschutz, große Lieferung und Wettfahrt |
 | `data/events.json` | Gemeinsame Aufgaben: wie oft, wie viele zugleich und wie stark eine Ware gesucht (`demand`) oder billig (`bargain`) ist, Preise und Reichweiten rund um die Schatzkarte, Gold im Schatz, Weg, Stärke und Beute der Schatzflotte |
 | `data/upgrades.json` | Ausbau fürs Schiff: Wirkung und Kosten je Stufe |
@@ -531,5 +546,6 @@ Der Server entscheidet alles (Positionen, Kollisionen, Handel, Treffer, Beute). 
 - Schaluppe, Fregatte, Handelsschiff, Gebäude, Landschaft, Symbole und Effekte: Paket Piratenspiel-Assets vom Projektinhaber, Lizenz CC0, in `client/public/assets/piratenspiel/`.
 - Schiffe und Flaggen der vier Nationen: Ergänzungspaket vom Projektinhaber, in `client/public/assets/piratenspiel/nationen/`.
 - Startbild und Szenenbilder (Städte, Piratennest, Hafen, Taverne, Gouverneur, Piratenbucht, Piratenkönig, Schatzsuche, Verwandte, Schatzgaleone, Piratenangriff, Steckbrief, Kaperbriefe, Familienfest, die Verwandten am Strand), die Porträts der Familie in `client/public/assets/familie/` und die Symbole in `client/public/assets/symbole/`: vom Projektinhaber bereitgestellt, in `client/public/assets/szenen/`.
+- Schiffsdeck, Figuren und Platscher beim Fechten in `client/public/assets/fechten/`: im Auftrag des Projektinhabers mit dem Bildmodell Nano Banana 3 erzeugt, freigestellt mit `tools/figuren_freistellen.py`.
 - Engine: [Phaser](https://phaser.io) 4, MIT-Lizenz.
 - Der eigene Code steht unter der Lizenz in [LICENSE](LICENSE).

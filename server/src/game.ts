@@ -14,6 +14,7 @@ import {
   type CaptainStats,
   type CrewStats,
   type Difficulty,
+  type DuelInfo,
   type ErrorCode,
   type ExamInfo,
   type ExamTask,
@@ -37,6 +38,7 @@ import {
   type YouState,
 } from '../../shared/protocol.ts';
 import { firstFlag, flagCode, parseFlag } from '../../shared/flag.ts';
+import { Boarding } from './boarding.ts';
 import { Boss, type SavedBoss } from './boss.ts';
 import type { CombatConfig, Config, FameConfig, Relative, ShipType } from './config.ts';
 import { Diplomacy, emptyReputation } from './diplomacy.ts';
@@ -101,10 +103,12 @@ export interface Tally {
   races: number;
   castaways: number;
   whales: number;
+  /** Gewonnene Fechtkämpfe beim Entern. */
+  duels: number;
 }
 
 export function emptyTally(): Tally {
-  return { seconds: 0, distance: 0, shots: 0, hits: 0, merchants: 0, patrols: 0, sunk: 0, grounded: 0, tradeProfit: 0, bestDeal: 0, bestDealText: '', contracts: 0, races: 0, castaways: 0, whales: 0 };
+  return { seconds: 0, distance: 0, shots: 0, hits: 0, merchants: 0, patrols: 0, sunk: 0, grounded: 0, tradeProfit: 0, bestDeal: 0, bestDealText: '', contracts: 0, races: 0, castaways: 0, whales: 0, duels: 0 };
 }
 
 /** Was die Piratenbande zusammen erlebt hat. */
@@ -220,6 +224,8 @@ export interface Player extends Vessel {
   guest: '' | 'mann' | 'frau';
   /** Sekunden, seit ein Verwandter zuletzt etwas ins Lager gebracht hat, je Kennung. Steht nicht im Spielstand. */
   familyWork: Record<string, number>;
+  /** Kennungen der Sprüche im Spruchbuch (data/fencing.json). */
+  sayings: string[];
   /** Erledigte Aufgaben der Kapitänsprüfung und der Hafen des letzten Einkaufs. */
   exam: ExamTask[];
   boughtAt: string;
@@ -258,6 +264,7 @@ export type GameEvent =
   | { type: 'you'; playerId: number }
   | { type: 'toast'; playerId: number; text: string }
   | { type: 'toastAll'; text: string }
+  | { type: 'duel'; playerId: number; duel: DuelInfo }
   | { type: 'scene'; playerId: number; picture: ScenePicture; title: string; text: string }
   | { type: 'fired'; playerId: number; side: 'left' | 'right'; reloadMs: number }
   | { type: 'fx'; kind: FxMsg['kind']; x: number; y: number; id?: number };
@@ -314,6 +321,7 @@ export interface SavedPlayer {
   guest?: string;
   exam: ExamTask[];
   boughtAt: string;
+  sayings?: string[];
 }
 
 export interface SaveData {
@@ -381,6 +389,7 @@ export class Game {
   readonly contracts: Contracts;
   readonly diplomacy: Diplomacy;
   readonly boss: Boss;
+  readonly boarding: Boarding;
   tick = 0;
   /** true, sobald sich etwas geändert hat, das gespeichert werden sollte. */
   dirty = false;
@@ -427,6 +436,7 @@ export class Game {
     this.encounters = new Encounters(this, config);
     this.contracts = new Contracts(this, config);
     this.boss = new Boss(this, config);
+    this.boarding = new Boarding(this, config);
     this.npcs.applyCounts();
   }
 
@@ -576,6 +586,7 @@ export class Game {
       contract: null,
       guest: '',
       familyWork: {},
+      sayings: [],
       exam: [],
       boughtAt: '',
       lastSeen: this.tick,
@@ -594,6 +605,7 @@ export class Game {
     const player = this.players.get(id);
     if (!player) return;
     player.online = false;
+    this.boarding.leave(id);
     player.lastSeen = this.tick;
     player.rudder = 0;
     player.sails = 0;
@@ -603,7 +615,8 @@ export class Game {
 
   setInput(id: number, rudder: Rudder, sails: Sails): void {
     const player = this.players.get(id);
-    if (!player || !player.online) return;
+    // Wer an Deck eines anderen Schiffs ficht, steht nicht am Steuer.
+    if (!player || !player.online || this.boarding.holds(id)) return;
     player.rudder = rudder;
     player.sails = sails;
   }
@@ -616,6 +629,7 @@ export class Game {
     const dt = 1 / this.tickRate;
     this.tick++;
     this.wind.step(dt);
+    this.boarding.step(dt);
     this.npcs.step(dt);
     this.economy.step(dt);
     this.quests.step(dt);
@@ -657,7 +671,7 @@ export class Game {
       const speedBefore = vessel.speed;
       this.stepVessel(vessel, dt);
       if (vessel.kind !== 'player') continue;
-      this.sea.push(vessel as Player, dt);
+      if (!this.boarding.holds(vessel.id)) this.sea.push(vessel as Player, dt);
       const tally = (vessel as Player).tally;
       tally.distance += vessel.speed * dt;
       if (vessel.aground && !wasAground && speedBefore >= GROUNDING_SPEED) tally.grounded++;
@@ -729,7 +743,7 @@ export class Game {
   /** Spieler möchte feuern. Gibt zurück, ob mindestens eine Seite geschossen hat. */
   firePlayer(id: number, side: FireSide): boolean {
     const player = this.players.get(id);
-    if (!player || !player.online || player.sunkFor > 0) return false;
+    if (!player || !player.online || player.sunkFor > 0 || this.boarding.holds(id)) return false;
     return this.fire(player, side);
   }
 
@@ -1028,6 +1042,7 @@ export class Game {
       if (ball.ownerKind !== 'player') amount *= this.settings.enemyDamage;
       if (this.isGentle(target.id)) amount *= this.config.settings.gentle.damage;
     }
+    const hpBefore = target.hp;
     target.hp -= amount;
     const shooter = ball.creditId ? this.players.get(ball.creditId) : undefined;
     if (shooter && ball.ownerKind === 'player') shooter.tally.hits++;
@@ -1041,7 +1056,8 @@ export class Game {
       // Handelsschiffe und Patrouillen wehren sich, und Patrouillen in
       // Sichtweite jagen den Angreifer. Piraten kämpfen ohnehin.
       if (npc.kind !== 'pirate' && ball.ownerKind !== 'tower') this.npcs.reportAttack(npc, ball.ownerId);
-      if (npc.hp <= 0) this.sinkNpc(npc);
+      if (npc.hp <= 0) this.defeatNpc(npc, false);
+      else if (shooter && ball.ownerKind === 'player') this.boarding.onHit(shooter, npc, hpBefore);
       return;
     }
 
@@ -1050,8 +1066,19 @@ export class Game {
     if (player.hp <= 0) this.sinkPlayer(player, shooter);
   }
 
-  private sinkNpc(npc: Npc): void {
-    this.emit({ type: 'fx', kind: 'sunk', x: Math.round(npc.x), y: Math.round(npc.y), id: npc.id });
+  /**
+   * Das Schiff ist geentert: Es gibt mehr Beute als beim Versenken. Gibt zurück, was jeder bekommen hat.
+   * Gewöhnliche Schiffe segeln danach ohne Ladung davon. Galeone, böser Pirat und ihr Geleit sinken.
+   */
+  plunder(npc: Npc): Map<number, string> {
+    return this.defeatNpc(npc, true);
+  }
+
+  private defeatNpc(npc: Npc, boarded: boolean): Map<number, string> {
+    const sinks = !boarded || npc.fleet !== null;
+    const { goldFactor, cargoFactor } = boarded ? this.config.fencing : { goldFactor: 1, cargoFactor: 1 };
+    const booty = new Map<number, string>();
+    if (sinks) this.emit({ type: 'fx', kind: 'sunk', x: Math.round(npc.x), y: Math.round(npc.y), id: npc.id });
     const sharers = [...npc.lootShares]
       .map((id) => this.players.get(id))
       .filter((p): p is Player => p !== undefined && p.online);
@@ -1063,13 +1090,13 @@ export class Game {
       const last = sharers.find((p) => p.id === npc.lastHitBy) ?? sharers[0];
       lastHit = last;
       const [goldLow, goldHigh] = npc.def.lootGold;
-      const gold = goldLow + Math.floor(this.random() * (goldHigh - goldLow + 1));
+      const gold = Math.round((goldLow + Math.floor(this.random() * (goldHigh - goldLow + 1))) * goldFactor);
       const share = Math.floor(gold / sharers.length);
       let rest = gold - share * sharers.length;
       if (rest > 0 && this.economy.addToTreasury(rest)) rest = 0;
 
       const [cargoLow, cargoHigh] = npc.def.lootCargo;
-      const units = cargoLow + Math.floor(this.random() * (cargoHigh - cargoLow + 1));
+      const units = Math.round((cargoLow + Math.floor(this.random() * (cargoHigh - cargoLow + 1))) * cargoFactor);
       const good = this.goods[Math.floor(this.random() * this.goods.length)];
       const gotCargo = new Map<number, number>();
       if (good && units > 0) {
@@ -1102,18 +1129,21 @@ export class Game {
         const parts = [`${myGold} Gold`];
         if (myCargo > 0 && good) parts.push(`${myCargo} ${good.name}`);
         const shared = sharers.length > 1 ? ' (geteilt)' : '';
-        this.emit({ type: 'toast', playerId: p.id, text: `${npc.name} versenkt! Beute${shared}: ${parts.join(' und ')}.` });
+        this.emit({ type: 'toast', playerId: p.id, text: `${npc.name} ${boarded ? 'geentert' : 'versenkt'}! Beute${shared}: ${parts.join(' und ')}.` });
+        booty.set(p.id, `${parts.join(' und ')}${shared}`);
         this.emit({ type: 'you', playerId: p.id });
       }
       if (npc.fleet?.group === 'fleet' && npc.fleet.role === 'leader') this.chronicle.galleons++;
       this.dirty = true;
       this.emit({ type: 'ranking' });
     }
-    this.npcs.kill(npc);
-    this.diplomacy.onNpcSunk(npc, sharers);
+    if (sinks) this.npcs.kill(npc);
+    else this.npcs.sendOff(npc);
+    this.diplomacy.onNpcSunk(npc, sharers, boarded ? this.config.fencing.reputationFactor : 1);
     this.quests.onNpcSunk(npc, sharers, lastHit);
     this.contracts.onNpcSunk(npc, sharers);
     this.boss.onNpcSunk(npc, sharers);
+    return booty;
   }
 
   private sinkPlayer(player: Player, by: Player | undefined): void {
@@ -1231,6 +1261,8 @@ export class Game {
       offers: this.contracts.offersFor(player).map((offer) => this.contracts.describe(offer, player)),
       guest: player.guest,
       exam: [...player.exam],
+      sayings: [...player.sayings],
+      duels: player.tally.duels,
     };
   }
 
@@ -1383,6 +1415,7 @@ export class Game {
         races: p.tally.races,
         castaways: p.tally.castaways,
         whales: p.tally.whales,
+        duels: p.tally.duels,
         islandGold: given.gold,
         islandGoods: Object.values(given.goods).reduce((sum, n) => sum + n, 0),
       };
@@ -1557,6 +1590,7 @@ export class Game {
         guest: p.guest,
         exam: [...p.exam],
         boughtAt: p.boughtAt,
+        sayings: [...p.sayings],
       })),
       island: this.economy.exportIsland(),
       quests: this.quests.exportState(),
@@ -1693,6 +1727,8 @@ export class Game {
         contract: this.contracts.cleanContract(entry.contract),
         guest: entry.guest === 'mann' || entry.guest === 'frau' ? entry.guest : '',
         familyWork: {},
+        // Nur Sprüche, die es noch gibt, jeder höchstens einmal.
+        sayings: Array.isArray(entry.sayings) ? [...new Set(entry.sayings as unknown[])].filter((id): id is string => typeof id === 'string' && this.boarding.knows(id)) : [],
         exam: Array.isArray(entry.exam) ? EXAM_TASKS.filter((task) => (entry.exam as unknown[]).includes(task)) : [],
         boughtAt: typeof entry.boughtAt === 'string' && this.ports.some((port) => port.id === entry.boughtAt) ? entry.boughtAt : '',
         lastSeen: 0,

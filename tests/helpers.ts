@@ -241,6 +241,30 @@ export function testConfig(overrides: Partial<Config['game']> = {}): Config {
       relief: { everySeconds: 0, seconds: 60, goods: ['holz'], perCaptain: 4, factor: 2, reputation: 10 },
       race: { pauseSeconds: 0, gatherSeconds: 5, aloneSeconds: 5, distance: [0, 99999], parSpeed: 0.5, gold: 100, consolation: 30 },
     },
+    fencing: {
+      hullShare: 0.5,
+      range: 150,
+      goldFactor: 2,
+      cargoFactor: 2,
+      reputationFactor: 0.5,
+      back: 2,
+      idleSeconds: 30,
+      restSeconds: 10,
+      foes: {
+        merchant: { name: 'Kaufmann', figure: 'kaufmann', levels: [1], steps: 2 },
+        pirate: { name: 'Pirat', figure: 'pirat', levels: [1], steps: 2 },
+        patrol: { name: 'Offizier', figure: 'offizier', levels: [1], steps: 2 },
+        galleon: { name: 'Admiral', figure: 'offizier', levels: [1, 2], steps: 3 },
+        boss: { name: 'Blackbeard', figure: 'blackbeard', levels: [2], steps: 3 },
+      },
+      sayings: [
+        { id: 'fisch', level: 1, topic: 'hut', rhyme: 'isch', taunt: 'Fisch!', answer: 'Tisch!' },
+        { id: 'topf', level: 1, topic: 'hut', rhyme: 'opf', taunt: 'Topf!', answer: 'Kopf!' },
+        { id: 'maus', level: 1, topic: 'mut', rhyme: 'aus', taunt: 'Maus!', answer: 'Raus!' },
+        { id: 'haus', level: 1, topic: 'mut', rhyme: 'aus', taunt: 'Haus!', answer: 'Aus!' },
+        { id: 'bart', level: 2, topic: 'mut', rhyme: 'art', taunt: 'Bart!', answer: 'Hart!' },
+      ],
+    },
     diplomacy: {
       nations: {
         england: { name: 'England', enemies: ['spanien', 'frankreich'] },

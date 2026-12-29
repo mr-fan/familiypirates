@@ -1,10 +1,11 @@
 // Das Logbuch: alle Meldungen zum Nachlesen. Meldungen verschwinden nach ein
 // paar Sekunden vom Bildschirm. Wer langsam liest, findet sie hier wieder.
 // Im selben Fenster stehen der Status (Gold, Laderaum, Crew, Rumpf, Segel, Fahrt)
-// und der Stammbaum der Familie.
+// der Stammbaum der Familie und das Spruchbuch fürs Fechten.
 
 import { renderFamily } from './familyTree.ts';
 import { agoText, statusRows } from './helpText.ts';
+import { renderSayings } from './sayingsBook.ts';
 import type { Session } from './session.ts';
 import { element, make } from './ui.ts';
 
@@ -13,9 +14,9 @@ const MAX_ENTRIES = 80;
 /** So oft wird der Status aufgefrischt, solange er offen ist (Millisekunden). */
 const STATUS_REFRESH_MS = 400;
 
-export type LogView = 'log' | 'status' | 'family';
+export type LogView = 'log' | 'status' | 'family' | 'sayings';
 
-const TITLES: Record<LogView, string> = { log: 'Logbuch', status: 'Status von Schiff und Crew', family: 'Stammbaum der Familie' };
+const TITLES: Record<LogView, string> = { log: 'Logbuch', status: 'Status von Schiff und Crew', family: 'Stammbaum der Familie', sayings: 'Spruchbuch' };
 
 export class LogPanel {
   private readonly session: Session;
@@ -23,6 +24,7 @@ export class LogPanel {
   private readonly list = element<HTMLDivElement>('log-list');
   private readonly status = element<HTMLDivElement>('status-list');
   private readonly family = element<HTMLDivElement>('family');
+  private readonly sayings = element<HTMLDivElement>('sayings');
   /** Wessen Stammbaum zu sehen ist. null: der eigene. */
   private shownCaptain: number | null = null;
   private readonly title = element<HTMLHeadingElement>('log-title');
@@ -42,7 +44,7 @@ export class LogPanel {
     }, STATUS_REFRESH_MS);
     // Wird jemand gefunden, füllt sich der Stammbaum sofort.
     const refresh = (): void => {
-      if (this.open && this.view === 'family') this.render();
+      if (this.open && (this.view === 'family' || this.view === 'sayings')) this.render();
     };
     session.onYou(refresh);
     session.onRanking(refresh);
@@ -116,6 +118,7 @@ export class LogPanel {
     this.list.hidden = this.view !== 'log';
     this.status.hidden = !status;
     this.family.hidden = this.view !== 'family';
+    this.sayings.hidden = this.view !== 'sayings';
     for (const tab of this.tabs) tab.classList.toggle('active', tab.dataset.journal === this.view);
     if (status) {
       this.shownStatus = '';
@@ -127,6 +130,10 @@ export class LogPanel {
         this.shownCaptain = id;
         this.render();
       });
+      return;
+    }
+    if (this.view === 'sayings') {
+      renderSayings(this.sayings, this.session);
       return;
     }
     if (this.entries.length === 0) {

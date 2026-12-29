@@ -77,6 +77,17 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 - Wegsuche auf dem groben Kartenraster in `server/src/nav.ts`. Neue Karten oder Häfen mit `tests/npc.test.ts` prüfen: Die Computerschiffe müssen zehn Minuten fahren, ohne festzustecken. Enge Durchfahrten (schmaler als zwei Blöcke) vermeiden.
 - Kindgerecht: Versenkt werden kostet nur einen Teil der Ladung, nie Gold. Neue Kapitäne starten im sicheren Hafenbecken.
 
+## Entern und Fechten
+
+- Regeln in `server/src/boarding.ts`, Werte, Gegner und Sprüche in `data/fencing.json`, Fenster in `client/src/fencePanel.ts`, Spruchbuch in `client/src/sayingsBook.ts` (Reiter „Sprüche“).
+- Kennungen der Sprüche (`id`) nie umbenennen: Sie stehen als `player.sayings` in Spielständen. Neue Sprüche anhängen. `rhyme` muss bei allen Sprüchen gleich sein, deren Antworten sich aufeinander reimen, sonst gäbe es zwei richtige Antworten.
+- Sprüche sind eigene, nie aus anderen Spielen. Frech ja, verletzend nein, keine Witze über Mütter, passend für Kapitän und Kapitänin (`tests/boarding.test.ts`).
+- Der Server schickt nie mit, welche Antwort richtig ist. Das steht erst in `last` nach der Wahl. (Die Sprüche mit Antworten kennt der Client fürs Spruchbuch. Das ist für die Familie in Ordnung.)
+- Wer ficht, hat ein stehendes, geschütztes Schiff: `boarding.holds` fragen alle, die Schiffe bewegen oder treffen. Kein Zeitdruck, nur `idleSeconds` gegen vergessene Kämpfe.
+- Versenken und Entern laufen beide über `defeatNpc` in `game.ts`. Neue Folgen eines Siegs gehören dorthin.
+- Figuren: `client/public/assets/fechten/<Figur>.webp`, sechs Posen von 560 × 480 nebeneinander, Blick nach rechts, Füße bei 210 / 470. Neue Figuren macht `tools/figuren_freistellen.py` aus einem Bogen auf Magenta. Der Gegner wird gespiegelt, deshalb keine Schrift auf der Kleidung.
+- Szenenbilder warten, solange gefochten wird (`scenePanel.hold`).
+
 ## Ausbau, Buchten und Pirateninsel
 
 - Alles dazu steht in `server/src/economy.ts`: Schiff ausbauen, Crew anheuern, Gebäude bauen, Lager, Einzahlen auf der Pirateninsel, Türme.
@@ -202,7 +213,7 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 - Neue Rahmen kommen meist auf Magenta oder als JPG. Freistellen, zuschneiden und Dicke messen macht `tools/rahmen_freistellen.py`. Ein Rahmen taugt nur, wenn er diese Regeln einhält: Schmuck nur in den Ecken, Seiten gerade und gleich dick, sonst lassen sie sich nicht dehnen.
 - Aufteilung des Bildes auf See: links unten die Signale, rechts unten die Symbolleiste, oben links die Kapitäne, oben rechts die Seekarte. Kein weiterer fester Text am Rand. Der Status steht im Buch (`statusRows` in `helpText.ts`, gezeigt von `logPanel.ts`).
 - Rahmen und Banner sind in `style.css` mit `border-image` eingebaut: Ecken und Enden behalten ihre Form, nur die Mitte dehnt sich. Neue Verzierungen genauso einbauen, nicht als festes Bild über den Inhalt legen. Bilder mit einem Schmuckstück in der Mitte einer Kante (Medaillon) taugen nur für feste Seitenverhältnisse.
-- Die Symbolleiste (`#toolbar` in `index.html`) hat vier Knöpfe ohne Text. Sichtbar schaltet sie `main.ts`, nicht mehr jedes Fenster seinen eigenen Knopf. Rangliste (`rankPanel.ts`) und Logbuch mit Status (`logPanel.ts`) bleiben zwei Fenster mit denselben vier Reitern (`.journal-tabs`), `showJournal` in `main.ts` wechselt.
+- Die Symbolleiste (`#toolbar` in `index.html`) hat vier Knöpfe ohne Text. Sichtbar schaltet sie `main.ts`, nicht mehr jedes Fenster seinen eigenen Knopf. Rangliste (`rankPanel.ts`) und Logbuch mit Status (`logPanel.ts`) bleiben zwei Fenster mit denselben fünf Reitern (`.journal-tabs`), `showJournal` in `main.ts` wechselt.
 - Fenster liegen über der Symbolleiste. Zu gehen sie mit dem Kreuz oder mit Esc.
 - Signale: `SIGNALS` und `SIGNAL_TEXT` in `shared/protocol.ts`. Die Rufe stehen fest, freier Text kommt nie dazu (Kinder, kein Chat). `game.signal` bremst auf einen Ruf alle zwei Sekunden, `net.ts` schickt ihn an alle. Der Client merkt sich die letzten in `session.signals` für Sprechblase und Seekarten.
 

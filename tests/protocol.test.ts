@@ -117,4 +117,13 @@ describe('parseClientMsg', () => {
     expect(parseClientMsg(JSON.stringify({ type: 'captain', female: false }))).toEqual({ type: 'captain', female: false });
     for (const bad of ['ja', 1, null, undefined, {}]) expect(parseClientMsg(JSON.stringify({ type: 'captain', female: bad }))).toBeNull();
   });
+
+  it('nimmt Nachrichten zum Entern und Fechten nur in der richtigen Form an', () => {
+    expect(parseClientMsg('{"type":"board","x":5}')).toEqual({ type: 'board' });
+    expect(parseClientMsg('{"type":"giveUp"}')).toEqual({ type: 'giveUp' });
+    expect(parseClientMsg('{"type":"answer","round":3,"choice":0}')).toEqual({ type: 'answer', round: 3, choice: 0 });
+    for (const bad of [{}, { round: 1 }, { choice: 1 }, { round: 0, choice: 1 }, { round: 1.5, choice: 1 }, { round: 1, choice: -1 }, { round: 1, choice: 6 }, { round: '1', choice: 1 }, { round: 1, choice: null }]) {
+      expect(parseClientMsg(JSON.stringify({ type: 'answer', ...bad }))).toBeNull();
+    }
+  });
 });

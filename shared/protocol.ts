@@ -5,7 +5,7 @@
 import { flagCode, parseFlag } from './flag.ts';
 
 /** Wird erhöht, sobald sich das Nachrichtenformat ändert. */
-export const PROTOCOL_VERSION = 21;
+export const PROTOCOL_VERSION = 22;
 
 export const NAME_MAX_LENGTH = 16;
 /** So lang darf der Name eines Schiffs sein. */
@@ -323,6 +323,8 @@ export interface CaptainStats {
   races: number;
   castaways: number;
   whales: number;
+  /** Gewonnene Fechtkämpfe beim Entern. */
+  duels: number;
   /** Gewinn aus dem Handel und das beste einzelne Geschäft. */
   tradeProfit: number;
   bestDeal: number;
@@ -408,6 +410,23 @@ export interface DeleteSlotMsg {
   id: string;
 }
 
+/** Das beschädigte Schiff neben dem eigenen entern. */
+export interface BoardMsg {
+  type: 'board';
+}
+
+/** Antwort im Fechtkampf. round: auf welchen Spott, choice: die wievielte Antwort (ab 0). */
+export interface AnswerMsg {
+  type: 'answer';
+  round: number;
+  choice: number;
+}
+
+/** Den Fechtkampf aufgeben. */
+export interface GiveUpMsg {
+  type: 'giveUp';
+}
+
 export type ClientMsg =
   | JoinMsg
   | InputMsg
@@ -427,6 +446,9 @@ export type ClientMsg =
   | PardonMsg
   | NewsMsg
   | ClaimMsg
+  | BoardMsg
+  | AnswerMsg
+  | GiveUpMsg
   | SignalMsg
   | CaptainMsg
   | StyleMsg
@@ -931,6 +953,9 @@ export interface YouState {
   guest: '' | 'mann' | 'frau';
   /** Erledigte Aufgaben der Kapitänsprüfung. */
   exam: ExamTask[];
+  /** Kennungen der Sprüche, die schon im Spruchbuch stehen, und wie viele Fechtkämpfe gewonnen sind. */
+  sayings: string[];
+  duels: number;
 }
 
 /** Wer ein Schiff steuert. */
@@ -1015,6 +1040,7 @@ export interface WelcomeMsg {
   settings: GameSettings;
   options: SettingsOptions;
   exam: ExamInfo;
+  fencing: FencingInfo;
   you: YouState;
   ships: ShipInfo[];
 }
@@ -1100,6 +1126,64 @@ export interface RelativeInfo {
   role: string;
   /** Was er oder sie bewirkt, als fertiger Satzteil: "Platz für 2 Matrosen mehr". */
   benefit: string;
+}
+
+/** Gegen wen man beim Entern ficht. */
+export const FOE_KINDS = ['merchant', 'pirate', 'patrol', 'galleon', 'boss'] as const;
+export type FoeKind = (typeof FOE_KINDS)[number];
+
+/** Figuren für den Fechtkampf, zugleich die Bildnamen in assets/fechten/. */
+export const FOE_FIGURES = ['kaufmann', 'pirat', 'offizier', 'blackbeard'] as const;
+export type FoeFigure = (typeof FOE_FIGURES)[number];
+
+/** Ein Spruch fürs Spruchbuch: der Spott des Gegners und die Antwort, die sich darauf reimt. */
+export interface SayingInfo {
+  id: string;
+  level: number;
+  taunt: string;
+  answer: string;
+}
+
+export interface FencingInfo {
+  /** Entern geht, sobald ein Schiff höchstens noch diesen Teil seines Rumpfs hat. */
+  hullShare: number;
+  /** So nah (in Pixeln) muss man dafür sein. */
+  range: number;
+  sayings: SayingInfo[];
+}
+
+/** Wie die letzte Antwort im Fechtkampf ausging. */
+export interface DuelRound {
+  right: boolean;
+  /** Der Spruch stand schon im Spruchbuch: doppelt so stark. */
+  known: boolean;
+  /** Der Spruch ist gerade neu ins Spruchbuch gekommen. */
+  learned: boolean;
+  taunt: string;
+  /** Was der Kapitän gesagt hat und was sich gereimt hätte. */
+  chosen: string;
+  answer: string;
+}
+
+/** Der Fechtkampf, wie ihn der Kapitän sieht. */
+export interface DuelInfo {
+  state: 'running' | 'won' | 'lost';
+  /** Am Ende: wie es ausgegangen ist. */
+  text: string;
+  foe: string;
+  figure: FoeFigure;
+  /** Name des geenterten Schiffs. */
+  ship: string;
+  /** Um so viele Schritte ist der Gegner zurückgewichen. Negativ: Der Kapitän musste zurück. */
+  lead: number;
+  /** Bei so vielen Schritten fällt der Gegner ins Wasser, bei -back der Kapitän. */
+  steps: number;
+  back: number;
+  round: number;
+  taunt: string;
+  /** Welche Antwort stimmt, verrät der Server erst danach. */
+  answers: string[];
+  last: DuelRound | null;
 }
 
 export const SCENE_PICTURES = [
@@ -1224,6 +1308,12 @@ export interface ErrorMsg {
   text: string;
 }
 
+/** Der eigene Fechtkampf: neue Runde oder Ausgang. */
+export interface DuelMsg {
+  type: 'duel';
+  duel: DuelInfo;
+}
+
 export type ServerMsg =
   | WelcomeMsg
   | RosterMsg
@@ -1237,6 +1327,7 @@ export type ServerMsg =
   | BossMsg
   | RankingMsg
   | SceneMsg
+  | DuelMsg
   | FiredMsg
   | FxMsg
   | ToastMsg
@@ -1321,8 +1412,15 @@ export function parseClientMsg(raw: string): ClientMsg | null {
     return { type: data.type, id };
   }
 
-  if (data.type === 'buyPiece' || data.type === 'dig' || data.type === 'buyLetter' || data.type === 'pardon' || data.type === 'news' || data.type === 'claim') {
+  if (data.type === 'buyPiece' || data.type === 'dig' || data.type === 'buyLetter' || data.type === 'pardon' || data.type === 'news' || data.type === 'claim' || data.type === 'board' || data.type === 'giveUp') {
     return { type: data.type };
+  }
+
+  if (data.type === 'answer') {
+    const { round, choice } = data;
+    if (typeof round !== 'number' || !Number.isInteger(round) || round < 1 || round > 10_000) return null;
+    if (typeof choice !== 'number' || !Number.isInteger(choice) || choice < 0 || choice > 5) return null;
+    return { type: 'answer', round, choice };
   }
 
   if (data.type === 'stats' || data.type === 'slots' || data.type === 'gmOff') return { type: data.type };

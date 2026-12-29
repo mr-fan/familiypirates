@@ -26,6 +26,7 @@ import { buildScenery, pier, type Prop } from '../scenery.ts';
 import type { Session } from '../session.ts';
 import type { Sound } from '../sound.ts';
 import type { MenuPanel } from '../menuPanel.ts';
+import type { FencePanel } from '../fencePanel.ts';
 import type { HideoutHint } from '../hideoutHint.ts';
 import { SeaThings } from '../seaThings.ts';
 import { EncounterArt, loadEncounters } from '../encounterArt.ts';
@@ -160,6 +161,7 @@ export class SeaScene extends Phaser.Scene {
   private seaThings!: SeaThings;
   /** Delfine, Wal, Schiffbrüchige, Marktschiff, Geisterschiff und das Wetter. */
   encounters!: EncounterArt;
+  private readonly fence: FencePanel;
   private readonly market: MarketHint;
   /** Goldener Pfeil am eigenen Schiff: Dort geht es zum Ziel des Auftrags oder der Wettfahrt. */
   private goalArrow!: Phaser.GameObjects.Triangle;
@@ -190,7 +192,7 @@ export class SeaScene extends Phaser.Scene {
   private mapHeight = 0;
   private shownRosterVersion = -1;
 
-  constructor(session: Session, trade: PortPanel, bay: BayPanel, map: MapPanel, scenes: ScenePanel, rank: RankPanel, sound: Sound, menu: MenuPanel, hideout: HideoutHint, chart: ChartPanel, logbook: LogPanel, market: MarketHint) {
+  constructor(session: Session, trade: PortPanel, bay: BayPanel, map: MapPanel, scenes: ScenePanel, rank: RankPanel, sound: Sound, menu: MenuPanel, hideout: HideoutHint, chart: ChartPanel, logbook: LogPanel, market: MarketHint, fence: FencePanel) {
     super('sea');
     this.session = session;
     this.trade = trade;
@@ -204,6 +206,7 @@ export class SeaScene extends Phaser.Scene {
     this.chart = chart;
     this.logbook = logbook;
     this.market = market;
+    this.fence = fence;
   }
 
   preload(): void {
@@ -380,7 +383,9 @@ export class SeaScene extends Phaser.Scene {
 
     this.seaThings.update(this.session.sea);
     this.encounters.update(this.session.sea, view.ships, this.ear, this.session.weather);
-    this.market.setShip(own);
+    this.fence.setShips(port || bay || spot ? undefined : own, view.ships);
+    // Zwei Hinweise an derselben Stelle wären nicht zu lesen: Entern geht vor.
+    this.market.setShip(this.fence.canBoard ? undefined : own);
     this.windText.setText(this.session.weather === 'storm' ? 'Sturm!' : this.session.weather === 'calm' ? 'Flaute' : 'Wind');
     const goal = own ? destination(this.session) : null;
     const goalAway = own && goal ? Math.hypot(goal.dock.x - own.x, goal.dock.y - own.y) : 0;
@@ -397,7 +402,7 @@ export class SeaScene extends Phaser.Scene {
     this.sounds.setOccasion(
       chooseOccasion({
         boss: this.session.boss.state,
-        fighting: now - Math.max(this.session.firedAt, this.hitAt) < 12_000,
+        fighting: this.fence.isOpen || now - Math.max(this.session.firedAt, this.hitAt) < 12_000,
         ashore: this.trade.place ?? (this.bay.isOpen ? 'bay' : null),
       }),
     );
@@ -444,8 +449,8 @@ export class SeaScene extends Phaser.Scene {
           this.session.fire('both');
           break;
         case 'KeyH':
-          // Im Hafen oder in der eigenen Bucht an Land gehen, vor einem Schatzort graben.
-          if (!this.trade.toggle() && !this.bay.toggle() && !this.hideout.claim() && !this.market.buy()) this.map.dig();
+          // Im Hafen oder in der eigenen Bucht an Land gehen, ein beschädigtes Schiff entern, vor einem Schatzort graben.
+          if (!this.trade.toggle() && !this.bay.toggle() && !this.fence.board() && !this.hideout.claim() && !this.market.buy()) this.map.dig();
           break;
         case 'KeyF':
         case 'KeyK':
@@ -511,12 +516,12 @@ export class SeaScene extends Phaser.Scene {
   }
 
   /**
-   * Ist das Menü offen, bekommt das Spiel keine Tasten: Sonst würde beim Tippen
+   * Ist das Menü offen oder wird gefochten, bekommt das Spiel keine Tasten: Sonst würde beim Tippen
    * eines Namens das Schiff steuern, und manche Buchstaben kämen gar nicht an.
    */
   private syncKeyboard(): void {
     const keyboard = this.input.keyboard;
-    const off = this.menu.isOpen;
+    const off = this.menu.isOpen || this.fence.isOpen;
     if (!keyboard || off === this.keysOff) return;
     this.keysOff = off;
     keyboard.manager.enabled = !off;

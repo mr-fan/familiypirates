@@ -41,6 +41,10 @@
       <button id="hideout-hint-button" type="button"></button>
     </div>
 
+    <div id="board-hint" class="hint" hidden>
+      <button id="board-hint-button" type="button"></button>
+    </div>
+
     <!-- Kapitänsprüfung: fünf Aufgaben für den Einstieg. Ein Klick auf die Überschrift klappt sie zu. -->
     <div id="exam" hidden>
       <button id="exam-title" type="button"></button>
@@ -221,11 +225,13 @@
           <button type="button" data-journal="log" class="active">Logbuch</button>
           <button type="button" data-journal="status">Status</button>
           <button type="button" data-journal="family">Familie</button>
+          <button type="button" data-journal="sayings">Sprüche</button>
         </div>
         <h2 id="log-title">Logbuch</h2>
         <div id="log-list"></div>
         <div id="status-list" hidden></div>
         <div id="family" hidden></div>
+        <div id="sayings" hidden></div>
       </div>
     </div>
 
@@ -238,6 +244,7 @@
           <button type="button" data-journal="log">Logbuch</button>
           <button type="button" data-journal="status">Status</button>
           <button type="button" data-journal="family">Familie</button>
+          <button type="button" data-journal="sayings">Sprüche</button>
         </div>
         <h2>Rangliste der Piratenbande</h2>
         <div id="rank-wanted">
@@ -276,6 +283,20 @@
         </form>
         <p id="settings-message" class="error" role="alert" hidden></p>
         <div id="settings-body"></div>
+      </div>
+    </div>
+
+    <!-- Fechtkampf an Deck eines geenterten Schiffs -->
+    <div id="fence" class="overlay" hidden>
+      <div id="fence-card">
+        <p id="fence-goal" class="parchment"></p>
+        <button id="fence-quit" type="button">Aufgeben</button>
+        <div id="fence-foe" class="fencer"></div>
+        <div id="fence-me" class="fencer"></div>
+        <div id="fence-splash"></div>
+        <p id="fence-my-words" class="fence-words" hidden></p>
+        <p id="fence-foe-words" class="fence-words" aria-live="polite" hidden></p>
+        <div id="fence-foot" class="parchment" hidden></div>
       </div>
     </div>
 

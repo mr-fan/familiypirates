@@ -9,6 +9,8 @@ import {
   CAMPAIGNS,
   DIFFICULTIES,
   EXAM_TASKS,
+  FOE_FIGURES,
+  FOE_KINDS,
   ID_PATTERN,
   MUSIC_OCCASIONS,
   NATIONS,
@@ -23,6 +25,8 @@ import {
   type Difficulty,
   type ExamTask,
   type FeatureInfo,
+  type FoeFigure,
+  type FoeKind,
   type LandmarkInfo,
   type MusicList,
   type Nation,
@@ -645,6 +649,7 @@ export interface Config {
   island: IslandData;
   events: EventsConfig;
   contracts: ContractsConfig;
+  fencing: FencingConfig;
   diplomacy: DiplomacyConfig;
   boss: BossConfig;
   fame: FameConfig;
@@ -1231,6 +1236,85 @@ function parseWeather(raw: Record<string, unknown>): WeatherConfig {
   };
 }
 
+/** Einen Spruch gibt es immer als Paar: der Spott des Gegners und die Antwort, die sich darauf reimt. */
+export interface Saying {
+  /** Steht in Spielständen, nie umbenennen. */
+  id: string;
+  /** 1 (leicht) bis 4 (Blackbeard). */
+  level: number;
+  topic: string;
+  /** Reimklang. Falsche Antworten kommen nie aus einem Spruch mit demselben Klang. */
+  rhyme: string;
+  taunt: string;
+  answer: string;
+}
+
+export interface FoeDef {
+  name: string;
+  figure: FoeFigure;
+  /** Aus welchen Stufen dieser Gegner seine Sprüche nimmt. */
+  levels: number[];
+  /** So viele Schritte muss man ihn zurückdrängen. */
+  steps: number;
+}
+
+export interface FencingConfig {
+  hullShare: number;
+  range: number;
+  /** So viel mehr Gold und Ladung gibt es im Vergleich zum Versenken. */
+  goldFactor: number;
+  cargoFactor: number;
+  /** Anteil des Ansehens, das man im Vergleich zum Versenken verliert. */
+  reputationFactor: number;
+  /** So viele Schritte kann der Kapitän zurückweichen, bevor er ins Wasser fällt. */
+  back: number;
+  idleSeconds: number;
+  restSeconds: number;
+  foes: Record<FoeKind, FoeDef>;
+  sayings: Saying[];
+}
+
+function parseFencing(raw: unknown): FencingConfig {
+  const file = 'fencing.json';
+  if (!isObject(raw) || !isObject(raw.foes) || !Array.isArray(raw.sayings)) return fail(file, 'erwartet die Abschnitte "foes" und "sayings".');
+  const sayings = raw.sayings.map((entry: unknown, index): Saying => {
+    const where = `${file} ("sayings"), Spruch ${index + 1}`;
+    if (!isObject(entry)) return fail(where, 'erwartet ein Objekt.');
+    return { id: str(where, entry, 'id'), level: int(where, entry, 'level', 1, 9), topic: str(where, entry, 'topic'), rhyme: str(where, entry, 'rhyme'), taunt: str(where, entry, 'taunt'), answer: str(where, entry, 'answer') };
+  });
+  const ids = new Set(sayings.map((one) => one.id));
+  if (ids.size !== sayings.length) return fail(file, 'Zwei Sprüche haben dieselbe "id".');
+  // Eine richtige und zwei falsche Antworten, die sich nicht reimen dürfen.
+  if (new Set(sayings.map((one) => one.rhyme)).size < 3) return fail(file, '"sayings" braucht Sprüche mit mindestens drei verschiedenen Reimen.');
+  const foeEntries = raw.foes;
+  const foes = Object.fromEntries(
+    FOE_KINDS.map((kind) => {
+      const where = `${file} ("foes"), ${kind}`;
+      const entry = foeEntries[kind];
+      if (!isObject(entry)) return fail(where, 'fehlt.');
+      const figure = FOE_FIGURES.find((one) => one === entry.figure);
+      if (!figure) return fail(where, `"figure" muss eines von ${FOE_FIGURES.join(', ')} sein.`);
+      const levels = entry.levels;
+      if (!Array.isArray(levels) || levels.length === 0 || levels.some((level) => !sayings.some((one) => one.level === level))) {
+        return fail(where, '"levels" muss Stufen nennen, zu denen es Sprüche gibt.');
+      }
+      return [kind, { name: str(where, entry, 'name'), figure, levels: levels as number[], steps: int(where, entry, 'steps', 1, 12) }];
+    }),
+  ) as Record<FoeKind, FoeDef>;
+  return {
+    hullShare: num(file, raw, 'hullShare', 0, 1),
+    range: num(file, raw, 'range', 60, 600),
+    goldFactor: num(file, raw, 'goldFactor', 0, 10),
+    cargoFactor: num(file, raw, 'cargoFactor', 0, 10),
+    reputationFactor: num(file, raw, 'reputationFactor', 0, 1),
+    back: int(file, raw, 'back', 1, 12),
+    idleSeconds: num(file, raw, 'idleSeconds', 10, 3600),
+    restSeconds: num(file, raw, 'restSeconds', 0, 3600),
+    foes,
+    sayings,
+  };
+}
+
 function parseContracts(raw: unknown, ships: Record<string, ShipType>, goods: Record<string, GoodType>): ContractsConfig {
   const file = 'contracts.json';
   if (!isObject(raw) || !isObject(raw.kinds) || !isObject(raw.escort) || !isObject(raw.relief) || !isObject(raw.race)) {
@@ -1614,9 +1698,10 @@ export function loadConfig(dataDir: string): Config {
   const island = parseIsland(readJson(dataDir, 'island.json'), goods, ports);
   const events = parseEvents(readJson(dataDir, 'events.json'), ships, goods);
   const contracts = parseContracts(readJson(dataDir, 'contracts.json'), ships, goods);
+  const fencing = parseFencing(readJson(dataDir, 'fencing.json'));
   const diplomacy = parseDiplomacy(readJson(dataDir, 'nations.json'));
   const campaign = parseCampaign(readJson(dataDir, 'campaign.json'), ships);
   const music = parseMusic(readJson(dataDir, 'music.json'));
   const settings = parseSettings(readJson(dataDir, 'settings.json'), game, ships);
-  return { game, ships, world, goods, ports, npcs, upgrades, buildings, island, events, contracts, diplomacy, ...campaign, music, settings };
+  return { game, ships, world, goods, ports, npcs, upgrades, buildings, island, events, contracts, fencing, diplomacy, ...campaign, music, settings };
 }

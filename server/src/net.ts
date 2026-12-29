@@ -15,6 +15,7 @@ import {
   type SettingsOptions,
 } from '../../shared/protocol.ts';
 import type { Admin } from './server.ts';
+import type { BoardingProblem } from './boarding.ts';
 import type { DiplomacyProblem } from './diplomacy.ts';
 import type { EconomyProblem } from './economy.ts';
 import type { Game, TradeProblem } from './game.ts';
@@ -91,6 +92,16 @@ const QUEST_TEXT: Record<QuestProblem, string> = {
   far: 'Ihr seid zu weit auseinander. Fahrt näher zusammen.',
   incomplete: 'Zum Graben brauchst du alle drei Teile der Karte.',
   wrongPlace: 'Hier ist nichts vergraben. Sieh noch einmal auf deine Karte.',
+};
+
+const BOARDING_TEXT: Record<BoardingProblem, string> = {
+  offline: 'Du bist gerade nicht auf See.',
+  none: 'Hier gibt es gerade nichts zu entern.',
+  far: 'Fahr näher heran, dann kannst du das Schiff entern.',
+  healthy: 'Dieses Schiff ist noch zu stark. Beschädige es zuerst mit deinen Kanonen.',
+  rest: 'Auf diesem Schiff passen sie gerade gut auf. Versuch es gleich noch einmal.',
+  busy: 'Du fichtst doch schon!',
+  held: 'Eine Krake hält dein Schiff fest. Vertreib sie zuerst.',
 };
 
 const DIPLOMACY_TEXT: Record<DiplomacyProblem, string> = {
@@ -232,6 +243,9 @@ export function attachNet(
         case 'scene':
           sendTo(event.playerId, { type: 'scene', picture: event.picture, title: event.title, text: event.text });
           break;
+        case 'duel':
+          sendTo(event.playerId, { type: 'duel', duel: event.duel });
+          break;
         case 'fired':
           sendTo(event.playerId, { type: 'fired', side: event.side, reloadMs: event.reloadMs });
           break;
@@ -339,6 +353,21 @@ export function attachNet(
               ? contracts.callRace(player)
               : game.encounters.buy(player, msg.amount);
       if (!result.ok) send(ws, { type: 'failed', text: CONTRACT_TEXT[result.problem] });
+      return;
+    }
+
+    if (msg.type === 'board' || msg.type === 'answer' || msg.type === 'giveUp') {
+      // Entern und Fechten: Wie es ausgeht, meldet das Spiel als Ereignis 'duel'.
+      const player = conn.playerId === null ? undefined : game.getPlayer(conn.playerId);
+      if (!player) {
+        stats.dropped++;
+        return;
+      }
+      if (msg.type === 'board') {
+        const result = game.boarding.start(player);
+        // Auf See ist kein Fenster offen, das eine Absage zeigen könnte: Sie kommt als Meldung.
+        if (!result.ok) send(ws, { type: 'toast', text: BOARDING_TEXT[result.problem] });
+      } else if (!(msg.type === 'answer' ? game.boarding.answer(player, msg.round, msg.choice) : game.boarding.giveUp(player))) stats.dropped++;
       return;
     }
 
@@ -523,9 +552,13 @@ export function attachNet(
       settings: game.settingsInfo(),
       options,
       exam: game.examInfo ?? { rewards: { sea: 0, buy: 0, sell: 0, build: 0, pirate: 0 }, bonus: -1 },
+      fencing: game.boarding.info,
       you: game.youState(player),
       ships: game.shipInfos(),
     });
+    // Hat nur das Fenster gewechselt, geht ein laufender Fechtkampf dort weiter.
+    const duel = game.boarding.current(player);
+    if (duel) send(ws, { type: 'duel', duel });
     broadcastRoster();
     log(`${player.name} ${result.resumed ? 'ist wieder an Bord' : 'sticht in See'} (${game.onlinePlayers().length} auf See)`);
   };
