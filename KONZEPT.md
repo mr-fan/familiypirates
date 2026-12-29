@@ -112,6 +112,7 @@ Entscheidung des Projektinhabers: Fechtkampf an Deck mit lustigen Beleidigungen.
 - Entern lässt sich jedes Computerschiff ab halbem Rumpf, auch die Schatzgaleone und Blackbeard.
 - Gewonnen wird mit dem passenden Reim, nicht mit Tempo. Bekannte Sprüche aus dem Spruchbuch zählen doppelt: Wer oft ficht, wird besser.
 - Der Sieg bringt 1,6-mal so viel Gold und doppelt so viele Waren wie das Versenken und kostet halb so viel Ansehen. Verlieren kostet nur die Beute.
+- Ein geentertes Schiff geht danach unter (Entscheidung des Projektinhabers nach dem ersten Test). Der Lohn fürs Entern sind der Fechtkampf und die größere Beute.
 - Noch nicht gebaut: Übungsduell zwischen zwei Kapitänen in der Taverne, Rettung durch Entern, eigene Sprüche der Kinder.
 
 ### Schatzflotte (gemeinsame Aktion)

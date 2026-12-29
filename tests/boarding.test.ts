@@ -170,7 +170,7 @@ describe('Fechtkampf', () => {
     expect(game.boarding.answer(anna, round + 1, 7)).toBe(false);
   });
 
-  it('bringt beim Sieg mehr Beute als das Versenken, und das Schiff segelt ohne Ladung davon', () => {
+  it('bringt beim Sieg mehr Beute als das Versenken, und das Schiff geht danach unter', () => {
     const { game, anna } = setup();
     const npc = beside(game, anna, 'merchant');
     const gold = anna.gold;
@@ -182,13 +182,34 @@ describe('Fechtkampf', () => {
     expect(anna.gold).toBe(gold + 200);
     expect(game.cargoUsed(anna)).toBe(4);
     expect(anna.tally).toMatchObject({ duels: 1, merchants: 1 });
-    // Es bleibt auf See, lässt sich aber weder treffen noch noch einmal entern.
+    // Es liegt noch kurz still da, lässt sich aber weder treffen noch noch einmal entern.
+    const place = { x: npc.x, y: npc.y };
+    const before = run(game, 7);
     expect(npc.alive).toBe(true);
-    run(game, 3);
+    expect({ x: npc.x, y: npc.y }).toEqual(place);
     expect(game.canDamage(anna.id, 'player', npc)).toBe(false);
     expect(game.boarding.start(anna).ok).toBe(false);
-    run(game, 60);
-    // Nach einer Minute verschwindet es, und irgendwann läuft ein neues aus.
+    // Dann geht es unter, und zwar genau einmal. Beute gibt es dafür nicht noch einmal.
+    const sunk = (events: GameEvent[]) => events.filter((event) => event.type === 'fx' && event.kind === 'sunk' && event.id === npc.id).length;
+    const after = run(game, 2);
+    expect([sunk(before), sunk(after)]).toEqual([0, 1]);
+    expect(npc.alive).toBe(false);
+    expect(anna.gold).toBe(gold + 200);
+    // Später läuft ein neues aus, ganz ohne Schutz.
+    run(game, 10);
+    expect(npc).toMatchObject({ alive: true, sinkingIn: 0 });
+    expect(npc.protectedFor).toBeLessThanOrEqual(0);
+  });
+
+  it('lässt auch ein geentertes Patrouillenschiff untergehen', () => {
+    const { game, anna } = setup((config) => {
+      config.npcs = { patrouille: { name: 'Patrouille', behavior: 'patrol', ship: 'test', count: 1, sightRange: 500, respawnSeconds: 60, lootGold: [50, 50], lootCargo: [0, 0] } };
+    });
+    const npc = beside(game, anna, 'patrol');
+    expect(game.boarding.start(anna)).toEqual({ ok: true });
+    while (game.boarding.current(anna)) reply(game, anna, true);
+    expect(anna.tally.patrols).toBe(1);
+    run(game, 9);
     expect(npc.alive).toBe(false);
   });
 
@@ -230,7 +251,12 @@ describe('Fechtkampf', () => {
     expect(anna.cargo).toEqual({ holz: 3 });
     expect(anna.reputation.spanien).toBe(0);
     expect(anna.protectedFor).toBeGreaterThanOrEqual(0);
-    expect(npc.leavingFor).toBeGreaterThan(0);
+    // Das andere Schiff fährt ganz normal weiter. Entern geht erst nach einer Pause wieder.
+    run(game, 3);
+    expect(npc.speed).toBeGreaterThan(0);
+    expect(npc.protectedFor).toBeLessThanOrEqual(0);
+    Object.assign(npc, { x: anna.x + 90, y: anna.y });
+    expect(game.boarding.start(anna)).toEqual({ ok: false, problem: 'rest' });
   });
 
   it('kostet im Schonmodus bei einem falschen Reim keinen Schritt', () => {
@@ -251,7 +277,7 @@ describe('Fechtkampf', () => {
     expect(game.boarding.giveUp(anna)).toBe(false);
 
     const npc = beside(game, anna, 'pirate');
-    Object.assign(npc, { leavingFor: 0, protectedFor: 0 });
+    Object.assign(npc, { noBoarding: 0, protectedFor: 0 });
     expect(game.boarding.start(anna).ok).toBe(true);
     expect(lastDuel(run(game, 29))?.state).toBe('running');
     expect(lastDuel(run(game, 2))?.state).toBe('lost');
@@ -263,7 +289,6 @@ describe('Fechtkampf', () => {
     game.boarding.start(anna);
     game.leave(anna.id);
     expect(game.boarding.holds(npc.id)).toBe(false);
-    expect(npc.leavingFor).toBe(0);
     run(game, 3);
     expect(npc.speed).toBeGreaterThan(0);
   });

@@ -106,8 +106,8 @@ Ein Computerschiff, das höchstens noch den halben Rumpf hat, lässt sich entern
 - Der Gegner ruft einen Spott, und drei Antworten stehen zur Wahl. Richtig ist die, die sich reimt. Dann muss er einen Schritt zurück. Reimt es sich nicht, musst du selbst zurück, und der richtige Reim steht zum Nachlesen da. Wer am Ende der Planke steht, fällt ins Wasser.
 - Zeitdruck gibt es keinen. Beide Schiffe sind so lange geschützt, die anderen spielen weiter. Erst nach vier Minuten ohne Antwort ist der Kampf vorbei.
 - Jeder Spruch mit richtiger Antwort kommt ins **Spruchbuch** (Logbuch, Reiter „Sprüche“). Kommt er noch einmal dran, zählt er doppelt. Es gibt 53 Sprüche. Kaufleute kennen leichte, Offiziere und Admirale schwere, Blackbeard die frechsten.
-- Ein Sieg bringt mehr als das Versenken: gut anderthalbmal so viel Gold und doppelt so viele Waren. Das Schiff segelt danach ohne Ladung davon, und die Nation nimmt es nur halb so übel. Für Aufträge, Kapitänsprüfung und Rangliste zählt es wie versenkt.
-- Wer verliert, wird nass und bekommt keine Beute. Sonst kostet es nichts. Im Schonmodus muss man bei einem falschen Reim nicht einmal zurück.
+- Ein Sieg bringt mehr als das Versenken: gut anderthalbmal so viel Gold und doppelt so viele Waren. Das leere Schiff geht ein paar Sekunden danach unter, und die Nation nimmt es nur halb so übel. Für Aufträge, Kapitänsprüfung und Rangliste zählt es wie versenkt.
+- Wer verliert, wird nass und bekommt keine Beute. Sonst kostet es nichts. Das andere Schiff fährt weiter, und nach einer Dreiviertelminute darf man es noch einmal entern. Im Schonmodus muss man bei einem falschen Reim nicht einmal zurück.
 - Ob ein Kapitän oder eine Kapitänin ficht, steht im Menü unter „Dein Kapitän“.
 
 Die Sprüche und alle Werte stehen in `data/fencing.json`. Eigene Sprüche lassen sich dort anhängen: `taunt` ist der Spott, `answer` die Antwort, `rhyme` der gemeinsame Reim, `level` die Stufe von 1 bis 4.
