@@ -206,8 +206,10 @@ export class FencePanel {
     this.choosing = true;
     this.quit.hidden = false;
     this.say('foe', duel.taunt);
-    const known = this.session.fencing.sayings.some((one) => one.taunt === duel.taunt && this.session.you.sayings.includes(one.id));
+    const { sayings, own } = this.session.fencing;
+    const known = [...sayings, ...own].some((one) => one.taunt === duel.taunt && this.session.you.sayings.includes(one.id));
     const head = make('p', known ? 'Diesen Spruch kennst du schon: Er zählt doppelt! Welche Antwort reimt sich?' : 'Welche Antwort reimt sich?', 'fence-ask');
+    if (duel.by) head.prepend(make('span', duel.by === this.session.selfName ? 'Diesen Spruch hast du gedichtet! ' : `Diesen Spruch hat ${duel.by} gedichtet! `, 'fence-poet'));
     const row = make('div', '', 'fence-answers');
     duel.answers.forEach((answer, index) => {
       const node = make('button', '', 'fence-answer');

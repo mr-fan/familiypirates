@@ -113,7 +113,8 @@ Entscheidung des Projektinhabers: Fechtkampf an Deck mit lustigen Beleidigungen.
 - Gewonnen wird mit dem passenden Reim, nicht mit Tempo. Bekannte Sprüche aus dem Spruchbuch zählen doppelt: Wer oft ficht, wird besser.
 - Der Sieg bringt 1,6-mal so viel Gold und doppelt so viele Waren wie das Versenken und kostet halb so viel Ansehen. Verlieren kostet nur die Beute.
 - Ein geentertes Schiff geht danach unter (Entscheidung des Projektinhabers nach dem ersten Test). Der Lohn fürs Entern sind der Fechtkampf und die größere Beute.
-- Noch nicht gebaut: Übungsduell zwischen zwei Kapitänen in der Taverne, Rettung durch Entern, eigene Sprüche der Kinder.
+- Eigene Sprüche (Idee und Entscheidung des Projektinhabers): Die Kinder dichten im Spruchbuch, der Spruch gilt sofort für alle, mit dem Namen des Dichters. Der Spielleiter kann jeden löschen.
+- Noch nicht gebaut: Übungsduell zwischen zwei Kapitänen in der Taverne, Rettung durch Entern.
 
 ### Schatzflotte (gemeinsame Aktion)
 - Taucht gelegentlich auf und ist für einen allein zu stark. Stärke abhängig davon, wie viele gerade mitspielen. **[Vorschlag]**

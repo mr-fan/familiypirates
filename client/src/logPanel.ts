@@ -5,7 +5,7 @@
 
 import { renderFamily } from './familyTree.ts';
 import { agoText, statusRows } from './helpText.ts';
-import { renderSayings } from './sayingsBook.ts';
+import { SayingsBook } from './sayingsBook.ts';
 import type { Session } from './session.ts';
 import { element, make } from './ui.ts';
 
@@ -25,6 +25,7 @@ export class LogPanel {
   private readonly status = element<HTMLDivElement>('status-list');
   private readonly family = element<HTMLDivElement>('family');
   private readonly sayings = element<HTMLDivElement>('sayings');
+  private readonly book: SayingsBook;
   /** Wessen Stammbaum zu sehen ist. null: der eigene. */
   private shownCaptain: number | null = null;
   private readonly title = element<HTMLHeadingElement>('log-title');
@@ -36,6 +37,13 @@ export class LogPanel {
 
   constructor(session: Session) {
     this.session = session;
+    this.book = new SayingsBook(this.sayings, session);
+    // Beim Dichten gehören die Tasten dem Buch: Esc klappt zuerst das Pult zu.
+    document.addEventListener('keydown', (event) => {
+      if (!this.isWriting || event.code !== 'Escape') return;
+      event.preventDefault();
+      this.book.write(false);
+    });
     element<HTMLButtonElement>('log-close').addEventListener('click', () => this.close());
     // Solange es offen ist, zählen die Zeitangaben weiter.
     window.setInterval(() => this.render(), 20_000);
@@ -53,6 +61,11 @@ export class LogPanel {
   /** Welche Seite gerade zu sehen ist. */
   get currentView(): LogView {
     return this.view;
+  }
+
+  /** Tippt gerade jemand einen Spruch? Dann darf das Schiff nicht mitsteuern. */
+  get isWriting(): boolean {
+    return this.open && this.view === 'sayings' && this.book.isWriting;
   }
 
   get isOpen(): boolean {
@@ -133,7 +146,7 @@ export class LogPanel {
       return;
     }
     if (this.view === 'sayings') {
-      renderSayings(this.sayings, this.session);
+      this.book.render();
       return;
     }
     if (this.entries.length === 0) {

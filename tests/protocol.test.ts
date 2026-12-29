@@ -126,4 +126,16 @@ describe('parseClientMsg', () => {
       expect(parseClientMsg(JSON.stringify({ type: 'answer', ...bad }))).toBeNull();
     }
   });
+
+  it('nimmt eigene Sprüche an und räumt sie auf', () => {
+    const add = (taunt: unknown, answer: unknown = 'Kein Wunder, er lag auf deinem Tisch!') => parseClientMsg(JSON.stringify({ type: 'addSaying', taunt, answer }));
+    expect(add('  Du  alter\n Fisch ')).toEqual({ type: 'addSaying', taunt: 'Du alter Fisch!', answer: 'Kein Wunder, er lag auf deinem Tisch!' });
+    expect(add('Bist du ein Fisch?')).toMatchObject({ taunt: 'Bist du ein Fisch?' });
+    for (const bad of ['', '   ', 'a', '!!!!!!', '12345', 5, null, undefined, 'x'.repeat(61), 'x'.repeat(300)]) expect(add(bad)).toBeNull();
+    expect(add('Du alter Fisch!', '')).toBeNull();
+    // Die längsten Sprüche mit Umlauten passen noch in eine Nachricht.
+    expect(add('ä'.repeat(59), 'ö'.repeat(59))).not.toBeNull();
+    expect(parseClientMsg('{"type":"removeSaying","id":"eigen_12"}')).toEqual({ type: 'removeSaying', id: 'eigen_12' });
+    for (const id of ['fisch', 'eigen_0', 'eigen_', 'eigen_1x', 7, null]) expect(parseClientMsg(JSON.stringify({ type: 'removeSaying', id }))).toBeNull();
+  });
 });

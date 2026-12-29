@@ -3464,3 +3464,228 @@ html.few-effects .fencer .fencer-picture {
 .saying strong {
   color: #1f6e3a;
 }
+
+/* Dichterpult: eigene Sprüche fürs Fechten */
+.fence-poet {
+  color: #8c1f14;
+}
+
+.poet-open,
+.poet-submit {
+  margin: 12px 0 0;
+  padding: 9px 20px;
+  border: 2px solid #1f5e3a;
+  border-radius: 10px;
+  background: #2f7d4f;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  color: #fff;
+  cursor: pointer;
+}
+
+.poet-open[hidden],
+.poet[hidden],
+.poet-preview[hidden],
+.poet-note[hidden] {
+  display: none;
+}
+
+.poet-open:hover,
+.poet-submit:hover:enabled {
+  background: #25653f;
+}
+
+.poet-submit:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.poet {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 14px 16px;
+  border: 2px solid #8a5a2b;
+  border-radius: 12px;
+  background: #fff8e6;
+  text-align: left;
+}
+
+.poet label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.poet input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 9px 12px;
+  border: 2px solid #8a5a2b;
+  border-radius: 8px;
+  background: #fffdf4;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 400;
+  color: #3b2a1a;
+}
+
+.poet input::placeholder {
+  color: #a08f78;
+}
+
+.poet-verdict {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+.poet-verdict.good {
+  font-weight: 700;
+  color: #1f6e3a;
+}
+
+.poet-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 10px;
+  background: #cfe6e4;
+}
+
+.poet-preview small {
+  font-size: 14px;
+}
+
+.poet-taunt {
+  margin: 0;
+  padding: 7px 16px;
+  border: 2px solid #3b2a1a;
+  border-radius: 16px;
+  background: #fffdf4;
+  font-size: 17px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.poet-answers {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  width: 100%;
+}
+
+.poet-answers div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 9px;
+  border: 3px solid transparent;
+  border-radius: 9px;
+  background: #2f7d4f;
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #fff;
+}
+
+.poet-answers div.right {
+  border-color: #f2c14e;
+}
+
+.poet-answers span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.poet-answers kbd {
+  flex: none;
+  width: 1.9em;
+  border-radius: 5px;
+  background: #fbe9c6;
+  font: inherit;
+  line-height: 1.7;
+  text-align: center;
+  color: #3b2a1a;
+}
+
+.poet-buttons {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.poet-buttons .poet-submit {
+  margin: 0;
+}
+
+.poet-buttons button:not(.poet-submit),
+.saying-delete {
+  padding: 7px 14px;
+  border: 2px solid #8a5a2b;
+  border-radius: 8px;
+  background: #fbe9c6;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: #5c4630;
+  cursor: pointer;
+}
+
+.poet-note {
+  margin: 12px 0 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: #8c1f14;
+}
+
+.poet-note.good {
+  color: #1f6e3a;
+}
+
+.poet-buttons small {
+  font-size: 14px;
+  color: #6d5a43;
+}
+
+.saying span,
+.saying strong,
+.fence-words,
+.fence-answer span {
+  overflow-wrap: anywhere;
+}
+
+.saying em {
+  font-size: 15px;
+  color: #6d5a43;
+}
+
+.saying-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 3px;
+}
+
+.saying-foot small {
+  font-size: 14px;
+  color: #6d5a43;
+}
+
+.saying-delete {
+  padding: 3px 10px;
+  font-size: 14px;
+}
+
+.saying-delete.sure {
+  border-color: #8c1f14;
+  background: #b3261e;
+  color: #fff;
+}

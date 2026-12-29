@@ -250,6 +250,7 @@ export function testConfig(overrides: Partial<Config['game']> = {}): Config {
       back: 2,
       idleSeconds: 30,
       restSeconds: 10,
+      ownShare: 0.5,
       foes: {
         merchant: { name: 'Kaufmann', figure: 'kaufmann', levels: [1], steps: 2 },
         pirate: { name: 'Pirat', figure: 'pirat', levels: [1], steps: 2 },

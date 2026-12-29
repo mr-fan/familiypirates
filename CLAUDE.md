@@ -87,6 +87,10 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 - Ein geentertes Schiff bleibt nicht auf See (Wunsch nach dem Spieltest): Es liegt noch acht Sekunden still und sinkt dann (`npcs.scuttle`). Nach einem verlorenen Kampf fährt es ganz normal weiter und lässt sich nur eine Weile nicht entern (`noBoarding`).
 - Versenken und Entern laufen beide über `defeatNpc` in `game.ts`. Neue Folgen eines Siegs gehören dorthin.
 - Figuren: `client/public/assets/fechten/<Figur>.webp`, sechs Posen von 560 × 480 nebeneinander, Blick nach rechts, Füße bei 210 / 470. Neue Figuren macht `tools/figuren_freistellen.py` aus einem Bogen auf Magenta. Der Gegner wird gespiegelt, deshalb keine Schrift auf der Kleidung.
+- Eigene Sprüche der Kinder: `server/src/ownSayings.ts`, gespeichert in `save/sprueche.json`, nicht im Spielstand. Sie überleben ein neues Spiel: Jedes neue `Game` in `server.ts` bekommt dasselbe `OwnSayings`. Kennungen `eigen_<Nummer>` werden nie zweimal vergeben.
+- Das ist der einzige freie Text, den andere Kinder lesen (Entscheidung des Projektinhabers: sofort dabei, mit Namen, löschen dürfen Dichter und Spielleiter). Daraus keinen Chat machen.
+- Ob sich etwas reimt, schätzt `shared/rhyme.ts` nach dem Klang. Es warnt nur und verbietet nie. Falsche Antworten zu eigenen Sprüchen prüft `soundsAlike`.
+- Solange jemand dichtet, bekommt das Schiff keine Tasten (`logbook.isWriting` in `SeaScene.syncKeyboard`). Neue Eingabefelder brauchen dasselbe.
 - Szenenbilder warten, solange gefochten wird (`scenePanel.hold`).
 
 ## Ausbau, Buchten und Pirateninsel
