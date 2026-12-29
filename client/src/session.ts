@@ -2,6 +2,7 @@
 // Der Client entscheidet nichts: Er schickt Eingaben und zeigt an, was kommt.
 
 import { firstFlag } from '../../shared/flag.ts';
+import { friendPrice } from '../../shared/prices.ts';
 import {
   PROTOCOL_VERSION,
   nameKey,
@@ -21,6 +22,8 @@ import {
   type HideoutRules,
   type IslandInfo,
   type MusicList,
+  type MarketOffer,
+  type Nation,
   type PortInfo,
   type PortPrice,
   type QuestsInfo,
@@ -129,6 +132,7 @@ export class Session {
     map: { hints: [], target: null },
     reputation: { england: 0, spanien: 0, frankreich: 0, holland: 0 },
     letters: [],
+    news: { ready: [], text: '' },
     visited: [],
     family: [],
     female: false,
@@ -143,7 +147,7 @@ export class Session {
   /** Kapitänsprüfung: Gold je Aufgabe. bonus -1 heißt: Auf diesem Server gibt es keine Prüfung. */
   exam: ExamInfo = { rewards: { sea: 0, buy: 0, sell: 0, build: 0, pirate: 0 }, bonus: -1 };
   /** Nationen, ihre Feinde und was Kaperbrief und Begnadigung kosten. */
-  diplomacy: DiplomacyInfo = { nations: [], letterPrice: 0, pardonGoldPerPoint: 0, bounty: 0, allyAt: 100 };
+  diplomacy: DiplomacyInfo = { nations: [], letterPrice: 0, pardonGoldPerPoint: 0, bounty: 0, allyAt: 100, respectAt: 100, pricePercent: 0 };
   /** Der böse Pirat. bossAt: wann (eigene Uhr) die letzte Meldung über ihn kam. */
   boss: BossInfo = {
     name: '',
@@ -198,7 +202,8 @@ export class Session {
     pieceSellPrice: 0,
     giveRange: 0,
     digRange: 0,
-    demand: null,
+    friendPiecePrice: 0,
+    market: [],
     fleet: null,
     relief: null, race: null, rumours: [],
   };
@@ -389,11 +394,32 @@ export class Session {
     if (this.phase === 'playing') this.send({ type: 'pardon' });
   }
 
-  /** Der Preis, der in diesem Hafen gerade gilt: Eine gesuchte Ware bringt mehr. */
+  askNews(): void {
+    if (this.phase === 'playing') this.send({ type: 'news' });
+  }
+
+  /** Ist der eigene Kapitän bei dieser Nation geachtet? Dann sind dort die Preise besser. */
+  respected(nation: Nation): boolean {
+    return this.you.reputation[nation] >= this.diplomacy.respectAt;
+  }
+
+  /** Das besondere Angebot für diese Ware in diesem Hafen: gesucht oder billig. */
+  offerAt(port: PortInfo, goodId: string): MarketOffer | undefined {
+    return this.quests.market.find((offer) => offer.portId === port.id && offer.goodId === goodId);
+  }
+
+  /** Der Preis, der in diesem Hafen für den eigenen Kapitän gerade gilt, mit Angebot und Ansehen. */
   priceAt(port: PortInfo, goodId: string): PortPrice | undefined {
-    const demand = this.quests.demand;
-    if (demand && demand.portId === port.id && demand.goodId === goodId) return { buy: demand.buy, sell: demand.sell };
-    return Object.hasOwn(port.prices, goodId) ? port.prices[goodId] : undefined;
+    const offer = this.offerAt(port, goodId);
+    if (!offer) return this.bookPrice(port, goodId);
+    const price = { buy: offer.buy, sell: offer.sell };
+    return this.respected(port.flag) ? friendPrice(price, this.diplomacy.pricePercent, offer.kind) : price;
+  }
+
+  /** Der Preis fürs Preisbuch: mit Ansehen, aber ohne Angebote, die bald wieder vorbei sind. */
+  bookPrice(port: PortInfo, goodId: string): PortPrice | undefined {
+    const price = Object.hasOwn(port.prices, goodId) ? port.prices[goodId] : undefined;
+    return price && this.respected(port.flag) ? friendPrice(price, this.diplomacy.pricePercent, null) : price;
   }
 
   buyPiece(): void {

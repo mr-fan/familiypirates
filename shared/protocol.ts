@@ -5,7 +5,7 @@
 import { flagCode, parseFlag } from './flag.ts';
 
 /** Wird erhöht, sobald sich das Nachrichtenformat ändert. */
-export const PROTOCOL_VERSION = 20;
+export const PROTOCOL_VERSION = 21;
 
 export const NAME_MAX_LENGTH = 16;
 /** So lang darf der Name eines Schiffs sein. */
@@ -196,6 +196,11 @@ export interface ClaimMsg {
 /** Beim Gouverneur dieses Hafens einen Kaperbrief kaufen. */
 export interface BuyLetterMsg {
   type: 'buyLetter';
+}
+
+/** Den Gouverneur dieses Hafens nach Neuigkeiten fragen. Das dürfen nur geachtete Kapitäne. */
+export interface NewsMsg {
+  type: 'news';
 }
 
 /** Sich beim Gouverneur dieses Hafens gegen Gold begnadigen lassen. */
@@ -420,6 +425,7 @@ export type ClientMsg =
   | DigMsg
   | BuyLetterMsg
   | PardonMsg
+  | NewsMsg
   | ClaimMsg
   | SignalMsg
   | CaptainMsg
@@ -563,6 +569,9 @@ export interface DiplomacyInfo {
   bounty: number;
   /** Ab diesem Ansehen gilt man bei einer Nation als Verbündeter. */
   allyAt: number;
+  /** Ab diesem Ansehen ist man dort geachtet: So viel Prozent bessere Preise, Hilfe und Neuigkeiten. */
+  respectAt: number;
+  pricePercent: number;
 }
 
 /** Der böse Pirat. Das dürfen alle wissen. */
@@ -812,7 +821,20 @@ export interface RaceInfo {
   racers: number[];
 }
 
-/** Die gemeinsamen Aufgaben: Schatzkarte, gesuchte Ware, Schatzflotte, Gerüchte. */
+/** wanted: Ein Hafen sucht die Ware dringend und zahlt mehr. cheap: Dort gibt es sie gerade billig. */
+export const MARKET_KINDS = ['wanted', 'cheap'] as const;
+export type MarketKind = (typeof MARKET_KINDS)[number];
+
+/** Ein besonderer Preis, der nur eine Weile gilt. */
+export interface MarketOffer {
+  kind: MarketKind;
+  portId: string;
+  goodId: string;
+  buy: number;
+  sell: number;
+}
+
+/** Die gemeinsamen Aufgaben: Schatzkarte, gesuchte und billige Waren, Schatzflotte, Gerüchte. */
 export interface QuestsInfo {
   /** Die laufende Suche. null in der Pause zwischen zwei Suchen. */
   hunt: { id: number; kind: HuntKind; pieces: PieceInfo[] } | null;
@@ -826,8 +848,10 @@ export interface QuestsInfo {
   giveRange: number;
   /** So nah muss ein Schiff am Schatzort liegen, um zu graben. */
   digRange: number;
-  /** Eine Ware, die ein Hafen gerade dringend sucht, mit den Preisen, die dort jetzt gelten. */
-  demand: { portId: string; goodId: string; buy: number; sell: number } | null;
+  /** Was die Taverne geachteten Kapitänen für ein Kartenteil berechnet. */
+  friendPiecePrice: number;
+  /** Waren, die gerade gesucht oder besonders billig sind, mit den Preisen, die dort jetzt gelten. Je Hafen höchstens eine. */
+  market: MarketOffer[];
   /** Die Schatzflotte, solange sie unterwegs ist: Nummer der Galeone. */
   fleet: { galleonId: number } | null;
   /** Was man sich in den Tavernen erzählt. */
@@ -888,6 +912,8 @@ export interface YouState {
   reputation: Record<Nation, number>;
   /** Nationen, deren Kaperbrief man hat. */
   letters: Nation[];
+  /** Nationen, deren Gouverneure gerade eine Neuigkeit für den Kapitän haben, und was er zuletzt erfahren hat. */
+  news: { ready: Nation[]; text: string };
   /** Häfen, in denen man schon war: Ihre Preise stehen im Preisbuch. */
   visited: string[];
   /** Kennungen der Verwandten, die schon gefunden sind und in der Bucht wohnen. */
@@ -1295,7 +1321,7 @@ export function parseClientMsg(raw: string): ClientMsg | null {
     return { type: data.type, id };
   }
 
-  if (data.type === 'buyPiece' || data.type === 'dig' || data.type === 'buyLetter' || data.type === 'pardon' || data.type === 'claim') {
+  if (data.type === 'buyPiece' || data.type === 'dig' || data.type === 'buyLetter' || data.type === 'pardon' || data.type === 'news' || data.type === 'claim') {
     return { type: data.type };
   }
 

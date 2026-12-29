@@ -6,15 +6,18 @@
 import {
   SCENE_PICTURES,
   MAP_PIECES,
+  MARKET_KINDS,
   type HuntKind,
   type MapState,
+  type MarketKind,
+  type MarketOffer,
   type PieceInfo,
   type PortInfo,
   type PortPrice,
   type QuestsInfo,
   type ScenePicture,
 } from '../../shared/protocol.ts';
-import { ConfigError, type Config, type EventsConfig, type NpcDef, type Relative } from './config.ts';
+import { ConfigError, type Config, type EventsConfig, type NpcDef, type OfferConfig, type Relative } from './config.ts';
 import type { Game, Player } from './game.ts';
 import type { Point } from './nav.ts';
 import type { Npc } from './npc.ts';
@@ -61,9 +64,14 @@ interface Hunt {
   pieces: Piece[];
 }
 
-interface Demand {
+/** Ein Angebot, das bald beginnt. */
+interface Plan {
+  kind: MarketKind;
   port: PortInfo;
   goodId: string;
+}
+
+interface Offer extends Plan {
   left: number;
 }
 
@@ -95,6 +103,18 @@ const FLEET_REPORT_SECONDS = 20;
 /** So lange dürfen die Geleitschiffe nach dem Ende der Galeone noch bleiben (Sekunden). */
 const FLEET_LEAVE_SECONDS = 180;
 
+/** So lange vorher steht das nächste Angebot fest (Sekunden). */
+const PLAN_SECONDS = 360;
+/** So früh weiß ein Gouverneur von der Schatzflotte (Sekunden). */
+const FLEET_NEWS_SECONDS = 600;
+
+/** "Gleich", "In einer Minute", "In etwa 4 Minuten" */
+function inMinutes(seconds: number): string {
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 1) return 'Gleich';
+  return minutes === 1 ? 'In einer Minute' : `In etwa ${minutes} Minuten`;
+}
+
 function listNames(names: string[]): string {
   if (names.length <= 1) return names[0] ?? '';
   return `${names.slice(0, -1).join(', ')} und ${names[names.length - 1] ?? ''}`;
@@ -108,8 +128,10 @@ export class Quests {
   /** Wo die letzte Suche hinführte. */
   private lastLandmarkId = '';
   private huntIn: number;
-  private demand: Demand | null = null;
-  private demandIn: number;
+  private offers: Offer[] = [];
+  private readonly plans: Record<MarketKind, Plan | null> = { wanted: null, cheap: null };
+  /** Sekunden bis zum nächsten Angebot, gezählt nur, solange ein Platz frei ist. */
+  private readonly offerIn: Record<MarketKind, number>;
   private fleet: Fleet | null = null;
   private fleetIn: number;
 
@@ -117,7 +139,7 @@ export class Quests {
     this.game = game;
     this.config = config.events;
     this.huntIn = config.events.hunt.pauseSeconds;
-    this.demandIn = config.events.demand.pauseSeconds;
+    this.offerIn = { wanted: config.events.demand.pauseSeconds, cheap: config.events.bargain.pauseSeconds };
     this.fleetIn = config.events.fleet.firstAfterSeconds;
     const ts = game.world.tileSize;
     config.events.fleet.route.forEach(([x, y], index) => {
@@ -132,7 +154,7 @@ export class Quests {
   // -------------------------------------------------------------------------
 
   step(dt: number): void {
-    this.stepDemand(dt);
+    this.stepMarket(dt);
     this.stepHunt(dt);
     this.stepFleet(dt);
   }
@@ -164,54 +186,131 @@ export class Quests {
   }
 
   // -------------------------------------------------------------------------
-  // Gesuchte Ware
+  // Gesuchte und billige Waren
   // -------------------------------------------------------------------------
 
-  private stepDemand(dt: number): void {
-    if (this.demand) {
-      this.demand.left -= dt;
-      if (this.demand.left <= 0) {
-        this.demand = null;
-        this.demandIn = this.config.demand.pauseSeconds;
-        this.changed();
-      }
-      return;
-    }
-    this.demandIn -= dt;
-    if (this.demandIn > 0) return;
-    this.demandIn = this.config.demand.pauseSeconds;
+  private offerConfig(kind: MarketKind): OfferConfig {
+    return kind === 'wanted' ? this.config.demand : this.config.bargain;
+  }
 
+  /** Sekunden, bis das nächste Angebot dieser Sorte beginnt. Sind alle Plätze belegt, muss erst eins enden. */
+  private nextOfferIn(kind: MarketKind): number {
+    const running = this.offers.filter((offer) => offer.kind === kind);
+    if (this.offerConfig(kind).most < 1) return Infinity;
+    const free = running.length < this.offerConfig(kind).most ? 0 : Math.min(...running.map((offer) => offer.left));
+    return free + this.offerIn[kind];
+  }
+
+  private stepMarket(dt: number): void {
+    const before = this.offers.length;
+    for (const offer of this.offers) offer.left -= dt;
+    this.offers = this.offers.filter((offer) => offer.left > 0);
+    if (this.offers.length !== before) this.changed();
+
+    for (const kind of MARKET_KINDS) {
+      const config = this.offerConfig(kind);
+      // Eine Weile vorher steht fest, was kommt: So kann ein Gouverneur es schon verraten.
+      if (!this.plans[kind] && this.nextOfferIn(kind) <= PLAN_SECONDS) this.plans[kind] = this.planOffer(kind);
+      if (this.offers.filter((offer) => offer.kind === kind).length >= config.most) continue;
+      this.offerIn[kind] -= dt;
+      if (this.offerIn[kind] > 0) continue;
+      this.offerIn[kind] = config.pauseSeconds;
+      const plan = this.plans[kind];
+      this.plans[kind] = null;
+      if (!plan) continue;
+      this.offers.push({ ...plan, left: config.seconds });
+      this.changed();
+    }
+  }
+
+  /** Sucht Hafen und Ware für das nächste Angebot aus. Je Hafen gibt es höchstens eins. */
+  private planOffer(kind: MarketKind): Plan | null {
     const game = this.game;
+    const other = this.plans[kind === 'wanted' ? 'cheap' : 'wanted'];
     for (let attempt = 0; attempt < 10; attempt++) {
       const port = game.ports[Math.floor(game.random() * game.ports.length)];
-      if (!port) return;
+      if (!port) return null;
+      if (other?.port === port || this.offers.some((offer) => offer.port === port)) continue;
       const goods = Object.keys(port.prices);
       const goodId = goods[Math.floor(game.random() * goods.length)];
-      const price = goodId === undefined ? undefined : port.prices[goodId];
-      if (goodId === undefined || !price) continue;
-      // Es muss sich lohnen: Irgendwo anders gibt es die Ware billiger, als sie hier jetzt bringt.
-      const boosted = Math.round(price.sell * this.config.demand.sellFactor);
-      const cheaper = game.ports.some((other) => other !== port && (other.prices[goodId]?.buy ?? Infinity) < boosted);
-      if (!cheaper) continue;
-      this.demand = { port, goodId, left: this.config.demand.seconds };
-      this.changed();
-      return;
+      const base = goodId === undefined ? undefined : port.prices[goodId];
+      if (goodId === undefined || !base) continue;
+      // Es muss sich lohnen: Eine gesuchte Ware gibt es anderswo billiger, eine billige bringt anderswo mehr.
+      const price = this.offerPrice(kind, base);
+      const worth = game.ports.some((one) => {
+        const there = one === port ? undefined : one.prices[goodId];
+        return there !== undefined && (kind === 'wanted' ? there.buy < price.sell : there.sell > price.buy);
+      });
+      if (worth) return { kind, port, goodId };
     }
+    return null;
   }
 
-  /** Wird diese Ware in diesem Hafen gerade dringend gesucht? */
-  isDemanded(port: PortInfo, goodId: string): boolean {
-    return this.demand !== null && this.demand.port === port && this.demand.goodId === goodId;
+  private offerPrice(kind: MarketKind, base: PortPrice): PortPrice {
+    if (kind === 'wanted') {
+      const sell = Math.round(base.sell * this.config.demand.sellFactor);
+      return { buy: Math.max(base.buy, sell), sell };
+    }
+    // Der Verkaufspreis zieht mit, damit niemand im selben Hafen kauft und teurer verkauft.
+    const buy = Math.max(1, Math.round(base.buy * this.config.bargain.buyFactor));
+    return { buy, sell: Math.min(base.sell, buy) };
   }
 
-  /** Der Preis, der in diesem Hafen gerade gilt. */
+  /** Wird diese Ware in diesem Hafen gerade gesucht oder billig verkauft? */
+  offerAt(port: PortInfo, goodId: string): MarketKind | null {
+    return this.offers.find((offer) => offer.port === port && offer.goodId === goodId)?.kind ?? null;
+  }
+
+  /** Der Preis, der in diesem Hafen gerade für alle gilt. Was ein Kapitän zahlt, sagt diplomacy.priceFor. */
   priceAt(port: PortInfo, goodId: string): PortPrice | undefined {
     const price = Object.hasOwn(port.prices, goodId) ? port.prices[goodId] : undefined;
-    if (!price) return undefined;
-    if (!this.demand || this.demand.port !== port || this.demand.goodId !== goodId) return price;
-    const sell = Math.round(price.sell * this.config.demand.sellFactor);
-    // Der Kaufpreis zieht mit, damit niemand im selben Hafen kauft und teurer verkauft.
-    return { buy: Math.max(price.buy, sell), sell };
+    const kind = this.offerAt(port, goodId);
+    return price && kind ? this.offerPrice(kind, price) : price;
+  }
+
+  /**
+   * Was ein Gouverneur einem geachteten Kapitän verrät: ein Kartenteil oder etwas, das bald passiert
+   * und noch in keiner Taverne erzählt wird. null: Er weiß gerade nichts.
+   */
+  tellNews(player: Player, port: PortInfo, pieceChance: number): string | null {
+    const game = this.game;
+    const hunt = this.hunt;
+    const loose = hunt ? hunt.pieces.findIndex((piece) => piece.where === 'pirate' || piece.where === 'tavern') : -1;
+    if (hunt && loose >= 0 && game.random() < pieceChance) {
+      this.givePieceTo(hunt, loose, player);
+      const what = hunt.kind === 'treasure' ? 'einer Schatzkarte' : 'eines Hilferufs';
+      game.emit({ type: 'toastAll', text: `${player.name} hat in ${port.name} ein Stück ${what} geschenkt bekommen!` });
+      return `Dieses Stück ${what} haben meine Leute gefunden. Bei dir ist es in guten Händen.`;
+    }
+    const news: string[] = [];
+    for (const kind of MARKET_KINDS) {
+      const plan = this.plans[kind];
+      const base = plan?.port.prices[plan.goodId];
+      const good = game.goods.find((one) => one.id === plan?.goodId)?.name;
+      if (!plan || !base || !good) continue;
+      const price = this.offerPrice(kind, base);
+      const when = inMinutes(this.nextOfferIn(kind));
+      news.push(
+        kind === 'wanted'
+          ? `${when} sucht ${plan.port.name} dringend ${good} und zahlt ${price.sell} Gold je Stück. Besorg dir schon welche!`
+          : `${when} verkauft ${plan.port.name} ${good} besonders billig, für ${price.buy} Gold je Stück. Sei als Erster da!`,
+      );
+    }
+    const start = this.config.fleet.route[0];
+    if (!this.fleet && start && this.fleetIn > 0 && this.fleetIn <= FLEET_NEWS_SECONDS) {
+      const ts = game.world.tileSize;
+      news.push(`${inMinutes(this.fleetIn)} sticht die Schatzflotte in See, ${this.describePlace(start[0] * ts, start[1] * ts)}. Ruf die anderen zusammen!`);
+    }
+    return news[Math.floor(game.random() * news.length)] ?? null;
+  }
+
+  /** Was ein Kartenteil diesen Kapitän in der Taverne dieses Hafens kostet. */
+  private piecePriceFor(player: Player, port: PortInfo): number {
+    return this.game.diplomacy.respected(port.flag, player) ? this.friendPiecePrice() : this.config.hunt.piecePrice;
+  }
+
+  private friendPiecePrice(): number {
+    return Math.round(this.config.hunt.piecePrice * this.game.diplomacy.respect.pieceFactor);
   }
 
   // -------------------------------------------------------------------------
@@ -371,8 +470,9 @@ export class Quests {
     if (!port) return { ok: false, problem: 'port' };
     const index = hunt.pieces.findIndex((piece) => piece.where === 'tavern' && piece.portId === port.id);
     if (index < 0) return { ok: false, problem: 'notForSale' };
-    if (player.gold < this.config.hunt.piecePrice) return { ok: false, problem: 'gold' };
-    player.gold -= this.config.hunt.piecePrice;
+    const price = this.piecePriceFor(player, port);
+    if (player.gold < price) return { ok: false, problem: 'gold' };
+    player.gold -= price;
     this.givePieceTo(hunt, index, player);
     this.game.emit({ type: 'toastAll', text: `${player.name} hat in ${port.name} ein Stück der Schatzkarte gekauft.` });
     return { ok: true };
@@ -689,15 +789,17 @@ export class Quests {
       rumours.push(`${town} wurde von einem Sturm getroffen. Die Stadt braucht noch ${relief.need - relief.have} ${good}.`);
     }
 
-    const demand = this.demand;
-    let demandInfo: QuestsInfo['demand'] = null;
-    if (demand) {
-      const price = this.priceAt(demand.port, demand.goodId);
-      const good = game.goods.find((g) => g.id === demand.goodId);
-      if (price && good) {
-        demandInfo = { portId: demand.port.id, goodId: demand.goodId, buy: price.buy, sell: price.sell };
-        rumours.push(`${demand.port.name} sucht dringend ${good.name}. Dort zahlt man jetzt ${price.sell} Gold je Stück.`);
-      }
+    const market: MarketOffer[] = [];
+    for (const { kind, port, goodId } of this.offers) {
+      const price = this.priceAt(port, goodId);
+      const good = game.goods.find((g) => g.id === goodId);
+      if (!price || !good) continue;
+      market.push({ kind, portId: port.id, goodId, buy: price.buy, sell: price.sell });
+      rumours.push(
+        kind === 'wanted'
+          ? `${port.name} sucht dringend ${good.name}. Dort zahlt man jetzt ${price.sell} Gold je Stück.`
+          : `${port.name} verkauft gerade ${good.name} besonders billig, für ${price.buy} Gold je Stück.`,
+      );
     }
 
     const fleet = this.fleet?.galleon.alive ? this.fleet : null;
@@ -732,7 +834,8 @@ export class Quests {
       pieceSellPrice: this.config.hunt.pieceSellPrice,
       giveRange: this.config.hunt.giveRange,
       digRange: this.config.hunt.digRange,
-      demand: demandInfo,
+      friendPiecePrice: this.friendPiecePrice(),
+      market,
       fleet: fleet ? { galleonId: fleet.galleon.id } : null,
       rumours,
       relief: this.game.contracts.reliefInfo(),

@@ -34,6 +34,8 @@ const STUCK_REPLAN = 6;
 const STUCK_RESET = 20;
 /** Ein Wegpunkt der Schatzflotte gilt als erreicht, wenn die Galeone so nah ist (Pixel). */
 const ROUTE_REACHED = 170;
+/** So lange meldet sich nach der ersten keine weitere Patrouille bei demselben Kapitän (Sekunden). */
+const HELP_TOLD_SECONDS = 90;
 /** Geleitschiffe jagen Angreifer höchstens so weit von der Galeone weg (Pixel). */
 const ESCORT_LEASH = 1000;
 
@@ -110,6 +112,8 @@ export class NpcDirector {
   private readonly game: Game;
   /** Zähler, damit jedes Schiff der Schatzflotte eine neue Nummer bekommt. */
   private fleetShips = 0;
+  /** Kapitäne, denen gerade eine Patrouille hilft, und wie lange noch keine neue Meldung kommt. */
+  private readonly helpTold = new Map<number, number>();
 
   private readonly defs: NpcDef[];
   private nextId = FIRST_NPC_ID;
@@ -197,7 +201,20 @@ export class NpcDirector {
     }
   }
 
+  /** Meldet dem Kapitän, dass eine Patrouille ihm hilft. Nicht bei jedem Schritt neu. */
+  private tellHelp(patrol: Npc, pirate: Npc): void {
+    const nation = patrol.nation;
+    const friend = this.game.diplomacy.friendInNeed(nation, pirate);
+    if (nation === '' || !friend || this.helpTold.has(friend.id)) return;
+    this.helpTold.set(friend.id, HELP_TOLD_SECONDS);
+    this.game.emit({ type: 'toast', playerId: friend.id, text: `Eine Patrouille aus ${this.game.diplomacy.nameOf(nation)} eilt dir gegen den Piraten zu Hilfe!` });
+  }
+
   step(dt: number): void {
+    for (const [id, left] of this.helpTold) {
+      if (left - dt <= 0) this.helpTold.delete(id);
+      else this.helpTold.set(id, left - dt);
+    }
     for (const npc of this.list) {
       if (!npc.alive) {
         // Schiffe der Schatzflotte kommen nicht wieder, abgewählte auch nicht.
@@ -218,6 +235,7 @@ export class NpcDirector {
       }
       if (!this.escapeLand(npc, dt)) {
         const enemy = this.pickEnemy(npc);
+        if (enemy && enemy.kind !== 'player' && npc.home) this.tellHelp(npc, enemy as Npc);
         if (enemy) this.engage(npc, enemy);
         else this.cruise(npc, dt);
         this.avoidLand(npc);
@@ -418,8 +436,9 @@ export class NpcDirector {
     for (const other of this.game.activeVessels()) {
       if (other === npc || !this.isHostile(npc, other)) continue;
       // Gejagt werden nur Spieler. Auf andere Gegner wird geschossen, wenn sie
-      // vor die Kanonen kommen (siehe fireWhenBearing).
-      if (other.kind !== 'player') continue;
+      // vor die Kanonen kommen (siehe fireWhenBearing). Ausnahme: Kommt ein Pirat
+      // einem Kapitän zu nahe, der bei ihrer Nation geachtet ist, eilt die Patrouille herbei.
+      if (other.kind !== 'player' && !(npc.home && this.game.diplomacy.friendInNeed(npc.nation, other as Npc))) continue;
       if (npc.home) {
         const dock = npc.home.dock;
         if (Math.hypot(other.x - dock.x, other.y - dock.y) > PATROL_LEASH) continue;

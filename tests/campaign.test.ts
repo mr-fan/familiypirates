@@ -188,7 +188,7 @@ describe('Ansehen und Kaperbriefe', () => {
     config.npcs = {};
     const game = new Game(config, seededRandom(11));
     run(game, 1.5);
-    const demand = game.quests.info().demand;
+    const demand = game.quests.info().market.find((offer) => offer.kind === 'wanted');
     const port = game.ports.find((p) => p.id === demand?.portId);
     if (!demand || !port) throw new Error('keine Nachfrage');
     const anna = join(game, 'Anna', port.dock.x, port.dock.y);

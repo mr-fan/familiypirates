@@ -20,6 +20,7 @@ import {
   isSettingValue,
   parseClientMsg,
   type PortInfo,
+  type PortPrice,
   type ServerMsg,
   type WelcomeMsg,
 } from '../shared/protocol.ts';
@@ -945,6 +946,10 @@ describe('Hilfen: Preisbuch und Logbuch', () => {
     expect(priceTip(ports, ['a', 'b'], here, 'holz')).toEqual({ buy: null, sell: null });
     expect(bestPrices(ports, ['a', 'c'], 'tuch')).toEqual({ buy: 18, sell: 18 });
     expect(bestPrices(ports, ['a', 'b', 'c', 'd'], 'tuch')).toEqual({ buy: 18, sell: 38 });
+    // Mit eigenen Preisen, z. B. weil der Kapitän in Portobelo geachtet ist.
+    const own = (one: PortInfo, good: string): PortPrice | undefined => (one.id === 'd' && good === 'tuch' ? { buy: 40, sell: 40 } : one.prices[good]);
+    expect(priceTip(ports, ['a', 'b', 'c', 'd'], here, 'tuch', own).sell).toEqual({ port: 'Portobelo', price: 40 });
+    expect(bestPrices(ports, ['a', 'd'], 'tuch', own)).toEqual({ buy: 22, sell: 40 });
   });
 
   it('schreibt im Logbuch, wie lange etwas her ist', () => {

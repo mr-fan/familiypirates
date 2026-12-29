@@ -275,7 +275,8 @@ export class PortPanel {
       ...this.spotsHere(port)
         .filter((spot) => !spot.board || !this.shown.has(spot.board))
         .map((spot) =>
-          spotButton(spot, () => {
+          // Hat der Gouverneur etwas zu erzählen, steht es auf seinem Schild.
+          spotButton(spot.id === 'open-audience' && this.session.you.news.ready.includes(port.flag) ? { ...spot, label: `${spot.label}: Neuigkeiten!` } : spot, () => {
             if (spot.room) this.enter(spot.room);
             else if (spot.board) this.setBoard(spot.board, true);
           }),
@@ -312,23 +313,25 @@ export class PortPanel {
     const closed = this.session.boss.closedPorts.includes(port.id);
     this.status.textContent = closed
       ? `${this.session.boss.name} hat den Hafen geplündert. Der Handelsposten öffnet bald wieder.`
-      : `Dein Gold: ${gold}   ·   Laderaum: ${used} von ${capacity}`;
+      : `Dein Gold: ${gold}   ·   Laderaum: ${used} von ${capacity}${this.session.respected(port.flag) ? '   ·   ★ Du bist hier geachtet: bessere Preise' : ''}`;
     [...this.amounts.querySelectorAll('button')].forEach((node, index) => {
       node.classList.toggle('active', AMOUNTS[index] === this.amount);
     });
 
     const rows: HTMLTableRowElement[] = [];
     for (const good of this.session.goods) {
-      // Der Preis, der gerade gilt: Eine gesuchte Ware bringt mehr.
+      // Der Preis, der gerade für diesen Kapitän gilt.
       const price = this.session.priceAt(port, good.id);
       if (!price) continue;
       const owned = amountOf(cargo, good.id);
       const tr = make('tr');
       tr.dataset.good = good.id;
-      const demand = this.session.quests.demand;
-      if (demand && demand.portId === port.id && demand.goodId === good.id) tr.classList.add('wanted');
+      const offer = this.session.offerAt(port, good.id)?.kind;
+      if (offer) tr.classList.add(offer);
       const buy = make('td');
-      buy.append(button(`Kaufen für ${price.buy}`, !closed && gold >= price.buy && used < capacity, () => this.trade(port, good.id, 'buy')));
+      // Was die Stadt dringend sucht, hat sie nicht zu verkaufen.
+      if (offer === 'wanted') buy.append(button('Ausverkauft', false, () => {}));
+      else buy.append(button(`Kaufen für ${price.buy}`, !closed && gold >= price.buy && used < capacity, () => this.trade(port, good.id, 'buy')));
       const sell = make('td');
       sell.append(button(`Verkaufen für ${price.sell}`, !closed && owned > 0, () => this.trade(port, good.id, 'sell')));
       const name = make('td', '', 'good');
@@ -336,7 +339,7 @@ export class PortPanel {
       if (icon) name.append(icon);
       name.append(good.name);
       // Was das Preisbuch aus den anderen besuchten Häfen weiß.
-      const tip = priceTip(this.session.ports, this.session.you.visited, port, good.id);
+      const tip = priceTip(this.session.ports, this.session.you.visited, port, good.id, (one, id) => (one === port ? price : this.session.bookPrice(one, id)));
       const hint = make('td', '', 'tip');
       if (tip.buy) hint.append(make('small', `billiger: ${tip.buy.port} ${tip.buy.price}`));
       if (tip.sell) hint.append(make('small', `bringt mehr: ${tip.sell.port} ${tip.sell.price}`));
@@ -449,9 +452,11 @@ export class PortPanel {
     if (pieces.some((piece) => piece.where === 'tavern' && piece.portId === port.id)) {
       const offer = make('div', '', 'piece-offer');
       offer.dataset.offer = 'buy';
-      offer.append(make('span', 'Der Wirt flüstert: „Ich hätte da ein Stück einer alten Karte …“'));
+      const friend = session.respected(port.flag);
+      const piecePrice = friend ? quests.friendPiecePrice : quests.piecePrice;
+      offer.append(make('span', `Der Wirt flüstert: „Ich hätte da ein Stück einer alten Karte …${friend ? ' Für dich zum halben Preis!' : ''}“`));
       offer.append(
-        button(`Kaufen für ${quests.piecePrice} Gold`, session.you.gold >= quests.piecePrice, () => {
+        button(`Kaufen für ${piecePrice} Gold`, session.you.gold >= piecePrice, () => {
           this.showMessage('');
           session.buyPiece();
         }),
@@ -478,7 +483,7 @@ export class PortPanel {
   private standing(value: number): { text: string; kind: string } {
     if (value < 0) return { text: `${value} · feindlich`, kind: 'bad' };
     if (value >= this.session.diplomacy.allyAt) return { text: `+${value} · verbündet`, kind: 'good' };
-    if (value >= 30) return { text: `+${value} · geachtet`, kind: 'good' };
+    if (value >= this.session.diplomacy.respectAt) return { text: `+${value} · geachtet`, kind: 'good' };
     return { text: value > 0 ? `+${value} · freundlich` : '0 · neutral', kind: '' };
   }
 
@@ -492,13 +497,14 @@ export class PortPanel {
     const diplomacy = session.diplomacy;
     const nation = diplomacy.nations.find((n) => n.id === port.flag);
     const nameOf = (id: Nation): string => diplomacy.nations.find((n) => n.id === id)?.name ?? id;
-    const demand = session.quests.demand;
+    const demand = session.quests.market.find((offer) => offer.kind === 'wanted' && offer.portId === port.id);
     const good = session.goods.find((g) => g.id === demand?.goodId);
+    const pays = good && session.priceAt(port, good.id)?.sell;
 
     this.governorTitle.textContent = port.governor ? 'Empfang beim Gouverneur' : `Gesandter aus ${port.nation}`;
     this.governorText.textContent =
-      demand && good && demand.portId === port.id
-        ? `Der Gouverneur lässt ausrichten: „${port.name} braucht dringend ${good.name}. Der Handelsposten zahlt dafür jetzt ${demand.sell} Gold je Stück.“`
+      good && pays
+        ? `Der Gouverneur lässt ausrichten: „${port.name} braucht dringend ${good.name}. Der Handelsposten zahlt dafür jetzt ${pays} Gold je Stück.“`
         : port.governor
           ? `Der Gouverneur von ${port.name} empfängt dich im Namen von ${port.nation}.`
           : `Ein Gesandter des Gouverneurs stellt hier Kaperbriefe von ${port.nation} aus.`;
@@ -520,12 +526,14 @@ export class PortPanel {
       list,
       make(
         'p',
-        `Im Minus greifen die Patrouillen dieser Nation sofort an. Ansehen gewinnt, wer Piraten versenkt, gesuchte Waren liefert oder einen Hafen vor ${session.boss.name} rettet. ` +
+        `Ab +${diplomacy.respectAt} bist du geachtet: Dann gibt es in den Häfen dieser Nation bessere Preise, ihre Patrouillen helfen dir gegen Piraten, und ihre Gouverneure haben Neuigkeiten für dich. ` +
+          `Im Minus greifen die Patrouillen sofort an. Ansehen gewinnt, wer Piraten versenkt, gesuchte Waren liefert oder einen Hafen vor ${session.boss.name} rettet. ` +
           `Mit Kaperbrief oder ab +${diplomacy.allyAt} bist du Verbündeter: Dann sehen die Patrouillen weg, wenn du Schiffe ihrer Feinde angreifst.`,
         'later',
       ),
     );
 
+    if (nation) nodes.unshift(this.newsBox(port, nation.name));
     if (nation) {
       const here = you.reputation[nation.id];
       const enemies = nation.enemies.map(nameOf).join(' und ');
@@ -579,6 +587,31 @@ export class PortPanel {
       }
     }
     this.governorBox.replaceChildren(...nodes);
+  }
+
+  /** Neuigkeiten für geachtete Kapitäne. Alle anderen lesen, was ihnen noch fehlt. */
+  private newsBox(port: PortInfo, nation: string): HTMLElement {
+    const session = this.session;
+    const { news, reputation } = session.you;
+    const box = make('div', '', 'news');
+    const row = make('div', '', 'piece-offer');
+    row.dataset.offer = 'news';
+    const ready = news.ready.includes(port.flag);
+    if (!session.respected(port.flag)) {
+      const missing = session.diplomacy.respectAt - reputation[port.flag];
+      row.append(make('span', `Neuigkeiten gibt es nur für geachtete Kapitäne. Dir ${missing === 1 ? 'fehlt' : 'fehlen'} in ${nation} noch ${missing} Ansehen.`));
+    } else {
+      row.append(make('span', ready ? '★ Du bist hier geachtet. „Setz dich, ich habe etwas gehört …“' : '★ Du bist hier geachtet. Im Moment gibt es nichts Neues.'));
+      row.append(
+        button('Neuigkeiten hören', ready, () => {
+          this.showMessage('');
+          session.askNews();
+        }),
+      );
+    }
+    if (news.text !== '') box.append(make('p', news.text, 'news-text'));
+    box.append(row);
+    return box;
   }
 
   /** Piratenkönig und Piratenkönigin: Was die Bande gerade gemeinsam vorhat. */

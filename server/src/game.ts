@@ -194,6 +194,9 @@ export interface Player extends Vessel {
   /** Ansehen je Nation (-100 bis 100) und die Nationen, deren Kaperbrief der Kapitän hat. */
   reputation: Record<Nation, number>;
   letters: Nation[];
+  /** Sekunden, bis die Gouverneure einer Nation wieder etwas Neues wissen, und was der Kapitän zuletzt erfuhr. */
+  newsIn: Record<Nation, number>;
+  newsText: string;
   deeds: Deeds;
   tally: Tally;
   /** Was die Ware im Laderaum im Schnitt je Stück gekostet hat. Für den Handelsgewinn in der Statistik. */
@@ -258,7 +261,7 @@ export type GameEvent =
   | { type: 'fx'; kind: FxMsg['kind']; x: number; y: number; id?: number };
 
 /** Warum ein Handel nicht geklappt hat. */
-export type TradeProblem = 'offline' | 'port' | 'good' | 'range' | 'gold' | 'space' | 'nothing' | 'closed';
+export type TradeProblem = 'offline' | 'port' | 'good' | 'range' | 'gold' | 'space' | 'nothing' | 'closed' | 'soldOut';
 
 export type TradeResult =
   | { ok: true; amount: number; gold: number }
@@ -293,6 +296,7 @@ export interface SavedPlayer {
   storage: Record<string, number>;
   reputation: Record<Nation, number>;
   letters: Nation[];
+  newsIn?: Record<Nation, number>;
   deeds: Deeds;
   tally: Tally;
   paid: Record<string, number>;
@@ -555,6 +559,8 @@ export class Game {
       storage: {},
       reputation: emptyReputation(),
       letters: [],
+      newsIn: emptyReputation(),
+      newsText: '',
       deeds: emptyDeeds(),
       tally: emptyTally(),
       paid: {},
@@ -610,6 +616,7 @@ export class Game {
     this.npcs.step(dt);
     this.economy.step(dt);
     this.quests.step(dt);
+    this.diplomacy.step(dt);
     this.boss.step(dt);
     this.sea.step(dt);
     this.encounters.step(dt);
@@ -1210,6 +1217,7 @@ export class Game {
       map: this.quests.mapState(player),
       reputation: { ...player.reputation },
       letters: [...player.letters],
+      news: { ready: this.diplomacy.newsReady(player), text: player.newsText },
       visited: [...player.visited],
       family: [...player.family],
       female: player.female,
@@ -1234,8 +1242,8 @@ export class Game {
     if (!port) return { ok: false, problem: 'port' };
     // Hat der böse Pirat den Hafen geplündert, ist der Handelsposten eine Weile zu.
     if (this.boss.portClosed(port.id)) return { ok: false, problem: 'closed' };
-    // Der Preis, der gerade gilt: Eine gesuchte Ware bringt mehr.
-    const price = this.quests.priceAt(port, goodId);
+    // Der Preis, der gerade für diesen Kapitän gilt.
+    const price = this.diplomacy.priceFor(player, port, goodId);
     if (!price) return { ok: false, problem: 'good' };
     if (!Number.isInteger(wanted) || wanted < 1) return { ok: false, problem: 'nothing' };
     if (Math.hypot(player.x - port.dock.x, player.y - port.dock.y) > this.tradeRange) {
@@ -1244,6 +1252,8 @@ export class Game {
 
     const owned = Object.hasOwn(player.cargo, goodId) ? (player.cargo[goodId] ?? 0) : 0;
     if (action === 'buy') {
+      // Was eine Stadt dringend sucht, hat sie nicht zu verkaufen. Sonst gäbe es Ansehen fürs Hin und Her.
+      if (this.quests.offerAt(port, goodId) === 'wanted') return { ok: false, problem: 'soldOut' };
       const space = this.cargoCapacity(player) - this.cargoUsed(player);
       if (space < 1) return { ok: false, problem: 'space' };
       const affordable = Math.floor(player.gold / price.buy);
@@ -1278,7 +1288,7 @@ export class Game {
     }
     this.dirty = true;
     // Wer bringt, was eine Stadt dringend sucht, macht sich bei ihrer Nation beliebt.
-    if (this.quests.isDemanded(port, goodId)) this.diplomacy.onDelivery(player, port.flag, amount);
+    if (this.quests.offerAt(port, goodId) === 'wanted') this.diplomacy.onDelivery(player, port.flag, amount);
     return { ok: true, amount, gold: amount * price.sell };
   }
 
@@ -1529,6 +1539,7 @@ export class Game {
         storage: { ...p.storage },
         reputation: { ...p.reputation },
         letters: [...p.letters],
+        newsIn: { ...p.newsIn },
         deeds: { ...p.deeds },
         tally: { ...p.tally, seconds: Math.round(p.tally.seconds), distance: Math.round(p.tally.distance) },
         paid: { ...p.paid },
@@ -1662,6 +1673,8 @@ export class Game {
         storage: this.economy.cleanGoods(entry.storage),
         reputation: emptyReputation(),
         letters: [],
+        newsIn: emptyReputation(),
+        newsText: '',
         deeds: emptyDeeds(),
         tally: emptyTally(),
         paid: {},
@@ -1683,6 +1696,7 @@ export class Game {
       // Ältere Spielstände kennen weder Ansehen noch Taten: Dann beginnt beides bei null.
       player.reputation = this.diplomacy.cleanReputation(entry.reputation);
       player.letters = this.diplomacy.cleanLetters(entry.letters, player.reputation);
+      player.newsIn = this.diplomacy.cleanNewsIn(entry.newsIn);
       if (typeof entry.deeds === 'object' && entry.deeds !== null) {
         for (const key of Object.keys(player.deeds) as (keyof Deeds)[]) {
           const value = (entry.deeds as Record<string, unknown>)[key];

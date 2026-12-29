@@ -1,8 +1,15 @@
 {
   "demand": {
     "seconds": 300,
-    "pauseSeconds": 90,
-    "sellFactor": 1.8
+    "pauseSeconds": 60,
+    "sellFactor": 1.8,
+    "most": 2
+  },
+  "bargain": {
+    "seconds": 300,
+    "pauseSeconds": 75,
+    "buyFactor": 0.6,
+    "most": 2
   },
   "hunt": {
     "pauseSeconds": 120,

@@ -74,7 +74,12 @@ So ist es in Etappe 5 gebaut (alles **[Vorschlag]**, die Werte stehen in `data/e
 
 - Immer wieder sucht ein zufälliger Hafen eine zufällige Ware. Solange das anhält, zahlt er dafür deutlich mehr (Vorgabe: das 1,8-Fache, fünf Minuten lang). Es wird nur ausgewählt, was sich lohnt: Irgendwo anders gibt es die Ware billiger.
 - Davon erfährt man in jeder Taverne unter „Gerüchte“ und beim Gouverneur der Stadt, die sucht. Im Handelsposten steht dann „gesucht!“ an der Ware.
-- Die übrigen Preise bleiben fest. Dass alle Preise mit der Zeit schwanken, ist noch nicht gebaut.
+- Die übrigen Preise bleiben fest (Entscheidung des Projektinhabers: Preise schwanken nicht, dafür gibt es mehr Gerüchte).
+
+Danach erweitert, die Werte sind **[Vorschlag]**:
+
+- Je zwei gesuchte und zwei besonders billige Waren zugleich (das 0,6-Fache des Kaufpreises), höchstens ein Angebot je Hafen. Ausgewählt wird weiter nur, was sich lohnt.
+- Eine gesuchte Ware ist in der Stadt, die sie sucht, ausverkauft. Vorher konnte man sie dort kaufen, zum selben Preis zurückgeben und so beliebig viel Ansehen sammeln.
 
 ### Kampf
 - Breitseiten nach links und rechts, mit Nachladezeit.
@@ -96,7 +101,7 @@ So ist es in Etappe 6 gebaut (alles **[Vorschlag]**, die Werte stehen in `data/n
 - Piratenjäger: Jeder versenkte Pirat bringt bei allen Nationen 3 Punkte Ansehen, mit einer Meldung. Wer einen Hafen vor Blackbeard rettet, bekommt bei der Nation des Hafens 20 Punkte dazu. So kommt man auch ohne Begnadigung aus dem Minus.
 - Wer mit wem im Krieg liegt, folgt dem Spanischen Erbfolgekrieg (1701 bis 1714): England und Holland gegen Frankreich und Spanien.
 - Briefe gibt es in Port Royal (England), Santiago de Cuba (Spanien) und auf Tortuga (Frankreich, dort durch einen Gesandten: Die französischen Gouverneure von Tortuga stellten den Bukanieren im 17. Jahrhundert Kaperbriefe aus). Der holländische Kaperbrief liegt als Bild bereit, bis die Karte einen holländischen Hafen hat.
-- Noch nicht gebaut: Ansehen, das mehr bringt als Ruhe vor den Patrouillen (z. B. bessere Preise).
+- Geachtet (nach „Aufträge und Begegnungen“ ergänzt): Ab +30 gibt es in den Häfen der Nation bis zu 10 Prozent bessere Preise, ihre Patrouillen helfen gegen Piraten, die einem zu nahe kommen, ein Kartenteil kostet in ihren Tavernen die Hälfte, und ihre Gouverneure haben alle acht Minuten eine Neuigkeit: ein Angebot, das bald kommt, die Abfahrt der Schatzflotte oder manchmal ein geschenktes Kartenteil. Der Kaperbrief allein zählt dafür nicht.
 - Beute von einem versenkten Computerschiff wird gleichmäßig unter allen Spielern geteilt, die getroffen haben. Ein Rest kommt in die Kasse der Pirateninsel („Beutekasse“).
 - Wer versenkt wird, verliert die halbe Ladung, behält sein Gold und startet repariert im nächsten Hafen. **[Vorschlag]**
 
