@@ -7,6 +7,7 @@
   "back": 3,
   "idleSeconds": 240,
   "restSeconds": 45,
+  "ownShare": 0.35,
   "foes": {
     "merchant": {
       "name": "Der Kaufmann",

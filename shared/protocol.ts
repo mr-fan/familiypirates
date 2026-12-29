@@ -5,7 +5,7 @@
 import { flagCode, parseFlag } from './flag.ts';
 
 /** Wird erhöht, sobald sich das Nachrichtenformat ändert. */
-export const PROTOCOL_VERSION = 22;
+export const PROTOCOL_VERSION = 23;
 
 export const NAME_MAX_LENGTH = 16;
 /** So lang darf der Name eines Schiffs sein. */
@@ -14,6 +14,11 @@ export const SHIP_NAME_MAX_LENGTH = 18;
 export const PLAYER_LOOKS = 4;
 /** Längste Nachricht, die der Server von einem Client annimmt (Zeichen). */
 export const MAX_CLIENT_MESSAGE_LENGTH = 512;
+/** So lang darf ein selbst gedichteter Spott oder seine Antwort sein. Mehr passt nicht in die Sprechblase. */
+export const SAYING_MAX_LENGTH = 60;
+export const SAYING_MIN_LENGTH = 4;
+/** Kennung eines selbst gedichteten Spruchs. */
+export const OWN_SAYING_ID = /^eigen_[1-9][0-9]{0,6}$/;
 /** Anzahl der Segelstellungen: 0 = eingeholt, 1 = halb, 2 = voll. */
 export const SAIL_LEVELS = 3;
 /** Mehr als so viele Einheiten lassen sich nicht auf einmal handeln. */
@@ -427,6 +432,19 @@ export interface GiveUpMsg {
   type: 'giveUp';
 }
 
+/** Einen selbst gedichteten Spruch ins Spiel bringen. Die Antwort muss sich auf den Spott reimen. */
+export interface AddSayingMsg {
+  type: 'addSaying';
+  taunt: string;
+  answer: string;
+}
+
+/** Einen selbst gedichteten Spruch löschen. Das dürfen der Dichter und der Spielleiter. */
+export interface RemoveSayingMsg {
+  type: 'removeSaying';
+  id: string;
+}
+
 export type ClientMsg =
   | JoinMsg
   | InputMsg
@@ -449,6 +467,8 @@ export type ClientMsg =
   | BoardMsg
   | AnswerMsg
   | GiveUpMsg
+  | AddSayingMsg
+  | RemoveSayingMsg
   | SignalMsg
   | CaptainMsg
   | StyleMsg
@@ -1150,6 +1170,17 @@ export interface FencingInfo {
   /** So nah (in Pixeln) muss man dafür sein. */
   range: number;
   sayings: SayingInfo[];
+  /** Was die Kapitäne selbst gedichtet haben. */
+  own: OwnSayingInfo[];
+}
+
+/** Ein selbst gedichteter Spruch. */
+export interface OwnSayingInfo {
+  id: string;
+  /** Name des Kapitäns, der ihn gedichtet hat. */
+  by: string;
+  taunt: string;
+  answer: string;
 }
 
 /** Wie die letzte Antwort im Fechtkampf ausging. */
@@ -1181,6 +1212,8 @@ export interface DuelInfo {
   back: number;
   round: number;
   taunt: string;
+  /** Wer den Spott gedichtet hat. Leer bei den Sprüchen des Spiels. */
+  by: string;
   /** Welche Antwort stimmt, verrät der Server erst danach. */
   answers: string[];
   last: DuelRound | null;
@@ -1314,6 +1347,12 @@ export interface DuelMsg {
   duel: DuelInfo;
 }
 
+/** Die selbst gedichteten Sprüche haben sich geändert. */
+export interface SayingsMsg {
+  type: 'sayings';
+  own: OwnSayingInfo[];
+}
+
 export type ServerMsg =
   | WelcomeMsg
   | RosterMsg
@@ -1328,6 +1367,7 @@ export type ServerMsg =
   | RankingMsg
   | SceneMsg
   | DuelMsg
+  | SayingsMsg
   | FiredMsg
   | FxMsg
   | ToastMsg
@@ -1342,6 +1382,18 @@ export type ServerMsg =
 // ---------------------------------------------------------------------------
 // Prüfung
 // ---------------------------------------------------------------------------
+
+/**
+ * Macht aus einer Eingabe einen Spruch: ohne Steuerzeichen, mit einem Zeichen am Ende.
+ * null, wenn er zu kurz oder zu lang ist oder gar kein Wort enthält.
+ */
+export function cleanSaying(raw: unknown): string | null {
+  const text = sanitizeName(raw, 200);
+  if (text === null || !/\p{L}{2}/u.test(text)) return null;
+  const whole = /[!?.…]$/.test(text) ? text : `${text}!`;
+  const length = Array.from(whole).length;
+  return length < SAYING_MIN_LENGTH || length > SAYING_MAX_LENGTH ? null : whole;
+}
 
 /**
  * Bringt einen Namen in Form: Steuerzeichen raus, Leerzeichen zusammenfassen,
@@ -1414,6 +1466,17 @@ export function parseClientMsg(raw: string): ClientMsg | null {
 
   if (data.type === 'buyPiece' || data.type === 'dig' || data.type === 'buyLetter' || data.type === 'pardon' || data.type === 'news' || data.type === 'claim' || data.type === 'board' || data.type === 'giveUp') {
     return { type: data.type };
+  }
+
+  if (data.type === 'addSaying') {
+    const taunt = cleanSaying(data.taunt);
+    const answer = cleanSaying(data.answer);
+    return taunt === null || answer === null ? null : { type: 'addSaying', taunt, answer };
+  }
+
+  if (data.type === 'removeSaying') {
+    const { id } = data;
+    return typeof id === 'string' && OWN_SAYING_ID.test(id) ? { type: 'removeSaying', id } : null;
   }
 
   if (data.type === 'answer') {

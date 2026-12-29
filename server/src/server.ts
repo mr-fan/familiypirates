@@ -10,6 +10,7 @@ import type { AddressInfo } from 'node:net';
 import type { Config } from './config.ts';
 import { Game } from './game.ts';
 import { attachNet } from './net.ts';
+import { OwnSayings } from './ownSayings.ts';
 import { loadSave, writeSave } from './save.ts';
 import { settingsOptions } from './settings.ts';
 import { Slots } from './slots.ts';
@@ -73,8 +74,23 @@ const MAX_CATCH_UP_STEPS = 5;
 export async function startServer(options: ServerOptions): Promise<RunningServer> {
   const log = options.log ?? (() => {});
   const config = options.config;
-  let game = new Game(config);
   const saveFile = options.saveFile;
+  // Selbst gedichtete Sprüche gelten für alle Spiele auf diesem Server. Sie liegen neben dem Spielstand.
+  const own = new OwnSayings();
+  if (saveFile) {
+    const ownFile = join(dirname(saveFile), 'sprueche.json');
+    const loaded = loadSave(ownFile);
+    if (loaded.status === 'ok') log(`Eigene Sprüche: ${own.importState(loaded.data)}`);
+    else if (loaded.status === 'broken') log(`ACHTUNG: Die eigenen Sprüche waren nicht lesbar und liegen jetzt in ${loaded.movedTo}.`);
+    own.onChange = () => {
+      try {
+        writeSave(ownFile, own.exportState());
+      } catch (err) {
+        log(`ACHTUNG: Die eigenen Sprüche konnten nicht gespeichert werden: ${(err as Error).message}`);
+      }
+    };
+  }
+  let game = new Game(config, Math.random, undefined, own);
   const slots = saveFile ? new Slots(join(dirname(saveFile), 'staende')) : null;
   const gmPin = options.gmPin && /^[0-9]{4}$/.test(options.gmPin) ? options.gmPin : String(randomInt(0, 10000)).padStart(4, '0');
 
@@ -167,7 +183,7 @@ export async function startServer(options: ServerOptions): Promise<RunningServer
       if (!info || typeof data !== 'object' || data === null || !Array.isArray((data as { players?: unknown }).players)) {
         return { ok: false, text: 'Dieser Spielstand ist nicht lesbar.' };
       }
-      const next = new Game(config);
+      const next = new Game(config, Math.random, undefined, own);
       next.importState(data);
       backup('Vor dem Laden');
       replaceGame(next, `Der Spielstand „${info.name}“ wird geladen. Gleich geht es weiter.`);
@@ -197,7 +213,7 @@ export async function startServer(options: ServerOptions): Promise<RunningServer
         startGold: msg.startGold,
         startShip: msg.startShip,
         campaign: msg.campaign,
-      });
+      }, own);
       // Schiffsname, Farbe und Flagge gehören den Kindern, nicht dem Spielstand: Sie ziehen mit um.
       next.keepStyles(game);
       backup('Vor dem neuen Spiel');

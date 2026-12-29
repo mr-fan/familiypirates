@@ -3,22 +3,30 @@
 // ruft einen Spott, und die richtige von drei Antworten reimt sich darauf.
 //
 // Solange gefochten wird, liegen beide Schiffe still und sind geschützt. Es gibt
-// keinen Zeitdruck. Die Sprüche und Werte stehen in data/fencing.json.
+// keinen Zeitdruck. Die Sprüche und Werte stehen in data/fencing.json, dazu kommen
+// die selbst gedichteten Sprüche der Kapitäne (ownSayings.ts).
 
 import type { DuelInfo, DuelRound, FencingInfo, FoeKind } from '../../shared/protocol.ts';
+import { soundsAlike } from '../../shared/rhyme.ts';
 import type { Config, FencingConfig, Saying } from './config.ts';
 import type { Game, Player } from './game.ts';
 import type { Npc } from './npc.ts';
+import type { OwnSayings } from './ownSayings.ts';
 
 /** So viele Antworten stehen zur Wahl. */
 const ANSWERS = 3;
 /** So oft nimmt der Gegner einen Spruch, der noch nicht im Spruchbuch steht, wenn er beides könnte. */
 const NEW_SAYING_CHANCE = 0.6;
+/** Selbst gedichtete Sprüche haben keine Stufe. Ihre falschen Antworten kommen aus den leichten Sprüchen. */
+const OWN_WRONG_LEVEL = 2;
 /** So viele Schiffe lang erinnert eine Meldung daran, dass man entern kann, bis der erste Kampf gewonnen ist. */
 const BOARDING_TIPS = 3;
 
 export type BoardingProblem = 'offline' | 'none' | 'far' | 'healthy' | 'rest' | 'busy' | 'held';
 export type BoardingResult = { ok: true } | { ok: false; problem: BoardingProblem };
+
+/** Was für eine Runde nötig ist. Selbst gedichtete Sprüche haben dazu einen Dichter. */
+type Taunt = Pick<Saying, 'id' | 'taunt' | 'answer'> & { by?: string };
 
 interface Duel {
   npc: Npc;
@@ -26,7 +34,7 @@ interface Duel {
   /** Schritte, die der Kapitän den Gegner zurückgedrängt hat. Negativ: Er selbst musste zurück. */
   lead: number;
   round: number;
-  saying: Saying;
+  saying: Taunt;
   answers: string[];
   used: Set<string>;
   last: DuelRound | null;
@@ -37,13 +45,15 @@ interface Duel {
 export class Boarding {
   private readonly game: Game;
   private readonly config: FencingConfig;
+  private readonly own: OwnSayings;
   /** Wer gerade ficht, je Kapitän. */
   private readonly duels = new Map<number, Duel>();
   private readonly tips = new Map<number, number>();
 
-  constructor(game: Game, config: Config) {
+  constructor(game: Game, config: Config, own: OwnSayings) {
     this.game = game;
     this.config = config.fencing;
+    this.own = own;
   }
 
   /** Was der Client wissen muss: ab wann man entern kann, und alle Sprüche fürs Spruchbuch. */
@@ -52,12 +62,13 @@ export class Boarding {
       hullShare: this.config.hullShare,
       range: this.config.range,
       sayings: this.config.sayings.map(({ id, level, taunt, answer }) => ({ id, level, taunt, answer })),
+      own: [...this.own.list],
     };
   }
 
   /** Gibt es diesen Spruch? Für Spielstände. */
   knows(id: string): boolean {
-    return this.config.sayings.some((one) => one.id === id);
+    return this.config.sayings.some((one) => one.id === id) || this.own.list.some((one) => one.id === id);
   }
 
   /** Ficht dieser Kapitän gerade, oder wird auf diesem Schiff gefochten? */
@@ -153,12 +164,14 @@ export class Boarding {
     if (right) duel.lead += known ? 2 : 1;
     else if (!this.game.isGentle(player.id)) duel.lead -= 1;
     duel.lead = Math.max(-this.config.back, Math.min(foe.steps, duel.lead));
-    if (right && !known) {
+    // Mitten im Kampf gelöschte Sprüche kommen nicht mehr ins Buch.
+    const learned = right && !known && this.knows(saying.id);
+    if (learned) {
       player.sayings.push(saying.id);
       this.game.dirty = true;
       this.game.emit({ type: 'you', playerId: player.id });
     }
-    duel.last = { right, known, taunt: saying.taunt, chosen, answer: saying.answer, learned: right && !known };
+    duel.last = { right, known, taunt: saying.taunt, chosen, answer: saying.answer, learned };
     if (duel.lead >= foe.steps) this.win(player, duel);
     else if (duel.lead <= -this.config.back) this.lose(player, duel, 'Du bist ins Wasser gefallen! Deine Crew hat dich herausgefischt.');
     else {
@@ -203,6 +216,14 @@ export class Boarding {
   /** Der nächste Spott mit einer richtigen und zwei falschen Antworten. */
   private nextRound(player: Player, duel: Duel): void {
     const all = this.config.sayings;
+    // Die Sprüche der Kapitäne kennt jeder Gegner. In einem Kampf kommt jeder höchstens einmal.
+    const own = this.own.list.filter((one) => !duel.used.has(one.id));
+    if (own.length > 0 && this.game.random() < this.config.ownShare) {
+      const saying = this.pick(own);
+      const wrong = all.filter((one) => one.level <= OWN_WRONG_LEVEL && !soundsAlike(one.answer, saying.taunt) && !soundsAlike(one.answer, saying.answer));
+      this.pose(duel, saying, wrong, '');
+      return;
+    }
     const levels = this.config.foes[duel.kind].levels;
     const mine = all.filter((one) => levels.includes(one.level));
     let open = mine.filter((one) => !duel.used.has(one.id));
@@ -213,14 +234,19 @@ export class Boarding {
     const fresh = open.filter((one) => !player.sayings.includes(one.id));
     const familiar = open.filter((one) => player.sayings.includes(one.id));
     const saying = this.pick(fresh.length > 0 && (familiar.length === 0 || this.game.random() < NEW_SAYING_CHANCE) ? fresh : familiar);
-    duel.used.add(saying.id);
-
     // Die falschen Antworten reimen sich nie auf den Spott. Ab der zweiten Stufe
     // passen sie aber zum Thema: Dann hilft nur noch der Reim.
+    const wrong = all.filter((one) => one.rhyme !== saying.rhyme && Math.abs(one.level - saying.level) <= 1);
+    this.pose(duel, saying, wrong, saying.level > 1 ? saying.topic : '');
+  }
+
+  /** Stellt den Spott mit drei gemischten Antworten zur Wahl. Falsche mit diesem Thema gehen vor. */
+  private pose(duel: Duel, saying: Taunt, pool: Saying[], topic: string): void {
+    duel.used.add(saying.id);
     const answers = [saying.answer];
-    let wrong = all.filter((one) => one.rhyme !== saying.rhyme && Math.abs(one.level - saying.level) <= 1);
+    let wrong = pool;
     while (answers.length < ANSWERS && wrong.length > 0) {
-      const close = saying.level > 1 ? wrong.filter((one) => one.topic === saying.topic) : [];
+      const close = wrong.filter((one) => one.topic === topic);
       const other = this.pick(close.length > 0 ? close : wrong);
       answers.push(other.answer);
       wrong = wrong.filter((one) => one.rhyme !== other.rhyme);
@@ -274,6 +300,7 @@ export class Boarding {
       back: this.config.back,
       round: duel.round,
       taunt: state === 'running' ? duel.saying.taunt : '',
+      by: state === 'running' ? (duel.saying.by ?? '') : '',
       answers: state === 'running' ? [...duel.answers] : [],
       last: duel.last,
     };

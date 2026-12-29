@@ -110,7 +110,18 @@ Ein Computerschiff, das höchstens noch den halben Rumpf hat, lässt sich entern
 - Wer verliert, wird nass und bekommt keine Beute. Sonst kostet es nichts. Das andere Schiff fährt weiter, und nach einer Dreiviertelminute darf man es noch einmal entern. Im Schonmodus muss man bei einem falschen Reim nicht einmal zurück.
 - Ob ein Kapitän oder eine Kapitänin ficht, steht im Menü unter „Dein Kapitän“.
 
-Die Sprüche und alle Werte stehen in `data/fencing.json`. Eigene Sprüche lassen sich dort anhängen: `taunt` ist der Spott, `answer` die Antwort, `rhyme` der gemeinsame Reim, `level` die Stufe von 1 bis 4.
+Die Sprüche und alle Werte stehen in `data/fencing.json`.
+
+### Eigene Sprüche dichten
+
+Im Spruchbuch (Logbuch, Reiter „Sprüche“) gibt es den Knopf „Eigenen Spruch dichten“. Ein frecher Spruch und eine Antwort, die sich reimt, mehr braucht es nicht.
+
+- Das Spiel hört zu, ob es sich reimt, und zeigt, wie der Spruch beim Fechten aussieht. Klingt es nicht nach einem Reim, fragt es nach, verbietet aber nichts.
+- Der Spruch gilt sofort für die ganze Bande. Alle Gegner benutzen ihn, vom Kaufmann bis Blackbeard: In etwa jeder dritten Runde kommt ein eigener Spruch, und es steht dabei, wer ihn gedichtet hat. In einem Kampf kommt jeder höchstens einmal.
+- Die falschen Antworten sucht das Spiel selbst aus.
+- Die anderen lesen im Spruchbuch nur den Spott. Die Antwort müssen sie beim Fechten herausfinden.
+- Löschen kann einen Spruch, wer ihn gedichtet hat, und der Spielleiter jeden. Der Spielleiter sieht auch alle Antworten.
+- Bis zu 200 Sprüche passen hinein. Sie liegen in `save/sprueche.json` und bleiben bei einem neuen Spiel und beim Laden eines alten Stands erhalten.
 
 ## Handeln
 

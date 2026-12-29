@@ -77,7 +77,7 @@ Zu Nummer 3 ist gebaut: Wer bei einer Nation geachtet ist (ab +30), kann den Gou
 - Karte zum Ausdrucken als Plakat in DIN A3 (Wunsch der Kinder). **Getestet, in `main`.**
 - Bedienung mit Maus oder Finger für Tablets.
 - Zuschauer-Ansicht für den Fernseher im Wohnzimmer, die allen folgt.
-- Enterkampf als kleines Spiel im Spiel. **Gebaut, in `main`** (Fechten mit Reimen, Spieltest läuft).
+- Enterkampf als kleines Spiel im Spiel. **Getestet, in `main`** (Fechten mit Reimen).
 - Weitere kleine Spiele im Spiel (Ideen): Schatz graben mit „heiß oder kalt“, Truhe knacken, Armdrücken, Angeln, Übungsduell in der Taverne.
 
 ## 4. Einstellungsmenü
@@ -134,5 +134,6 @@ So hat es der Projektinhaber festgelegt:
    - Aufträge und Begegnungen auf See (getestet, in `main`): neun Arten von Aufträgen, Schiffbrüchige, Delfine, Wal, Marktschiff, Geisterschiff, Flaute und Sturm. Häufigkeit und Lohn sind Startwerte. Der Spieltest läuft gut: Erfolge machen Spaß, die Ereignisse kommen nicht zu oft, und auf See wird es nicht mehr langweilig. Die eigenen Geräusche dafür sind eingebaut (getestet, in `main`), und auf dem Floß wechseln sich Frauen und Männer ab. Weitere Ideen sammelt der Projektinhaber mit den Kindern.
    - 13 neue Schatzorte in der ganzen Karibik (getestet, in `main`). Dazu passt die große Seekarte jetzt ganz auf den Bildschirm.
    - Gutes Ansehen und mehr Gerüchte (getestet, in `main`): Vorteile ab +30, bis zu vier Angebote zugleich. Startwerte, auf die es sich zu achten lohnt: Wie schnell sind die Kinder geachtet (ein Pirat bringt 3, ein Auftrag 5 Punkte)? Sind vier Angebote zu viel? Reichen acht Minuten zwischen zwei Neuigkeiten?
-   - Entern und Fechten mit Reimen (in `main`, Spieltest läuft). Startwerte, auf die es sich zu achten lohnt: Ist die Beute zu groß? Sind die Sprüche für Achtjährige zu schwer oder für Erwachsene zu leicht? Dauert ein Kampf zu lang? Für das Klirren der Säbel dient ein Geräusch von Kenney als Ersatz.
+   - Entern und Fechten mit Reimen (getestet, in `main`). Startwerte, auf die es sich zu achten lohnt: Ist die Beute zu groß? Sind die Sprüche für Achtjährige zu schwer oder für Erwachsene zu leicht? Dauert ein Kampf zu lang? Für das Klirren der Säbel dient ein Geräusch von Kenney als Ersatz.
+   - Eigene Sprüche dichten (getestet, in `main`). Zu beobachten: Kommen eigene Sprüche zu oft oder zu selten (`ownShare` in `data/fencing.json`, jetzt 35 %)?
    - Danach offen: was der Spieltest ergibt.

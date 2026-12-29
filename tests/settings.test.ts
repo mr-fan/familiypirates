@@ -730,6 +730,10 @@ describe('Spielleiter, Spielstände und neues Spiel', () => {
     await anna.client.next('settings');
     anna.client.send({ type: 'gentle', id: ben.welcome.id, on: true });
     (server.game.getPlayer(ben.welcome.id) as Player).gold = 5000;
+    // Selbst gedichtete Sprüche gehören den Kindern: Sie bleiben auch im neuen Spiel.
+    ben.client.send({ type: 'addSaying', taunt: 'Du stinkst wie ein Käse', answer: 'Dann halt dir zu die Näse' });
+    const own = [{ id: 'eigen_1', by: 'Ben', taunt: 'Du stinkst wie ein Käse!', answer: 'Dann halt dir zu die Näse!' }];
+    for (const { client } of [anna, ben]) expect((await client.next('sayings')).own).toEqual(own);
 
     // Was nicht zur Auswahl steht, wird abgelehnt.
     anna.client.send({ type: 'newGame', mode: 'fresh', startGold: 555, startShip: 'gross', campaign: 'kurz' });
@@ -741,6 +745,7 @@ describe('Spielleiter, Spielstände und neues Spiel', () => {
 
     const fresh = await ben.client.join('Ben');
     expect([fresh.id, fresh.you.gold, fresh.you.shipType]).toEqual([1, 300, 'gross']);
+    expect(fresh.fencing.own).toEqual(own);
     // Die Schwierigkeit bleibt, der Schonmodus nicht, und die Kampagne ist die gewählte.
     expect(fresh.settings).toMatchObject({ level: 'schwer', gentle: [], campaign: 'kurz', round: 1, startGold: 300, startShip: 'gross' });
     expect(fresh.boss.maxLevel).toBe(1);
@@ -750,6 +755,19 @@ describe('Spielleiter, Spielstände und neues Spiel', () => {
     // Das neue Spiel läuft: Ben bekommt wieder Zustandsmeldungen mit seinem Schiff.
     const state = await ben.client.next('state', ben.client.messages.findIndex((m) => m === fresh));
     expect(state.ships.map((s) => s.id)).toEqual([1]);
+  });
+
+  it('lässt fremde Sprüche nur den Spielleiter löschen', async () => {
+    await start();
+    const [anna, ben] = [await captain('Anna'), await captain('Ben')];
+    ben.client.send({ type: 'addSaying', taunt: 'Du stinkst wie ein Käse', answer: 'Dann halt dir zu die Näse' });
+    await anna.client.next('sayings');
+    anna.client.send({ type: 'removeSaying', id: 'eigen_1' });
+    expect((await anna.client.next('failed')).text).toContain('Spielleiter');
+    await unlock(anna.client);
+    const before = ben.client.messages.length;
+    anna.client.send({ type: 'removeSaying', id: 'eigen_1' });
+    expect((await ben.client.next('sayings', before)).own).toEqual([]);
   });
 
   it('startet eine neue Kampagne, ohne dass jemand von Bord muss', async () => {

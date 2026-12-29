@@ -1271,6 +1271,8 @@ export interface FencingConfig {
   idleSeconds: number;
   restSeconds: number;
   foes: Record<FoeKind, FoeDef>;
+  /** Anteil der Runden mit einem selbst gedichteten Spruch der Kapitäne, wenn es welche gibt. */
+  ownShare: number;
   sayings: Saying[];
 }
 
@@ -1310,6 +1312,7 @@ function parseFencing(raw: unknown): FencingConfig {
     back: int(file, raw, 'back', 1, 12),
     idleSeconds: num(file, raw, 'idleSeconds', 10, 3600),
     restSeconds: num(file, raw, 'restSeconds', 0, 3600),
+    ownShare: num(file, raw, 'ownShare', 0, 1),
     foes,
     sayings,
   };

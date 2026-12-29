@@ -16,6 +16,7 @@ import {
 } from '../../shared/protocol.ts';
 import type { Admin } from './server.ts';
 import type { BoardingProblem } from './boarding.ts';
+import type { SayingProblem } from './ownSayings.ts';
 import type { DiplomacyProblem } from './diplomacy.ts';
 import type { EconomyProblem } from './economy.ts';
 import type { Game, TradeProblem } from './game.ts';
@@ -102,6 +103,13 @@ const BOARDING_TEXT: Record<BoardingProblem, string> = {
   rest: 'Auf diesem Schiff passen sie gerade gut auf. Versuch es gleich noch einmal.',
   busy: 'Du fichtst doch schon!',
   held: 'Eine Krake hält dein Schiff fest. Vertreib sie zuerst.',
+};
+
+const SAYING_TEXT: Record<SayingProblem, string> = {
+  full: 'Das Spruchbuch ist voll. Lösche zuerst einen Spruch.',
+  twice: 'Diesen Spruch gibt es schon.',
+  unknown: 'Diesen Spruch gibt es nicht mehr.',
+  notYours: 'Löschen kann ihn nur, wer ihn gedichtet hat, oder der Spielleiter.',
 };
 
 const DIPLOMACY_TEXT: Record<DiplomacyProblem, string> = {
@@ -204,6 +212,7 @@ export function attachNet(
     let rankingChanged = false;
     let settingsChanged = false;
     let seaChanged = false;
+    let sayingsChanged = false;
     const youChanged = new Set<number>();
     for (const event of game.drainEvents()) {
       switch (event.type) {
@@ -246,6 +255,9 @@ export function attachNet(
         case 'duel':
           sendTo(event.playerId, { type: 'duel', duel: event.duel });
           break;
+        case 'sayings':
+          sayingsChanged = true;
+          break;
         case 'fired':
           sendTo(event.playerId, { type: 'fired', side: event.side, reloadMs: event.reloadMs });
           break;
@@ -267,6 +279,7 @@ export function attachNet(
     if (island) broadcast({ type: 'island', island });
     if (questsChanged) broadcast({ type: 'quests', quests: game.quests.info() });
     if (seaChanged) broadcast({ type: 'sea', things: [...game.sea.info(), ...game.encounters.info()], weather: game.encounters.weather });
+    if (sayingsChanged) broadcast({ type: 'sayings', own: [...game.own.list] });
     if (bossChanged) broadcast({ type: 'boss', boss: game.boss.info() });
     if (settingsChanged) broadcast({ type: 'settings', settings: game.settingsInfo() });
     // Auch Bauen und Einzahlen bringen Ruhm.
@@ -368,6 +381,18 @@ export function attachNet(
         // Auf See ist kein Fenster offen, das eine Absage zeigen könnte: Sie kommt als Meldung.
         if (!result.ok) send(ws, { type: 'toast', text: BOARDING_TEXT[result.problem] });
       } else if (!(msg.type === 'answer' ? game.boarding.answer(player, msg.round, msg.choice) : game.boarding.giveUp(player))) stats.dropped++;
+      return;
+    }
+
+    if (msg.type === 'addSaying' || msg.type === 'removeSaying') {
+      const player = conn.playerId === null ? undefined : game.getPlayer(conn.playerId);
+      if (!player) {
+        stats.dropped++;
+        return;
+      }
+      const result = msg.type === 'addSaying' ? game.addSaying(player, msg.taunt, msg.answer) : game.removeSaying(player, msg.id, conn.gm);
+      if (!result.ok) send(ws, { type: 'failed', text: SAYING_TEXT[result.problem] });
+      else log(msg.type === 'addSaying' ? `${player.name} dichtet: „${msg.taunt}“ – „${msg.answer}“` : `${player.name} löscht den Spruch ${msg.id}.`);
       return;
     }
 

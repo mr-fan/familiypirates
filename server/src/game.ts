@@ -45,6 +45,7 @@ import { Diplomacy, emptyReputation } from './diplomacy.ts';
 import { Economy, type SavedIsland } from './economy.ts';
 import { Nav } from './nav.ts';
 import { NpcDirector, type Npc } from './npc.ts';
+import { OwnSayings, type SayingResult } from './ownSayings.ts';
 import { buildPorts } from './ports.ts';
 import { Quests, type SavedQuests } from './quests.ts';
 import { SeaEvents } from './seaEvents.ts';
@@ -265,6 +266,7 @@ export type GameEvent =
   | { type: 'toast'; playerId: number; text: string }
   | { type: 'toastAll'; text: string }
   | { type: 'duel'; playerId: number; duel: DuelInfo }
+  | { type: 'sayings' }
   | { type: 'scene'; playerId: number; picture: ScenePicture; title: string; text: string }
   | { type: 'fired'; playerId: number; side: 'left' | 'right'; reloadMs: number }
   | { type: 'fx'; kind: FxMsg['kind']; x: number; y: number; id?: number };
@@ -390,6 +392,8 @@ export class Game {
   readonly diplomacy: Diplomacy;
   readonly boss: Boss;
   readonly boarding: Boarding;
+  /** Selbst gedichtete Fechtsprüche. Sie überleben ein neues Spiel (siehe server.ts). */
+  readonly own: OwnSayings;
   tick = 0;
   /** true, sobald sich etwas geändert hat, das gespeichert werden sollte. */
   dirty = false;
@@ -410,7 +414,8 @@ export class Game {
    * initialSettings: Einstellungen für ein neues Spiel aus dem Menü
    * (Schwierigkeit, Startbedingungen). Ohne Angabe gelten die Vorgaben.
    */
-  constructor(config: Config, random: () => number = Math.random, initialSettings?: unknown) {
+  constructor(config: Config, random: () => number = Math.random, initialSettings?: unknown, own: OwnSayings = new OwnSayings()) {
+    this.own = own;
     this.random = random;
     this.config = config;
     this.settings = cleanSettings(initialSettings, config);
@@ -436,7 +441,7 @@ export class Game {
     this.encounters = new Encounters(this, config);
     this.contracts = new Contracts(this, config);
     this.boss = new Boss(this, config);
-    this.boarding = new Boarding(this, config);
+    this.boarding = new Boarding(this, config, own);
     this.npcs.applyCounts();
   }
 
@@ -1073,6 +1078,31 @@ export class Game {
    */
   plunder(npc: Npc): Map<number, string> {
     return this.defeatNpc(npc, true);
+  }
+
+  /** Ein Kapitän hat einen Spruch fürs Fechten gedichtet. Er ist sofort dabei. */
+  addSaying(player: Player, taunt: string, answer: string): SayingResult {
+    const result = this.own.add(player.name, taunt, answer, this.config.fencing.sayings);
+    if (result.ok) {
+      this.emit({ type: 'sayings' });
+      this.emit({ type: 'toastAll', text: `${player.name} hat einen neuen Spruch fürs Fechten gedichtet!` });
+    }
+    return result;
+  }
+
+  removeSaying(player: Player, id: string, gm: boolean): SayingResult {
+    const result = this.own.remove(id, player.name, gm);
+    if (result.ok) {
+      // Der Spruch verschwindet auch aus allen Spruchbüchern.
+      for (const one of this.players.values()) {
+        if (!one.sayings.includes(id)) continue;
+        one.sayings = one.sayings.filter((known) => known !== id);
+        this.dirty = true;
+        if (one.online) this.emit({ type: 'you', playerId: one.id });
+      }
+      this.emit({ type: 'sayings' });
+    }
+    return result;
   }
 
   private defeatNpc(npc: Npc, boarded: boolean): Map<number, string> {

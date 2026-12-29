@@ -516,12 +516,12 @@ export class SeaScene extends Phaser.Scene {
   }
 
   /**
-   * Ist das Menü offen oder wird gefochten, bekommt das Spiel keine Tasten: Sonst würde beim Tippen
+   * Ist das Menü offen, wird gefochten oder ein Spruch gedichtet, bekommt das Spiel keine Tasten: Sonst würde beim Tippen
    * eines Namens das Schiff steuern, und manche Buchstaben kämen gar nicht an.
    */
   private syncKeyboard(): void {
     const keyboard = this.input.keyboard;
-    const off = this.menu.isOpen || this.fence.isOpen;
+    const off = this.menu.isOpen || this.fence.isOpen || this.logbook.isWriting;
     if (!keyboard || off === this.keysOff) return;
     this.keysOff = off;
     keyboard.manager.enabled = !off;

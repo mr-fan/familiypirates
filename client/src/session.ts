@@ -150,7 +150,7 @@ export class Session {
   };
   /** Kapitänsprüfung: Gold je Aufgabe. bonus -1 heißt: Auf diesem Server gibt es keine Prüfung. */
   /** Ab wann man entern kann, und alle Sprüche für das Spruchbuch. */
-  fencing: FencingInfo = { hullShare: 0, range: 0, sayings: [] };
+  fencing: FencingInfo = { hullShare: 0, range: 0, sayings: [], own: [] };
   exam: ExamInfo = { rewards: { sea: 0, buy: 0, sell: 0, build: 0, pirate: 0 }, bonus: -1 };
   /** Nationen, ihre Feinde und was Kaperbrief und Begnadigung kosten. */
   diplomacy: DiplomacyInfo = { nations: [], letterPrice: 0, pardonGoldPerPoint: 0, bounty: 0, allyAt: 100, respectAt: 100, pricePercent: 0 };
@@ -257,6 +257,8 @@ export class Session {
   onToast: (text: string) => void = () => {};
   /** Wird aufgerufen, wenn sich im eigenen Fechtkampf etwas tut. */
   onDuel: (duel: DuelInfo) => void = () => {};
+  /** Jemand hat einen Spruch gedichtet oder gelöscht. */
+  onSayings: () => void = () => {};
   /** Wird aufgerufen, wenn ein Kapitän ein Signal gegeben hat. */
   onSignal: (signal: SignalledMsg) => void = () => {};
   /** Die Signale der letzten Sekunden, für die Seekarten. at: wann es ankam (eigene Uhr). */
@@ -453,6 +455,19 @@ export class Session {
 
   answer(round: number, choice: number): void {
     if (this.phase === 'playing') this.send({ type: 'answer', round, choice });
+  }
+
+  /** Der Name des eigenen Kapitäns, so wie ihn der Server kennt. */
+  get selfName(): string {
+    return this.name;
+  }
+
+  addSaying(taunt: string, answer: string): void {
+    if (this.phase === 'playing') this.send({ type: 'addSaying', taunt, answer });
+  }
+
+  removeSaying(id: string): void {
+    if (this.phase === 'playing') this.send({ type: 'removeSaying', id });
   }
 
   giveUp(): void {
@@ -700,6 +715,10 @@ export class Session {
         break;
       case 'scene':
         this.onScene(msg);
+        break;
+      case 'sayings':
+        this.fencing = { ...this.fencing, own: msg.own };
+        this.onSayings();
         break;
       case 'duel':
         this.onDuel(msg.duel);
