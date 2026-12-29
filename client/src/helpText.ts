@@ -9,7 +9,7 @@ export const EXAM_TEXT: Record<ExamTask, { name: string; how: string }> = {
   buy: { name: 'Kaufe eine Ware', how: 'Geh im Hafen mit der Taste H an Land und kaufe am Handelsposten etwas.' },
   sell: { name: 'Verkaufe in einem anderen Hafen', how: 'Fahr mit deiner Ware in einen anderen Hafen und verkaufe sie dort. Die große Seekarte (Taste M) zeigt dir den Weg.' },
   build: { name: 'Baue dein Haupthaus', how: 'Deine Bucht ist das gelbe Viereck auf der Seekarte. Fahr hin, geh mit H an Land und baue das Haupthaus.' },
-  pirate: { name: 'Versenke einen Piraten', how: 'Piraten haben schwarze Segel. Leg dich quer zu ihnen und feuere mit Q, E oder der Leertaste.' },
+  pirate: { name: 'Versenke einen Piraten', how: 'Piraten haben schwarze Segel. Leg dich quer zu ihnen und feuere mit Q, E oder der Leertaste. Entern zählt auch.' },
 };
 
 /** Welcher Preis in einem Hafen gilt. Ohne eigene Angabe zählt der feste Preis. */

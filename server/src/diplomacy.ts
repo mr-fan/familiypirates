@@ -186,7 +186,7 @@ export class Diplomacy {
   }
 
   /** Ein Computerschiff ist versenkt: Das ändert das Ansehen aller, die getroffen haben. */
-  onNpcSunk(npc: Npc, sharers: Player[]): void {
+  onNpcSunk(npc: Npc, sharers: Player[], blame = 1): void {
     const config = this.config;
     const game = this.game;
     for (const player of sharers) {
@@ -207,11 +207,11 @@ export class Diplomacy {
       const issuers = player.letters.filter((letter) => config.nations[letter].enemies.includes(victim));
       for (const issuer of issuers) {
         player.gold += config.bounty;
-        game.emit({ type: 'toast', playerId: player.id, text: `Prisengeld von ${this.nameOf(issuer)}: ${config.bounty} Gold für ein versenktes Schiff seiner Feinde.` });
+        game.emit({ type: 'toast', playerId: player.id, text: `Prisengeld von ${this.nameOf(issuer)}: ${config.bounty} Gold für ein besiegtes Schiff seiner Feinde.` });
         this.change(player, issuer, config.privateer);
       }
       const loss = npc.kind === 'patrol' ? config.sinkPatrol : npc.fleet?.role === 'leader' ? config.sinkGalleon : config.sinkMerchant;
-      this.change(player, victim, loss);
+      this.change(player, victim, Math.round(loss * blame));
       game.emit({ type: 'you', playerId: player.id });
     }
   }

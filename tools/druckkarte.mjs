@@ -374,7 +374,7 @@ const examBody = EXAM.map((text, i) => {
   return `<rect x="3" y="${n(y - 2.7)}" width="3.2" height="3.2" rx=".4" fill="#fffaf0" stroke="${INK}" stroke-width=".25"/>${line(8, y, esc(text), 3.4)}`;
 }).join('') + line(31, 40.4, 'Geschafft? Dann male ein Häkchen!', 3, `text-anchor="middle" font-style="italic" fill="${SEPIA}"`);
 
-const KEYS = [['Pfeile', 'lenken und Segel setzen'], ['Q  E', 'links oder rechts feuern'], ['Leertaste', 'beide Seiten feuern'], ['H', 'an Land gehen und handeln'], ['M', 'große Seekarte'], ['L', 'Logbuch'], ['F', 'Fracht und Schatzkarte']];
+const KEYS = [['Pfeile', 'lenken und Segel setzen'], ['Q  E', 'links oder rechts feuern'], ['Leertaste', 'beide Seiten feuern'], ['H', 'an Land gehen, entern'], ['M', 'große Seekarte'], ['L', 'Logbuch'], ['F', 'Fracht und Schatzkarte']];
 const keyBody = KEYS.map(([key, text], i) => `<g>${line(3, 11.6 + i * 4.8, strong(key), 3.4)}${line(18.5, 11.6 + i * 4.8, esc(text), 3.4)}</g>`).join('');
 
 const LEGEND = [

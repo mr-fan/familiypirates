@@ -53,6 +53,8 @@ const EFFECTS = {
   menuLog: { files: [`${GAME}/menue_logbuch`], rate: 1, volume: 0.7, steady: true },
   menuCargo: { files: [`${GAME}/menue_fracht`], rate: 1, volume: 0.7, steady: true },
   menuSettings: { files: [`${GAME}/menue_einstellungen`], rate: 1, volume: 0.7, steady: true },
+  // Fechtkampf: das Klirren der Säbel, bis es ein eigenes Geräusch gibt.
+  sword: { files: [`${KENNEY}/impactTin_medium_000`, `${KENNEY}/impactTin_medium_001`, `${KENNEY}/impactTin_medium_002`], rate: 0.85, volume: 0.8 },
   dig: { files: [`${KENNEY}/impactMining_000`, `${KENNEY}/impactMining_001`, `${KENNEY}/impactMining_002`], rate: 1, volume: 0.9 },
   bell: { files: [`${KENNEY}/impactBell_heavy_000`, `${KENNEY}/impactBell_heavy_001`], rate: 1, volume: 0.9 },
   coin: { files: [`${KENNEY}/impactTin_medium_000`, `${KENNEY}/impactTin_medium_001`, `${KENNEY}/impactTin_medium_002`], rate: 1.5, volume: 0.6 },

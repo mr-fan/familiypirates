@@ -364,6 +364,12 @@ export class Contracts {
         continue;
       }
       // Ohne seinen Beschützer fährt es nicht weiter.
+      if (this.game.boarding.holds(id)) {
+        // Während sein Beschützer ficht, ist es selbst in Sicherheit.
+        convoy.ship.wait = 0.5;
+        convoy.ship.protectedFor = Math.max(convoy.ship.protectedFor, 0.5);
+        continue;
+      }
       if (player.sunkFor > 0 || Math.hypot(player.x - convoy.ship.x, player.y - convoy.ship.y) > CONVOY_WAITS) {
         convoy.ship.wait = 0.5;
         continue;

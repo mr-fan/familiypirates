@@ -36,6 +36,8 @@ export class ScenePanel {
   /** Kommen mehrere Szenen kurz nacheinander, warten sie hier. */
   private readonly waiting: Scene[] = [];
   private open = false;
+  /** Solange gefochten wird, warten neue Szenen, bis der Kampf vorbei ist. */
+  private held = false;
 
   constructor(session: Session) {
     // Wer im Menü Szenenbilder abgewählt hat, bekommt den Text als gewöhnliche Meldung.
@@ -53,12 +55,19 @@ export class ScenePanel {
   /** Zeigt eine Szene. Läuft schon eine, kommt sie danach. */
   show(scene: Scene): void {
     this.waiting.push(scene);
-    if (!this.open) this.next();
+    if (!this.open && !this.held) this.next();
+  }
+
+  /** Szenen zurückhalten (true) oder die wartenden jetzt zeigen (false). Eine offene geht dabei zu. */
+  hold(held: boolean): void {
+    if (held === this.held) return;
+    this.held = held;
+    if (held ? this.open : this.waiting.length > 0) this.next();
   }
 
   /** Zeigt die nächste Szene oder schließt das Bild. */
   next(): void {
-    const scene = this.waiting.shift();
+    const scene = this.held ? undefined : this.waiting.shift();
     this.open = scene !== undefined;
     this.panel.hidden = !scene;
     if (!scene) return;

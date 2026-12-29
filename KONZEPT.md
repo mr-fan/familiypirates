@@ -105,6 +105,15 @@ So ist es in Etappe 6 gebaut (alles **[Vorschlag]**, die Werte stehen in `data/n
 - Beute von einem versenkten Computerschiff wird gleichmäßig unter allen Spielern geteilt, die getroffen haben. Ein Rest kommt in die Kasse der Pirateninsel („Beutekasse“).
 - Wer versenkt wird, verliert die halbe Ladung, behält sein Gold und startet repariert im nächsten Hafen. **[Vorschlag]**
 
+### Entern und Fechten
+
+Entscheidung des Projektinhabers: Fechtkampf an Deck mit lustigen Beleidigungen. Alle Sprüche sind eigene, keine aus anderen Spielen, und es gibt keine Witze über Mütter. Die Zahlen sind **[Vorschlag]** und stehen in `data/fencing.json`:
+
+- Entern lässt sich jedes Computerschiff ab halbem Rumpf, auch die Schatzgaleone und Blackbeard.
+- Gewonnen wird mit dem passenden Reim, nicht mit Tempo. Bekannte Sprüche aus dem Spruchbuch zählen doppelt: Wer oft ficht, wird besser.
+- Der Sieg bringt 1,6-mal so viel Gold und doppelt so viele Waren wie das Versenken und kostet halb so viel Ansehen. Verlieren kostet nur die Beute.
+- Noch nicht gebaut: Übungsduell zwischen zwei Kapitänen in der Taverne, Rettung durch Entern, eigene Sprüche der Kinder.
+
 ### Schatzflotte (gemeinsame Aktion)
 - Taucht gelegentlich auf und ist für einen allein zu stark. Stärke abhängig davon, wie viele gerade mitspielen. **[Vorschlag]**
 

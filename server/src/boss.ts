@@ -178,6 +178,9 @@ export class Boss {
       return;
     }
 
+    // Solange an Deck gefochten wird, steht der Überfall still.
+    if (this.game.boarding.holds(ship.id)) return;
+
     if (this.state === 'sailing') {
       if (ship.fleet?.arrived) this.beginRaid();
     } else if (this.state === 'raiding') {

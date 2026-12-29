@@ -22,6 +22,7 @@ const CREDITS = [
   'Soundeffekte: elevenlabs.io',
   'Musik: AlkaKrab',
   'Klicks und Treffer, Schiffe und Inseln: Kenney (kenney.nl)',
+  'Bilder vom Fechtkampf: erzeugt mit Nano Banana 3',
   'Küstenlinien: Natural Earth',
   'Schriften der Karte zum Ausdrucken: Igino Marini, Rodrigo Fuenzalida, Nicolas Massi',
   'Spieltechnik: Phaser',
@@ -323,7 +324,7 @@ export class MenuPanel {
     const captain = make('section');
     captain.append(
       make('h3', 'Dein Kapitän'),
-      make('p', 'Bist du Kapitän oder Kapitänin? Das gilt für deinen Kapitän auf jedem Rechner. Davon hängt ab, wer auf dem Bild vom Familienfest in der Mitte steht.'),
+      make('p', 'Bist du Kapitän oder Kapitänin? Das gilt für deinen Kapitän auf jedem Rechner. Davon hängt ab, wer beim Entern ficht und wer auf dem Bild vom Familienfest in der Mitte steht.'),
       this.choice<'mann' | 'frau'>(
         'captain',
         [
@@ -383,6 +384,7 @@ export class MenuPanel {
       ['Piraten versenkt', (c) => String(c.pirates)],
       ['Handelsschiffe versenkt', (c) => String(c.merchants)],
       ['Patrouillen versenkt', (c) => String(c.patrols)],
+      ['Fechtkämpfe gewonnen', (c) => String(c.duels)],
       ['Schatzgaleonen', (c) => String(c.galleons)],
       [`${boss.name} versenkt`, (c) => String(c.boss)],
       ['Schätze', (c) => String(c.treasures)],

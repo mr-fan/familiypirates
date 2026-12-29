@@ -9,6 +9,7 @@ import { BayPanel } from './bayPanel.ts';
 import { MarketHint, RaceBanner } from './contractBoard.ts';
 import { ChartPanel } from './chartPanel.ts';
 import { ExamCard } from './examCard.ts';
+import { FencePanel } from './fencePanel.ts';
 import { HideoutHint } from './hideoutHint.ts';
 import { LogPanel } from './logPanel.ts';
 import { MapPanel } from './mapPanel.ts';
@@ -57,7 +58,7 @@ const session = new Session({
       audio: { noAudio: true },
       banner: false,
       disableContextMenu: true,
-      scene: [new SeaScene(session, trade, bay, map, scene, rank, sound, menu, hideout, chart, logbook, market)],
+      scene: [new SeaScene(session, trade, bay, map, scene, rank, sound, menu, hideout, chart, logbook, market, fence)],
     });
   },
   onLoginError(text) {
@@ -76,6 +77,7 @@ const session = new Session({
       menu.close();
       chart.close();
       logbook.close();
+      fence.close();
     }
     notice.hidden = text === null;
     noticeText.textContent = text ?? '';
@@ -122,7 +124,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('#toolbar butt
 }
 
 // Logbuch und Rangliste teilen sich ein Symbol und zwei Reiter. Das Symbol öffnet, was zuletzt zu sehen war.
-type JournalTab = 'rank' | 'log' | 'status' | 'family';
+type JournalTab = 'rank' | 'log' | 'status' | 'family' | 'sayings';
 let journalTab: JournalTab = 'rank';
 function showJournal(tab: JournalTab): void {
   journalTab = tab;
@@ -145,7 +147,7 @@ bay.onFamily = () => showJournal('family');
 for (const tab of document.querySelectorAll<HTMLButtonElement>('.journal-tabs button')) {
   tab.addEventListener('click', () => {
     const wanted = tab.dataset.journal;
-    showJournal(wanted === 'log' || wanted === 'status' || wanted === 'family' ? wanted : 'rank');
+    showJournal(wanted === 'log' || wanted === 'status' || wanted === 'family' || wanted === 'sayings' ? wanted : 'rank');
   });
 }
 const rank = new RankPanel(session);
@@ -155,6 +157,20 @@ const sound = new Sound();
 // Das Einstellungsmenü. Was dort für diesen Rechner gewählt ist, gilt von Anfang an.
 const menu = new MenuPanel(session, sound);
 applyPrefs();
+// Entern und Fechten. Beginnt ein Kampf, gehen alle anderen Fenster zu.
+const fence = new FencePanel(session, sound);
+fence.onClose = () => scene.hold(false);
+fence.onOpen = () => {
+  // Szenenbilder warten, bis der Kampf vorbei ist.
+  scene.hold(true);
+  trade.close();
+  bay.close();
+  map.close();
+  rank.close();
+  menu.close();
+  chart.close();
+  logbook.close();
+};
 // Die Symbolleiste unten rechts. Ton an und aus gibt es nur noch im Menü.
 const toolbar = element<HTMLDivElement>('toolbar');
 // Szenenbilder: Gefahr läutet die Glocke, Schatz und Verwandte haben ihr eigenes Geräusch.
@@ -263,4 +279,4 @@ form.addEventListener('submit', (event) => {
 noticeReload.addEventListener('click', () => window.location.reload());
 
 // Zum Nachsehen in der Browser-Konsole und für automatische Tests.
-Object.assign(window, { piraten: { session, sound, menu, prefs, game: () => game } });
+Object.assign(window, { piraten: { session, sound, menu, prefs, fence, game: () => game } });
