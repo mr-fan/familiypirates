@@ -77,6 +77,8 @@ export interface Npc extends Vessel {
   respawnIn: number;
   /** Heimathafen einer Patrouille. */
   home: PortInfo | null;
+  /** Nummer des Piraten, gegen den diese Patrouille gerade einem Kapitän hilft, sonst 0. */
+  helps: number;
   /** Flagge, unter der das Schiff fährt. Leer bei Händlern und Piraten. */
   nation: Nation | '';
   /** Rumpfpunkte des heilen Schiffs. */
@@ -158,6 +160,7 @@ export class NpcDirector {
       // Gestaffelt, damit nicht alle im selben Augenblick erscheinen.
       respawnIn: 0.2 + this.list.length * 0.3,
       home,
+      helps: 0,
       nation: home ? home.flag : '',
       maxHp: this.game.shipTypeById(def.ship)?.hull ?? 1,
       fleet: null,
@@ -235,7 +238,8 @@ export class NpcDirector {
       }
       if (!this.escapeLand(npc, dt)) {
         const enemy = this.pickEnemy(npc);
-        if (enemy && enemy.kind !== 'player' && npc.home) this.tellHelp(npc, enemy as Npc);
+        npc.helps = enemy && enemy.kind === 'pirate' ? enemy.id : 0;
+        if (npc.helps) this.tellHelp(npc, enemy as Npc);
         if (enemy) this.engage(npc, enemy);
         else this.cruise(npc, dt);
         this.avoidLand(npc);
@@ -309,6 +313,7 @@ export class NpcDirector {
       alive: true,
       respawnIn: 0,
       home: null,
+      helps: 0,
       nation: ship.nation,
       maxHp,
       fleet: ship.fleet,
@@ -425,6 +430,15 @@ export class NpcDirector {
   }
 
   /** Das nächste Schiff, dem dieses nachjagt. Handelsschiffe jagen niemanden. */
+  /**
+   * Kommt ein Pirat einem geachteten Kapitän zu nahe, eilt die Patrouille herbei. Der Pirat wehrt sich
+   * gegen sie, wenn sie näher ist: Erst dadurch lässt er vom Kapitän ab, und beide kommen zum Schuss.
+   */
+  private isDuel(npc: Npc, other: Npc): boolean {
+    if (npc.kind === 'pirate') return !npc.fleet && other.helps === npc.id;
+    return npc.home !== null && this.game.diplomacy.friendInNeed(npc.nation, other) !== undefined;
+  }
+
   private pickEnemy(npc: Npc): Vessel | null {
     // Räuber haben es auf das Schiff abgesehen, das ein Kapitän beschützt.
     if (npc.fleet?.role === 'raider') return npc.fleet.leader?.alive && this.isHostile(npc, npc.fleet.leader) ? npc.fleet.leader : null;
@@ -436,9 +450,8 @@ export class NpcDirector {
     for (const other of this.game.activeVessels()) {
       if (other === npc || !this.isHostile(npc, other)) continue;
       // Gejagt werden nur Spieler. Auf andere Gegner wird geschossen, wenn sie
-      // vor die Kanonen kommen (siehe fireWhenBearing). Ausnahme: Kommt ein Pirat
-      // einem Kapitän zu nahe, der bei ihrer Nation geachtet ist, eilt die Patrouille herbei.
-      if (other.kind !== 'player' && !(npc.home && this.game.diplomacy.friendInNeed(npc.nation, other as Npc))) continue;
+      // vor die Kanonen kommen (siehe fireWhenBearing). Die Ausnahme steht in isDuel.
+      if (other.kind !== 'player' && !this.isDuel(npc, other as Npc)) continue;
       if (npc.home) {
         const dock = npc.home.dock;
         if (Math.hypot(other.x - dock.x, other.y - dock.y) > PATROL_LEASH) continue;

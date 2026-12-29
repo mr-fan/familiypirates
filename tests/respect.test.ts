@@ -112,7 +112,13 @@ describe('Neuigkeiten beim Gouverneur', () => {
     // Zweimal hintereinander gibt es nichts.
     expect(game.diplomacy.askNews(anna)).toEqual({ ok: false, problem: 'noNews' });
 
-    run(game, 121);
+    // Nach einer Minute stimmt "in 2 Minuten" nicht mehr: Dann steht es nur noch im Logbuch.
+    run(game, 55);
+    expect(game.youState(anna).news.text).toBe(text);
+    run(game, 6);
+    expect(game.youState(anna).news.text).toBe('');
+
+    run(game, 60);
     const offer = game.quests.info().market[0];
     if (!offer) throw new Error('kein Angebot');
     expect(text).toContain(portOf(game, offer.portId).name);
@@ -219,9 +225,18 @@ describe('Hilfe der Patrouillen', () => {
   it('kommt, wenn ein Pirat einem geachteten Kapitän zu nahe kommt', () => {
     const { game, anna, patrol, pirate } = setup(30);
     expect(game.diplomacy.friendInNeed('england', pirate)).toBe(anna);
-    const events = run(game, 12);
+    // Anna fährt ein Stück weiter weg, bleibt aber in Reichweite: Der Pirat nimmt sich die Patrouille vor.
+    Object.assign(anna, { x: OPEN.x - 250 });
+    const events: GameEvent[] = [];
+    let helped = false;
+    for (let second = 0; second < 12; second++) {
+      events.push(...run(game, 1));
+      helped ||= patrol.helps === pirate.id;
+    }
+    expect(helped).toBe(true);
     expect(pirate.hp).toBeLessThan(100);
-    expect(patrol.grudges.size).toBe(0);
+    expect(patrol.hp).toBeLessThan(100);
+    expect(patrol.grudges.has(anna.id)).toBe(false);
     // Eine Meldung, nicht bei jedem Schritt eine.
     expect(texts(events).filter((text) => text.includes('eilt dir gegen den Piraten zu Hilfe'))).toEqual(['Eine Patrouille aus England eilt dir gegen den Piraten zu Hilfe!']);
   });

@@ -197,6 +197,8 @@ export interface Player extends Vessel {
   /** Sekunden, bis die Gouverneure einer Nation wieder etwas Neues wissen, und was der Kapitän zuletzt erfuhr. */
   newsIn: Record<Nation, number>;
   newsText: string;
+  /** So lange steht das noch beim Gouverneur (Sekunden). */
+  newsTextFor: number;
   deeds: Deeds;
   tally: Tally;
   /** Was die Ware im Laderaum im Schnitt je Stück gekostet hat. Für den Handelsgewinn in der Statistik. */
@@ -561,6 +563,7 @@ export class Game {
       letters: [],
       newsIn: emptyReputation(),
       newsText: '',
+      newsTextFor: 0,
       deeds: emptyDeeds(),
       tally: emptyTally(),
       paid: {},
@@ -1675,6 +1678,7 @@ export class Game {
         letters: [],
         newsIn: emptyReputation(),
         newsText: '',
+        newsTextFor: 0,
         deeds: emptyDeeds(),
         tally: emptyTally(),
         paid: {},

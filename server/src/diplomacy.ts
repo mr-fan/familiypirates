@@ -21,6 +21,9 @@ export function emptyReputation(): Record<Nation, number> {
   return { england: 0, spanien: 0, frankreich: 0, holland: 0 };
 }
 
+/** So lange steht eine Neuigkeit noch beim Gouverneur (Sekunden). Danach stimmen ihre Zeitangaben nicht mehr, und sie steht nur im Logbuch. */
+const NEWS_SHOWN_SECONDS = 60;
+
 export class Diplomacy {
   readonly info: DiplomacyInfo;
   /** Was es bringt, geachtet zu sein (nations.json, "respect"). */
@@ -48,6 +51,13 @@ export class Diplomacy {
   step(dt: number): void {
     const game = this.game;
     for (const player of game.onlinePlayers()) {
+      if (player.newsText !== '') {
+        player.newsTextFor -= dt;
+        if (player.newsTextFor <= 0) {
+          player.newsText = '';
+          game.emit({ type: 'you', playerId: player.id });
+        }
+      }
       for (const nation of NATIONS) {
         if (player.newsIn[nation] <= 0) continue;
         player.newsIn[nation] = Math.max(0, player.newsIn[nation] - dt);
@@ -96,6 +106,7 @@ export class Diplomacy {
     const game = this.game;
     player.newsIn[nation] = this.respect.newsSeconds;
     player.newsText = `${port.governor ? 'Der Gouverneur' : 'Der Gesandte'} in ${port.name} verrät dir: „${text}“`;
+    player.newsTextFor = NEWS_SHOWN_SECONDS;
     game.dirty = true;
     // Auch als Meldung, damit es im Logbuch steht.
     game.emit({ type: 'toast', playerId: player.id, text: player.newsText });

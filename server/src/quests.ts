@@ -293,7 +293,7 @@ export class Quests {
       news.push(
         kind === 'wanted'
           ? `${when} sucht ${plan.port.name} dringend ${good} und zahlt ${price.sell} Gold je Stück. Besorg dir schon welche!`
-          : `${when} verkauft ${plan.port.name} ${good} besonders billig, für ${price.buy} Gold je Stück. Sei als Erster da!`,
+          : `${when} verkauft ${plan.port.name} ${good} besonders billig, für ${price.buy} Gold je Stück. Sei zuerst da!`,
       );
     }
     const start = this.config.fleet.route[0];
