@@ -265,7 +265,7 @@ export class MenuPanel {
     const sound = make('section');
     sound.append(
       make('h3', 'Ton'),
-      this.check('Ton an', 'Schaltet Musik und Geräusche zusammen ein oder aus.', this.sound.prefs.on, true, () => this.sound.toggle()),
+      this.check('Ton an', 'Schaltet Musik, Geräusche und Stimmen zusammen ein oder aus.', this.sound.prefs.on, true, () => this.sound.toggle()),
       this.volume('Musik', 'music'),
       this.volume('Geräusche', 'effects'),
       this.volume('Stimmen', 'voices'),
