@@ -82,7 +82,7 @@ await ben.waitForSelector('.me-falls', { timeout: 8000 }).catch(() => fail('Ben 
 // Mitten im Sturz anhalten: Ein Bild dauert ohne Grafikkarte länger als der Sturz.
 const stopFall = (at) => ben.evaluate((ms) => document.getAnimations().filter((one) => one.animationName?.startsWith('fence-')).forEach((one) => { one.pause(); one.currentTime = ms; }), at);
 await stopFall(520); await ben.screenshot({ path: `${OUT}/fechten-sturz.png` });
-await stopFall(1150); await ben.screenshot({ path: `${OUT}/fechten-platsch.png` });
+await stopFall(1050); await ben.screenshot({ path: `${OUT}/fechten-platsch.png` });
 await ben.waitForSelector('.fence-next:has-text("Zurück aufs Schiff")'); await ben.screenshot({ path: `${OUT}/fechten-verloren.png` });
 log('Verloren:', await ben.textContent('#fence-foot'));
 if ((await you(ben)).gold !== 500) fail('Ben hat Gold verloren');

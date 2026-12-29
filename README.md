@@ -546,6 +546,6 @@ Der Server entscheidet alles (Positionen, Kollisionen, Handel, Treffer, Beute). 
 - Schaluppe, Fregatte, Handelsschiff, Gebäude, Landschaft, Symbole und Effekte: Paket Piratenspiel-Assets vom Projektinhaber, Lizenz CC0, in `client/public/assets/piratenspiel/`.
 - Schiffe und Flaggen der vier Nationen: Ergänzungspaket vom Projektinhaber, in `client/public/assets/piratenspiel/nationen/`.
 - Startbild und Szenenbilder (Städte, Piratennest, Hafen, Taverne, Gouverneur, Piratenbucht, Piratenkönig, Schatzsuche, Verwandte, Schatzgaleone, Piratenangriff, Steckbrief, Kaperbriefe, Familienfest, die Verwandten am Strand), die Porträts der Familie in `client/public/assets/familie/` und die Symbole in `client/public/assets/symbole/`: vom Projektinhaber bereitgestellt, in `client/public/assets/szenen/`.
-- Schiffsdeck und Figuren beim Fechten in `client/public/assets/fechten/`: im Auftrag des Projektinhabers mit dem Bildmodell Nano Banana 3 erzeugt, freigestellt mit `tools/figuren_freistellen.py`.
+- Schiffsdeck, Figuren und Platscher beim Fechten in `client/public/assets/fechten/`: im Auftrag des Projektinhabers mit dem Bildmodell Nano Banana 3 erzeugt, freigestellt mit `tools/figuren_freistellen.py`.
 - Engine: [Phaser](https://phaser.io) 4, MIT-Lizenz.
 - Der eigene Code steht unter der Lizenz in [LICENSE](LICENSE).

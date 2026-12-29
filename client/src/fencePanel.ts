@@ -14,7 +14,7 @@ type Pose = (typeof POSES)[number];
 
 /** Wo die beiden zu Beginn stehen und wo die Planken enden, in Prozent der Bildbreite. */
 const START = { me: 38, foe: 62 };
-const REACH = 31;
+const REACH = 27;
 /** Der Hinweis erscheint erst etwas innerhalb der Reichweite, damit der Server sicher zustimmt. */
 const RANGE_MARGIN = 10;
 
@@ -278,7 +278,7 @@ export class FencePanel {
     winner.pose('laugh');
     loser.pose('fall');
     this.say(null);
-    this.splash.style.left = `${won ? START.foe + REACH + 3 : START.me - REACH - 3}%`;
+    this.splash.style.left = `${won ? START.foe + REACH - 1 : START.me - REACH + 1}%`;
     this.panel.classList.add(won ? 'foe-falls' : 'me-falls');
     this.after(650, () => {
       this.play('splash');

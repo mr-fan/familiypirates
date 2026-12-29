@@ -3209,27 +3209,28 @@ html.big-text .family-intro {
   }
 
   30% {
-    transform: translate(-7%, -16%) rotate(-25deg);
+    transform: translate(-1%, -17%) rotate(-15deg);
   }
 
   85% {
-    transform: translate(-10%, 42%) rotate(-120deg);
+    transform: translate(2%, 34%) rotate(-65deg);
     opacity: 1;
   }
 
   to {
-    transform: translate(-10%, 52%) rotate(-140deg);
+    transform: translate(2%, 46%) rotate(-75deg);
     opacity: 0;
   }
 }
 
 #fence-splash {
   position: absolute;
-  top: 78%;
-  width: 17%;
-  aspect-ratio: 1;
+  bottom: 14%;
+  width: 22%;
+  aspect-ratio: 420 / 339;
   transform: translateX(-50%);
-  background: url('/assets/piratenspiel/einzeln/PNG/effekte/wassertreffer_3.png') center / contain no-repeat;
+  transform-origin: 50% 100%;
+  background: url('/assets/fechten/platsch.webp') center / contain no-repeat;
   opacity: 0;
 }
 
@@ -3240,17 +3241,22 @@ html.big-text .family-intro {
 
 @keyframes fence-splash {
   from {
-    transform: translate(-50%, 0) scale(0.3);
+    transform: translateX(-50%) scale(0.6, 0.1);
     opacity: 1;
   }
 
-  50% {
-    transform: translate(-50%, -30%) scale(1.25);
+  35% {
+    transform: translateX(-50%) scale(1, 1.05);
+    opacity: 1;
+  }
+
+  70% {
+    transform: translateX(-50%) scale(1.08, 0.8);
     opacity: 1;
   }
 
   to {
-    transform: translate(-50%, 0) scale(1.4);
+    transform: translateX(-50%) scale(1.15, 0.15);
     opacity: 0;
   }
 }
