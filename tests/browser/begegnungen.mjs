@@ -64,6 +64,8 @@ log('Gesehen:', [...seen].join(', '), '| Bilder:', [...shots].join(', '), '| gek
 for (const kind of wanted) if (!shots.has(kind)) fail(`Clara hat nichts Nahes gesehen von: ${kind}`);
 if (!WHALES && !bought) fail('Beim Marktschiff ließ sich nichts kaufen');
 if (!WHALES && !seen.has('rettung-an-bord')) fail('Kein Schiffbrüchiger kam an Bord');
+// Kam der Sturm als Letztes, lädt sein Geräusch vielleicht noch.
+if (shots.has('storm') && !stormy) stormy = await clara.waitForFunction(() => window.piraten.sound.state.ambience.startsWith('sturm_loop_'), null, { timeout: 6000 }).then(() => true, () => false);
 if (!shots.has('storm') && !shots.has('calm')) fail('Weder Sturm noch Flaute');
 const noises = await clara.evaluate(() => window.piraten.sound.state.counts);
 log('Gehört:', Object.entries(noises).map(([file, n]) => `${file} ${n}`).join(', '), '| Sturm:', stormy);
