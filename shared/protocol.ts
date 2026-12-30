@@ -5,7 +5,7 @@
 import { flagCode, parseFlag } from './flag.ts';
 
 /** Wird erhöht, sobald sich das Nachrichtenformat ändert. */
-export const PROTOCOL_VERSION = 24;
+export const PROTOCOL_VERSION = 25;
 
 export const NAME_MAX_LENGTH = 16;
 /** So lang darf der Name eines Schiffs sein. */
@@ -1326,6 +1326,8 @@ export interface SignalledMsg {
   from: number;
   name: string;
   look: number;
+  /** Kapitänin oder Kapitän: Danach richtet sich die Stimme. */
+  female: boolean;
   kind: SignalKind;
   x: number;
   y: number;

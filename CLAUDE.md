@@ -92,6 +92,8 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 - Ob sich etwas reimt, schätzt `shared/rhyme.ts` nach dem Klang. Es warnt nur und verbietet nie. Falsche Antworten zu eigenen Sprüchen prüft `soundsAlike`.
 - Solange jemand dichtet, bekommt das Schiff keine Tasten (`logbook.isWriting` in `SeaScene.syncKeyboard`). Neue Eingabefelder brauchen dasselbe.
 - Stimmen: Texte und Dateinamen in `client/src/voiceLines.ts`, Aufnahmen in `client/public/assets/stimmen/`, abgespielt mit `sound.speak` (es redet immer nur eine). Wer Sprüche, Ausrufe oder Floskeln ändert, erzeugt die Aufnahmen neu (`tools/stimmen_erzeugen.mts`, kostet etwas Geld: vorher fragen). `tests/voices.test.ts` vergleicht jeden Text mit `stimmen/texte.json`.
+- Stimmen an Land: `LAND_LINES` und `taskTexts` in `voiceLines.ts`, ausgelöst in `portPanel.ts` (`greet` beim Betreten, `announce` beim Aufklappen einer Tafel, je Landgang einmal). Begrüßungen sind nur Stimmung. Was man wissen muss, steht immer auch auf einer Tafel. Die Tafel „Aufgaben der Bande“ und ihre Aufnahmen kommen aus denselben Texten. Namen aus `data/` (Blackbeard, Festungsstufen) stecken in den Aufnahmen.
+- Signale sprechen mit der Stimme dessen, der ruft (`SignalledMsg.female`), unterbrechen aber nie jemanden (`sound.isSpeaking`).
 - Selbst gedichtete Sprüche werden nicht vertont. Dafür ruft die Stimme eine Floskel (`OWN_INTRO`, Idee des Projektinhabers).
 - Nichts darf von den Stimmen abhängen: `speak` gibt 0 zurück, wenn es still bleibt, und jeder Text steht auch im Bild. Der Säbelhieb wartet, bis der Kapitän ausgeredet hat, abkürzen geht immer.
 - Szenenbilder warten, solange gefochten wird (`scenePanel.hold`).

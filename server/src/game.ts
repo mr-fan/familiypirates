@@ -261,7 +261,7 @@ export type GameEvent =
   | { type: 'ranking' }
   | { type: 'settings' }
   | { type: 'sea' }
-  | { type: 'signal'; from: number; name: string; look: number; kind: SignalKind; x: number; y: number }
+  | { type: 'signal'; from: number; name: string; look: number; female: boolean; kind: SignalKind; x: number; y: number }
   | { type: 'you'; playerId: number }
   | { type: 'toast'; playerId: number; text: string }
   | { type: 'toastAll'; text: string }
@@ -1016,7 +1016,7 @@ export class Game {
     if (!player || !player.online) return false;
     if (player.signalTick !== undefined && this.tick - player.signalTick < SIGNAL_PAUSE_SECONDS * this.tickRate) return false;
     player.signalTick = this.tick;
-    this.emit({ type: 'signal', from: player.id, name: player.name, look: player.look, kind, x: Math.round(player.x), y: Math.round(player.y) });
+    this.emit({ type: 'signal', from: player.id, name: player.name, look: player.look, female: player.female, kind, x: Math.round(player.x), y: Math.round(player.y) });
     return true;
   }
 

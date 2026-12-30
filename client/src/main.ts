@@ -18,6 +18,7 @@ import { applyPrefs, prefs } from './prefs.ts';
 import { PortPanel } from './portPanel.ts';
 import { RankPanel } from './rankPanel.ts';
 import { ScenePanel } from './scenePanel.ts';
+import { signalFile } from './voiceLines.ts';
 
 function element<T extends HTMLElement>(id: string): T {
   const found = document.getElementById(id);
@@ -86,7 +87,9 @@ const session = new Session({
 });
 
 const scene = new ScenePanel(session);
-const trade = new PortPanel(session, scene);
+// Ton: Musik je nach Anlass, Geräusche und Stimmen. Der Schalter im Menü macht alles stumm.
+const sound = new Sound();
+const trade = new PortPanel(session, scene, sound);
 const bay = new BayPanel(session);
 const map = new MapPanel(session);
 const hideout = new HideoutHint(session);
@@ -115,6 +118,8 @@ session.onSignal = (signal) => {
   const text = mine ? `Du rufst: ${SIGNAL_TEXT[signal.kind]}` : `${signal.name} ruft: ${SIGNAL_TEXT[signal.kind]}`;
   // Ein Hilferuf läutet die Glocke, alles andere klingt freundlich.
   showToast(text, signal.kind === 'help' && !mine ? 'bell' : 'notice');
+  // Wer gerade ficht oder jemandem zuhört, wird nicht unterbrochen. Die Meldung ist trotzdem zu lesen.
+  if (!fence.isOpen && !sound.isSpeaking) sound.speak(signalFile(signal.female ? 'kapitaenin' : 'kapitaen', signal.kind));
 };
 
 // Nach einem Klick auf ein Symbol oder ein Signal gehört die Tastatur wieder dem Schiff.
@@ -152,8 +157,6 @@ for (const tab of document.querySelectorAll<HTMLButtonElement>('.journal-tabs bu
 }
 const rank = new RankPanel(session);
 
-// Ton: Musik je nach Anlass und Geräusche. Der Knopf schaltet alles stumm.
-const sound = new Sound();
 // Das Einstellungsmenü. Was dort für diesen Rechner gewählt ist, gilt von Anfang an.
 const menu = new MenuPanel(session, sound);
 applyPrefs();

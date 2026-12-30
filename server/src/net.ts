@@ -262,7 +262,7 @@ export function attachNet(
           sendTo(event.playerId, { type: 'fired', side: event.side, reloadMs: event.reloadMs });
           break;
         case 'signal':
-          broadcast({ type: 'signal', from: event.from, name: event.name, look: event.look, kind: event.kind, x: event.x, y: event.y });
+          broadcast({ type: 'signal', from: event.from, name: event.name, look: event.look, female: event.female, kind: event.kind, x: event.x, y: event.y });
           break;
         case 'fx':
           broadcast(

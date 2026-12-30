@@ -1,4 +1,4 @@
-// Erzeugt die gesprochenen Sprüche fürs Fechten mit einer künstlichen Stimme und legt sie nach
+// Erzeugt alles Gesprochene im Spiel (Fechten, an Land, Signale) mit künstlichen Stimmen und legt es nach
 // client/public/assets/stimmen/. Nur für die Entwicklung, das Spiel selbst braucht kein Internet.
 //
 //   npx tsx tools/stimmen_erzeugen.mts            nur, was fehlt oder dessen Text sich geändert hat
@@ -32,6 +32,12 @@ const CAST: Record<Voice, { voice: string; style: string }> = {
   admiral: { voice: 'Charon', style: 'Vornehmer, eingebildeter alter Admiral in einem lustigen Kinderhörspiel. Näselnd, steif und herablassend, jedes Wort überdeutlich betont. Hochdeutsch.' },
   blackbeard: { voice: 'Fenrir', style: 'Riesiger Piratenkapitän Blackbeard in einem lustigen Kinderhörspiel. Sehr tiefe, brummige, polternde Stimme, langsam und prahlerisch, eher komisch als gruselig. Hochdeutsch, deutlich gesprochen.' },
   kapitaen: { voice: 'Sadachbia', style: 'Junger, mutiger Kapitän, der Held in einem lustigen Kinderhörspiel. Fröhlich, schlagfertig und frech, mit einem Lachen in der Stimme, zügig gesprochen. Hochdeutsch, deutlich.' },
+  wirt: { voice: 'Umbriel', style: 'Gemütlicher, rundlicher Wirt einer Hafentaverne in einem lustigen Kinderhörspiel. Warme, breite Stimme, herzlich und verschmitzt. Hochdeutsch, deutlich gesprochen.' },
+  gouverneur: { voice: 'Sadaltager', style: 'Feiner älterer Gouverneur auf einem Empfang in einem lustigen Kinderhörspiel. Würdevoll und höflich, ein bisschen eitel, mit trockenem Humor. Hochdeutsch, deutlich gesprochen.' },
+  piratenkoenig: { voice: 'Alnilam', style: 'Mächtiger, gutmütiger Piratenkönig in einem lustigen Kinderhörspiel. Tiefe, volle Stimme, laut und herzlich, wie ein großer Bär. Hochdeutsch, deutlich gesprochen.' },
+  piratenkoenigin: { voice: 'Kore', style: 'Stolze, kluge Piratenkönigin in einem Kinderhörspiel. Kräftige Frauenstimme, spricht zu ihrer Bande, spannend und mitreißend, gut verständlich. Hochdeutsch.' },
+  haendlerin: { voice: 'Laomedeia', style: 'Flinke, fröhliche Händlerin am Hafen in einem lustigen Kinderhörspiel. Helle, muntere Frauenstimme, ruft wie auf dem Markt. Hochdeutsch, deutlich gesprochen.' },
+  schiffsbauer: { voice: 'Iapetus', style: 'Bodenständiger alter Schiffsbauer in einem lustigen Kinderhörspiel. Brummelig, trocken und freundlich, die Ruhe selbst. Hochdeutsch, deutlich gesprochen.' },
   kapitaenin: { voice: 'Leda', style: 'Junge, mutige Kapitänin, die Heldin in einem lustigen Kinderhörspiel. Fröhlich, schlagfertig und frech, mit einem Lachen in der Stimme, zügig gesprochen. Hochdeutsch, deutlich.' },
 };
 
@@ -105,8 +111,10 @@ async function record(one: Recording, dir: string): Promise<string | null> {
   return last;
 }
 
-const { foes, sayings } = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'data', 'fencing.json'), 'utf8'));
-const all = recordings(Object.values(foes), sayings);
+const data = (name: string) => JSON.parse(readFileSync(join(import.meta.dirname, '..', 'data', `${name}.json`), 'utf8'));
+const { foes, sayings } = data('fencing');
+const names = { boss: data('campaign').boss.name as string, fortress: (data('island').levels as { name: string }[]).map((level) => level.name) };
+const all = recordings(Object.values(foes), sayings, names);
 const texts: Record<string, string> = existsSync(LIST) ? JSON.parse(readFileSync(LIST, 'utf8')) : {};
 const args = process.argv.slice(2);
 const wishes = args.filter((arg) => !arg.startsWith('--'));
