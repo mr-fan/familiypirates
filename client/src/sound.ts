@@ -382,9 +382,9 @@ export class Sound {
     return 0;
   }
 
-  /** Redet gerade jemand? */
+  /** Redet gerade jemand? Ein Signal zählt nicht: Das nächste darf es ablösen, sonst ginge eine schnelle Antwort unter. */
   get isSpeaking(): boolean {
-    return this.speech !== null;
+    return this.speech !== null && !this.speech.file.includes('/signal_');
   }
 
   /** Bringt die Stimme zum Schweigen, ohne Knacken. */

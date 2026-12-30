@@ -74,7 +74,7 @@ if (await talking(ben)) fail('Der Gouverneur redet auf See weiter');
 // --- Signale: Alle hören die Stimme dessen, der ruft. Wer gerade zuhört, wird nicht unterbrochen. ---
 await anna.click('#port-leave'); await sleep(300); await anna.keyboard.press('Digit2');
 await hears(ben, 'kapitaenin/signal_help', 'Annas Hilferuf'); await hears(anna, 'kapitaenin/signal_help', 'Der eigene Ruf');
-await ben.waitForFunction(() => !window.piraten.sound.state.voice, null, { timeout: 5000 });
+// Eine schnelle Antwort löst den Hilferuf ab, auch wenn er noch klingt.
 await ben.keyboard.press('Digit4'); await hears(anna, 'kapitaen/signal_thanks', 'Bens Dank');
 
 // --- Cleo im Piratennest: Die Königin liest die Tafel vor, Satz für Satz ---
