@@ -23,7 +23,7 @@ const CREDITS = [
   'Musik: AlkaKrab',
   'Klicks und Treffer, Schiffe und Inseln: Kenney (kenney.nl)',
   'Bilder vom Fechtkampf: erzeugt mit Nano Banana 3',
-  'Stimmen vom Fechtkampf: künstlich erzeugt mit Gemini 3.8 Flash TTS',
+  'Stimmen: künstlich erzeugt mit Gemini 3.8 Flash TTS',
   'Küstenlinien: Natural Earth',
   'Schriften der Karte zum Ausdrucken: Igino Marini, Rodrigo Fuenzalida, Nicolas Massi',
   'Spieltechnik: Phaser',
@@ -269,7 +269,7 @@ export class MenuPanel {
       this.volume('Musik', 'music'),
       this.volume('Geräusche', 'effects'),
       this.volume('Stimmen', 'voices'),
-      make('p', 'Beim Fechten rufen alle ihre Sprüche laut. Ganz links bleiben sie still.', 'set-note'),
+      make('p', 'Beim Fechten, an Land und bei Signalen wird laut gesprochen. Ganz links bleiben alle still.', 'set-note'),
       make('p', 'Ton beim Zuklappen eines Fensters. Ein Klick spielt ihn zur Probe.', 'set-note'),
       this.choice(
         'close-sound',

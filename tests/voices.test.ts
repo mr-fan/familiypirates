@@ -1,14 +1,16 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { FOE_HIT, FOE_WINS, OWN_INTRO, recordings, turn } from '../client/src/voiceLines.ts';
+import { currentTasks, FOE_HIT, FOE_WINS, OWN_INTRO, recordings, taskTexts, turn } from '../client/src/voiceLines.ts';
 import { projectRoot, realConfig } from './helpers.ts';
 
 const assets = join(projectRoot, 'client', 'public', 'assets');
 
-describe('Stimmen beim Fechten', () => {
-  const { foes, sayings } = realConfig().fencing;
-  const all = recordings(Object.values(foes), sayings);
+describe('Stimmen', () => {
+  const config = realConfig();
+  const { foes, sayings } = config.fencing;
+  const names = { boss: config.boss.name, fortress: config.island.levels.map((level) => level.name) };
+  const all = recordings(Object.values(foes), sayings, names);
 
   it('haben zu jedem Spruch, jeder Antwort und jeder Floskel eine Aufnahme', () => {
     expect(new Set(all.map((one) => one.file)).size).toBe(all.length);
@@ -31,6 +33,31 @@ describe('Stimmen beim Fechten', () => {
       if (!dir.isDirectory()) continue;
       for (const name of readdirSync(join(assets, 'stimmen', dir.name))) expect(wanted.has(`stimmen/${dir.name}/${name}`), `${dir.name}/${name}`).toBe(true);
     }
+  });
+
+  it('kennen zu jeder Lage der Bande einen Text', () => {
+    const texts = taskTexts(names);
+    const need = { gold: 1, goods: {} };
+    const keys = new Set<string>();
+    for (const hunt of [null, { kind: 'gold' }, { kind: 'family' }] as never[]) {
+      for (const fleet of [null, {}] as never[]) {
+        for (const boss of [
+          { state: 'defeated', waitsFor: null, level: 3, maxLevel: 3 },
+          { state: 'quiet', waitsFor: 'fortress', level: 0, maxLevel: 3 },
+          { state: 'quiet', waitsFor: null, level: 3, maxLevel: 3 },
+          { state: 'sailing', waitsFor: null, level: 1, maxLevel: 3 },
+        ] as never[]) {
+          for (const island of [null, ...names.fortress.map((_, level) => ({ level, need })), { level: names.fortress.length, need: null }]) {
+            for (const key of currentTasks({ hunt, fleet }, boss, island)) {
+              expect(texts[key], key).toBeTruthy();
+              keys.add(key);
+            }
+          }
+        }
+      }
+    }
+    // Und umgekehrt: Keine Aufnahme ist umsonst.
+    expect([...keys].sort()).toEqual(Object.keys(texts).sort());
   });
 
   it('wechseln die Ausrufe von Runde zu Runde ab', () => {

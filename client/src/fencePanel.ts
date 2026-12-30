@@ -319,7 +319,8 @@ export class FencePanel {
     this.splash.style.left = `${won ? START.foe + REACH - 1 : START.me - REACH + 1}%`;
     this.panel.classList.add(won ? 'foe-falls' : 'me-falls');
     this.after(650, () => {
-      this.play('splash');
+      // Derselbe Platscher wie bei einem Schiff, das untergeht (Wunsch des Projektinhabers).
+      this.play('sunk');
       this.play(won ? 'success' : 'error');
     });
     this.after(1500, () => this.finish(duel));

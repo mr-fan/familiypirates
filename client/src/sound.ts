@@ -166,6 +166,7 @@ export class Sound {
   private started = false;
   /** Bis zu diesem Zeitpunkt (eigene Uhr) tritt die Musik für ein Ereignis zurück. */
   private duckedUntil = 0;
+  private duckLevel = DUCK_LEVEL;
   /** Der Ort, dessen Hintergrundgeräusch laufen soll, und was gerade läuft. */
   private ambience: Ambience | null = null;
   private loop: { file: string; source: AudioBufferSourceNode; gain: GainNode } | null = null;
@@ -177,6 +178,8 @@ export class Sound {
   private readonly counts = new Map<string, number>();
   /** Die Stimme, die gerade spricht. Es redet immer nur eine. */
   private speech: { file: string; source: AudioBufferSourceNode | null; gain: GainNode | null } | null = null;
+  /** Was dieselbe Person danach noch sagt. */
+  private rest: string[] = [];
   private talking = false;
   private readonly fadeTurn = new WeakMap<HTMLAudioElement, number>();
 
@@ -265,7 +268,7 @@ export class Sound {
 
   /** So laut soll die Musik gerade sein: leiser, solange ein gemeinsames Ereignis klingt. */
   private musicVolume(): number {
-    if (performance.now() < this.duckedUntil) return this.prefs.music * DUCK_LEVEL;
+    if (performance.now() < this.duckedUntil) return this.prefs.music * this.duckLevel;
     return this.prefs.music * (this.talking && this.prefs.voices > 0 ? TALK_LEVEL : 1);
   }
 
@@ -336,24 +339,33 @@ export class Sound {
 
   /**
    * Lässt eine Stimme sprechen (Dateien siehe voiceLines.ts). Wer gerade redet, wird unterbrochen.
-   * Gibt zurück, wie viele Millisekunden sie redet. 0 heißt: Es bleibt still, oder die Datei lädt noch.
+   * In rest steht, was gleich danach kommt. Gibt zurück, wie viele Millisekunden der erste Satz dauert.
+   * 0 heißt: Es bleibt still, oder die Datei lädt noch.
    */
-  speak(file: string): number {
+  speak(file: string, rest: string[] = []): number {
     this.hush();
     const context = this.context;
     if (!context || !this.prefs.on || this.prefs.voices <= 0 || context.state !== 'running') return 0;
     const speech: NonNullable<Sound['speech']> = { file, source: null, gain: null };
     this.speech = speech;
+    this.rest = rest;
+    this.prepareVoices(rest);
+    const next = (): void => {
+      if (this.speech !== speech) return;
+      this.speech = null;
+      const [first, ...others] = this.rest;
+      if (first !== undefined) this.speak(first, others);
+    };
     const begin = (buffer: AudioBuffer): void => {
       speech.source = context.createBufferSource();
       speech.source.buffer = buffer;
       speech.gain = context.createGain();
       speech.gain.gain.value = this.prefs.voices;
       speech.source.connect(speech.gain).connect(context.destination);
-      speech.source.addEventListener('ended', () => {
-        if (this.speech === speech) this.speech = null;
-      });
+      speech.source.addEventListener('ended', next);
       speech.source.start();
+      // Beim Fechten ist die Musik ohnehin leise (setTalking).
+      if (!this.talking) this.duckMusic(buffer.duration + 0.5, TALK_LEVEL);
       this.counts.set(file, (this.counts.get(file) ?? 0) + 1);
     };
     const ready = this.buffers.get(file);
@@ -365,15 +377,21 @@ export class Sound {
       // Inzwischen redet jemand anderes, oder es ist still geworden.
       if (this.speech !== speech) return;
       if (buffer) begin(buffer);
-      else this.speech = null;
+      else next();
     });
     return 0;
+  }
+
+  /** Redet gerade jemand? Ein Signal zählt nicht: Das nächste darf es ablösen, sonst ginge eine schnelle Antwort unter. */
+  get isSpeaking(): boolean {
+    return this.speech !== null && !this.speech.file.includes('/signal_');
   }
 
   /** Bringt die Stimme zum Schweigen, ohne Knacken. */
   hush(): void {
     const old = this.speech;
     this.speech = null;
+    this.rest = [];
     if (!old?.source || !old.gain || !this.context) return;
     const now = this.context.currentTime;
     old.gain.gain.setTargetAtTime(0, now, 0.02);
@@ -389,17 +407,25 @@ export class Sound {
   }
 
   /** Die Musik tritt für ein paar Sekunden zurück und kommt danach von selbst wieder. */
-  private duckMusic(seconds: number): void {
-    const until = performance.now() + seconds * 1000;
-    if (until <= this.duckedUntil) return;
+  private duckMusic(seconds: number, level = DUCK_LEVEL): void {
+    const now = performance.now();
+    const until = now + seconds * 1000;
+    // Überschneidet sich zweierlei, gilt das Leisere.
+    const quieter = now < this.duckedUntil ? Math.min(this.duckLevel, level) : level;
+    if (until <= this.duckedUntil && quieter === this.duckLevel) return;
+    this.duckLevel = quieter;
+    if (until <= this.duckedUntil) {
+      if (this.current && this.prefs.on) this.fade(this.current, this.musicVolume(), () => {}, 250);
+      return;
+    }
     this.duckedUntil = until;
     const audio = this.current;
     if (audio && this.prefs.on) this.fade(audio, this.musicVolume(), () => {}, 250);
     window.setTimeout(() => {
       // Kam inzwischen ein längeres Ereignis dazu, wartet dessen eigener Wecker.
       if (performance.now() < this.duckedUntil) return;
-      const now = this.current;
-      if (now && this.prefs.on) this.fade(now, this.musicVolume(), () => {}, 900);
+      const track = this.current;
+      if (track && this.prefs.on) this.fade(track, this.musicVolume(), () => {}, 900);
     }, seconds * 1000 + 30);
   }
 

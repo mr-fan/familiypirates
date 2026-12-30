@@ -137,4 +137,5 @@ So hat es der Projektinhaber festgelegt:
    - Entern und Fechten mit Reimen (getestet, in `main`). Startwerte, auf die es sich zu achten lohnt: Ist die Beute zu groß? Sind die Sprüche für Achtjährige zu schwer oder für Erwachsene zu leicht? Dauert ein Kampf zu lang? Für das Klirren der Säbel dient ein Geräusch von Kenney als Ersatz.
    - Eigene Sprüche dichten (getestet, in `main`). Zu beobachten: Kommen eigene Sprüche zu oft oder zu selten (`ownShare` in `data/fencing.json`, jetzt 35 %)?
    - Stimmen beim Fechten (getestet, in `main`). Zu beobachten: Versteht man das Reimwort? Ist Blackbeard zu langsam oder zu gruselig? Einzelne Stimmen lassen sich mit `tools/stimmen_erzeugen.mts` neu sprechen.
+   - Stimmen an Land und bei Signalen (getestet, in `main`). Wer ins Wasser fällt, platscht jetzt wie ein untergehendes Schiff. Zu beobachten: Redet jemand zu oft?
    - Danach offen: was der Spieltest ergibt.

@@ -476,7 +476,7 @@ describe('Signale an die anderen', () => {
     const anna = join(game, 'Anna', 300, 1050);
     game.drainEvents();
     expect(game.signal(anna.id, 'help')).toBe(true);
-    expect(game.drainEvents()).toEqual([{ type: 'signal', from: anna.id, name: 'Anna', look: anna.look, kind: 'help', x: 300, y: 1050 }]);
+    expect(game.drainEvents()).toEqual([{ type: 'signal', from: anna.id, name: 'Anna', look: anna.look, female: false, kind: 'help', x: 300, y: 1050 }]);
     // Gleich noch einmal: wird überhört.
     expect(game.signal(anna.id, 'come')).toBe(false);
     run(game, 1);

@@ -6,7 +6,7 @@
 // Das Fenster zeigt nur an und schickt Wünsche an den Server. Ob etwas
 // klappt und was es kostet, entscheidet der Server.
 
-import type { Ambience } from './sound.ts';
+import type { Ambience, Sound } from './sound.ts';
 import { priceTip } from './helpText.ts';
 import type { Nation, PortInfo, ScenePicture, TradeAction } from '../../shared/protocol.ts';
 import { renderContracts } from './contractBoard.ts';
@@ -14,6 +14,7 @@ import type { ScenePanel } from './scenePanel.ts';
 import type { Session } from './session.ts';
 import { colorOf } from './shipArt.ts';
 import { amountOf, buildRow, button, canPay, costText, element, make, shipPicture, spotButton, symbol, type Spot } from './ui.ts';
+import { currentTasks, landFile, LAND_LINES, taskFile, taskTexts } from './voiceLines.ts';
 
 const AMOUNTS = [1, 5, 10];
 const SCENES = 'assets/szenen';
@@ -112,10 +113,16 @@ export class PortPanel {
   /** Tafeln, die gerade aufgeklappt sind. */
   private readonly shown = new Set<Board>();
   private amount = 1;
+  private readonly sound: Sound;
+  /** Welcher Satz einer Sorte als Nächstes dran ist, damit sich niemand gleich wiederholt. */
+  private readonly turns = new Map<string, number>();
+  /** Welche Tafeln seit dem Anlegen schon jemand angesagt hat. */
+  private readonly announced = new Set<string>();
 
-  constructor(session: Session, scenes: ScenePanel) {
+  constructor(session: Session, scenes: ScenePanel, sound: Sound) {
     this.session = session;
     this.scenes = scenes;
+    this.sound = sound;
     this.hintButton.addEventListener('click', () => this.toggle());
     element<HTMLButtonElement>('port-leave').addEventListener('click', () => this.close());
     this.backButton.addEventListener('click', () => this.enter('overview'));
@@ -190,6 +197,7 @@ export class PortPanel {
   back(): void {
     if (!this.open) return;
     if (this.shown.size > 0) {
+      if (this.shown.has('tasks')) this.sound.hush();
       this.shown.clear();
       this.showMessage('');
       this.render();
@@ -200,12 +208,14 @@ export class PortPanel {
   close(): void {
     if (!this.open) return;
     this.open = null;
+    this.sound.hush();
     this.panel.hidden = true;
     this.renderHint();
   }
 
   private show(port: PortInfo): void {
     this.open = port;
+    this.announced.clear();
     // Im Hafen wird angelegt: Segel runter, damit das Schiff nicht davonfährt.
     this.session.dropSails();
     this.title.textContent = port.name;
@@ -226,6 +236,54 @@ export class PortPanel {
     this.backButton.hidden = room === 'overview';
     this.showMessage('');
     this.render();
+    this.sound.hush();
+    this.greet(port, room);
+  }
+
+  // -------------------------------------------------------------------------
+  // Stimmen: Wer hier wohnt, redet mit dem Kapitän (Texte in voiceLines.ts)
+  // -------------------------------------------------------------------------
+
+  /** Lässt jemanden einen Satz der Sorte sagen, reihum. Beim ersten Mal fängt es irgendwo an. */
+  private talk<V extends keyof typeof LAND_LINES>(voice: V, kind: keyof (typeof LAND_LINES)[V] & string): void {
+    const lines = (LAND_LINES[voice] as Record<string, string[]>)[kind] ?? [];
+    if (lines.length === 0) return;
+    const key = `${voice}/${kind}`;
+    const index = (this.turns.get(key) ?? Math.floor(Math.random() * lines.length)) % lines.length;
+    this.turns.set(key, index + 1);
+    this.sound.speak(landFile(voice, kind, index));
+  }
+
+  private greet(port: PortInfo, room: Room): void {
+    if (room === 'tavern') this.talk('wirt', 'gruss');
+    else if (room === 'king') this.talk('piratenkoenig', 'gruss');
+    else if (room === 'governor') this.talk('gouverneur', this.session.you.reputation[port.flag] < 0 ? 'feind' : this.session.respected(port.flag) ? 'freund' : 'gruss');
+  }
+
+  /** Zu jeder Tafel ein Satz, aber nur beim ersten Aufklappen seit dem Anlegen. */
+  private announce(port: PortInfo, board: Board): void {
+    if (this.announced.has(`${this.room}/${board}`)) return;
+    this.announced.add(`${this.room}/${board}`);
+    const session = this.session;
+    const { you, quests } = session;
+    if (board === 'yard') this.talk('schiffsbauer', 'gruss');
+    else if (board === 'trade') {
+      const wanted = quests.market.some((offer) => offer.kind === 'wanted' && offer.portId === port.id);
+      this.talk('haendlerin', session.boss.closedPorts.includes(port.id) ? 'zu' : wanted ? 'gesucht' : session.respected(port.flag) ? 'freund' : 'gruss');
+    } else if (board === 'crew') {
+      if (you.crew < you.maxCrew) this.talk('wirt', 'crew');
+    } else if (board === 'rumours') {
+      const piece = quests.hunt?.pieces.some((one) => one.where === 'tavern' && one.portId === port.id);
+      this.talk('wirt', piece ? (session.respected(port.flag) ? 'karte_freund' : 'karte') : quests.rumours.length > 0 ? 'geruechte' : 'nichts');
+    } else if (board === 'audience') {
+      if (you.reputation[port.flag] < 0) this.talk('gouverneur', 'spende');
+      else if (session.respected(port.flag) && you.news.ready.includes(port.flag)) this.talk('gouverneur', 'neuigkeit');
+    } else if (board === 'contracts') this.talk(this.room === 'king' ? 'piratenkoenig' : 'gouverneur', you.contract ? 'laeuft' : 'auftrag');
+    else if (board === 'tasks') {
+      // Die Piratenkönigin liest die ganze Tafel vor.
+      const [first, ...rest] = currentTasks(quests, session.boss, session.island).map(taskFile);
+      if (first !== undefined) this.sound.speak(first, rest);
+    }
   }
 
   private setBoard(board: Board, show: boolean): void {
@@ -233,6 +291,9 @@ export class PortPanel {
     else this.shown.delete(board);
     this.showMessage('');
     this.render();
+    if (show && this.open) this.announce(this.open, board);
+    // Wer die Aufgaben zuklappt, will sie nicht weiter vorgelesen bekommen.
+    else if (board === 'tasks') this.sound.hush();
   }
 
   /** Die Schilder des Raums, in dem man gerade steht. */
@@ -616,56 +677,18 @@ export class PortPanel {
 
   /** Piratenkönig und Piratenkönigin: Was die Bande gerade gemeinsam vorhat. */
   private renderTasks(): void {
-    const session = this.session;
-    const quests = session.quests;
+    const { quests, boss, island } = this.session;
     const list = make('ul', '', 'rumours');
-    const hunt = quests.hunt;
-    if (hunt) {
-      const holders = hunt.pieces.filter((piece) => piece.where === 'player').map((piece) => piece.holderName ?? '?');
-      const found = holders.length === 0 ? 'Noch hat niemand ein Teil.' : `Gefunden: ${holders.length} von ${hunt.pieces.length} (${[...new Set(holders)].join(', ')}).`;
-      list.append(
-        make(
-          'li',
-          hunt.kind === 'family'
-            ? `„Jemand ist gestrandet. Sein Hilferuf ist in drei Teile zerrissen. Bringt sie zusammen und holt ihn heim!“ ${found}`
-            : `„Eine Schatzkarte ist in drei Teile zerrissen. Legt sie zusammen, dann teilen wir den Schatz!“ ${found}`,
-        ),
-      );
-    } else {
-      list.append(make('li', '„Im Augenblick ist keine Karte im Umlauf. Haltet die Ohren offen.“'));
-    }
-    list.append(
-      make(
-        'li',
-        quests.fleet
-          ? '„Eine Schatzflotte ist unterwegs! Allein ist sie zu stark. Stellt sie gemeinsam, die Beute wird geteilt.“'
-          : '„Die Schatzflotte lässt sich gerade nicht blicken. Rüstet eure Schiffe, sie kommt wieder.“',
-      ),
-    );
-    const boss = session.boss;
-    list.append(
-      make(
-        'li',
-        boss.state === 'defeated'
-          ? `„${boss.name} ist besiegt. Die Karibik gehört uns!“`
-          : boss.waitsFor === 'fortress'
-            ? `„${boss.name} lauert draußen auf See. Noch sind wir ihm zu unbedeutend. Sobald unsere Festung steht, kommt er.“`
-            : boss.level >= boss.maxLevel
-            ? `„${boss.name} sammelt seine Flotte für den großen Angriff auf unsere Insel. Nur eine starke Festung hält ihm stand.“`
-            : `„${boss.name} macht die See unsicher und wird mit jedem Überfall stärker. Baut Mauern und Türme, und kommt einander zu Hilfe!“`,
-      ),
-    );
-    const island = session.island;
-    if (island) {
-      list.append(
-        make(
-          'li',
-          island.need
-            ? `„Unsere Festung braucht euch: Die nächste Stufe heißt ${island.levelNames[island.level] ?? ''}. Zahlt ein, was ihr entbehren könnt.“`
-            : '„Unsere Festung steht. Gut gemacht, Piratenbande!“',
-        ),
-      );
-    }
+    const texts = taskTexts({ boss: boss.name, fortress: island?.levelNames ?? [] });
+    currentTasks(quests, boss, island).forEach((key, index) => {
+      let found = '';
+      if (index === 0 && quests.hunt) {
+        const { pieces } = quests.hunt;
+        const holders = pieces.filter((piece) => piece.where === 'player').map((piece) => piece.holderName ?? '?');
+        found = holders.length === 0 ? ' Noch hat niemand ein Teil.' : ` Gefunden: ${holders.length} von ${pieces.length} (${[...new Set(holders)].join(', ')}).`;
+      }
+      list.append(make('li', `„${texts[key] ?? ''}“${found}`));
+    });
     this.taskList.replaceChildren(list);
   }
 
