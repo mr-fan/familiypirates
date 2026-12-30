@@ -114,6 +114,7 @@ Entscheidung des Projektinhabers: Fechtkampf an Deck mit lustigen Beleidigungen.
 - Der Sieg bringt 1,6-mal so viel Gold und doppelt so viele Waren wie das Versenken und kostet halb so viel Ansehen. Verlieren kostet nur die Beute.
 - Ein geentertes Schiff geht danach unter (Entscheidung des Projektinhabers nach dem ersten Test). Der Lohn fürs Entern sind der Fechtkampf und die größere Beute.
 - Eigene Sprüche (Idee und Entscheidung des Projektinhabers): Die Kinder dichten im Spruchbuch, der Spruch gilt sofort für alle, mit dem Namen des Dichters. Der Spielleiter kann jeden löschen.
+- Stimmen (Wunsch des Projektinhabers): Gegner und Kapitän rufen ihre Sprüche laut, das hilft Kindern, die noch langsam lesen. Zu selbst gedichteten Sprüchen gibt es eine Floskel.
 - Noch nicht gebaut: Übungsduell zwischen zwei Kapitänen in der Taverne, Rettung durch Entern.
 
 ### Schatzflotte (gemeinsame Aktion)

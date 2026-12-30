@@ -5,7 +5,7 @@
 import { flagCode, parseFlag } from './flag.ts';
 
 /** Wird erhöht, sobald sich das Nachrichtenformat ändert. */
-export const PROTOCOL_VERSION = 23;
+export const PROTOCOL_VERSION = 24;
 
 export const NAME_MAX_LENGTH = 16;
 /** So lang darf der Name eines Schiffs sein. */
@@ -1155,6 +1155,9 @@ export type FoeKind = (typeof FOE_KINDS)[number];
 /** Figuren für den Fechtkampf, zugleich die Bildnamen in assets/fechten/. */
 export const FOE_FIGURES = ['kaufmann', 'pirat', 'offizier', 'blackbeard'] as const;
 export type FoeFigure = (typeof FOE_FIGURES)[number];
+/** Mit wessen Stimme ein Gegner ruft. Offizier und Admiral sehen gleich aus, klingen aber verschieden. */
+export const FOE_VOICES = ['kaufmann', 'rotbart', 'offizier', 'admiral', 'blackbeard'] as const;
+export type FoeVoice = (typeof FOE_VOICES)[number];
 
 /** Ein Spruch fürs Spruchbuch: der Spott des Gegners und die Antwort, die sich darauf reimt. */
 export interface SayingInfo {
@@ -1203,6 +1206,7 @@ export interface DuelInfo {
   text: string;
   foe: string;
   figure: FoeFigure;
+  voice: FoeVoice;
   /** Name des geenterten Schiffs. */
   ship: string;
   /** Um so viele Schritte ist der Gegner zurückgewichen. Negativ: Der Kapitän musste zurück. */

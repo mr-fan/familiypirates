@@ -252,11 +252,11 @@ export function testConfig(overrides: Partial<Config['game']> = {}): Config {
       restSeconds: 10,
       ownShare: 0.5,
       foes: {
-        merchant: { name: 'Kaufmann', figure: 'kaufmann', levels: [1], steps: 2 },
-        pirate: { name: 'Pirat', figure: 'pirat', levels: [1], steps: 2 },
-        patrol: { name: 'Offizier', figure: 'offizier', levels: [1], steps: 2 },
-        galleon: { name: 'Admiral', figure: 'offizier', levels: [1, 2], steps: 3 },
-        boss: { name: 'Blackbeard', figure: 'blackbeard', levels: [2], steps: 3 },
+        merchant: { name: 'Kaufmann', figure: 'kaufmann', voice: 'kaufmann', levels: [1], steps: 2 },
+        pirate: { name: 'Pirat', figure: 'pirat', voice: 'rotbart', levels: [1], steps: 2 },
+        patrol: { name: 'Offizier', figure: 'offizier', voice: 'offizier', levels: [1], steps: 2 },
+        galleon: { name: 'Admiral', figure: 'offizier', voice: 'admiral', levels: [1, 2], steps: 3 },
+        boss: { name: 'Blackbeard', figure: 'blackbeard', voice: 'blackbeard', levels: [2], steps: 3 },
       },
       sayings: [
         { id: 'fisch', level: 1, topic: 'hut', rhyme: 'isch', taunt: 'Fisch!', answer: 'Tisch!' },

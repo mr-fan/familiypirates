@@ -112,6 +112,14 @@ Ein Computerschiff, das höchstens noch den halben Rumpf hat, lässt sich entern
 
 Die Sprüche und alle Werte stehen in `data/fencing.json`.
 
+### Stimmen
+
+Alle rufen ihre Sprüche laut: Kaufmann, Rotbart, Offizier, Admiral und Blackbeard haben je eine eigene Stimme, dazu der Kapitän und die Kapitänin. Wer die Antwort nicht zu Ende hören will, klickt ins Bild oder drückt die Eingabetaste. Im Menü unter „Ton“ gibt es den Regler „Stimmen“, ganz links bleiben alle still.
+
+Selbst gedichtete Sprüche haben keine Aufnahme. Dann ruft die Stimme etwas wie „Jetzt pass mal auf!“, und der Spruch steht zum Lesen in der Sprechblase.
+
+Die 299 Aufnahmen liegen in `client/public/assets/stimmen/`. Wer in `data/fencing.json` einen Spruch ändert oder anhängt, erzeugt die fehlenden mit `npx tsx tools/stimmen_erzeugen.mts` (braucht ffmpeg und einen Schlüssel von openrouter.ai, Kosten etwa ein Zehntel Cent je Aufnahme). Ohne Aufnahme bleibt es an der Stelle einfach still.
+
 ### Eigene Sprüche dichten
 
 Im Spruchbuch (Logbuch, Reiter „Sprüche“) gibt es den Knopf „Eigenen Spruch dichten“. Ein frecher Spruch und eine Antwort, die sich reimt, mehr braucht es nicht.
@@ -244,7 +252,7 @@ Die Buchten liegen an echten Orten: Bluefields Bay (Jamaika), Bucht von Guantán
 
 ## Ton und Musik
 
-Geräusche sind immer dabei: Kanonen, Treffer, die Schiffsglocke bei Gefahr, Münzen und Klicks. Was weiter weg passiert, klingt leiser. Musik und Geräusche haben je einen eigenen Regler, jeder Kapitän stellt sie an seinem Rechner ein. Im Menü (Steuerrad unten rechts, Bereich „Ton“) schaltet jeder an seinem Rechner den Ton aus und wieder an. Dort lässt sich auch der Ton beim Zuklappen eines Fensters aussuchen: fünf zur Wahl oder gar keiner.
+Geräusche sind immer dabei: Kanonen, Treffer, die Schiffsglocke bei Gefahr, Münzen und Klicks. Was weiter weg passiert, klingt leiser. Musik, Geräusche und die Stimmen beim Fechten haben je einen eigenen Regler, jeder Kapitän stellt sie an seinem Rechner ein. Im Menü (Steuerrad unten rechts, Bereich „Ton“) schaltet jeder an seinem Rechner den Ton aus und wieder an. Dort lässt sich auch der Ton beim Zuklappen eines Fensters aussuchen: fünf zur Wahl oder gar keiner.
 
 Welches Geräusch wann erklingt (Dateien in `client/public/assets/sounds/`):
 
@@ -549,6 +557,7 @@ Der Server entscheidet alles (Positionen, Kollisionen, Handel, Treffer, Beute). 
 
 - Soundeffekte: [elevenlabs.io](https://elevenlabs.io). Die 45 Geräusche des Spiels (Kanonen, Untergänge, Ereignisse, Fenster, Hintergrund an Land) hat der Projektinhaber dort erzeugt, sie liegen in `client/public/assets/sounds/`.
 - Klicks, Treffer, Glocke und Münzen: [Interface Sounds](https://kenney.nl/assets/interface-sounds) und [Impact Sounds](https://kenney.nl/assets/impact-sounds) von Kenney, Lizenz CC0, in `client/public/assets/ton/kenney/`.
+- Stimmen beim Fechten: künstlich erzeugt mit Gemini 3.8 Flash TTS über openrouter.ai, in `client/public/assets/stimmen/`. Es sind keine Aufnahmen echter Menschen.
 - Musik: [AlkaKrab](https://alkakrab.itch.io/free-pirate-game-music-pack). Nicht im Repository, siehe „Ton und Musik".
 
 - Schiffe, Inseln und Festungen: [Kenney Pirate Pack](https://kenney.nl/assets/pirate-pack) von Kenney Vleugels, Lizenz CC0. Danke, Kenney!

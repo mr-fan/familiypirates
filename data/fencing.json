@@ -12,30 +12,35 @@
     "merchant": {
       "name": "Der Kaufmann",
       "figure": "kaufmann",
+      "voice": "kaufmann",
       "levels": [1],
       "steps": 3
     },
     "pirate": {
       "name": "Rotbart",
       "figure": "pirat",
+      "voice": "rotbart",
       "levels": [1, 2],
       "steps": 4
     },
     "patrol": {
       "name": "Der Offizier",
       "figure": "offizier",
+      "voice": "offizier",
       "levels": [1, 2, 3],
       "steps": 4
     },
     "galleon": {
       "name": "Der Admiral",
       "figure": "offizier",
+      "voice": "admiral",
       "levels": [2, 3],
       "steps": 5
     },
     "boss": {
       "name": "Blackbeard",
       "figure": "blackbeard",
+      "voice": "blackbeard",
       "levels": [3, 4],
       "steps": 6
     }

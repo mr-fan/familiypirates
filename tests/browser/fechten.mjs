@@ -71,7 +71,7 @@ const at = await ben.evaluate(() => { const s = window.piraten.session; return s
 // Solange gefochten wird, entert niemand anders, und die Pfeiltasten bewegen das Schiff nicht.
 if (await anna.isVisible('#board-hint')) fail('Anna könnte dasselbe Schiff entern');
 await ben.keyboard.down('ArrowUp'); await sleep(300); await ben.keyboard.up('ArrowUp');
-await reply(ben, false); await sleep(1300);
+await reply(ben, false); await ben.waitForSelector('#fence-me[data-pose="hit"]', { timeout: 10000 }).catch(() => fail('Ben wird nicht getroffen'));
 await ben.screenshot({ path: `${OUT}/fechten-getroffen.png` });
 await ben.waitForSelector('.fence-next');
 const result = await ben.textContent('#fence-foot'); log('Nach dem Fehler:', result);
@@ -84,6 +84,11 @@ const stopFall = (at) => ben.evaluate((ms) => document.getAnimations().filter((o
 await stopFall(520); await ben.screenshot({ path: `${OUT}/fechten-sturz.png` });
 await stopFall(1050); await ben.screenshot({ path: `${OUT}/fechten-platsch.png` });
 await ben.waitForSelector('.fence-next:has-text("Zurück aufs Schiff")'); await ben.screenshot({ path: `${OUT}/fechten-verloren.png` });
+// Alle reden: der Admiral seine Sprüche und sein Lachen, Ben als Kapitän seine Antworten. Die Musik bleibt dabei leise.
+const voices = async (page) => Object.keys(await page.evaluate(() => window.piraten.sound.state.counts)).filter((name) => name.startsWith('stimmen/'));
+const heard = await voices(ben); log('Gehört:', heard.join(' '));
+if (heard.filter((name) => name.startsWith('stimmen/admiral/spruch_')).length !== 3 || !heard.some((name) => name.startsWith('stimmen/admiral/lacht_'))) fail('Der Admiral ist nicht zu hören');
+if (heard.filter((name) => name.startsWith('stimmen/kapitaen/antwort_')).length !== 3) fail('Ben ist nicht zu hören');
 log('Verloren:', await ben.textContent('#fence-foot'));
 if ((await you(ben)).gold !== 500) fail('Ben hat Gold verloren');
 const after = await ben.evaluate(() => { const s = window.piraten.session; return s.sampleShips().find((one) => one.id === s.selfId); });
@@ -105,7 +110,7 @@ for (let i = 0; i < 12; i++) {
   const taunt = await reply(anna, true);
   if (taunt === null) break;
   taunts.push(taunt);
-  if (i === 0) { await sleep(1000); await anna.screenshot({ path: `${OUT}/fechten-angriff.png` }); await anna.waitForSelector('.fence-next'); await anna.screenshot({ path: `${OUT}/fechten-treffer.png` }); }
+  if (i === 0) { await anna.waitForSelector('#fence-me[data-pose="attack"]', { timeout: 10000 }); await sleep(150); await anna.screenshot({ path: `${OUT}/fechten-angriff.png` }); await anna.waitForSelector('.fence-next'); await anna.screenshot({ path: `${OUT}/fechten-treffer.png` }); }
   await sleep(500);
 }
 log('Sprüche:', JSON.stringify(taunts));
@@ -113,6 +118,8 @@ if (new Set(taunts).size !== taunts.length) fail('Ein Spruch kam doppelt');
 await anna.screenshot({ path: `${OUT}/fechten-gewonnen.png` });
 const end = await anna.textContent('#fence-foot'); log('Gewonnen:', end);
 if (!end.includes('Gewonnen!') || !/\d+ Gold/.test(end)) fail('Die Beute steht nicht da');
+const sung = await voices(anna);
+if (!sung.some((name) => name.startsWith('stimmen/kapitaenin/antwort_')) || !sung.some((name) => name.startsWith('stimmen/admiral/getroffen_')) || sung.some((name) => name.startsWith('stimmen/kapitaen/'))) fail(`Anna klingt falsch: ${sung.join(' ')}`);
 const now = await you(anna);
 if (now.gold <= 500 || now.duels !== 1 || now.sayings.length <= 4) fail(`Beute oder Spruchbuch stimmen nicht: ${JSON.stringify([now.gold, now.duels, now.sayings])}`);
 await anna.keyboard.press('Enter');
@@ -132,10 +139,25 @@ for (const [figure, foe, taunt, answers] of [
   ['pirat', 'Rotbart', 'Deine Mannschaft schläft ja noch im Stehen!', ['Um zu siegen, muss sie dich gar nicht sehen!', 'Und meiner zeigt dir den Weg vom Brett!', 'Und bei dir steuert eine dicke Ratte!']],
   ['kaufmann', 'Kaufmann', 'Dein Hut sieht aus wie ein alter Topf!', ['Kein Wunder, er lag auf deinem Tisch!', 'Und du hast Grips wie eine leere Dose!', 'Dafür sitzt er auf einem klugen Kopf!']],
 ]) {
-  await anna.evaluate((duel) => window.piraten.session.onDuel(duel), { state: 'running', text: '', foe, figure, ship: 'Probe', lead: figure === 'pirat' ? 2 : 0, steps: 4, back: 3, round: 1, taunt, answers, last: null });
+  await anna.evaluate((duel) => window.piraten.session.onDuel(duel), { state: 'running', text: '', foe, figure, voice: figure === 'pirat' ? 'rotbart' : figure, ship: 'Probe', lead: figure === 'pirat' ? 2 : 0, steps: 4, back: 3, round: 1, taunt, answers, last: null });
+  await anna.waitForFunction(() => window.piraten.sound.state.voice.includes('/spruch_'), null, { timeout: 3000 }).catch(() => fail(`${foe} schweigt`));
   await sleep(900); await anna.screenshot({ path: `${OUT}/fechten-${figure}.png` });
   await anna.evaluate(() => window.piraten.fence.close());
+  if (await anna.evaluate(() => window.piraten.sound.state.voice)) fail('Nach dem Schließen redet noch jemand');
 }
+// Regler auf null: Dann ist nichts zu hören, und eine laufende Antwort lässt sich mit der Eingabetaste abkürzen.
+const probe = { state: 'running', text: '', foe: 'Rotbart', figure: 'pirat', voice: 'rotbart', ship: 'Probe', lead: 0, steps: 4, back: 3, round: 1, taunt: 'Meine Oma ficht ja besser als du!', answers: ['Dann hol sie her, ich schau euch zu!', 'Drum hört er dir auch gar nicht zu!', 'Und du bist heute noch pitschnass!'], last: null };
+const next = { ...probe, round: 2, last: { taunt: probe.taunt, chosen: probe.answers[0], answer: probe.answers[0], right: true, known: false, learned: true } };
+await anna.evaluate((duel) => window.piraten.session.onDuel(duel), probe); await sleep(700);
+await anna.evaluate((duel) => window.piraten.session.onDuel(duel), next); await sleep(100);
+if ((await anna.getAttribute('#fence-me', 'data-pose')) !== 'stand') fail('Es wird gefochten, bevor Anna ausgeredet hat');
+await anna.keyboard.press('Enter'); await sleep(50);
+if ((await anna.getAttribute('#fence-me', 'data-pose')) !== 'attack') fail('Die Antwort lässt sich nicht abkürzen');
+await anna.evaluate(() => { window.piraten.fence.close(); window.piraten.sound.setVolume('voices', 0); });
+const count = (await voices(anna)).length;
+await anna.evaluate((duel) => window.piraten.session.onDuel(duel), { ...probe, taunt: 'Vor mir versteckt sich sogar der Hai!' }); await sleep(600);
+if ((await voices(anna)).length !== count) fail('Mit dem Regler auf null redet trotzdem jemand');
+await anna.evaluate(() => window.piraten.fence.close());
 log('Fehler:', errors.length, JSON.stringify(errors.slice(0, 5)));
 if (errors.length) fail('Es gab Fehler im Browser');
 await browser.close(); server.kill('SIGINT');

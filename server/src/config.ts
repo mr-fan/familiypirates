@@ -10,6 +10,7 @@ import {
   DIFFICULTIES,
   EXAM_TASKS,
   FOE_FIGURES,
+  FOE_VOICES,
   FOE_KINDS,
   ID_PATTERN,
   MUSIC_OCCASIONS,
@@ -26,6 +27,7 @@ import {
   type ExamTask,
   type FeatureInfo,
   type FoeFigure,
+  type FoeVoice,
   type FoeKind,
   type LandmarkInfo,
   type MusicList,
@@ -1252,6 +1254,7 @@ export interface Saying {
 export interface FoeDef {
   name: string;
   figure: FoeFigure;
+  voice: FoeVoice;
   /** Aus welchen Stufen dieser Gegner seine Sprüche nimmt. */
   levels: number[];
   /** So viele Schritte muss man ihn zurückdrängen. */
@@ -1296,11 +1299,13 @@ function parseFencing(raw: unknown): FencingConfig {
       if (!isObject(entry)) return fail(where, 'fehlt.');
       const figure = FOE_FIGURES.find((one) => one === entry.figure);
       if (!figure) return fail(where, `"figure" muss eines von ${FOE_FIGURES.join(', ')} sein.`);
+      const voice = FOE_VOICES.find((one) => one === entry.voice);
+      if (!voice) return fail(where, `"voice" muss eines von ${FOE_VOICES.join(', ')} sein.`);
       const levels = entry.levels;
       if (!Array.isArray(levels) || levels.length === 0 || levels.some((level) => !sayings.some((one) => one.level === level))) {
         return fail(where, '"levels" muss Stufen nennen, zu denen es Sprüche gibt.');
       }
-      return [kind, { name: str(where, entry, 'name'), figure, levels: levels as number[], steps: int(where, entry, 'steps', 1, 12) }];
+      return [kind, { name: str(where, entry, 'name'), figure, voice, levels: levels as number[], steps: int(where, entry, 'steps', 1, 12) }];
     }),
   ) as Record<FoeKind, FoeDef>;
   return {
