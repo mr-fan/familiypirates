@@ -14,14 +14,17 @@ import {
   type PieceInfo,
   type PortInfo,
   type PortPrice,
+  type PuzzleKind,
+  type PuzzleLook,
   type QuestsInfo,
   type ScenePicture,
   type Say,
 } from '../../shared/protocol.ts';
-import { ConfigError, type Config, type EventsConfig, type NpcDef, type OfferConfig, type Relative } from './config.ts';
+import { ConfigError, type Config, type EventsConfig, type LandmarkData, type NpcDef, type OfferConfig, type Relative } from './config.ts';
 import type { Game, Player } from './game.ts';
 import type { Point } from './nav.ts';
 import type { Npc } from './npc.ts';
+import type { World } from './world.ts';
 
 /** Warum etwas mit der Schatzkarte nicht geklappt hat. */
 export type QuestProblem =
@@ -34,9 +37,20 @@ export type QuestProblem =
   | 'unknown'
   | 'far'
   | 'incomplete'
-  | 'wrongPlace';
+  | 'wrongPlace'
+  | 'held';
 
 export type QuestResult = { ok: true } | { ok: false; problem: QuestProblem };
+
+/** Der Schatzort, an dem ein Kapitän mit der ganzen Karte gerade liegt. */
+export interface TreasureSpot {
+  huntId: number;
+  name: string;
+  puzzle: PuzzleKind;
+  look: PuzzleLook;
+  /** Beim Hilferuf: wer hier wartet. Leer, wenn es ein Schatz ist. */
+  relative: string;
+}
 
 interface Piece {
   where: PieceInfo['where'];
@@ -120,6 +134,13 @@ function listNames(names: string[]): string {
   if (names.length <= 1) return names[0] ?? '';
   return `${names.slice(0, -1).join(', ')} und ${names[names.length - 1] ?? ''}`;
 }
+
+/** Wie der Schatz gefunden wurde, je Rätsel. */
+const FOUND_TEXT: Record<PuzzleKind, string> = {
+  dig: 'hat gegraben und eine Truhe voller Gold gefunden.',
+  maze: 'hat sich durchs Labyrinth gewagt und eine Truhe voller Gold gefunden.',
+  lock: 'hat das Schloss geknackt und eine Truhe voller Gold gefunden.',
+};
 
 export class Quests {
   private readonly game: Game;
@@ -550,8 +571,26 @@ export class Quests {
     return null;
   }
 
-  /** Mit der ganzen Karte am richtigen Ort graben. */
-  dig(player: Player): QuestResult {
+  /**
+   * Welches Rätsel an einem Ort wartet. Wer gerettet werden will, ist nie vergraben (Wunsch des Projektinhabers):
+   * In Höhlen und Tempeln hat er sich verlaufen, überall sonst klemmt das Schloss seiner Hütte.
+   */
+  private puzzleAt(hunt: Hunt, landmark: LandmarkData): Pick<TreasureSpot, 'puzzle' | 'look'> {
+    if (hunt.kind === 'family' && landmark.puzzle !== 'maze') return { puzzle: 'lock', look: 'huette' };
+    return { puzzle: landmark.puzzle, look: landmark.look };
+  }
+
+  /** Alle, die ein Teil beigesteuert haben, und wer am Ort wartet. */
+  private partyFor(hunt: Hunt, player: Player): { helpers: Set<number>; sharers: Player[]; found: { owner: Player; relative: Relative } | null } {
+    const helpers = new Set<number>([player.id]);
+    for (const piece of hunt.pieces) for (const id of piece.contributors) helpers.add(id);
+    const sharers = [...helpers].map((id) => this.game.getPlayer(id)).filter((p): p is Player => p !== undefined);
+    // Wer wartet hier, und zu wessen Familie gehört er? Fehlt niemandem mehr jemand, liegt hier ein Schatz.
+    return { helpers, sharers, found: hunt.kind === 'family' ? this.chooseRelative(hunt, player, sharers) : null };
+  }
+
+  /** Darf dieser Kapitän hier ans Rätsel? Mit der ganzen Karte und nah genug am richtigen Ort. */
+  treasureFor(player: Player): { ok: true; spot: TreasureSpot; hunt: Hunt; landmark: World['landmarks'][number] } | { ok: false; problem: QuestProblem } {
     if (!this.active(player)) return { ok: false, problem: 'offline' };
     const hunt = this.hunt;
     if (!hunt) return { ok: false, problem: 'noHunt' };
@@ -562,24 +601,31 @@ export class Quests {
     if (Math.hypot(player.x - landmark.px, player.y - landmark.py) > this.config.hunt.digRange) {
       return { ok: false, problem: 'wrongPlace' };
     }
+    const relative = this.partyFor(hunt, player).found?.relative.id ?? '';
+    return { ok: true, spot: { huntId: hunt.id, name: landmark.name, relative, ...this.puzzleAt(hunt, landmark) }, hunt, landmark };
+  }
+
+  /** Das Rätsel ist gelöst (puzzles.ts): Der Schatz wird geteilt. bonus ist das Gold aus den Extra-Münzen. */
+  dig(player: Player, bonus = 0): QuestResult {
+    const treasure = this.treasureFor(player);
+    if (!treasure.ok) return treasure;
+    const { hunt, landmark, spot } = treasure;
+    const game = this.game;
 
     // Piratenehre: Alle, die ein Teil beigesteuert haben, bekommen gleich viel.
-    const helpers = new Set<number>([player.id]);
-    for (const piece of hunt.pieces) for (const id of piece.contributors) helpers.add(id);
-    const sharers = [...helpers].map((id) => game.getPlayer(id)).filter((p): p is Player => p !== undefined);
-    // Wer wartet hier, und zu wessen Familie gehört er? Fehlt niemandem mehr jemand, liegt hier ein Schatz.
-    const found = hunt.kind === 'family' ? this.chooseRelative(hunt, player, sharers) : null;
+    const { helpers, sharers, found } = this.partyFor(hunt, player);
     const family = found !== null;
     const [low, high] = family ? this.config.hunt.familyGold : this.config.hunt.treasureGold;
-    const gold = this.random(low, high);
+    const gold = this.random(low, high) + bonus;
     const names = listNames(sharers.map((p) => p.name));
-    const each = sharers.length > 1 ? `${names} bekommen je ${gold} Gold.` : `${names} bekommt ${gold} Gold.`;
+    const extra = bonus > 0 ? `, davon ${bonus} extra fürs Rätsel` : '';
+    const each = sharers.length > 1 ? `${names} bekommen je ${gold} Gold${extra}.` : `${names} bekommt ${gold} Gold${extra}.`;
 
     let picture: ScenePicture = 'schatzsuche';
     let title = 'Schatz gefunden!';
     let say: Say | undefined;
     let text =
-      `${landmark.name}, ${landmark.island}: ${player.name} hat gegraben und eine Truhe voller Gold gefunden. ` +
+      `${landmark.name}, ${landmark.island}: ${player.name} ${FOUND_TEXT[spot.puzzle]} ` +
       `Piratenehre: Wer ein Kartenteil beigesteuert hat, teilt mit. ${each}`;
     if (found) {
       const { owner, relative } = found;
@@ -646,7 +692,7 @@ export class Quests {
     ];
     const mine = this.holds(hunt, player);
     for (const index of mine) hints[index] = texts[index] ?? '';
-    const target = mine.length === hunt.pieces.length ? { x: landmark.px, y: landmark.py, name: landmark.name } : null;
+    const target = mine.length === hunt.pieces.length ? { x: landmark.px, y: landmark.py, name: landmark.name, puzzle: this.puzzleAt(hunt, landmark).puzzle } : null;
     return { hints, target };
   }
 

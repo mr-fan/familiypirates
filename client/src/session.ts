@@ -14,6 +14,8 @@ import {
   type ClientMsg,
   type Difficulty,
   type DuelInfo,
+  type PuzzleAction,
+  type PuzzleInfo,
   type ExamInfo,
   type FencingInfo,
   type FireSide,
@@ -183,6 +185,7 @@ export class Session {
     bossHull: 1,
     bossPace: 1,
     hazards: 1,
+    puzzles: 1,
     pvp: false,
     boss: true,
     gentle: [],
@@ -258,6 +261,8 @@ export class Session {
   onToast: (text: string, say?: Say) => void = () => {};
   /** Wird aufgerufen, wenn sich im eigenen Fechtkampf etwas tut. */
   onDuel: (duel: DuelInfo) => void = () => {};
+  /** Es geht weiter mit dem Rätsel am Schatzort. */
+  onPuzzle: (puzzle: PuzzleInfo) => void = () => {};
   /** Jemand hat einen Spruch gedichtet oder gelöscht. */
   onSayings: () => void = () => {};
   /** Wird aufgerufen, wenn ein Kapitän ein Signal gegeben hat. */
@@ -452,6 +457,11 @@ export class Session {
   /** Das beschädigte Schiff nebenan entern. */
   board(): void {
     if (this.phase === 'playing') this.send({ type: 'board' });
+  }
+
+  /** Eine Eingabe zum Rätsel am Schatzort. */
+  puzzle(action: PuzzleAction): void {
+    if (this.phase === 'playing') this.send({ type: 'puzzle', ...action });
   }
 
   answer(round: number, choice: number): void {
@@ -723,6 +733,9 @@ export class Session {
         break;
       case 'duel':
         this.onDuel(msg.duel);
+        break;
+      case 'puzzle':
+        this.onPuzzle(msg.puzzle);
         break;
       case 'you':
         this.you = msg.you;

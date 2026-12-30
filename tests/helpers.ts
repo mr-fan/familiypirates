@@ -112,8 +112,8 @@ export function testConfig(overrides: Partial<Config['game']> = {}): Config {
       features: [],
       // Zwei Schatzorte: an der Südküste und an der Westküste der Insel.
       landmarks: [
-        { id: 'suedfels', name: 'Südfels', sprite: 'schaedelfels', x: 10, y: 11.5, island: 'auf der Testinsel', coast: 'an der Südküste', hint: 'Im Süden.' },
-        { id: 'westfels', name: 'Westfels', sprite: 'steinkopf', x: 8.5, y: 10, island: 'auf der Testinsel', coast: 'an der Westküste', hint: 'Im Westen.' },
+        { id: 'suedfels', name: 'Südfels', sprite: 'schaedelfels', x: 10, y: 11.5, island: 'auf der Testinsel', coast: 'an der Südküste', hint: 'Im Süden.', puzzle: 'dig', look: 'strand' },
+        { id: 'westfels', name: 'Westfels', sprite: 'steinkopf', x: 8.5, y: 10, island: 'auf der Testinsel', coast: 'an der Westküste', hint: 'Im Westen.', puzzle: 'dig', look: 'strand' },
       ],
       // Zwei Buchten: eine an der Nordküste der Insel (Becken um 640, 416),
       // eine an der Ostküste (Becken um 819, 608).
@@ -266,6 +266,7 @@ export function testConfig(overrides: Partial<Config['game']> = {}): Config {
         { id: 'bart', level: 2, topic: 'mut', rhyme: 'art', taunt: 'Bart!', answer: 'Hart!' },
       ],
     },
+    puzzles: realConfig().puzzles,
     diplomacy: {
       nations: {
         england: { name: 'England', enemies: ['spanien', 'frankreich'] },
@@ -310,9 +311,9 @@ export function testConfig(overrides: Partial<Config['game']> = {}): Config {
     },
     settings: {
       levels: {
-        leicht: { name: 'Leicht', text: 'Leichter.', values: { pirates: 0.5, patrols: 0.5, enemyDamage: 0.5, sinkLoss: 0.5, bossHull: 0.75, bossPace: 0.75, hazards: 0.5 } },
-        mittel: { name: 'Mittel', text: 'Wie in den Dateien.', values: { pirates: 1, patrols: 1, enemyDamage: 1, sinkLoss: 1, bossHull: 1, bossPace: 1, hazards: 1 } },
-        schwer: { name: 'Schwer', text: 'Schwerer.', values: { pirates: 1.5, patrols: 1.5, enemyDamage: 1.5, sinkLoss: 1.5, bossHull: 1.5, bossPace: 1.25, hazards: 1.5 } },
+        leicht: { name: 'Leicht', text: 'Leichter.', values: { pirates: 0.5, patrols: 0.5, enemyDamage: 0.5, sinkLoss: 0.5, bossHull: 0.75, bossPace: 0.75, hazards: 0.5, puzzles: 0.5 } },
+        mittel: { name: 'Mittel', text: 'Wie in den Dateien.', values: { pirates: 1, patrols: 1, enemyDamage: 1, sinkLoss: 1, bossHull: 1, bossPace: 1, hazards: 1, puzzles: 1 } },
+        schwer: { name: 'Schwer', text: 'Schwerer.', values: { pirates: 1.5, patrols: 1.5, enemyDamage: 1.5, sinkLoss: 1.5, bossHull: 1.5, bossPace: 1.25, hazards: 1.5, puzzles: 1.5 } },
       },
       gentle: { damage: 0.5, sinkLoss: 0, leftAlone: false },
       startGold: [100, 300, 1000],

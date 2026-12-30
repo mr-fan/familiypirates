@@ -27,6 +27,7 @@ import type { Session } from '../session.ts';
 import type { Sound } from '../sound.ts';
 import type { MenuPanel } from '../menuPanel.ts';
 import type { FencePanel } from '../fencePanel.ts';
+import type { PuzzlePanel } from '../puzzlePanel.ts';
 import type { HideoutHint } from '../hideoutHint.ts';
 import { SeaThings } from '../seaThings.ts';
 import { EncounterArt, loadEncounters } from '../encounterArt.ts';
@@ -165,6 +166,7 @@ export class SeaScene extends Phaser.Scene {
   /** Delfine, Wal, Schiffbrüchige, Marktschiff, Geisterschiff und das Wetter. */
   encounters!: EncounterArt;
   private readonly fence: FencePanel;
+  private readonly puzzle: PuzzlePanel;
   private readonly market: MarketHint;
   /** Goldener Pfeil am eigenen Schiff: Dort geht es zum Ziel des Auftrags oder der Wettfahrt. */
   private goalArrow!: Phaser.GameObjects.Triangle;
@@ -195,7 +197,7 @@ export class SeaScene extends Phaser.Scene {
   private mapHeight = 0;
   private shownRosterVersion = -1;
 
-  constructor(session: Session, trade: PortPanel, bay: BayPanel, map: MapPanel, scenes: ScenePanel, rank: RankPanel, sound: Sound, menu: MenuPanel, hideout: HideoutHint, chart: ChartPanel, logbook: LogPanel, market: MarketHint, fence: FencePanel) {
+  constructor(session: Session, trade: PortPanel, bay: BayPanel, map: MapPanel, scenes: ScenePanel, rank: RankPanel, sound: Sound, menu: MenuPanel, hideout: HideoutHint, chart: ChartPanel, logbook: LogPanel, market: MarketHint, fence: FencePanel, puzzle: PuzzlePanel) {
     super('sea');
     this.session = session;
     this.trade = trade;
@@ -210,6 +212,7 @@ export class SeaScene extends Phaser.Scene {
     this.logbook = logbook;
     this.market = market;
     this.fence = fence;
+    this.puzzle = puzzle;
   }
 
   preload(): void {
@@ -412,12 +415,13 @@ export class SeaScene extends Phaser.Scene {
 
     // An Land klingt der Ort, auf See höchstens der Sturm.
     const stormy = this.session.weather === 'storm' && !this.bay.isOpen;
-    this.sounds.setAmbience(this.trade.ambience ?? (stormy ? 'storm' : null));
+    this.sounds.setAmbience(this.trade.ambience ?? this.puzzle.ambience ?? (stormy ? 'storm' : null));
 
     // Das Meer: ruhig oder in Fahrt, dazu knarrendes Holz und Segel. Im Sturm tost schon der Sturm.
-    const sailing = own && !this.trade.isOpen && !this.bay.isOpen ? own : null;
+    // In einer Höhle hört man es nicht.
+    const sailing = own && !this.trade.isOpen && !this.bay.isOpen && !this.puzzle.ambience ? own : null;
     this.sounds.setSea(sailing && !stormy ? rushOf(sailing.v) : null);
-    for (const noise of this.shipNoises.step(delta / 1000, this.fence.isOpen ? null : sailing)) this.sounds.play(noise);
+    for (const noise of this.shipNoises.step(delta / 1000, this.fence.isOpen || this.puzzle.isOpen ? null : sailing)) this.sounds.play(noise);
 
     this.showNearbyThings();
 
@@ -457,7 +461,7 @@ export class SeaScene extends Phaser.Scene {
           this.session.fire('both');
           break;
         case 'KeyH':
-          // Im Hafen oder in der eigenen Bucht an Land gehen, ein beschädigtes Schiff entern, vor einem Schatzort graben.
+          // Im Hafen oder in der eigenen Bucht an Land gehen, ein beschädigtes Schiff entern, am Schatzort das Rätsel beginnen.
           if (!this.trade.toggle() && !this.bay.toggle() && !this.fence.board() && !this.hideout.claim() && !this.market.buy()) this.map.dig();
           break;
         case 'KeyF':
@@ -529,7 +533,7 @@ export class SeaScene extends Phaser.Scene {
    */
   private syncKeyboard(): void {
     const keyboard = this.input.keyboard;
-    const off = this.menu.isOpen || this.fence.isOpen || this.logbook.isWriting;
+    const off = this.menu.isOpen || this.fence.isOpen || this.puzzle.isOpen || this.logbook.isWriting;
     if (!keyboard || off === this.keysOff) return;
     this.keysOff = off;
     keyboard.manager.enabled = !off;

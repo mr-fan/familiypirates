@@ -30,6 +30,10 @@ import {
   type FoeVoice,
   type FoeKind,
   type LandmarkInfo,
+  PUZZLE_KINDS,
+  PUZZLE_LOOKS,
+  type PuzzleKind,
+  type PuzzleLook,
   type MusicList,
   type Nation,
   type PortPrice,
@@ -243,6 +247,29 @@ export interface LandmarkData extends LandmarkInfo {
   coast: string;
   /** Rätselspruch zum Ort selbst. */
   hint: string;
+  /** Welches Rätsel dort wartet, und wie es aussieht. */
+  puzzle: PuzzleKind;
+  look: PuzzleLook;
+}
+
+/** Die Rätsel am Schatzort, aus puzzles.json. */
+export interface PuzzleConfig {
+  /** Rührt sich so lange nichts, geht das Rätsel in die Pause. */
+  idleSeconds: number;
+  /** Gold je Extra-Münze, und wie viele es höchstens gibt. */
+  coinGold: number;
+  maxCoins: number;
+  levels: Record<
+    Difficulty,
+    {
+      /** par: Mit weniger Löchern gibt es Extra-Münzen. relative: nur wärmer oder kälter. hintAfter: ab so vielen Versuchen hilft der Papagei. */
+      dig: { cols: number; rows: number; par: number; relative: boolean; hintAfter: number };
+      /** loops: zusätzliche Durchgänge. dark: nur der Schein der Fackel. */
+      maze: { cols: number; rows: number; coins: number; loops: number; dark: boolean; hintAfter: number };
+      /** tolerance: Grad. zone: Größe des grünen Bereichs (0 bis 1). seconds: Dauer eines Hüpfers. */
+      lock: { pins: number; tolerance: number; zone: number; seconds: number; hintAfter: number };
+    }
+  >;
 }
 
 /** Eine Ware wird in einem Hafen eine Weile dringend gesucht. */
@@ -652,6 +679,7 @@ export interface Config {
   events: EventsConfig;
   contracts: ContractsConfig;
   fencing: FencingConfig;
+  puzzles: PuzzleConfig;
   diplomacy: DiplomacyConfig;
   boss: BossConfig;
   fame: FameConfig;
@@ -1081,8 +1109,16 @@ function parseWorld(raw: unknown): WorldData {
     // Ohne eigene Angabe heißt das Bild wie der Ort.
     const sprite = entry.sprite === undefined ? id : str(where, entry, 'sprite');
     if (!ID_PATTERN.test(sprite)) return fail(where, '"sprite" ist kein gültiger Bildname.');
+    // Ohne Angabe wird am Strand gegraben.
+    const puzzle = entry.puzzle === undefined ? 'dig' : PUZZLE_KINDS.find((one) => one === entry.puzzle);
+    if (!puzzle) return fail(where, `"puzzle" muss eines von ${PUZZLE_KINDS.join(', ')} sein.`);
+    const looks: readonly PuzzleLook[] = PUZZLE_LOOKS[puzzle];
+    const look = entry.look === undefined ? looks[0] : looks.find((one) => one === entry.look);
+    if (!look) return fail(where, `"look" muss eines von ${looks.join(', ')} sein.`);
     return {
       id,
+      puzzle,
+      look,
       name: str(where, entry, 'name'),
       sprite,
       x: num(where, entry, 'x', 0, width),
@@ -1321,6 +1357,46 @@ function parseFencing(raw: unknown): FencingConfig {
     foes,
     sayings,
   };
+}
+
+function parsePuzzles(raw: unknown): PuzzleConfig {
+  const file = 'puzzles.json';
+  if (!isObject(raw) || !isObject(raw.levels)) return fail(file, 'erwartet den Abschnitt "levels".');
+  const entries = raw.levels;
+  const levels = Object.fromEntries(
+    DIFFICULTIES.map((id) => {
+      const level = entries[id];
+      const where = `${file} ("${id}")`;
+      if (!isObject(level) || !isObject(level.dig) || !isObject(level.maze) || !isObject(level.lock)) return fail(where, 'erwartet "dig", "maze" und "lock".');
+      const { dig, maze, lock } = level;
+      const values: PuzzleConfig['levels'][Difficulty] = {
+        dig: {
+          cols: int(where, dig, 'cols', 4, 14),
+          rows: int(where, dig, 'rows', 3, 9),
+          par: int(where, dig, 'par', 1, 60),
+          relative: bool(where, dig, 'relative'),
+          hintAfter: int(where, dig, 'hintAfter', 1, 100),
+        },
+        maze: {
+          cols: int(where, maze, 'cols', 4, 24),
+          rows: int(where, maze, 'rows', 4, 14),
+          coins: int(where, maze, 'coins', 0, 8),
+          loops: int(where, maze, 'loops', 0, 40),
+          dark: bool(where, maze, 'dark'),
+          hintAfter: int(where, maze, 'hintAfter', 1, 2000),
+        },
+        lock: {
+          pins: int(where, lock, 'pins', 1, 6),
+          tolerance: num(where, lock, 'tolerance', 3, 40),
+          zone: num(where, lock, 'zone', 0.1, 0.6),
+          seconds: num(where, lock, 'seconds', 0.8, 10),
+          hintAfter: int(where, lock, 'hintAfter', 1, 100),
+        },
+      };
+      return [id, values];
+    }),
+  ) as PuzzleConfig['levels'];
+  return { idleSeconds: num(file, raw, 'idleSeconds', 10, 3600), coinGold: int(file, raw, 'coinGold', 0, 1000), maxCoins: int(file, raw, 'maxCoins', 0, 20), levels };
 }
 
 function parseContracts(raw: unknown, ships: Record<string, ShipType>, goods: Record<string, GoodType>): ContractsConfig {
@@ -1707,9 +1783,10 @@ export function loadConfig(dataDir: string): Config {
   const events = parseEvents(readJson(dataDir, 'events.json'), ships, goods);
   const contracts = parseContracts(readJson(dataDir, 'contracts.json'), ships, goods);
   const fencing = parseFencing(readJson(dataDir, 'fencing.json'));
+  const puzzles = parsePuzzles(readJson(dataDir, 'puzzles.json'));
   const diplomacy = parseDiplomacy(readJson(dataDir, 'nations.json'));
   const campaign = parseCampaign(readJson(dataDir, 'campaign.json'), ships);
   const music = parseMusic(readJson(dataDir, 'music.json'));
   const settings = parseSettings(readJson(dataDir, 'settings.json'), game, ships);
-  return { game, ships, world, goods, ports, npcs, upgrades, buildings, island, events, contracts, fencing, diplomacy, ...campaign, music, settings };
+  return { game, ships, world, goods, ports, npcs, upgrades, buildings, island, events, contracts, fencing, puzzles, diplomacy, ...campaign, music, settings };
 }

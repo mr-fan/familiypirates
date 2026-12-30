@@ -112,7 +112,18 @@ log('Hinweis am Ort:', await anna.isVisible('#dig-hint') ? await anna.textConten
 await anna.screenshot({ path: `${OUT}/e5-schatzort.png` });
 const gold = (await you(anna)).gold; const benGold = (await you(ben)).gold;
 await anna.keyboard.press('KeyH');
-await anna.waitForSelector('#scene:not([hidden])', { timeout: 10000 }); await sleep(600);
+// Im Wrack steht die Truhe hinter einem Schloss. Wie man es mit Maus und Tasten knackt, prüft der Durchlauf raetsel.
+await anna.waitForSelector('#puzzle:not([hidden])', { timeout: 5000 }).catch(() => fail('Das Rätsel geht nicht auf'));
+await anna.evaluate(async () => {
+  const { puzzle, session } = window.piraten; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  for (let i = 0; i < 6 && puzzle.state?.state === 'running'; i++) {
+    const { angle, low, high, seconds, turn } = puzzle.state;
+    let ms = 0; while ((1 - Math.cos((2 * Math.PI * ms) / (seconds * 1000))) / 2 < (low + high) / 2) ms += 5;
+    session.puzzle({ action: 'pick', angle, ms });
+    for (let k = 0; k < 40 && puzzle.state?.turn === turn; k++) await wait(50);
+  }
+});
+await anna.waitForSelector('#scene:not([hidden])', { timeout: 10000 }).catch(() => fail('Das Schloss geht nicht auf')); await sleep(600);
 await anna.screenshot({ path: `${OUT}/e5-szene.png` });
 log('Szene:', await anna.textContent('#scene-title'), '|', await anna.textContent('#scene-text'));
 log('Gold Anna +', (await you(anna)).gold - gold, '| Ben +', (await you(ben)).gold - benGold, '| Ben sieht Szene:', await ben.isVisible('#scene'));

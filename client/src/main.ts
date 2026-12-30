@@ -10,6 +10,7 @@ import { MarketHint, RaceBanner } from './contractBoard.ts';
 import { ChartPanel } from './chartPanel.ts';
 import { ExamCard } from './examCard.ts';
 import { FencePanel } from './fencePanel.ts';
+import { PuzzlePanel } from './puzzlePanel.ts';
 import { HideoutHint } from './hideoutHint.ts';
 import { LogPanel } from './logPanel.ts';
 import { MapPanel } from './mapPanel.ts';
@@ -59,7 +60,7 @@ const session = new Session({
       audio: { noAudio: true },
       banner: false,
       disableContextMenu: true,
-      scene: [new SeaScene(session, trade, bay, map, scene, rank, sound, menu, hideout, chart, logbook, market, fence)],
+      scene: [new SeaScene(session, trade, bay, map, scene, rank, sound, menu, hideout, chart, logbook, market, fence, puzzle)],
     });
   },
   onLoginError(text) {
@@ -79,6 +80,7 @@ const session = new Session({
       chart.close();
       logbook.close();
       fence.close();
+      puzzle.close();
     }
     notice.hidden = text === null;
     noticeText.textContent = text ?? '';
@@ -162,9 +164,11 @@ const menu = new MenuPanel(session, sound);
 applyPrefs();
 // Entern und Fechten. Beginnt ein Kampf, gehen alle anderen Fenster zu.
 const fence = new FencePanel(session, sound);
-fence.onClose = () => scene.hold(false);
-fence.onOpen = () => {
-  // Szenenbilder warten, bis der Kampf vorbei ist.
+// Das Rätsel am Schatzort. Dafür gilt dasselbe.
+const puzzle = new PuzzlePanel(session, sound);
+fence.onClose = puzzle.onClose = () => scene.hold(false);
+fence.onOpen = puzzle.onOpen = () => {
+  // Szenenbilder warten, bis Kampf oder Rätsel vorbei sind.
   scene.hold(true);
   trade.close();
   bay.close();
@@ -316,4 +320,4 @@ form.addEventListener('submit', (event) => {
 noticeReload.addEventListener('click', () => window.location.reload());
 
 // Zum Nachsehen in der Browser-Konsole und für automatische Tests.
-Object.assign(window, { piraten: { session, sound, menu, prefs, fence, game: () => game } });
+Object.assign(window, { piraten: { session, sound, menu, prefs, fence, puzzle, game: () => game } });

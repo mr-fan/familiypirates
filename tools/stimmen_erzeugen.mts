@@ -24,8 +24,9 @@ const LISTENER = 'google/gemini-3.5-flash-lite';
 const AT_ONCE = 6;
 const TRIES = 4;
 
-/** Stimme des Modells und Anweisung, wie sie klingen soll. */
-const CAST: Record<Voice, { voice: string; style: string }> = {
+/** Stimme des Modells und Anweisung, wie sie klingen soll. pitch macht sie nachträglich höher (1 = wie aufgenommen). */
+const CAST: Record<Voice, { voice: string; style: string; pitch?: number }> = {
+  papagei: { voice: 'Puck', pitch: 1.35, style: 'Frecher, aufgedrehter Papagei in einem lustigen Kinderhörspiel. Krächzende, schnarrende, hohe Stimme, ruft kurz und ruckartig wie ein sprechender Papagei, sehr komisch. Hochdeutsch, deutlich gesprochen.' },
   kaufmann: { voice: 'Puck', style: 'Rundlicher, aufgeregter Kaufmann in einem lustigen Kinderhörspiel. Helle, etwas quiekende Männerstimme, empört und wichtigtuerisch. Hochdeutsch, deutlich gesprochen.' },
   rotbart: { voice: 'Algenib', style: 'Rauer, frecher Piratenkapitän in einem lustigen Kinderhörspiel. Kratzige Stimme, laut und übermütig über das Deck gerufen, mit einem Grinsen. Hochdeutsch, deutlich gesprochen.' },
   offizier: { voice: 'Orus', style: 'Strammer junger Marineoffizier in einem lustigen Kinderhörspiel. Zackig und streng im Befehlston, übertrieben korrekt. Hochdeutsch, deutlich gesprochen.' },
@@ -68,13 +69,15 @@ function ffmpeg(...args: string[]): string {
 }
 
 /** Nur die Buchstaben. Ausrufe wie „Uff“ oder „Haha“ zählen nicht: Die schreibt jeder anders auf. */
-const plain = (text: string): string => text.toLowerCase().replaceAll('ß', 'ss').replace(/(?<![a-zäöü])(?:uff?|oh?|pah|bah|ah?|ha(?:ha)*|aua|au|autsch|oje|oh je)(?![a-zäöü])/g, '').replace(/[^a-zäöü]/g, '');
+const plain = (text: string): string => text.toLowerCase().replaceAll('ß', 'ss').replace(/(?<![a-zäöü])(?:uff?|oh?|pah|bah|ah?|ha(?:ha)*|aua|au|autsch|oje|oh je|kra+h|br+|psst|juhu)(?![a-zäöü])/g, '').replace(/[^a-zäöü]/g, '');
 
 /** Stille wegschneiden, alle gleich laut machen, als OGG ablegen. */
-function finish(raw: string, target: string): void {
+function finish(raw: string, target: string, pitch: number): void {
   const clean = `${raw}.sauber.wav`;
   const cut = 'silenceremove=start_periods=1:start_threshold=-45dB';
-  ffmpeg('-i', raw, '-af', `${cut},areverse,${cut},areverse`, '-ac', '1', '-ar', '44100', clean);
+  // Höher ohne schneller: schneller abspielen und danach wieder dehnen.
+  const higher = pitch === 1 ? '' : `,aresample=44100,asetrate=${Math.round(44100 * pitch)},aresample=44100,atempo=${(1 / pitch).toFixed(4)}`;
+  ffmpeg('-i', raw, '-af', `${cut},areverse,${cut},areverse${higher}`, '-ac', '1', '-ar', '44100', clean);
   const loud = Number(/mean_volume: (-?[\d.]+) dB/.exec(ffmpeg('-i', clean, '-af', 'volumedetect', '-f', 'null', '-'))?.[1]);
   if (!Number.isFinite(loud)) throw new Error('Die Aufnahme ist stumm');
   mkdirSync(dirname(target), { recursive: true });
@@ -102,11 +105,11 @@ async function record(one: Recording, dir: string): Promise<string | null> {
   let last = '';
   for (let i = 0; i < TRIES; i++) {
     const raw = join(dir, `${one.file.replaceAll('/', '_')}_${i}.wav`);
-    const { voice, style } = CAST[one.voice];
+    const { voice, style, pitch = 1 } = CAST[one.voice];
     const response = await post('/audio/speech', { model: SPEAKER, input: one.text, voice, instructions: style, response_format: 'wav' });
     writeFileSync(raw, Buffer.from(await response.arrayBuffer()));
     try {
-      finish(raw, target);
+      finish(raw, target, pitch);
     } catch (error) {
       last = String(error);
       continue;

@@ -78,7 +78,7 @@ Zu Nummer 3 ist gebaut: Wer bei einer Nation geachtet ist (ab +30), kann den Gou
 - Bedienung mit Maus oder Finger für Tablets.
 - Zuschauer-Ansicht für den Fernseher im Wohnzimmer, die allen folgt.
 - Enterkampf als kleines Spiel im Spiel. **Getestet, in `main`** (Fechten mit Reimen).
-- Weitere kleine Spiele im Spiel (Ideen): Schatz graben mit „heiß oder kalt“, Truhe knacken, Armdrücken, Angeln, Übungsduell in der Taverne.
+- Weitere kleine Spiele im Spiel (Ideen): Armdrücken, Angeln, Übungsduell in der Taverne.
 
 ## 4. Einstellungsmenü
 
@@ -142,4 +142,5 @@ So hat es der Projektinhaber festgelegt:
    - Übungsduell in der Taverne: zurückgestellt (Entscheidung des Projektinhabers: nicht spannend genug).
    - Säbelklirren beim Fechten: drei eigene Geräusche, ausgesucht vom Projektinhaber (getestet, in `main`).
    - Das Meer ist zu hören: Wellen, Fahrt, Holz und Segel mit eigenem Regler (getestet, in `main`). Zu beobachten: Ist es neben der Musik zu laut oder zu leise? Knarrt es zu oft?
+   - Rätsel am Schatzort (gebaut auf dem Zweig `claude/schatzraetsel`, noch nicht getestet): Labyrinth, heiß oder kalt, Schloss knacken. Zu beobachten: Ist „leicht“ für Achtjährige leicht genug, und macht „schwer“ den Erwachsenen Spaß? Hilft der Papagei zu früh oder zu spät (`hintAfter`)?
    - Danach offen: was der Spieltest ergibt.

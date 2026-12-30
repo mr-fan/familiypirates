@@ -61,6 +61,16 @@ describe('parseClientMsg', () => {
     expect(parseClientMsg(raw)).toEqual({ type: 'trade', port: 'scherenhafen', good: 'holz', action: 'buy', amount: 5 });
   });
 
+  it('nimmt Eingaben zu den Rätseln am Schatzort an und verwirft unmögliche', () => {
+    expect(parseClientMsg('{"type":"puzzle","action":"dig","cell":12,"gold":5}')).toEqual({ type: 'puzzle', action: 'dig', cell: 12 });
+    expect(parseClientMsg('{"type":"puzzle","action":"step","dir":3}')).toEqual({ type: 'puzzle', action: 'step', dir: 3 });
+    expect(parseClientMsg('{"type":"puzzle","action":"pick","angle":-40,"ms":800}')).toEqual({ type: 'puzzle', action: 'pick', angle: -40, ms: 800 });
+    for (const action of ['hint', 'leave']) expect(parseClientMsg(`{"type":"puzzle","action":"${action}","solved":true}`)).toEqual({ type: 'puzzle', action });
+    for (const bad of ['"action":"solve"', '"action":"dig","cell":-1', '"action":"dig","cell":1.5', '"action":"dig"', '"action":"step","dir":4', '"action":"pick","angle":200,"ms":5', '"action":"pick","angle":2,"ms":-5', '"action":"pick","angle":2']) {
+      expect(parseClientMsg(`{"type":"puzzle",${bad}}`), bad).toBeNull();
+    }
+  });
+
   it('nimmt die Nachrichten zur Schatzkarte an und übernimmt nichts Zusätzliches', () => {
     expect(parseClientMsg('{"type":"buyPiece","gold":0}')).toEqual({ type: 'buyPiece' });
     expect(parseClientMsg('{"type":"dig","x":5,"y":7}')).toEqual({ type: 'dig' });

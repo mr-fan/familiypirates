@@ -35,6 +35,7 @@ export const SETTING_LABELS: Record<SettingKey, { name: string; text: string }> 
   bossHull: { name: 'Blackbeards Schiff', text: 'Wie viel sein Schiff aushält.' },
   bossPace: { name: 'Blackbeards Eile', text: 'Wie oft er kommt.' },
   hazards: { name: 'Gefahren auf See', text: 'Wie oft Strudel und die Krake auftauchen. Treibgut gibt es immer.' },
+  puzzles: { name: 'Rätsel am Schatzort', text: 'Wie knifflig Labyrinth, Graben und Schlösser sind. Im Schonmodus sind sie immer leicht.' },
 };
 
 const COUNT_WORDS: Record<string, string> = { '0': 'keine', '0.5': 'wenige', '1': 'normal', '1.5': 'viele', '2': 'sehr viele' };
@@ -42,6 +43,7 @@ const COUNT_WORDS: Record<string, string> = { '0': 'keine', '0.5': 'wenige', '1'
 /** Was ein Regler gerade bedeutet, in Worten: "wenige", "150 %", "nichts". */
 export function settingValueText(key: SettingKey, value: number): string {
   if (key === 'pirates' || key === 'patrols' || key === 'hazards') return COUNT_WORDS[String(value)] ?? `${Math.round(value * 100)} %`;
+  if (key === 'puzzles') return value < 1 ? 'leicht' : value > 1 ? 'knifflig' : 'mittel';
   if (key === 'sinkLoss' && value === 0) return 'nichts';
   if (value === 1) return 'normal';
   const percent = `${Math.round(value * 100)} %`;
