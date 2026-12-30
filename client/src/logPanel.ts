@@ -8,6 +8,7 @@ import { agoText, statusRows } from './helpText.ts';
 import { SayingsBook } from './sayingsBook.ts';
 import type { Session } from './session.ts';
 import { element, make } from './ui.ts';
+import { storyLine } from './voiceLines.ts';
 
 /** So viele Einträge merkt sich das Logbuch. */
 const MAX_ENTRIES = 80;
@@ -28,6 +29,12 @@ export class LogPanel {
   private readonly book: SayingsBook;
   /** Wessen Stammbaum zu sehen ist. null: der eigene. */
   private shownCaptain: number | null = null;
+  /** Wird aufgerufen, wenn jemand im Stammbaum etwas sagt (für den Ton). */
+  onTalk: (file: string) => void = () => {};
+  /** Wird aufgerufen, wenn das Buch zugeht. */
+  onClose: () => void = () => {};
+  private said: { id: string; text: string } | null = null;
+  private talks = 0;
   private readonly title = element<HTMLHeadingElement>('log-title');
   private readonly tabs = [...this.panel.querySelectorAll<HTMLButtonElement>('.journal-tabs button')];
   private view: LogView = 'log';
@@ -93,7 +100,10 @@ export class LogPanel {
   show(view: LogView): void {
     if (this.session.phase !== 'playing') return;
     // Beim Öffnen des Stammbaums ist zuerst die eigene Familie zu sehen.
-    if (view === 'family' && !(this.open && this.view === 'family')) this.shownCaptain = null;
+    if (view === 'family' && !(this.open && this.view === 'family')) {
+      this.shownCaptain = null;
+      this.said = null;
+    }
     this.view = view;
     this.open = true;
     this.panel.hidden = false;
@@ -104,6 +114,7 @@ export class LogPanel {
     if (!this.open) return;
     this.open = false;
     this.panel.hidden = true;
+    this.onClose();
   }
 
   private renderStatus(): void {
@@ -139,10 +150,19 @@ export class LogPanel {
       return;
     }
     if (this.view === 'family') {
-      renderFamily(this.family, this.session, this.shownCaptain, (id) => {
+      const pick = (id: number): void => {
         this.shownCaptain = id;
+        this.said = null;
         this.render();
-      });
+      };
+      const talk = (id: string): void => {
+        const line = storyLine(id, 'bucht', this.talks++);
+        if (!line) return;
+        this.said = { id, text: line.text };
+        this.render();
+        this.onTalk(line.file);
+      };
+      renderFamily(this.family, this.session, this.shownCaptain, pick, talk, this.said);
       return;
     }
     if (this.view === 'sayings') {

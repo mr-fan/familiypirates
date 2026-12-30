@@ -1,7 +1,7 @@
 // Startpunkt im Browser: Anmeldefenster, dann das Spiel.
 
 import * as Phaser from 'phaser';
-import { NAME_MAX_LENGTH, SIGNALS, SIGNAL_TEXT, sanitizeName, type ScenePicture } from '../../shared/protocol.ts';
+import { NAME_MAX_LENGTH, SIGNALS, SIGNAL_TEXT, sanitizeName, type Say, type ScenePicture } from '../../shared/protocol.ts';
 import { SeaScene } from './scenes/SeaScene.ts';
 import { Session, loadLastName } from './session.ts';
 import { Sound, type EffectName } from './sound.ts';
@@ -18,7 +18,7 @@ import { applyPrefs, prefs } from './prefs.ts';
 import { PortPanel } from './portPanel.ts';
 import { RankPanel } from './rankPanel.ts';
 import { ScenePanel } from './scenePanel.ts';
-import { signalFile } from './voiceLines.ts';
+import { signalFile, storyFiles } from './voiceLines.ts';
 
 function element<T extends HTMLElement>(id: string): T {
   const found = document.getElementById(id);
@@ -196,6 +196,39 @@ scene.onShow = (shown) => {
   // Jeder gefundene Verwandte hat sein eigenes Bild, aber alle denselben Klang.
   const noise = shown.picture.startsWith('gefunden_') ? 'relative' : shown.picture in SCENE_SOUND ? SCENE_SOUND[shown.picture] : 'success';
   if (noise) sound.play(noise);
+  if (shown.say) tell(shown.say, true);
+};
+
+// Blackbeard und die Verwandten melden sich zu Wort, kurz nach Glocke oder Tusch.
+// Beim Fechten bleiben sie still. Zu einem Szenenbild dürfen sie jeden unterbrechen, bei einer Meldung niemanden.
+const TELL_AFTER_MS = 1200;
+/** Der Klang, wenn jemand gefunden ist, dauert länger. */
+const TELL_AFTER_FOUND_MS = 2800;
+let tellTimer = 0;
+let sceneTalks = false;
+function tell(say: Say, withScene: boolean): void {
+  const files = storyFiles(say);
+  const [first, ...rest] = files;
+  if (first === undefined) return;
+  sound.prepareVoices(files);
+  window.clearTimeout(tellTimer);
+  sceneTalks = withScene;
+  tellTimer = window.setTimeout(() => {
+    if (fence.isOpen || (!withScene && sound.isSpeaking)) return;
+    sound.speak(first, rest);
+  }, say.kind === 'gefunden' ? TELL_AFTER_FOUND_MS : TELL_AFTER_MS);
+}
+// Wer das Bild wegklickt, will nicht weiter zuhören.
+scene.onHide = () => {
+  if (!sceneTalks) return;
+  sceneTalks = false;
+  window.clearTimeout(tellTimer);
+  sound.hush();
+};
+// Im Stammbaum reden die Gefundenen, wenn man sie anklickt.
+logbook.onTalk = (file) => sound.speak(file);
+logbook.onClose = () => {
+  if (sound.state.voice?.includes('/bucht_')) sound.hush();
 };
 
 // Jedes Fenster der Symbolleiste hat sein eigenes Geräusch beim Öffnen, egal ob per Klick oder Taste.
@@ -245,7 +278,8 @@ const LONG_TOAST_LENGTH = 140;
 // Beim Auffischen platscht und klappert es schon (siehe SeaScene), da stört der Ton der Meldung.
 // Ein erfüllter Auftrag und der Start der Wettfahrt haben ihr eigenes Geräusch.
 let paidAt = -Infinity;
-session.onToast = (text) => {
+session.onToast = (text, say) => {
+  if (say) tell(say, false);
   const paid = text.startsWith('Auftrag erfüllt') || text.includes('ist gerettet! Alle Helfer');
   if (paid) paidAt = performance.now();
   showToast(text, text.includes('aus dem Meer gefischt') ? null : paid ? 'contractDone' : text.startsWith('Los! ') ? 'raceStart' : text.startsWith('Räuber voraus') ? 'bell' : 'notice');

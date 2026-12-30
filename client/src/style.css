@@ -2835,6 +2835,28 @@ html.big-text .status-row {
   line-height: 1.2;
 }
 
+button.family-person {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+button.family-person:hover img {
+  transform: scale(1.06);
+}
+
+.family-said {
+  min-height: 1.3em;
+  margin: 0 0 6px;
+  text-align: center;
+  font-weight: 700;
+}
+
 .family-person img {
   box-sizing: border-box;
   width: 80px;

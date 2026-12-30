@@ -122,7 +122,9 @@ Auch an Land wird geredet: Der Wirt begrüßt dich in der Taverne, der Gouverneu
 
 Signale hören alle mit der Stimme des Kapitäns oder der Kapitänin, die gerade rufen. Wer ficht oder jemandem zuhört, wird nicht unterbrochen.
 
-Die 365 Aufnahmen liegen in `client/public/assets/stimmen/`. Wer in `data/fencing.json` einen Spruch ändert oder anhängt, erzeugt die fehlenden mit `npx tsx tools/stimmen_erzeugen.mts` (braucht ffmpeg und einen Schlüssel von openrouter.ai, Kosten etwa ein Zehntel Cent je Aufnahme). Ohne Aufnahme bleibt es an der Stelle einfach still.
+Auf See meldet sich Blackbeard: wenn er auftaucht, wenn er das Feuer eröffnet, wenn er plündert und wenn sein Schiff untergeht. Gerettete Verwandte begrüßen ihre Retter, und beim großen Fest redet die ganze Familie. Im Stammbaum sagt jeder etwas, der gefunden ist: einfach anklicken.
+
+Die 411 Aufnahmen liegen in `client/public/assets/stimmen/`. Wer in `data/fencing.json` einen Spruch ändert oder anhängt, erzeugt die fehlenden mit `npx tsx tools/stimmen_erzeugen.mts` (braucht ffmpeg und einen Schlüssel von openrouter.ai, Kosten etwa ein Zehntel Cent je Aufnahme). Ohne Aufnahme bleibt es an der Stelle einfach still.
 
 ### Eigene Sprüche dichten
 
@@ -559,7 +561,7 @@ Der Server entscheidet alles (Positionen, Kollisionen, Handel, Treffer, Beute). 
 
 ## Grafik, Ton und Lizenzen
 
-- Soundeffekte: [elevenlabs.io](https://elevenlabs.io). Die 45 Geräusche des Spiels (Kanonen, Untergänge, Ereignisse, Fenster, Hintergrund an Land) hat der Projektinhaber dort erzeugt, sie liegen in `client/public/assets/sounds/`.
+- Soundeffekte: [elevenlabs.io](https://elevenlabs.io). Die 48 Geräusche des Spiels (Kanonen, Säbel, Untergänge, Ereignisse, Fenster, Hintergrund an Land) hat der Projektinhaber dort erzeugt, sie liegen in `client/public/assets/sounds/`.
 - Klicks, Treffer, Glocke und Münzen: [Interface Sounds](https://kenney.nl/assets/interface-sounds) und [Impact Sounds](https://kenney.nl/assets/impact-sounds) von Kenney, Lizenz CC0, in `client/public/assets/ton/kenney/`.
 - Stimmen: künstlich erzeugt mit Gemini 3.8 Flash TTS über openrouter.ai, in `client/public/assets/stimmen/`. Es sind keine Aufnahmen echter Menschen.
 - Musik: [AlkaKrab](https://alkakrab.itch.io/free-pirate-game-music-pack). Nicht im Repository, siehe „Ton und Musik".

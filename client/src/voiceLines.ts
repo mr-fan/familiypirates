@@ -1,8 +1,8 @@
-// Was im Spiel gesprochen wird (beim Fechten, an Land und als Signal) und in welcher Datei die Aufnahme liegt.
+// Was im Spiel gesprochen wird (beim Fechten, an Land, auf See und als Signal) und in welcher Datei die Aufnahme liegt.
 // Nur Texte und Namen, kein Browser: Auch tools/stimmen_erzeugen.mts und die Tests lesen das hier.
 // Wer einen Text ändert, muss seine Aufnahme neu erzeugen (npx tsx tools/stimmen_erzeugen.mts).
 
-import { FOE_VOICES, SIGNALS, SIGNAL_TEXT, type BossInfo, type FoeVoice, type IslandInfo, type QuestsInfo, type SignalKind } from '../../shared/protocol.ts';
+import { FOE_VOICES, SIGNALS, SIGNAL_TEXT, type BossInfo, type FoeVoice, type IslandInfo, type QuestsInfo, type Say, type SignalKind } from '../../shared/protocol.ts';
 
 /** Die beiden Stimmen der Spieler. Sie heißen wie ihre Figuren. */
 export const CAPTAIN_VOICES = ['kapitaen', 'kapitaenin'] as const;
@@ -10,7 +10,10 @@ export type CaptainVoice = (typeof CAPTAIN_VOICES)[number];
 /** Wer an Land mit einem redet. */
 export const LAND_VOICES = ['wirt', 'gouverneur', 'piratenkoenig', 'piratenkoenigin', 'haendlerin', 'schiffsbauer'] as const;
 export type LandVoice = (typeof LAND_VOICES)[number];
-export type Voice = FoeVoice | CaptainVoice | LandVoice;
+/** Die verschollenen Verwandten. Sie heißen wie in data/events.json. */
+export const RELATIVE_VOICES = ['grossvater', 'grossmutter', 'onkel', 'tante', 'schwester', 'bruder'] as const;
+export type RelativeVoice = (typeof RELATIVE_VOICES)[number];
+export type Voice = FoeVoice | CaptainVoice | LandVoice | RelativeVoice;
 
 /** Ordner unter client/public/assets. */
 export const VOICE_DIR = 'stimmen';
@@ -71,6 +74,53 @@ export const LAND_LINES = {
   },
 } satisfies Partial<Record<LandVoice, Record<string, string[]>>>;
 
+/**
+ * Was Blackbeard und die Verwandten rufen, wenn auf See etwas Großes passiert. Der Server sagt mit
+ * einer Meldung oder einem Szenenbild, wer dran ist (Say). Die Verwandten reden mit jedem, der
+ * geholfen hat: Alles muss auch für Kapitäne passen, zu deren Familie sie nicht gehören.
+ */
+export const STORY_LINES: Partial<Record<Voice, Record<string, string[]>>> = {
+  blackbeard: {
+    sichtung: ['Har har! Ich bin Blackbeard! Versteckt eure Schätze, ihr Landratten!'],
+    angriff: ['Da bin ich wieder! Habt ihr mich vermisst?', 'Achtung, ihr Krümel! Blackbeard hat Hunger auf Beute!', 'Setzt die Segel, Männer! Heute wird geplündert!'],
+    insel: ['Genug gespielt! Jetzt hole ich mir eure ganze Insel!', 'Blackbeard kommt mit allem, was er hat! Zieht euch warm an!'],
+    beschuss: ['Klopf, klopf! Blackbeard ist da!', 'Alle Kanonen: Feuer!', 'Na, wackeln euch schon die Knie?'],
+    pluendert: ['Har har! Alles meins! Bis zum nächsten Mal!', 'Vielen Dank für die Geschenke! Ich komme wieder!', 'Das war ja leichter als Kuchen essen!'],
+    versenkt: ['Blubb! Mein schönes Schiff! Das gibt Ärger!', 'Na wartet! Ich komme wieder! Blubb, blubb!', 'Das war nur Glück! Wo ist mein Rettungsboot?'],
+    besiegt: ['Na gut, ihr habt gewonnen! Die Karibik gehört euch. Kann mich jemand aus dem Wasser ziehen?'],
+  },
+  grossvater: {
+    gefunden: ['Na endlich! Mein Bart ist schon bis zum Bauch gewachsen!', 'Da bist du ja! Ich habe schon jeder Kokosnuss einen Namen gegeben!'],
+    bucht: ['Zeig mir dein Schiff! Das flicke ich im Handumdrehen!', 'Wo ist nur mein Hammer? Ach, der steckt ja in meinem Gürtel!'],
+    fest: ['Auf die Familie! Wer tanzt mit mir?'],
+  },
+  grossmutter: {
+    gefunden: ['Lass dich drücken! Hast du auch genug gegessen?', 'Da bist du ja! Und ohne Mütze, bei dem Wind!'],
+    bucht: ['Ich habe das Lager aufgeräumt. Jetzt passt viel mehr hinein!', 'Ich habe Kekse gebacken. Nimm dir zwei!'],
+    fest: ['Esst, Kinder, esst! Es ist genug für alle da!'],
+  },
+  onkel: {
+    gefunden: ['Gerettet! Darauf einen Kokossaft!', 'Endlich Besuch! Leider sind mir die Kokosnüsse ausgegangen.'],
+    bucht: ['Ich kenne die besten Matrosen der Karibik. Ein paar schlafen noch!', 'Setz dich! Ich erzähle dir von einem Fisch, der so groß war wie ein Wal!'],
+    fest: ['Hoch die Becher! Heute gibt es Kokossaft für alle!'],
+  },
+  tante: {
+    gefunden: ['Hurra, ein Schiff! Ich kann keine Krabben mehr sehen!', 'Du hast mich gefunden! Ich habe schon mit den Möwen geredet!'],
+    bucht: ['Mein Garten wächst prächtig. Nur die Möwen klauen alles!', 'Frisch geerntet! Das habe ich dir ins Lager gelegt.'],
+    fest: ['So viele Lieben an einem Tisch! Mir kommen die Tränen!'],
+  },
+  schwester: {
+    gefunden: ['Das hat ja gedauert! Bist du etwa rückwärts gesegelt?', 'Juhu! Ich wusste, dass du kommst!'],
+    bucht: ['Ich habe deine Segel geflickt. Jetzt fliegst du übers Wasser!', 'Wettrennen bis zur Palme? Ich gewinne sowieso!'],
+    fest: ['Endlich sind wir alle wieder zusammen!'],
+  },
+  bruder: {
+    gefunden: ['Bin ich froh, dich zu sehen! Hast du Kanonen dabei?', 'Da bist du ja! Ich habe dir eine halbe Kokosnuss aufgehoben!'],
+    bucht: ['Laden, zielen, bumm! Ich zeige dir, wie es schneller geht!', 'Was? Sprich lauter! Ich stand zu lange neben der Kanone!'],
+    fest: ['Achtung, jetzt kommt der Salut! Haltet euch die Ohren zu!'],
+  },
+};
+
 /** Namen aus data/, die in den Aufgaben der Bande vorkommen. */
 export interface TaskNames {
   boss: string;
@@ -106,13 +156,27 @@ export function currentTasks(quests: Pick<QuestsInfo, 'hunt' | 'fleet'>, boss: P
   return keys;
 }
 
-export const landFile = (voice: LandVoice, kind: string, index: number): string => `${VOICE_DIR}/${voice}/${kind}_${index + 1}`;
+export const landFile = (voice: Voice, kind: string, index: number): string => `${VOICE_DIR}/${voice}/${kind}_${index + 1}`;
 export const taskFile = (key: string): string => `${VOICE_DIR}/piratenkoenigin/${key}`;
 export const signalFile = (voice: CaptainVoice, kind: SignalKind): string => `${VOICE_DIR}/${voice}/signal_${kind}`;
 export const tauntFile = (voice: FoeVoice, id: string): string => `${VOICE_DIR}/${voice}/spruch_${id}`;
 export const answerFile = (voice: CaptainVoice, id: string): string => `${VOICE_DIR}/${voice}/antwort_${id}`;
 export const reactionFile = (voice: FoeVoice, kind: 'lacht' | 'getroffen', index: number): string => `${VOICE_DIR}/${voice}/${kind}_${index + 1}`;
 export const introFile = (voice: FoeVoice | CaptainVoice, index: number): string => `${VOICE_DIR}/${voice}/floskel_${index + 1}`;
+
+/** Der Satz, der dran ist, mit seiner Datei. Null, wenn es dazu keine Aufnahme gibt (etwa bei einem neuen Verwandten). */
+export function storyLine(who: string, kind: string, round: number): { file: string; text: string } | null {
+  const lines = Object.hasOwn(STORY_LINES, who) ? (STORY_LINES[who as Voice]?.[kind] ?? []) : [];
+  const index = turn(lines, round);
+  const text = lines[index];
+  return text === undefined ? null : { file: landFile(who as Voice, kind, index), text };
+}
+
+/** Alles, was zu einer Meldung gesprochen wird, der Reihe nach. Beim Fest redet die ganze Familie. */
+export function storyFiles(say: Say): string[] {
+  const speakers: readonly string[] = say.who === 'familie' ? RELATIVE_VOICES : [say.who];
+  return speakers.flatMap((who) => storyLine(who, say.kind, say.turn)?.file ?? []);
+}
 
 /** Runde für Runde der nächste Eintrag, dann wieder von vorn. */
 export function turn<T>(list: readonly T[], round: number): number {
@@ -138,7 +202,7 @@ export function recordings(foes: { voice: FoeVoice; levels: number[] }[], saying
   for (const voice of CAPTAIN_VOICES) for (const one of sayings) all.push({ file: answerFile(voice, one.id), voice, text: one.answer });
   for (const voice of [...FOE_VOICES, ...CAPTAIN_VOICES]) OWN_INTRO[voice].forEach((text, i) => all.push({ file: introFile(voice, i), voice, text }));
   for (const voice of CAPTAIN_VOICES) for (const kind of SIGNALS) all.push({ file: signalFile(voice, kind), voice, text: SIGNAL_TEXT[kind] });
-  for (const [voice, kinds] of Object.entries(LAND_LINES) as [LandVoice, Record<string, string[]>][]) {
+  for (const [voice, kinds] of [...Object.entries(LAND_LINES), ...Object.entries(STORY_LINES)] as [Voice, Record<string, string[]>][]) {
     for (const [kind, texts] of Object.entries(kinds)) texts.forEach((text, i) => all.push({ file: landFile(voice, kind, i), voice, text }));
   }
   for (const [key, text] of Object.entries(taskTexts(names))) all.push({ file: taskFile(key), voice: 'piratenkoenigin', text });

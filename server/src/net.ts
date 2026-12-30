@@ -244,13 +244,13 @@ export function attachNet(
           youChanged.add(event.playerId);
           break;
         case 'toast':
-          sendTo(event.playerId, { type: 'toast', text: event.text });
+          sendTo(event.playerId, { type: 'toast', text: event.text, say: event.say });
           break;
         case 'toastAll':
-          broadcast({ type: 'toast', text: event.text });
+          broadcast({ type: 'toast', text: event.text, say: event.say });
           break;
         case 'scene':
-          sendTo(event.playerId, { type: 'scene', picture: event.picture, title: event.title, text: event.text });
+          sendTo(event.playerId, { type: 'scene', picture: event.picture, title: event.title, text: event.text, say: event.say });
           break;
         case 'duel':
           sendTo(event.playerId, { type: 'duel', duel: event.duel });

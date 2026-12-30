@@ -38,6 +38,12 @@ const CAST: Record<Voice, { voice: string; style: string }> = {
   piratenkoenigin: { voice: 'Kore', style: 'Stolze, kluge Piratenkönigin in einem Kinderhörspiel. Kräftige Frauenstimme, spricht zu ihrer Bande, spannend und mitreißend, gut verständlich. Hochdeutsch.' },
   haendlerin: { voice: 'Laomedeia', style: 'Flinke, fröhliche Händlerin am Hafen in einem lustigen Kinderhörspiel. Helle, muntere Frauenstimme, ruft wie auf dem Markt. Hochdeutsch, deutlich gesprochen.' },
   schiffsbauer: { voice: 'Iapetus', style: 'Bodenständiger alter Schiffsbauer in einem lustigen Kinderhörspiel. Brummelig, trocken und freundlich, die Ruhe selbst. Hochdeutsch, deutlich gesprochen.' },
+  grossvater: { voice: 'Rasalgethi', style: 'Alter, lustiger Großvater mit langem Bart in einem lustigen Kinderhörspiel. Knarzige, warme Stimme, etwas zittrig, kichert gern. Hochdeutsch, deutlich gesprochen.' },
+  grossmutter: { voice: 'Gacrux', style: 'Herzliche, resolute alte Großmutter in einem lustigen Kinderhörspiel. Warme, reife Frauenstimme, fürsorglich und verschmitzt. Hochdeutsch, deutlich gesprochen.' },
+  onkel: { voice: 'Achird', style: 'Geselliger Onkel mit Schnurrbart in einem lustigen Kinderhörspiel. Freundlich, gut gelaunt und ein bisschen angeberisch, mit einem Lachen in der Stimme. Hochdeutsch, deutlich gesprochen.' },
+  tante: { voice: 'Sulafat', style: 'Fröhliche Tante mit Strohhut in einem lustigen Kinderhörspiel. Weiche, warme Frauenstimme, leicht gerührt und überschwänglich. Hochdeutsch, deutlich gesprochen.' },
+  schwester: { voice: 'Zephyr', style: 'Freche junge Schwester in einem lustigen Kinderhörspiel. Helle, quirlige Frauenstimme, schnell und neckisch. Hochdeutsch, deutlich gesprochen.' },
+  bruder: { voice: 'Zubenelgenubi', style: 'Übermütiger junger Bruder in einem lustigen Kinderhörspiel. Lässige, begeisterte junge Männerstimme, etwas zu laut. Hochdeutsch, deutlich gesprochen.' },
   kapitaenin: { voice: 'Leda', style: 'Junge, mutige Kapitänin, die Heldin in einem lustigen Kinderhörspiel. Fröhlich, schlagfertig und frech, mit einem Lachen in der Stimme, zügig gesprochen. Hochdeutsch, deutlich.' },
 };
 

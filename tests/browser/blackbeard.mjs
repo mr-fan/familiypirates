@@ -35,6 +35,8 @@ async function open(name) {
   return page;
 }
 const you = (page) => page.evaluate(() => window.piraten.session.you);
+/** Blackbeard ruft etwas dieser Sorte. */
+const shouts = (page, kind) => page.waitForFunction((k) => Object.keys(window.piraten.sound.state.counts).some((name) => name.startsWith(`stimmen/blackbeard/${k}_`)), kind, { timeout: 8000 }).then(() => log('Blackbeard ruft:', kind)).catch(() => fail(`Blackbeard ist nicht zu hören: ${kind}`));
 const boss = (page) => page.evaluate(() => window.piraten.session.boss);
 const lookAt = async (page, x, y, name, zoom = 1) => {
   await page.evaluate(([x, y, zoom]) => { const sc = window.piraten.game().scene.getScene('sea'); sc.scene.pause(); sc.cameras.main.setZoom(zoom); sc.cameras.main.centerOn(x, y); }, [x, y, zoom]);
@@ -83,6 +85,7 @@ await anna.waitForFunction(() => window.piraten.session.boss.state === 'sailing'
 await anna.waitForSelector('#scene:not([hidden])', { timeout: 10000 }); await sleep(700);
 log('Szene:', await anna.textContent('#scene-title'), '|', (await anna.textContent('#scene-text')).slice(0, 110));
 await anna.screenshot({ path: `${OUT}/e6-steckbrief.png` });
+await shouts(anna, 'sichtung');
 await anna.keyboard.press('Enter');
 let b = await boss(anna);
 log('Böser Pirat:', b.name, '| Stufe', b.level, 'von', b.maxLevel, '| Ziel:', JSON.stringify(b.target));
@@ -94,11 +97,11 @@ await lookAt(anna, ship.x, ship.y, 'e6-boeser-pirat', 1.2);
 await anna.screenshot({ path: `${OUT}/e6-warnung.png` });
 await anna.waitForFunction(() => window.piraten.session.boss.state === 'raiding', null, { timeout: 150000 });
 b = await boss(anna);
-await sleep(1200);
+await shouts(anna, 'beschuss');
 log('Beschuss:', await anna.textContent('#boss-banner'));
 await lookAt(anna, b.target.x, b.target.y, 'e6-ueberfall', 0.9);
 await anna.waitForFunction(() => window.piraten.session.boss.state !== 'raiding', null, { timeout: 90000 });
-await sleep(1500);
+await shouts(anna, 'pluendert');
 b = await boss(anna);
 log('Danach:', b.state, '| Trümmer:', b.ruinedBays, '| geschlossen:', b.closedPorts, '| Lager:', JSON.stringify((await you(anna)).storage));
 // Ohne Ziel: die Bluefields Bay (auf der kleinen Karte bei 1088, 2030, auf der großen 72 und 40 Kacheln weiter).

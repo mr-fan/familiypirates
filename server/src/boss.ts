@@ -3,7 +3,7 @@
 // gemeinsame Pirateninsel an. Wer ihn dort versenkt, hat gewonnen.
 // Kindgerecht: Ein Überfall kostet Waren aus dem Lager, nie Gebäude oder Gold.
 
-import type { BossInfo } from '../../shared/protocol.ts';
+import type { BossInfo, Say } from '../../shared/protocol.ts';
 import type { BossConfig, BossLevel, CampaignDef, Config, NpcDef, SettingsConfig } from './config.ts';
 import { PLOT_TILES } from './economy.ts';
 import type { Game, Player } from './game.ts';
@@ -143,8 +143,14 @@ export class Boss {
     this.game.emit({ type: 'boss' });
   }
 
-  private all(text: string): void {
-    this.game.emit({ type: 'toastAll', text });
+  private all(text: string, say?: Say): void {
+    this.game.emit({ type: 'toastAll', text, say });
+  }
+
+  /** Was er dazu ruft. Bei jedem Überfall ist der nächste Satz dran. */
+  private shout(kind: string): Say {
+    const { raidsSuffered, raidsRepelled } = this.game.chronicle;
+    return { who: 'blackbeard', kind, turn: raidsSuffered + raidsRepelled };
   }
 
   // -------------------------------------------------------------------------
@@ -359,7 +365,9 @@ export class Boss {
     const text = this.final
       ? `${config.name} greift mit allem an, was er hat! Sein Ziel: ${target.name}. Alle Mann nach ${game.ports.find((p) => p.id === target.portId)?.name ?? 'Hause'}!`
       : `${config.name} ist gesichtet worden! Er segelt auf ${target.name} zu. Wer hilft, ihn zu vertreiben?`;
-    this.all(text);
+    // Er ruft einmal: zum Bild, oder zur Meldung, wenn es keine Bilder gibt.
+    const say = this.shout(this.final ? 'insel' : first ? 'sichtung' : 'angriff');
+    this.all(text, config.scene ? undefined : say);
     if (config.scene) {
       // Ein gemeinsames Ereignis: Alle sehen das Bild und sind so lange geschützt.
       for (const player of players) {
@@ -371,6 +379,7 @@ export class Boss {
           picture: first ? 'blackbeard' : 'piratenangriff',
           title: first ? `Steckbrief: ${config.name}` : this.final ? `${config.name} greift die Pirateninsel an!` : `${config.name} greift an!`,
           text: `${first && config.intro ? `${config.intro} ` : ''}${text} Auf der Seekarte ist er der schwarze Punkt, sein Ziel blinkt rot.`,
+          say,
         });
       }
     }
@@ -409,6 +418,7 @@ export class Boss {
       target.kind === 'island'
         ? `${this.config.name} beschießt ${target.name}! Die Festung hält noch ${seconds} Sekunden stand. Versenkt ihn!`
         : `${this.config.name} beschießt ${target.name}! In ${seconds} Sekunden plündert er. Versenkt ihn vorher!`,
+      this.shout('beschuss'),
     );
     this.changed();
   }
@@ -455,6 +465,7 @@ export class Boss {
   private plunder(target: Target): void {
     const game = this.game;
     const config = this.config;
+    const say = this.shout('pluendert');
     if (target.kind === 'bay') {
       const owner = this.bayOwner(target);
       const wall = owner ? game.economy.level(owner, 'mauer') : 0;
@@ -477,15 +488,16 @@ export class Boss {
       }
       this.ruins.set(target.bayId, config.raid.ruinsSeconds);
       game.emit({ type: 'bays' });
-      this.all(`${config.name} hat ${target.name} geplündert und zieht ab. ${this.outlook()}`);
+      this.all(`${config.name} hat ${target.name} geplündert und zieht ab. ${this.outlook()}`, say);
     } else if (target.kind === 'port') {
       this.closed.set(target.portId, config.raid.portClosedSeconds);
-      this.all(`${config.name} hat ${target.name} geplündert. Der Handelsposten dort bleibt eine Weile geschlossen.`);
+      this.all(`${config.name} hat ${target.name} geplündert. Der Handelsposten dort bleibt eine Weile geschlossen.`, say);
     } else {
       const lost = game.economy.plunderIsland(config.fortress.haveLoss);
       this.all(
         `Die Festung ist gefallen! ${config.name} plündert die Pirateninsel${lost ? ' und nimmt mit, was für den Ausbau gesammelt war' : ''}. ` +
           'Baut die Festung aus und rüstet eure Schiffe: Er kommt wieder.',
+        say,
       );
     }
     game.dirty = true;
@@ -553,6 +565,7 @@ export class Boss {
           text:
             `${config.name} ist besiegt. ${heroes ? `${heroes} ${have}` : 'Die Kanonen der Festung haben'} sein Schiff vor der Pirateninsel versenkt. ` +
             'Die Karibik gehört wieder der Piratenbande. In der Rangliste (Taste R) steht, wer wie viel Ruhm gesammelt hat.',
+          say: this.shout('besiegt'),
         });
       }
       this.changed();
@@ -567,8 +580,9 @@ export class Boss {
         ? `${heroes} ${have} ${config.name} auf der Flucht versenkt! Aber er kommt wieder. ${this.outlook()}`
         : `${config.name} ist versenkt! ${heroes} ${have} den Überfall abgewehrt. Aber er kommt wieder. ${this.outlook()}`;
     const title = this.plundered ? `${config.name} versenkt!` : 'Überfall abgewehrt!';
+    const say = this.shout('versenkt');
     if (!this.plundered) game.chronicle.raidsRepelled++;
-    this.all(text);
+    this.all(text, config.scene && heroes ? undefined : say);
     // Wer einen Hafen vor ihm bewahrt, dem dankt es die Nation des Hafens.
     const saved = !this.plundered && this.target?.kind === 'port' ? game.ports.find((port) => port.id === this.target?.portId) : undefined;
     if (saved && sharers.length > 0) {
@@ -581,7 +595,7 @@ export class Boss {
       // Ein gemeinsamer Erfolg: Alle sehen das Siegerbild.
       for (const player of game.onlinePlayers()) {
         player.protectedFor = Math.max(player.protectedFor, game.combat.protectSeconds);
-        game.emit({ type: 'scene', playerId: player.id, picture: 'sieg', title, text });
+        game.emit({ type: 'scene', playerId: player.id, picture: 'sieg', title, text, say });
       }
     }
     this.state = 'leaving';

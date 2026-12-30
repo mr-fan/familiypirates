@@ -5,7 +5,7 @@
 import { flagCode, parseFlag } from './flag.ts';
 
 /** Wird erhöht, sobald sich das Nachrichtenformat ändert. */
-export const PROTOCOL_VERSION = 25;
+export const PROTOCOL_VERSION = 26;
 
 export const NAME_MAX_LENGTH = 16;
 /** So lang darf der Name eines Schiffs sein. */
@@ -1252,12 +1252,24 @@ export const SCENE_PICTURES = [
 ] as const;
 export type ScenePicture = (typeof SCENE_PICTURES)[number];
 
+/**
+ * Wer zu einer Meldung oder einem Bild etwas ruft: Blackbeard, ein Verwandter (seine Kennung) oder die ganze
+ * Familie ("familie"). Der Server zählt mit (turn), damit alle im Raum denselben Satz hören. Die Sätze selbst
+ * stehen in client/src/voiceLines.ts. Fehlt einer, bleibt es still.
+ */
+export interface Say {
+  who: string;
+  kind: string;
+  turn: number;
+}
+
 /** Ein großes Bild mit kurzem Text, z. B. "Schatz gefunden". */
 export interface SceneMsg {
   type: 'scene';
   picture: ScenePicture;
   title: string;
   text: string;
+  say?: Say | undefined;
 }
 
 /** Eine Bucht hat einen Besitzer bekommen oder wurde ausgebaut. */
@@ -1337,6 +1349,7 @@ export interface SignalledMsg {
 export interface ToastMsg {
   type: 'toast';
   text: string;
+  say?: Say | undefined;
 }
 
 export type ErrorCode = 'name' | 'taken' | 'full' | 'version' | 'replaced';

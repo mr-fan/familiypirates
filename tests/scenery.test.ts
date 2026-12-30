@@ -294,8 +294,8 @@ describe('Ton', () => {
         if (name.endsWith('.ogg')) expect(used.has(name.slice(0, -4)), `${name} wird nicht benutzt`).toBe(true);
       }
     }
-    // Die 45 Geräusche des Projektinhabers sind alle eingebaut.
-    expect(files.filter((file) => file.dir[0] === 'sounds')).toHaveLength(45);
+    // Die 48 Geräusche von elevenlabs.io sind alle eingebaut.
+    expect(files.filter((file) => file.dir[0] === 'sounds')).toHaveLength(48);
     // Die Musikdateien selbst gehören nicht ins Repository (Lizenz), nur der Hinweis dazu.
     expect(readFileSync(join(projectRoot, '.gitignore'), 'utf8')).toContain('musik/*');
     expect(existsSync(join(projectRoot, 'musik', 'LIESMICH.md'))).toBe(true);

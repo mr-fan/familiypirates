@@ -424,11 +424,15 @@ describe('Der böse Pirat', () => {
     }), seededRandom(8));
     const anna = withBay(game);
     let events = runUntil(game, () => game.boss.info().state === 'sailing', 5);
-    expect(events.find((e) => e.type === 'scene')).toMatchObject({ playerId: anna.id, picture: 'blackbeard', title: 'Steckbrief: Blackbeard' });
+    expect(events.find((e) => e.type === 'scene')).toMatchObject({ playerId: anna.id, picture: 'blackbeard', title: 'Steckbrief: Blackbeard', say: { who: 'blackbeard', kind: 'sichtung', turn: 0 } });
+    // Er ruft nur einmal: zum Bild, nicht noch einmal zur Meldung.
+    expect(events.filter((e) => 'say' in e && e.say).length).toBe(1);
     expect(events.find((e) => e.type === 'scene')).toMatchObject({ text: expect.stringContaining('Ein Satz zu ihm.') });
-    runUntil(game, () => game.boss.info().state === 'quiet', 200);
+    events = runUntil(game, () => game.boss.info().state === 'quiet', 200);
+    expect(events.flatMap((e) => ('say' in e && e.say ? [e.say.kind] : []))).toEqual(['beschuss', 'pluendert']);
     events = runUntil(game, () => game.boss.info().state === 'sailing', 10);
-    expect(events.find((e) => e.type === 'scene')).toMatchObject({ picture: 'piratenangriff', title: 'Blackbeard greift an!' });
+    // Beim nächsten Überfall ist der nächste Satz dran.
+    expect(events.find((e) => e.type === 'scene')).toMatchObject({ picture: 'piratenangriff', title: 'Blackbeard greift an!', say: { kind: 'angriff', turn: 1 } });
 
     // Wird er versenkt, sehen alle das Siegerbild.
     const ben = join(game, 'Ben', 1100, 1100);
@@ -438,7 +442,7 @@ describe('Der böse Pirat', () => {
     events = sink(game, anna, ship);
     const scenes = events.filter((e) => e.type === 'scene');
     expect(scenes.map((e) => e.playerId).sort()).toEqual([anna.id, ben.id].sort());
-    expect(scenes[0]).toMatchObject({ picture: 'sieg', title: 'Überfall abgewehrt!' });
+    expect(scenes[0]).toMatchObject({ picture: 'sieg', title: 'Überfall abgewehrt!', say: { who: 'blackbeard', kind: 'versenkt' } });
   });
 
   it('feiert keine Abwehr, wenn er erst nach dem Plündern oder ohne Zutun der Kapitäne sinkt', () => {
@@ -496,7 +500,7 @@ describe('Der böse Pirat', () => {
     expect(game.boss.info()).toMatchObject({ state: 'defeated', shipId: 0, target: null });
     expect(game.boss.defeated).toBe(true);
     expect(events.filter((e) => e.type === 'scene').map((e) => e.playerId).sort()).toEqual([anna.id, ben.id].sort());
-    expect(events.find((e) => e.type === 'scene')).toMatchObject({ picture: 'sieg', title: 'Die Piratenbande hat gesiegt!' });
+    expect(events.find((e) => e.type === 'scene')).toMatchObject({ picture: 'sieg', title: 'Die Piratenbande hat gesiegt!', say: { who: 'blackbeard', kind: 'besiegt' } });
     expect(game.npcs.list).toHaveLength(0);
     run(game, 30);
     expect(game.boss.info().state).toBe('defeated');
