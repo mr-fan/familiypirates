@@ -838,6 +838,8 @@ export class Quests {
       rumours.push(`${town} wurde von einem Sturm getroffen. Die Stadt braucht noch ${relief.need - relief.have} ${good}.`);
     }
 
+    rumours.push(...this.game.rescues.rumours());
+
     const market: MarketOffer[] = [];
     for (const { kind, port, goodId } of this.offers) {
       const price = this.priceAt(port, goodId);

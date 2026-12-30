@@ -1266,6 +1266,11 @@ export class SeaScene extends Phaser.Scene {
     });
   }
 
+  /** Ein rotes Kreuz auf der kleinen Karte: am Schatzort oder am Schiff mit einem Gefangenen. */
+  private drawCross(x: number, y: number, r: number): void {
+    for (const [width, color] of [[4, 0xffffff], [2.4, 0xd0261e]] as const) this.mapDots.lineStyle(width, color, 1).lineBetween(x - r, y - r, x + r, y + r).lineBetween(x - r, y + r, x + r, y - r);
+  }
+
   private drawMapDots(states: ShipState[]): void {
     this.mapDots.clear();
     // Die eigene Bucht als gelbes Viereck.
@@ -1303,19 +1308,17 @@ export class SeaScene extends Phaser.Scene {
     // Wohin der Auftrag oder die Wettfahrt führt: ein goldener Ring um den Hafen.
     const goal = destination(this.session);
     if (goal) {
-      const tile = (this.session.world?.tileSize ?? 64) * this.mapScale;
-      const radius = 6 + 1.5 * Math.sin(this.time.now / 250);
-      this.mapDots.lineStyle(4, 0x6b4420, 1).strokeCircle((goal.fort.x + 1) * tile, (goal.fort.y + 1) * tile, radius);
-      this.mapDots.lineStyle(2.2, 0xffd23f, 1).strokeCircle((goal.fort.x + 1) * tile, (goal.fort.y + 1) * tile, radius);
+      const [x, y] = [goal.mark.x * this.mapScale, goal.mark.y * this.mapScale];
+      if (goal.ship) this.drawCross(x, y, 5 + Math.sin(this.time.now / 250));
+      else {
+        const radius = 6 + 1.5 * Math.sin(this.time.now / 250);
+        this.mapDots.lineStyle(4, 0x6b4420, 1).strokeCircle(x, y, radius);
+        this.mapDots.lineStyle(2.2, 0xffd23f, 1).strokeCircle(x, y, radius);
+      }
     }
     // Mit der ganzen Karte: ein rotes Kreuz am Schatzort.
     const target = this.session.you.map.target;
-    if (target) {
-      const x = target.x * this.mapScale;
-      const y = target.y * this.mapScale;
-      this.mapDots.lineStyle(4, 0xffffff, 1).lineBetween(x - 5, y - 5, x + 5, y + 5).lineBetween(x - 5, y + 5, x + 5, y - 5);
-      this.mapDots.lineStyle(2.4, 0xd0261e, 1).lineBetween(x - 5, y - 5, x + 5, y + 5).lineBetween(x - 5, y + 5, x + 5, y - 5);
-    }
+    if (target) this.drawCross(target.x * this.mapScale, target.y * this.mapScale, 5);
     // Der böse Pirat: sein Ziel blinkt rot, er selbst ist ein schwarzer Punkt mit rotem Rand.
     const boss = this.session.boss;
     if (boss.target && (boss.state === 'sailing' || boss.state === 'raiding')) {

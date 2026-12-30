@@ -22,7 +22,7 @@ const CREDITS = [
   'Soundeffekte: elevenlabs.io',
   'Musik: AlkaKrab',
   'Klicks und Treffer, Schiffe und Inseln: Kenney (kenney.nl)',
-  'Bilder vom Fechtkampf, von den Rätseln und vom Kartenspiel: erzeugt mit Nano Banana 3',
+  'Bilder von Fechtkampf, Rätseln, Kartenspiel und Sonderaufträgen: erzeugt mit Nano Banana 3',
   'Stimmen: künstlich erzeugt mit Gemini 3.8 Flash TTS',
   'Küstenlinien: Natural Earth',
   'Schriften der Karte zum Ausdrucken: Igino Marini, Rodrigo Fuenzalida, Nicolas Massi',

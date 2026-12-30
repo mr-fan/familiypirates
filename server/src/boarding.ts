@@ -108,7 +108,8 @@ export class Boarding {
   }
 
   private kindOf(npc: Npc): FoeKind {
-    if (npc.fleet?.role === 'leader') return npc.fleet.group === 'boss' ? 'boss' : 'galleon';
+    // Wer jemanden entführt hat, ist ein gewöhnlicher Pirat mit eigenem Namen (rescues.ts).
+    if (npc.fleet?.role === 'leader' && npc.fleet.group !== 'rescue') return npc.fleet.group === 'boss' ? 'boss' : 'galleon';
     return npc.kind;
   }
 
@@ -292,7 +293,7 @@ export class Boarding {
     return {
       state,
       text,
-      foe: foe.name,
+      foe: duel.npc.fleet?.group === 'rescue' ? duel.npc.name : foe.name,
       figure: foe.figure,
       voice: foe.voice,
       ship: duel.npc.name,

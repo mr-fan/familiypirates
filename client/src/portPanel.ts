@@ -8,8 +8,8 @@
 
 import type { Ambience, Sound } from './sound.ts';
 import { priceTip } from './helpText.ts';
-import type { Nation, PortInfo, ScenePicture, TradeAction } from '../../shared/protocol.ts';
-import { renderContracts } from './contractBoard.ts';
+import type { Nation, PortInfo, RescueOffer, ScenePicture, TradeAction } from '../../shared/protocol.ts';
+import { renderContracts, renderRescue } from './contractBoard.ts';
 import type { ScenePanel } from './scenePanel.ts';
 import type { Session } from './session.ts';
 import { rules, stakeButtons, stakeText } from './cardArt.ts';
@@ -22,7 +22,7 @@ const SCENES = 'assets/szenen';
 
 type Room = 'overview' | 'harbor' | 'tavern' | 'governor' | 'king';
 /** Tafeln, die über dem Bild aufklappen. */
-type Board = 'yard' | 'trade' | 'crew' | 'rumours' | 'audience' | 'contracts' | 'tasks' | 'island' | 'cards';
+type Board = 'yard' | 'trade' | 'crew' | 'rumours' | 'audience' | 'contracts' | 'tasks' | 'island' | 'cards' | 'rescue';
 
 /** Bild je Raum. Der Überblick nimmt das Stadtbild des Hafens. */
 const ROOM_PICTURE: Partial<Record<Room, string>> = {
@@ -71,6 +71,9 @@ const ROOM_SPOTS: Record<Exclude<Room, 'overview'>, PortSpot[]> = {
   ],
 };
 
+/** Wo das Schild „Sonderauftrag!“ sitzt, wenn dort gerade jemand Hilfe braucht. */
+const RESCUE_SPOTS: Partial<Record<Room, [number, number]>> = { harbor: [58, 60], governor: [68, 40], king: [50, 24] };
+
 export class PortPanel {
   private readonly session: Session;
   private readonly scenes: ScenePanel;
@@ -92,6 +95,7 @@ export class PortPanel {
     tasks: element('port-tasks'),
     island: element('port-island'),
     cards: element('port-cards'),
+    rescue: element('port-rescue'),
   };
   private readonly backButton = element<HTMLButtonElement>('port-back');
   private readonly message = element<HTMLParagraphElement>('port-message');
@@ -107,6 +111,7 @@ export class PortPanel {
   private readonly governorBox = element<HTMLDivElement>('governor-box');
   private readonly contractBox = element<HTMLDivElement>('contract-box');
   private readonly islandBox = element<HTMLDivElement>('island-box');
+  private readonly rescueBox = element<HTMLDivElement>('rescue-box');
   private readonly cardBox = element<HTMLDivElement>('card-box');
   /** Um wie viel Gold man am Kartentisch spielen möchte. */
   private stake = 0;
@@ -273,7 +278,12 @@ export class PortPanel {
     this.announced.add(`${this.room}/${board}`);
     const session = this.session;
     const { you, quests } = session;
-    if (board === 'cards') {
+    if (board === 'rescue') {
+      const offer = this.rescueHere(port);
+      const [who, kind] = offer?.source === 'familie' ? ['piratenkoenig', 'entfuehrt'] : offer?.source === 'gouverneur' ? ['gouverneur', `entfuehrt_${offer.victim}`] : ['haendlerin', 'entfuehrt'];
+      const line = storyLine(who as string, kind as string, 0);
+      if (offer && line) this.sound.speak(line.file);
+    } else if (board === 'cards') {
       const line = storyLine('wirt', 'karten_tafel', 0);
       if (line) this.sound.speak(line.file);
     } else if (board === 'yard') this.talk('schiffsbauer', 'gruss');
@@ -306,9 +316,20 @@ export class PortPanel {
     else if (board === 'tasks') this.sound.hush();
   }
 
+  /** Bittet in diesem Raum gerade jemand um Hilfe? Im Überblick zählt der Raum, zu dem das Schild führt. */
+  private rescueHere(port: PortInfo, room = this.room): RescueOffer | undefined {
+    const source = room === 'king' ? 'familie' : room === 'governor' ? 'gouverneur' : room === 'harbor' ? 'haendler' : '';
+    return this.session.you.rescueOffers.find((offer) => offer.portId === port.id && offer.source === source);
+  }
+
   /** Die Schilder des Raums, in dem man gerade steht. */
   private spotsHere(port: PortInfo): PortSpot[] {
-    if (this.room !== 'overview') return ROOM_SPOTS[this.room].filter((spot) => spot.board !== 'audience' || port.governor || port.letters);
+    if (this.room !== 'overview') {
+      const spots = ROOM_SPOTS[this.room].filter((spot) => spot.board !== 'audience' || port.governor || port.letters);
+      const at = RESCUE_SPOTS[this.room];
+      if (at && this.rescueHere(port)) spots.push({ id: 'open-rescue', label: 'Sonderauftrag!', symbol: 'gefahr', x: at[0], y: at[1], board: 'rescue' });
+      return spots;
+    }
     const at = TOWN_SPOTS[port.view === 'piratennest' ? 'piratennest' : 'nation'];
     const spots: PortSpot[] = [
       { id: 'go-harbor', label: 'Hafen', symbol: 'anker', x: at.harbor[0], y: at.harbor[1], room: 'harbor' },
@@ -352,6 +373,8 @@ export class PortPanel {
           }),
         ),
     );
+    // Angenommen oder an jemand anderen vergeben: Dann geht die Tafel zu.
+    if (this.shown.has('rescue') && !this.rescueHere(port)) this.shown.delete('rescue');
     for (const [board, node] of Object.entries(this.boards) as [Board, HTMLElement][]) node.hidden = !this.shown.has(board);
     // Der Satz über die Stadt steht nur im Überblick und macht Platz, wenn eine Tafel offen ist.
     this.info.hidden = this.room !== 'overview' || this.shown.size > 0;
@@ -365,10 +388,15 @@ export class PortPanel {
     if (this.shown.has('tasks')) this.renderTasks();
     if (this.shown.has('island')) this.renderIsland();
     if (this.shown.has('cards')) this.renderCards(port);
+    if (this.shown.has('rescue')) {
+      const offer = this.rescueHere(port);
+      if (offer) renderRescue(this.rescueBox, this.session, offer);
+    }
   }
 
-  /** Hat der Gouverneur etwas zu erzählen oder sitzt jemand am Kartentisch, steht es auf dem Schild. */
+  /** Wird jemand vermisst, hat der Gouverneur etwas zu erzählen oder sitzt jemand am Kartentisch, steht es auf dem Schild. */
   private spotLabel(spot: PortSpot, port: PortInfo): string {
+    if (spot.room && this.rescueHere(port, spot.room)) return `${spot.label}: Sonderauftrag!`;
     if (spot.id === 'open-audience' && this.session.you.news.ready.includes(port.flag)) return `${spot.label}: Neuigkeiten!`;
     const names = this.session.cardTables.find((table) => table.portId === port.id)?.names ?? [];
     if (names.length > 0 && (spot.board === 'cards' || spot.room === 'tavern')) return `${spot.label}: ${names.join(', ')} spielt Karten`.replace(/, ([^,]*) spielt/, ' und $1 spielen');

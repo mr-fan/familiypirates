@@ -172,6 +172,16 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 - Das Ziel (`destination` in `contractBoard.ts`) zeigen der goldene Pfeil am Schiff und der Ring auf beiden Seekarten.
 - Der Text auf dem Geleitbrief ist erfunden und geschichtlich falsch (Hamburg 1748). Das Bild nur klein zeigen, so dass man ihn nicht lesen kann.
 
+## Sonderaufträge (jemanden von einem Piratenschiff befreien)
+
+- Regeln in `server/src/rescues.ts`, Werte in `data/rescues.json`, Tafel `renderRescue` in `contractBoard.ts`, Schilder `RESCUE_SPOTS` in `portPanel.ts`. Entscheidung des Projektinhabers: vergeben an Land vom Piratenkönig, von Gouverneuren und am Handelsposten, nicht über Schatzkarten.
+- Eigener Platz neben dem normalen Auftrag: `player.rescue` (im Spielstand, ohne das Schiff). Ist der Kapitän weg, verschwindet das Schiff und taucht beim Wiederkommen neu auf.
+- Beim Piratenkönig hat jeder Kapitän sein eigenes Angebot (nur Verwandte, die ihm fehlen). Die beiden anderen gibt es je einmal für alle.
+- Das Schiff ist ein `Npc` mit `fleet.group === 'rescue'`. Es sinkt nie durch Treffer (`leastHp`, geprüft in `game.damage`), fährt immer langsamer als sein Verfolger (`npc.pace`) und schießt nicht auf Kapitäne im Schonmodus.
+- Befreit wird in `onNpcSunk`, auch wenn ein anderer Kapitän entert. Alle, die getroffen haben, bekommen gleich viel Gold.
+- Gefochten wird mit den Sprüchen der Piraten, aber unter dem Namen des Entführers. Alle Namen in `rescues.json` sind Männer, weil ihre Stimme (`rotbart`) eine Männerstimme ist.
+- Bilder: `entfuehrt_familie`, `_nichte`, `_neffe`, `_haendler` (`rescuePicture`) und `befreit_<Kennung>`. Ein neuer Verwandter braucht auch ein `befreit_`-Bild, sonst zeigt der Server das des Händlers.
+
 ## Die Familie
 
 - Welche Verwandten es gibt und was sie bewirken, steht in `data/events.json` unter `hunt.relatives` (Arten: `RELATIVE_BONUSES` in `shared/protocol.ts`). Jeder Kapitän hat dieselben zu finden, `player.family` sind die Kennungen der gefundenen.

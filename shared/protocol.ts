@@ -5,7 +5,7 @@
 import { flagCode, parseFlag } from './flag.ts';
 
 /** Wird erhöht, sobald sich das Nachrichtenformat ändert. */
-export const PROTOCOL_VERSION = 28;
+export const PROTOCOL_VERSION = 29;
 
 export const NAME_MAX_LENGTH = 16;
 /** So lang darf der Name eines Schiffs sein. */
@@ -147,6 +147,9 @@ export type PuzzleAction =
   | { action: 'hint' }
   | { action: 'leave' };
 export type PuzzleMsg = { type: 'puzzle' } & PuzzleAction;
+
+/** Einen Sonderauftrag annehmen (im Hafen, der ihn vergibt) oder zurückgeben. */
+export type RescueMsg = { type: 'rescue'; action: 'take'; source: RescueSource } | { type: 'rescue'; action: 'cancel' };
 
 /**
  * Eine Eingabe am Kartentisch einer Taverne.
@@ -490,6 +493,7 @@ export type ClientMsg =
   | GivePieceMsg
   | DigMsg
   | PuzzleMsg
+  | RescueMsg
   | CardsMsg
   | BuyLetterMsg
   | PardonMsg
@@ -877,6 +881,38 @@ export interface ContractInfo {
   shipId?: number;
 }
 
+/** Wer einen Sonderauftrag vergibt: der Piratenkönig (familie), ein Gouverneur oder ein Handelsposten. */
+export const RESCUE_SOURCES = ['familie', 'gouverneur', 'haendler'] as const;
+export type RescueSource = (typeof RESCUE_SOURCES)[number];
+
+/** Das Bild zur Bitte um Hilfe. Beim Gouverneur hängt es davon ab, wen er vermisst. */
+export function rescuePicture(source: RescueSource, victim: string): ScenePicture {
+  if (source === 'gouverneur') return victim === 'nichte' ? 'entfuehrt_nichte' : 'entfuehrt_neffe';
+  return source === 'familie' ? 'entfuehrt_familie' : 'entfuehrt_haendler';
+}
+
+interface RescueTexts {
+  source: RescueSource;
+  /** Wer entführt wurde: Kennung eines Verwandten, "nichte", "neffe" oder "haendler". */
+  victim: string;
+  title: string;
+  text: string;
+  /** Was es dafür gibt, in Worten. */
+  reward: string;
+}
+
+/** Ein Sonderauftrag, den man in diesem Hafen annehmen kann. */
+export interface RescueOffer extends RescueTexts {
+  portId: string;
+}
+
+/** Der laufende Sonderauftrag: Jemand muss von einem Piratenschiff befreit werden. */
+export interface RescueInfo extends RescueTexts {
+  pirate: string;
+  /** Das Schiff des Piraten, solange es auf See ist. */
+  shipId?: number;
+}
+
 /** Eine Stadt braucht nach einem Sturm Hilfe von allen. */
 export interface ReliefInfo {
   portId: string;
@@ -1082,6 +1118,9 @@ export interface YouState {
   flag: string;
   /** Der laufende Auftrag, und was der Hafen anbietet, in dem das Schiff gerade liegt. */
   contract: ContractInfo | null;
+  /** Sonderaufträge: der laufende, und welche es gerade in welchem Hafen gibt. */
+  rescue: RescueInfo | null;
+  rescueOffers: RescueOffer[];
   offers: ContractInfo[];
   /** Ein geretteter Schiffbrüchiger an Bord. */
   guest: '' | 'mann' | 'frau';
@@ -1359,6 +1398,20 @@ export const SCENE_PICTURES = [
   'gefunden_schwester',
   'gefunden_bruder',
   // Eine Schiffbrüchige oder ein Schiffbrüchiger kommt in den Hafen, und der Aufruf zur Wettfahrt.
+  // Sonderaufträge: Jemand wurde entführt, und die Befreiung an Deck, ein Bild je Gefangenem.
+  'entfuehrt_familie',
+  'entfuehrt_nichte',
+  'entfuehrt_neffe',
+  'entfuehrt_haendler',
+  'befreit_grossvater',
+  'befreit_grossmutter',
+  'befreit_onkel',
+  'befreit_tante',
+  'befreit_schwester',
+  'befreit_bruder',
+  'befreit_nichte',
+  'befreit_neffe',
+  'befreit_haendler',
   'rettung_frau',
   'rettung_mann',
   'wettrennen',
@@ -1729,6 +1782,12 @@ export function parseClientMsg(raw: string): ClientMsg | null {
   if (data.type === 'signal') {
     const kind = SIGNALS.find((one) => one === data.kind);
     return kind ? { type: 'signal', kind } : null;
+  }
+
+  if (data.type === 'rescue') {
+    if (data.action === 'cancel') return { type: 'rescue', action: 'cancel' };
+    const source = RESCUE_SOURCES.find((one) => one === data.source);
+    return data.action === 'take' && source ? { type: 'rescue', action: 'take', source } : null;
   }
 
   if (data.type === 'race') return { type: 'race' };

@@ -268,6 +268,8 @@ export function testConfig(overrides: Partial<Config['game']> = {}): Config {
     },
     puzzles: realConfig().puzzles,
     cards: realConfig().cards,
+    // Sonderaufträge kommen in den Tests nur, wenn einer sie haben will.
+    rescues: { ...realConfig().rescues, ship: 'test', firstSeconds: 1e6 },
     diplomacy: {
       nations: {
         england: { name: 'England', enemies: ['spanien', 'frankreich'] },

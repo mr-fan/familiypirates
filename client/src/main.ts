@@ -198,6 +198,10 @@ const SCENE_SOUND: Partial<Record<ScenePicture, EffectName | null>> = {
   verwandte_frau: 'relative',
   verwandter_mann: 'relative',
   sieg: null,
+  entfuehrt_familie: 'bell',
+  entfuehrt_nichte: 'bell',
+  entfuehrt_neffe: 'bell',
+  entfuehrt_haendler: 'bell',
   rettung_frau: 'relative',
   rettung_mann: 'relative',
   wettrennen: 'bell',
@@ -206,7 +210,7 @@ scene.onShow = (shown) => {
   // Auch was auf einem Szenenbild stand, lässt sich im Logbuch nachlesen.
   logbook.add(`${shown.title} ${shown.text}`);
   // Jeder gefundene Verwandte hat sein eigenes Bild, aber alle denselben Klang.
-  const noise = shown.picture.startsWith('gefunden_') ? 'relative' : shown.picture in SCENE_SOUND ? SCENE_SOUND[shown.picture] : 'success';
+  const noise = /^(gefunden|befreit)_/.test(shown.picture) ? 'relative' : shown.picture in SCENE_SOUND ? SCENE_SOUND[shown.picture] : 'success';
   if (noise) sound.play(noise);
   if (shown.say) tell(shown.say, true);
 };
@@ -228,7 +232,7 @@ function tell(say: Say, withScene: boolean): void {
   tellTimer = window.setTimeout(() => {
     if (fence.isOpen || (!withScene && sound.isSpeaking)) return;
     sound.speak(first, rest);
-  }, say.kind === 'gefunden' ? TELL_AFTER_FOUND_MS : TELL_AFTER_MS);
+  }, say.kind === 'gefunden' || say.kind === 'befreit' ? TELL_AFTER_FOUND_MS : TELL_AFTER_MS);
 }
 // Wer das Bild wegklickt, will nicht weiter zuhören.
 scene.onHide = () => {

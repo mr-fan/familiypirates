@@ -4561,3 +4561,38 @@ html.big-text #cards-stake,
 html.big-text #cards-board {
   font-size: max(18px, 1.8cqw);
 }
+
+/* Sonderaufträge: die Tafel mit dem Bild der Entführung (contractBoard.ts). */
+#rescue-box {
+  text-align: center;
+}
+
+#rescue-box h3 {
+  margin: 0 28px 8px;
+}
+
+#rescue-box p {
+  margin: 6px 0;
+}
+
+.rescue-picture {
+  display: block;
+  width: min(100%, 460px);
+  margin: 0 auto;
+  border: 3px solid #8a5a2b;
+  border-radius: 10px;
+}
+
+#rescue-box .fence-next {
+  font-size: 18px;
+}
+
+#rescue-box .fence-next:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* Hier braucht jemand Hilfe: Das Schild fällt auf. */
+#open-rescue .spot-circle {
+  animation: puzzle-pulse 0.7s ease-in-out infinite alternate;
+}
