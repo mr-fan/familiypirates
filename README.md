@@ -193,6 +193,7 @@ Jeder Hafen hat eigene Preise. Billig einkaufen, woanders teurer verkaufen: Welc
 - Hängt jemand fest, bietet der Papagei Hilfe an: Er zeigt, wo zu graben ist, legt eine goldene Spur oder hält das Schloss fest.
 - Wie knifflig es ist, bestimmt die Stufe des Spielleiters (einzeln: Regler „Rätsel am Schatzort“). Im Schonmodus sind Rätsel immer leicht. Auf der höchsten Stufe sagt der Papagei nur noch „wärmer“ und „kälter“, und im Labyrinth leuchtet nur die Fackel.
 - Extra-Münzen teilen sich alle Helfer wie den Schatz: Jeder bekommt gleich viel.
+- **Zum Ausprobieren** ohne Kartensuche: `npm run probe -- maya_tempel leicht` startet einen zweiten Server auf Port 3001 mit eigenem Spielstand. Dort als „Probe“ anmelden und `H` drücken. `npm run probe` allein zeigt alle Orte.
 
 **Die Schatzflotte.** Ab und zu zieht eine spanische Schatzgaleone mit Geleit über die Karte. Alle bekommen eine Meldung, auf der Seekarte ist die Galeone ein goldener Punkt. Sie kommt von Osten, liegt vor Santiago de Cuba eine Weile vor Anker und segelt dann durch die Windward-Passage nach Norden davon. Je mehr Kapitäne mitspielen, desto stärker ist sie: ein Geleitschiff je Kapitän und ein dickerer Rumpf. Allein ist sie ein harter Brocken. Die Beute teilen sich alle, die getroffen haben, und sie wächst mit der Zahl der Kapitäne.
 

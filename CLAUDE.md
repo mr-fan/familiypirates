@@ -135,6 +135,7 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 - Schwierigkeit: `puzzles.levelFor`. Es gilt der Regler `puzzles` des Spielleiters, im Schonmodus immer „leicht“ (Entscheidung des Projektinhabers). Keine eigene Einstellung je Spieler.
 - Wer rätselt oder ficht, steht nicht am Steuer: `game.isBusy` fragen alle, die das Schiff eines Kapitäns bewegen oder feuern lassen.
 - Der Client schickt nur Eingaben: Feld, Richtung, Winkel. Beim Schloss schickt er die Zeit seines Stifts mit, sonst käme jeder Druck um die Laufzeit im Netz zu spät. Der Server rechnet damit nach (`pinHeight` in `shared/puzzle.ts`) und prüft, ob sie zu seiner Uhr passt. Wo die Truhe liegt, steht nie in `DigInfo`.
+- Einzelne Rätsel ansehen: `npm run probe -- <Ort> [Stufe] [hilferuf]` (`tools/raetsel_probe.mts`).
 - Client: `puzzlePanel.ts` ist der Rahmen mit Papagei, Ton und Tasten, je Spiel eine Datei (`puzzleDig.ts`, `puzzleMaze.ts`, `puzzleLock.ts`). Neue Rätsel: `PUZZLE_KINDS`, `PUZZLE_LOOKS`, eine Klasse `PuzzleView`, Sätze unter `papagei` in `STORY_LINES`.
 - Maße stehen in Hundertsteln der Bildbreite (`cqw`). Links unten braucht der Papagei mit seiner Sprechblase Platz bis 17,5.
 - Bilder: `client/public/assets/raetsel/`, Bildstreifen schneidet `tools/raetselbilder.py`, die Reihenfolge der Felder steht in `puzzleArt.ts`. Die Schlüssellöcher im Bild stehen als `KEYHOLES` in `puzzleLock.ts`.
