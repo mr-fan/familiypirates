@@ -1,0 +1,17 @@
+{
+  "firstSeconds": 150,
+  "pauseSeconds": 540,
+  "offerSeconds": 1200,
+  "ship": "piratenschiff",
+  "hullFactor": 1,
+  "keepHull": 0.25,
+  "pace": 0.8,
+  "lamePace": 0.35,
+  "distance": [1700, 3400],
+  "fleeRange": 850,
+  "lootGold": [30, 60],
+  "gold": { "familie": [150, 250], "gouverneur": [200, 300], "haendler": [150, 250] },
+  "reputation": 15,
+  "goods": 6,
+  "pirates": ["Säbel-Sigi", "Haken-Hannes", "Einaugen-Emil", "Rumpel-Rolf", "Knurrhahn-Kalle", "Grantel-Gustav", "Donner-Dirk", "Schlingel-Schorsch"]
+}

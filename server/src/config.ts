@@ -32,6 +32,8 @@ import {
   type LandmarkInfo,
   CARD_FIGURES,
   type CardGuest,
+  RESCUE_SOURCES,
+  type RescueSource,
   PUZZLE_KINDS,
   PUZZLE_LOOKS,
   type PuzzleKind,
@@ -252,6 +254,31 @@ export interface LandmarkData extends LandmarkInfo {
   /** Welches Rätsel dort wartet, und wie es aussieht. */
   puzzle: PuzzleKind;
   look: PuzzleLook;
+}
+
+/** Sonderaufträge: jemanden von einem Piratenschiff befreien, aus rescues.json. */
+export interface RescueConfig {
+  /** Wann der erste kommt, wie lange Pause ist und wie lange er aushängt. */
+  firstSeconds: number;
+  pauseSeconds: number;
+  offerSeconds: number;
+  ship: string;
+  hullFactor: number;
+  /** So viel Rumpf bleibt immer übrig: Versenken lässt sich das Schiff nicht. */
+  keepHull: number;
+  /** Höchste Fahrt im Vergleich zum Schiff des Verfolgers, und mit zerfetzten Segeln. */
+  pace: number;
+  lamePace: number;
+  /** Wie weit weg es auftaucht, von bis (Pixel). */
+  distance: [number, number];
+  /** Ab dieser Nähe flieht es (Pixel). */
+  fleeRange: number;
+  lootGold: [number, number];
+  gold: Record<RescueSource, [number, number]>;
+  reputation: number;
+  /** Ware, die der Händler zum Dank verschenkt. */
+  goods: number;
+  pirates: string[];
 }
 
 /** Das Kartenspiel in den Tavernen, aus cards.json. */
@@ -712,6 +739,7 @@ export interface Config {
   fencing: FencingConfig;
   puzzles: PuzzleConfig;
   cards: CardsConfig;
+  rescues: RescueConfig;
   diplomacy: DiplomacyConfig;
   boss: BossConfig;
   fame: FameConfig;
@@ -1391,6 +1419,39 @@ function parseFencing(raw: unknown): FencingConfig {
   };
 }
 
+function parseRescues(raw: unknown, ships: Record<string, ShipType>): RescueConfig {
+  const file = 'rescues.json';
+  if (!isObject(raw) || !isObject(raw.gold)) return fail(file, 'erwartet ein Objekt mit dem Abschnitt "gold".');
+  const span = (where: string, value: unknown, most: number): [number, number] => {
+    if (!Array.isArray(value) || value.length !== 2 || !value.every((one) => typeof one === 'number' && Number.isFinite(one) && one >= 0 && one <= most) || value[0] > value[1]) {
+      return fail(file, `${where} braucht zwei Zahlen: von und bis.`);
+    }
+    return [value[0] as number, value[1] as number];
+  };
+  const ship = str(file, raw, 'ship');
+  if (!ships[ship]) return fail(file, `"ship": Das Schiff "${ship}" gibt es in ships.json nicht.`);
+  const { pirates } = raw;
+  if (!Array.isArray(pirates) || pirates.length === 0 || !pirates.every((one) => typeof one === 'string' && one.length > 0 && one.length <= 24)) return fail(file, '"pirates" braucht mindestens einen Namen, höchstens 24 Zeichen lang.');
+  const rawGold = raw.gold;
+  return {
+    firstSeconds: num(file, raw, 'firstSeconds', 0, 1e7),
+    pauseSeconds: num(file, raw, 'pauseSeconds', 0, 1e7),
+    offerSeconds: num(file, raw, 'offerSeconds', 10, 1e7),
+    ship,
+    hullFactor: num(file, raw, 'hullFactor', 0.1, 10),
+    keepHull: num(file, raw, 'keepHull', 0.05, 0.45),
+    pace: num(file, raw, 'pace', 0.1, 0.95),
+    lamePace: num(file, raw, 'lamePace', 0, 0.9),
+    distance: span('"distance"', raw.distance, 20_000),
+    fleeRange: num(file, raw, 'fleeRange', 100, 5000),
+    lootGold: span('"lootGold"', raw.lootGold, 10_000),
+    gold: Object.fromEntries(RESCUE_SOURCES.map((source) => [source, span(`"gold" (${source})`, rawGold[source], 10_000)])) as RescueConfig['gold'],
+    reputation: int(file, raw, 'reputation', 0, 100),
+    goods: int(file, raw, 'goods', 0, 50),
+    pirates: pirates as string[],
+  };
+}
+
 function parseCards(raw: unknown): CardsConfig {
   const file = 'cards.json';
   if (!isObject(raw) || !isObject(raw.guests) || !isObject(raw.levels)) return fail(file, 'erwartet die Abschnitte "guests" und "levels".');
@@ -1845,11 +1906,12 @@ export function loadConfig(dataDir: string): Config {
   const events = parseEvents(readJson(dataDir, 'events.json'), ships, goods);
   const contracts = parseContracts(readJson(dataDir, 'contracts.json'), ships, goods);
   const fencing = parseFencing(readJson(dataDir, 'fencing.json'));
+  const rescues = parseRescues(readJson(dataDir, 'rescues.json'), ships);
   const cards = parseCards(readJson(dataDir, 'cards.json'));
   const puzzles = parsePuzzles(readJson(dataDir, 'puzzles.json'));
   const diplomacy = parseDiplomacy(readJson(dataDir, 'nations.json'));
   const campaign = parseCampaign(readJson(dataDir, 'campaign.json'), ships);
   const music = parseMusic(readJson(dataDir, 'music.json'));
   const settings = parseSettings(readJson(dataDir, 'settings.json'), game, ships);
-  return { game, ships, world, goods, ports, npcs, upgrades, buildings, island, events, contracts, fencing, puzzles, cards, diplomacy, ...campaign, music, settings };
+  return { game, ships, world, goods, ports, npcs, upgrades, buildings, island, events, contracts, fencing, puzzles, cards, rescues, diplomacy, ...campaign, music, settings };
 }

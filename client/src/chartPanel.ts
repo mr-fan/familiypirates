@@ -239,12 +239,19 @@ export class ChartPanel {
     // Wohin der Auftrag oder die Wettfahrt führt: ein goldener Ring um den Hafen.
     const goal = destination(session);
     if (goal) {
-      g.strokeStyle = '#c98a00';
+      const [x, y] = [px(goal.mark.x), px(goal.mark.y)];
+      g.strokeStyle = goal.ship ? '#b3261e' : '#c98a00';
       g.lineWidth = 4;
       g.beginPath();
-      g.arc((goal.fort.x + 1) * scale, (goal.fort.y + 1) * scale, 12, 0, Math.PI * 2);
+      if (goal.ship) {
+        // Das Schiff mit dem Gefangenen: ein rotes Kreuz, das mitfährt.
+        g.moveTo(x - 7, y - 7);
+        g.lineTo(x + 7, y + 7);
+        g.moveTo(x + 7, y - 7);
+        g.lineTo(x - 7, y + 7);
+      } else g.arc(x, y, 12, 0, Math.PI * 2);
       g.stroke();
-      text('Dein Ziel', (goal.fort.x + 1) * scale, (goal.fort.y + 1) * scale + 22, 'bold 13px system-ui, sans-serif', '#8a5a00');
+      text(goal.ship ? (session.you.rescue?.pirate ?? '') : 'Dein Ziel', x, y + 22, 'bold 13px system-ui, sans-serif', goal.ship ? '#b3261e' : '#8a5a00');
     }
 
     // Der böse Pirat, solange er auf See ist, und sein Ziel.

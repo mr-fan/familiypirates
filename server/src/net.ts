@@ -17,6 +17,7 @@ import {
 import type { Admin } from './server.ts';
 import type { BoardingProblem } from './boarding.ts';
 import type { CardProblem } from './cards.ts';
+import type { RescueProblem } from './rescues.ts';
 import type { SayingProblem } from './ownSayings.ts';
 import type { DiplomacyProblem } from './diplomacy.ts';
 import type { EconomyProblem } from './economy.ts';
@@ -124,6 +125,12 @@ const DIPLOMACY_TEXT: Record<DiplomacyProblem, string> = {
   notNeeded: 'Du hast hier nichts zu büßen.',
   respect: 'Neuigkeiten gibt es nur für geachtete Kapitäne.',
   noNews: 'Es gibt gerade nichts Neues. Komm in ein paar Minuten wieder.',
+};
+
+const RESCUE_TEXT: Record<RescueProblem, string> = {
+  noOffer: 'Darum kümmert sich schon jemand anderes.',
+  busy: 'Du hast schon einen Sonderauftrag. Bring ihn zuerst zu Ende.',
+  noShip: 'Der Pirat ist gerade nicht zu finden. Versuch es gleich noch einmal.',
 };
 
 const CARD_TEXT: Record<CardProblem, string> = {
@@ -390,6 +397,17 @@ export function attachNet(
               ? contracts.callRace(player)
               : game.encounters.buy(player, msg.amount);
       if (!result.ok) send(ws, { type: 'failed', text: CONTRACT_TEXT[result.problem] });
+      return;
+    }
+
+    if (msg.type === 'rescue') {
+      const player = conn.playerId === null ? undefined : game.getPlayer(conn.playerId);
+      if (!player) {
+        stats.dropped++;
+        return;
+      }
+      const result = msg.action === 'take' ? game.rescues.take(player, msg.source) : game.rescues.cancel(player);
+      if (!result.ok) send(ws, { type: 'failed', text: RESCUE_TEXT[result.problem] });
       return;
     }
 

@@ -55,6 +55,7 @@ import { buildPorts } from './ports.ts';
 import { Quests, type SavedQuests } from './quests.ts';
 import { SeaEvents } from './seaEvents.ts';
 import { Contracts, type Contract, type SavedContracts } from './contracts.ts';
+import { Rescues, type Rescue } from './rescues.ts';
 import { Encounters } from './encounters.ts';
 import { MAX_ROUND, cleanSettings, levelOf } from './settings.ts';
 import { Wind, normalizeAngle } from './wind.ts';
@@ -226,6 +227,8 @@ export interface Player extends Vessel {
   flag: string;
   /** Der laufende Auftrag. */
   contract: Contract | null;
+  /** Der laufende Sonderauftrag: Wen der Kapitän gerade befreien will. */
+  rescue: Rescue | null;
   /** Ein geretteter Schiffbrüchiger an Bord, auf dem Weg in den nächsten Hafen. */
   guest: '' | 'mann' | 'frau';
   /** Sekunden, seit ein Verwandter zuletzt etwas ins Lager gebracht hat, je Kennung. Steht nicht im Spielstand. */
@@ -328,6 +331,7 @@ export interface SavedPlayer {
   ship?: string;
   flag?: string;
   contract?: Contract | null;
+  rescue?: Rescue | null;
   guest?: string;
   exam: ExamTask[];
   boughtAt: string;
@@ -397,6 +401,7 @@ export class Game {
   readonly encounters: Encounters;
   /** Aufträge, große Lieferung und Wettfahrt. */
   readonly contracts: Contracts;
+  readonly rescues: Rescues;
   readonly diplomacy: Diplomacy;
   readonly boss: Boss;
   readonly boarding: Boarding;
@@ -450,6 +455,7 @@ export class Game {
     this.sea = new SeaEvents(this, config);
     this.encounters = new Encounters(this, config);
     this.contracts = new Contracts(this, config);
+    this.rescues = new Rescues(this, config);
     this.boss = new Boss(this, config);
     this.boarding = new Boarding(this, config, own);
     this.puzzles = new Puzzles(this, config);
@@ -601,6 +607,7 @@ export class Game {
       ship: style?.ship ?? '',
       flag: style?.flag ?? firstFlag(look),
       contract: null,
+      rescue: null,
       guest: '',
       familyWork: {},
       sayings: [],
@@ -663,6 +670,7 @@ export class Game {
     this.sea.step(dt);
     this.encounters.step(dt);
     this.contracts.step(dt);
+    this.rescues.step(dt);
 
     let someoneAboard = false;
     for (const player of this.players.values()) {
@@ -722,7 +730,7 @@ export class Game {
       }
     }
 
-    const target = type.maxSpeed * (type.sailSpeedFactors[v.sails] ?? 0) * this.wind.speedFactor(v.heading) * this.encounters.speedFactor(v);
+    const target = type.maxSpeed * (v.kind === 'player' ? 1 : (v as Npc).pace) * (type.sailSpeedFactors[v.sails] ?? 0) * this.wind.speedFactor(v.heading) * this.encounters.speedFactor(v);
     if (v.speed < target) v.speed = Math.min(target, v.speed + type.acceleration * dt);
     else if (v.speed > target) v.speed = Math.max(target, v.speed - type.deceleration * dt);
 
@@ -1070,6 +1078,8 @@ export class Game {
     }
     const hpBefore = target.hp;
     target.hp -= amount;
+    // Solange jemand befreit werden muss, sinkt das Schiff nicht.
+    if (target.kind !== 'player' && (target as Npc).fleet?.group === 'rescue') target.hp = Math.max(target.hp, this.rescues.leastHp(target as Npc));
     const shooter = ball.creditId ? this.players.get(ball.creditId) : undefined;
     if (shooter && ball.ownerKind === 'player') shooter.tally.hits++;
 
@@ -1083,7 +1093,7 @@ export class Game {
       // Sichtweite jagen den Angreifer. Piraten kämpfen ohnehin.
       if (npc.kind !== 'pirate' && ball.ownerKind !== 'tower') this.npcs.reportAttack(npc, ball.ownerId);
       if (npc.hp <= 0) this.defeatNpc(npc, false);
-      else if (shooter && ball.ownerKind === 'player') this.boarding.onHit(shooter, npc, hpBefore);
+      else if (shooter && ball.ownerKind === 'player' && npc.fleet?.group !== 'rescue') this.boarding.onHit(shooter, npc, hpBefore);
       return;
     }
 
@@ -1187,11 +1197,12 @@ export class Game {
       this.dirty = true;
       this.emit({ type: 'ranking' });
     }
-    if (boarded && npc.fleet === null) this.npcs.scuttle(npc);
+    if (boarded && (npc.fleet === null || npc.fleet.group === 'rescue')) this.npcs.scuttle(npc);
     else this.npcs.sink(npc);
     this.diplomacy.onNpcSunk(npc, sharers, boarded ? this.config.fencing.reputationFactor : 1);
     this.quests.onNpcSunk(npc, sharers, lastHit);
     this.contracts.onNpcSunk(npc, sharers);
+    this.rescues.onNpcSunk(npc, sharers);
     this.boss.onNpcSunk(npc, sharers);
     return booty;
   }
@@ -1308,6 +1319,8 @@ export class Game {
       look: player.look,
       flag: player.flag,
       contract: player.contract ? this.contracts.describe(player.contract, player) : null,
+      rescue: this.rescues.describe(player),
+      rescueOffers: this.rescues.offersFor(player),
       offers: this.contracts.offersFor(player).map((offer) => this.contracts.describe(offer, player)),
       guest: player.guest,
       exam: [...player.exam],
@@ -1637,6 +1650,7 @@ export class Game {
         ship: p.ship,
         flag: p.flag,
         contract: p.contract ? { ...p.contract } : null,
+        rescue: p.rescue ? { ...p.rescue } : null,
         guest: p.guest,
         exam: [...p.exam],
         boughtAt: p.boughtAt,
@@ -1775,6 +1789,7 @@ export class Game {
         ship: sanitizeName(entry.ship, SHIP_NAME_MAX_LENGTH) ?? '',
         flag: cleanFlag(entry.flag) ?? firstFlag(look),
         contract: this.contracts.cleanContract(entry.contract),
+        rescue: this.rescues.clean(entry.rescue),
         guest: entry.guest === 'mann' || entry.guest === 'frau' ? entry.guest : '',
         familyWork: {},
         // Nur Sprüche, die es noch gibt, jeder höchstens einmal.

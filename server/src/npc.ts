@@ -48,9 +48,9 @@ const ESCORT_LEASH = 1000;
 export interface FleetRole {
   /**
    * Zu welchem Verband das Schiff gehört: Schatzflotte, der böse Pirat mit seinen Begleitern
-   * oder ein Handelsschiff, das ein Kapitän beschützt (convoy).
+   * ein Handelsschiff, das ein Kapitän beschützt (convoy), oder ein Pirat mit einem Gefangenen (rescue).
    */
-  group: 'fleet' | 'boss' | 'convoy';
+  group: 'fleet' | 'boss' | 'convoy' | 'rescue';
   /** leader: das Schiff, um das es geht (Galeone, böser Pirat). escort: ein Begleiter. raider: ein Räuber, der es jagt. */
   role: 'leader' | 'escort' | 'raider';
   /** Die Galeone, bei der ein Geleitschiff bleibt, oder das Schiff, das ein Räuber jagt. */
@@ -106,6 +106,8 @@ export interface Npc extends Vessel {
   /** Spieler, die getroffen haben und sich die Beute teilen. */
   lootShares: Set<number>;
   lastHitBy: number;
+  /** Anteil der vollen Fahrt. Nur ein fliehender Pirat fährt langsamer als sein Schiff könnte (rescues.ts). */
+  pace: number;
   /** Sekunden, bis man das Schiff nach einem verlorenen Fechtkampf wieder entern kann. */
   noBoarding: number;
   /** Geentert: Sekunden, bis das Schiff untergeht. Bis dahin liegt es still und wird nicht mehr getroffen. 0 = nein. */
@@ -180,6 +182,7 @@ export class NpcDirector {
       grudges: new Map(),
       lootShares: new Set(),
       lastHitBy: 0,
+      pace: 1,
       noBoarding: 0,
       sinkingIn: 0,
       stuckFor: 0,
@@ -358,6 +361,7 @@ export class NpcDirector {
       grudges: new Map(),
       lootShares: new Set(),
       lastHitBy: 0,
+      pace: 1,
       noBoarding: 0,
       sinkingIn: 0,
       stuckFor: 0,
@@ -453,6 +457,8 @@ export class NpcDirector {
   /** Ist das andere Schiff für dieses ein Gegner, auf den es schießt? */
   private isHostile(npc: Npc, other: Vessel): boolean {
     if (!this.game.canDamage(npc.id, npc.kind, other)) return false;
+    // Wer im Schonmodus jemanden befreien will, wird dabei nicht beschossen.
+    if (npc.fleet?.group === 'rescue' && other.kind === 'player' && this.game.isGentle(other.id)) return false;
     if (npc.kind === 'pirate') return other.kind === 'player' || other.kind === 'patrol' || (other as Npc).fleet?.group === 'convoy';
     // Patrouillen und Handelsschiffe lassen Kapitäne im Schonmodus in Ruhe. Piraten nicht: zum Üben.
     if (other.kind === 'player' && this.game.isLeftAlone(other.id)) return false;

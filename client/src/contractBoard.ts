@@ -2,12 +2,13 @@
 // und die Wettfahrt. Auf See: das Banner der Wettfahrt und der Handel mit dem Marktschiff.
 // Entscheiden tut immer der Server, hier wird nur angezeigt und gefragt.
 
-import { MARKET_RANGE, type ContractInfo, type ContractKind, type PortInfo, type SeaThing } from '../../shared/protocol.ts';
+import { MARKET_RANGE, rescuePicture, type ContractInfo, type ContractKind, type PortInfo, type RescueOffer, type SeaThing } from '../../shared/protocol.ts';
 import type { Session } from './session.ts';
 import { amountOf, button, element, make } from './ui.ts';
 
 const EXTRA = 'assets/piratenspiel/einzeln/PNG';
-const PICTURES: Record<ContractKind | 'relief' | 'race', string> = {
+const PICTURES: Record<ContractKind | 'relief' | 'race' | 'rescue', string> = {
+  rescue: `${EXTRA}/symbole/symbol_verwandte.png`,
   delivery: `${EXTRA}/symbole/symbol_handel.png`,
   letter: 'assets/auftraege/flaschenpost.webp',
   explorer: `${EXTRA}/symbole/symbol_kompass.png`,
@@ -26,18 +27,32 @@ export function progressText(contract: ContractInfo): string {
   return contract.need > 1 ? `${contract.have} von ${contract.need}` : '';
 }
 
-/** Wohin der Kapitän gerade soll: erst die Wettfahrt, dann der Auftrag. Leer, wenn der Ort egal ist. */
-export function destination(session: Session): PortInfo | null {
+/** Ein Ziel auf der Karte: wohin der Pfeil zeigt und wo der Ring sitzt (Pixel). */
+export interface Goal {
+  dock: { x: number; y: number };
+  mark: { x: number; y: number };
+  /** Ein Schiff, das davonfährt, bekommt ein rotes Kreuz statt des goldenen Rings. */
+  ship: boolean;
+}
+
+/** Wohin der Kapitän gerade soll: erst die Wettfahrt, dann der Sonderauftrag, dann der Auftrag. Leer, wenn der Ort egal ist. */
+export function destination(session: Session): Goal | null {
   const race = session.quests.race;
   const racing = race && race.phase === 'run' && session.selfId !== null && race.racers.includes(session.selfId);
+  const shipId = session.you.rescue?.shipId;
+  const chased = !racing && shipId !== undefined ? session.sampleShips().find((ship) => ship.id === shipId) : undefined;
+  if (chased) return { dock: chased, mark: chased, ship: true };
   const id = racing ? race.toId : (session.you.contract?.toId ?? '');
-  return session.ports.find((port) => port.id === id) ?? null;
+  const port = session.ports.find((one) => one.id === id);
+  if (!port) return null;
+  const tile = session.world?.tileSize ?? 64;
+  return { dock: port.dock, mark: { x: (port.fort.x + 1) * tile, y: (port.fort.y + 1) * tile }, ship: false };
 }
 
 /** Baut die Tafel „Aufträge“ im Hafen. */
 export function renderContracts(box: HTMLElement, session: Session, port: PortInfo): void {
   const { you, quests } = session;
-  const row = (kind: ContractKind | 'relief' | 'race', title: string, text: string, gold: string, side: HTMLElement | null): HTMLElement => {
+  const row = (kind: ContractKind | 'relief' | 'race' | 'rescue', title: string, text: string, gold: string, side: HTMLElement | null): HTMLElement => {
     const node = make('div', '', 'contract');
     node.dataset.kind = kind;
     const picture = make('img');
@@ -51,11 +66,17 @@ export function renderContracts(box: HTMLElement, session: Session, port: PortIn
   };
   const nodes: HTMLElement[] = [];
 
+  const { rescue } = you;
+  if (rescue) {
+    nodes.push(make('h4', 'Dein Sonderauftrag'), row('rescue', rescue.title, rescue.text, `Lohn: ${rescue.reward}`, button('Zurückgeben', true, () => session.rescue('cancel'))));
+    nodes[1]?.classList.add('mine');
+  }
+
   const mine = you.contract;
   if (mine) {
     const progress = progressText(mine);
     nodes.push(make('h4', 'Dein Auftrag'), row(mine.kind, progress ? `${mine.title}: ${progress}` : mine.title, mine.text, `Lohn: ${mine.gold} Gold`, button('Zurückgeben', true, () => session.contract('cancel'))));
-    nodes[1]?.classList.add('mine');
+    nodes.at(-1)?.classList.add('mine');
   }
 
   // Erst, was die ganze Bande angeht.
@@ -93,6 +114,24 @@ export function renderContracts(box: HTMLElement, session: Session, port: PortIn
   });
   nodes.push(make('p', mine ? 'Du kannst immer nur einen Auftrag haben. Zurückgeben kostet nichts.' : 'Ist ein Auftrag geschafft, bekommst du den Lohn sofort. Zeitdruck gibt es keinen.', 'later'));
   box.replaceChildren(...nodes);
+}
+
+/** Baut die Tafel eines Sonderauftrags: das Bild, die Bitte und der Lohn. */
+export function renderRescue(box: HTMLElement, session: Session, offer: RescueOffer): void {
+  const picture = make('img', '', 'rescue-picture');
+  picture.src = `assets/szenen/${rescuePicture(offer.source, offer.victim)}.jpg`;
+  picture.alt = '';
+  const busy = session.you.rescue !== null;
+  const take = button('Ich helfe!', !busy, () => session.rescue('take', offer.source));
+  take.classList.add('fence-next');
+  box.replaceChildren(
+    make('h3', offer.title),
+    picture,
+    make('p', `„${offer.text}“`),
+    make('p', `Lohn: ${offer.reward}`, 'card-ask'),
+    take,
+    ...(busy ? [make('p', 'Du verfolgst schon einen Piraten. Bring das zuerst zu Ende.', 'later')] : []),
+  );
 }
 
 /** Banner der Wettfahrt oben in der Mitte: Start, Restzeit und wie weit es noch ist. */

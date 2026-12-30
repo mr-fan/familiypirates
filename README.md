@@ -138,9 +138,9 @@ Signale hören alle mit der Stimme des Kapitäns oder der Kapitänin, die gerade
 
 Auf See meldet sich Blackbeard: wenn er auftaucht, wenn er das Feuer eröffnet, wenn er plündert und wenn sein Schiff untergeht. Gerettete Verwandte begrüßen ihre Retter, und beim großen Fest redet die ganze Familie. Im Stammbaum sagt jeder etwas, der gefunden ist: einfach anklicken.
 
-Am Kartentisch reden der Wirt und die Gäste. Bei den Rätseln am Schatzort redet der Papagei, und wer gerettet werden will, ruft nach Hilfe.
+Bei Sonderaufträgen rufen der fliehende Pirat und der Gefangene herüber. Am Kartentisch reden der Wirt und die Gäste. Bei den Rätseln am Schatzort redet der Papagei, und wer gerettet werden will, ruft nach Hilfe.
 
-Die 490 Aufnahmen liegen in `client/public/assets/stimmen/`. Wer in `data/fencing.json` einen Spruch ändert oder anhängt, erzeugt die fehlenden mit `npx tsx tools/stimmen_erzeugen.mts` (braucht ffmpeg und einen Schlüssel von openrouter.ai, Kosten etwa ein Zehntel Cent je Aufnahme). Ohne Aufnahme bleibt es an der Stelle einfach still.
+Die 510 Aufnahmen liegen in `client/public/assets/stimmen/`. Wer in `data/fencing.json` einen Spruch ändert oder anhängt, erzeugt die fehlenden mit `npx tsx tools/stimmen_erzeugen.mts` (braucht ffmpeg und einen Schlüssel von openrouter.ai, Kosten etwa ein Zehntel Cent je Aufnahme). Ohne Aufnahme bleibt es an der Stelle einfach still.
 
 ### Eigene Sprüche dichten
 
@@ -208,6 +208,21 @@ Jeder Hafen hat eigene Preise. Billig einkaufen, woanders teurer verkaufen: Welc
 - Wie knifflig es ist, bestimmt die Stufe des Spielleiters (einzeln: Regler „Rätsel und Kartenspiel“). Im Schonmodus sind Rätsel immer leicht. Auf der höchsten Stufe sagt der Papagei nur noch „wärmer“ und „kälter“, und im Labyrinth leuchtet nur die Fackel.
 - Extra-Münzen teilen sich alle Helfer wie den Schatz: Jeder bekommt gleich viel.
 - **Zum Ausprobieren** ohne Kartensuche: `npm run probe -- maya_tempel leicht` startet einen zweiten Server auf Port 3001 mit eigenem Spielstand. Dort als „Probe“ anmelden und `H` drücken. `npm run probe` allein zeigt alle Orte.
+
+**Sonderaufträge.** Ab und zu entführen Piraten jemanden, und du kannst helfen:
+
+| Wer bittet dich | Wen du befreist | Lohn |
+| --- | --- | --- |
+| der Piratenkönig auf Tortuga | jemanden aus deiner Familie, der dir noch fehlt | der Verwandte zieht in deine Bucht, dazu Gold |
+| ein Gouverneur | seine Nichte oder seinen Neffen | Gold und 15 Punkte Ansehen |
+| eine Händlerin am Handelsposten | ihren Händler | Gold und 6 Stück Ware |
+
+- Auf den Schildern der Stadt steht dann „Sonderauftrag!“. Eine Meldung und die Gerüchte in den Tavernen verraten, in welchem Hafen.
+- Das Piratenschiff ist auf den Seekarten ein rotes Kreuz, der goldene Pfeil zeigt hin. Kommst du ihm nahe, flieht es. Es ist immer etwas langsamer als du.
+- Schieß es lahm, entere es und gewinne den Fechtkampf. Versenken geht nicht, solange jemand an Bord ist. Verlierst du, versuchst du es einfach noch einmal.
+- Wer mitschießt, bekommt gleich viel Gold. Entern darf auch ein anderer Kapitän.
+- Im Schonmodus ist das Schiff schon lahm und schießt nicht.
+- Ein Sonderauftrag geht zusätzlich zum normalen Auftrag. Zurückgeben kostet nichts (Tafel „Aufträge“).
 
 **Die Schatzflotte.** Ab und zu zieht eine spanische Schatzgaleone mit Geleit über die Karte. Alle bekommen eine Meldung, auf der Seekarte ist die Galeone ein goldener Punkt. Sie kommt von Osten, liegt vor Santiago de Cuba eine Weile vor Anker und segelt dann durch die Windward-Passage nach Norden davon. Je mehr Kapitäne mitspielen, desto stärker ist sie: ein Geleitschiff je Kapitän und ein dickerer Rumpf. Allein ist sie ein harter Brocken. Die Beute teilen sich alle, die getroffen haben, und sie wächst mit der Zahl der Kapitäne.
 
@@ -542,6 +557,7 @@ Spielwerte stehen in `data/` und nicht im Code. Nach einer Änderung den Server 
 | `data/settings.json` | Was das Menü zur Auswahl hat: die drei Stufen der Schwierigkeit mit ihren Reglern, der Schonmodus, Startgold und Startschiffe, die Längen der Kampagne |
 | `data/music.json` | Welche Musikdatei zu welchem Anlass spielt. Mehrere Dateien wechseln sich ab. |
 | `data/puzzles.json` | Rätsel am Schatzort: Größe, Schwierigkeit und Extra-Münzen je Stufe. Welches Rätsel zu welchem Ort gehört, steht in `data/world.json` (`puzzle`, `look`) |
+| `data/rescues.json` | Sonderaufträge: wie oft, wie schnell der Pirat flieht, Lohn und Namen der Piraten |
 | `data/cards.json` | Schwarzer Pirat: Einsätze, wie schnell die Gäste spielen und wie gut sie je Stufe flunkern |
 | `data/fencing.json` | Entern und Fechten: ab wann, wie nah, wie viel Beute, die Gegner und alle Sprüche |
 | `data/contracts.json` | Aufträge: wie oft welcher kommt, Mengen und Lohn, Schiffe beim Geleitschutz, große Lieferung und Wettfahrt |
@@ -613,6 +629,7 @@ Der Server entscheidet alles (Positionen, Kollisionen, Handel, Treffer, Beute). 
 - Schiffe und Flaggen der vier Nationen: Ergänzungspaket vom Projektinhaber, in `client/public/assets/piratenspiel/nationen/`.
 - Startbild und Szenenbilder (Städte, Piratennest, Hafen, Taverne, Gouverneur, Piratenbucht, Piratenkönig, Schatzsuche, Verwandte, Schatzgaleone, Piratenangriff, Steckbrief, Kaperbriefe, Familienfest, die Verwandten am Strand), die Porträts der Familie in `client/public/assets/familie/` und die Symbole in `client/public/assets/symbole/`: vom Projektinhaber bereitgestellt, in `client/public/assets/szenen/`.
 - Schiffsdeck, Figuren und Platscher beim Fechten in `client/public/assets/fechten/`: im Auftrag des Projektinhabers mit dem Bildmodell Nano Banana 3 erzeugt, freigestellt mit `tools/figuren_freistellen.py`.
+- Bilder der Sonderaufträge (`entfuehrt_…` und `befreit_…` in `client/public/assets/szenen/`): ebenso erzeugt.
 - Bilder der Rätsel am Schatzort in `client/public/assets/raetsel/` und des Kartenspiels in `client/public/assets/karten/`: ebenso erzeugt, geschnitten mit `tools/raetselbilder.py`.
 - Engine: [Phaser](https://phaser.io) 4, MIT-Lizenz.
 - Der eigene Code steht unter der Lizenz in [LICENSE](LICENSE).

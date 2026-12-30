@@ -15,6 +15,7 @@ import {
   type Difficulty,
   type DuelInfo,
   type CardAction,
+  type RescueSource,
   type CardTable,
   type CardTableInfo,
   type PuzzleAction,
@@ -148,6 +149,8 @@ export class Session {
     look: 0,
     flag: firstFlag(0),
     contract: null,
+    rescue: null,
+    rescueOffers: [],
     offers: [],
     sayings: [],
     duels: 0,
@@ -471,6 +474,15 @@ export class Session {
   /** Das beschädigte Schiff nebenan entern. */
   board(): void {
     if (this.phase === 'playing') this.send({ type: 'board' });
+  }
+
+  /** Einen Sonderauftrag annehmen oder zurückgeben. */
+  rescue(action: 'take', source: RescueSource): void;
+  rescue(action: 'cancel'): void;
+  rescue(action: 'take' | 'cancel', source?: RescueSource): void {
+    if (this.phase !== 'playing') return;
+    if (action === 'cancel') this.send({ type: 'rescue', action });
+    else if (source) this.send({ type: 'rescue', action, source });
   }
 
   /** Eine Eingabe am Kartentisch. */

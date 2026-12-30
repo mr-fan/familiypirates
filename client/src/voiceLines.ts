@@ -13,7 +13,9 @@ export type LandVoice = (typeof LAND_VOICES)[number];
 /** Die verschollenen Verwandten. Sie heißen wie in data/events.json. */
 export const RELATIVE_VOICES = ['grossvater', 'grossmutter', 'onkel', 'tante', 'schwester', 'bruder'] as const;
 export type RelativeVoice = (typeof RELATIVE_VOICES)[number];
-export type Voice = FoeVoice | CaptainVoice | LandVoice | RelativeVoice | CardGuest | 'papagei';
+/** Wen man außer den Verwandten noch befreien kann (Sonderaufträge). */
+export const CAPTIVE_VOICES = ['nichte', 'neffe', 'haendler'] as const;
+export type Voice = FoeVoice | CaptainVoice | LandVoice | RelativeVoice | (typeof CAPTIVE_VOICES)[number] | CardGuest | 'papagei';
 
 /** Ordner unter client/public/assets. */
 export const VOICE_DIR = 'stimmen';
@@ -80,6 +82,17 @@ export const LAND_LINES = {
  * geholfen hat: Alles muss auch für Kapitäne passen, zu deren Familie sie nicht gehören.
  */
 export const STORY_LINES: Partial<Record<Voice, Record<string, string[]>>> = {
+  // Sonderaufträge: Wer um Hilfe bittet, der fliehende Pirat und die Gefangenen (rescues.ts, portPanel.ts).
+  piratenkoenig: { entfuehrt: ['Schlechte Nachrichten! Jemand aus deiner Familie wurde entführt!'] },
+  gouverneur: { entfuehrt_nichte: ['Hilf mir! Piraten haben meine Nichte entführt!'], entfuehrt_neffe: ['Hilf mir! Piraten haben meinen Neffen entführt!'] },
+  haendlerin: { entfuehrt: ['Zu Hilfe! Piraten haben meinen Händler entführt!'] },
+  rotbart: {
+    flucht: ['Fang mich doch, du lahme Ente!', 'Volle Segel, Männer! Nichts wie weg hier!', 'Mich erwischt du nie!'],
+    lahm: ['Oh nein! Meine schönen Segel!'],
+  },
+  nichte: { schiff: ['Hierher! Beeil dich, ein Schuh ist schon über Bord!'], befreit: ['Frei! Das war aufregender als jeder Ball!'] },
+  neffe: { schiff: ['Zu Hilfe! Mir ist schon ganz schlecht vom Schaukeln!'], befreit: ['Gerettet! Aber verrate keinem, dass ich geweint habe!'] },
+  haendler: { schiff: ['Rette mich! Ich zahle auch den vollen Preis!'], befreit: ['Tausend Dank! Meine Bücher haben sie auch durcheinandergebracht!'] },
   // Am Kartentisch (cardPanel.ts). Was die Gäste sagen, steht auch in ihrer Sprechblase.
   wirt: {
     karten_tafel: ['Lust auf eine Runde Schwarzer Pirat?'],
@@ -159,6 +172,7 @@ export const STORY_LINES: Partial<Record<Voice, Record<string, string[]>>> = {
     bucht: ['Zeig mir dein Schiff! Das flicke ich im Handumdrehen!', 'Wo ist nur mein Hammer? Ach, der steckt ja in meinem Gürtel!'],
     hoehle: ['Hallo? Hier hinten! Aber tritt mir nicht auf den Bart!'],
     huette: ['Die Tür klemmt! Und mein Hammer liegt draußen!'],
+    schiff: ['Hierher! Die können ja nicht einmal einen Knoten binden!'],
     fest: ['Auf die Familie! Wer tanzt mit mir?'],
   },
   grossmutter: {
@@ -166,6 +180,7 @@ export const STORY_LINES: Partial<Record<Voice, Record<string, string[]>>> = {
     bucht: ['Ich habe das Lager aufgeräumt. Jetzt passt viel mehr hinein!', 'Ich habe Kekse gebacken. Nimm dir zwei!'],
     hoehle: ['Hier bin ich! Hast du dich auch warm angezogen?'],
     huette: ['Mach bitte auf! Ich muss dringend Kekse backen!'],
+    schiff: ['Hier bin ich! Und sag den Lümmeln, sie sollen sich waschen!'],
     fest: ['Esst, Kinder, esst! Es ist genug für alle da!'],
   },
   onkel: {
@@ -173,6 +188,7 @@ export const STORY_LINES: Partial<Record<Voice, Record<string, string[]>>> = {
     bucht: ['Ich kenne die besten Matrosen der Karibik. Ein paar schlafen noch!', 'Setz dich! Ich erzähle dir von einem Fisch, der so groß war wie ein Wal!'],
     hoehle: ['Hierher! Ich habe mich nur ein kleines bisschen verlaufen!'],
     huette: ['Das Schloss ist ganz rostig! Hast du Öl dabei? Oder Kuchen?'],
+    schiff: ['Hol mich hier raus! Die haben nur trockenen Zwieback!'],
     fest: ['Hoch die Becher! Heute gibt es Kokossaft für alle!'],
   },
   tante: {
@@ -180,6 +196,7 @@ export const STORY_LINES: Partial<Record<Voice, Record<string, string[]>>> = {
     bucht: ['Mein Garten wächst prächtig. Nur die Möwen klauen alles!', 'Frisch geerntet! Das habe ich dir ins Lager gelegt.'],
     hoehle: ['Juhu, hier drüben! Immer meiner Stimme nach!'],
     huette: ['Ich komme nicht raus! Die Krabben lachen schon über mich!'],
+    schiff: ['Hilfe! Ich will zurück in meinen Garten!'],
     fest: ['So viele Lieben an einem Tisch! Mir kommen die Tränen!'],
   },
   schwester: {
@@ -187,6 +204,7 @@ export const STORY_LINES: Partial<Record<Voice, Record<string, string[]>>> = {
     bucht: ['Ich habe deine Segel geflickt. Jetzt fliegst du übers Wasser!', 'Wettrennen bis zur Palme? Ich gewinne sowieso!'],
     hoehle: ['Hier bin ich! Beeil dich, sonst finde ich dich zuerst!'],
     huette: ['Beeil dich bitte! Hier drin ist es so langweilig!'],
+    schiff: ['Schneller! Ich segle ja rückwärts besser als du!'],
     fest: ['Endlich sind wir alle wieder zusammen!'],
   },
   bruder: {
@@ -194,6 +212,7 @@ export const STORY_LINES: Partial<Record<Voice, Record<string, string[]>>> = {
     bucht: ['Laden, zielen, bumm! Ich zeige dir, wie es schneller geht!', 'Was? Sprich lauter! Ich stand zu lange neben der Kanone!'],
     hoehle: ['Hier! Hier! Hörst du mein Echo? Echo! Echo!'],
     huette: ['Soll ich die Tür sprengen? Nein? Na gut, dann du!'],
+    schiff: ['Ziel auf die Segel! Aber nicht auf mich!'],
     fest: ['Achtung, jetzt kommt der Salut! Haltet euch die Ohren zu!'],
   },
 };

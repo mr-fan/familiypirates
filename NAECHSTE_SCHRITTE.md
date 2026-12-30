@@ -144,5 +144,5 @@ So hat es der Projektinhaber festgelegt:
    - Das Meer ist zu hören: Wellen, Fahrt, Holz und Segel mit eigenem Regler (getestet, in `main`). Zu beobachten: Ist es neben der Musik zu laut oder zu leise? Knarrt es zu oft?
    - Rätsel am Schatzort (getestet, in `main`): Labyrinth, heiß oder kalt, Schloss knacken. Zu beobachten: Ist „leicht“ für Achtjährige leicht genug, und macht „schwer“ den Erwachsenen Spaß? Hilft der Papagei zu früh oder zu spät (`hintAfter`)?
    - Schwarzer Pirat, das Kartenspiel in den Tavernen (getestet, in `main`). Zu beobachten: Dauert eine Runde zu lang (`drawSeconds`, `showSeconds`)? Reden die Gäste zu viel?
-   - Als Nächstes: die Rettungsmission (Entwurf in `KONZEPT.md`).
+   - Sonderaufträge, die Rettungsmissionen (getestet, in `main`). Zu beobachten: Kommen sie oft genug (`pauseSeconds`, `offerSeconds`)? Ist die Jagd spannend oder zu lang (`pace`, `lamePace`)?
    - Danach offen: was der Spieltest ergibt.
