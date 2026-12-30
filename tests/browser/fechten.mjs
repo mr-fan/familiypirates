@@ -88,7 +88,9 @@ await ben.waitForSelector('.fence-next:has-text("Zurück aufs Schiff")'); await 
 const voices = async (page) => Object.keys(await page.evaluate(() => window.piraten.sound.state.counts)).filter((name) => name.startsWith('stimmen/'));
 const heard = await voices(ben); log('Gehört:', heard.join(' '));
 if (heard.filter((name) => name.startsWith('stimmen/admiral/spruch_')).length !== 3 || !heard.some((name) => name.startsWith('stimmen/admiral/lacht_'))) fail('Der Admiral ist nicht zu hören');
-if (heard.filter((name) => name.startsWith('stimmen/kapitaen/antwort_')).length !== 3) fail('Ben ist nicht zu hören');
+// Gezählt wird, wie oft er redet: Dieselbe Antwort kann zufällig zweimal zur Wahl stehen.
+const answered = await ben.evaluate(() => Object.entries(window.piraten.sound.state.counts).filter(([name]) => name.startsWith('stimmen/kapitaen/antwort_')).reduce((sum, [, count]) => sum + count, 0));
+if (answered !== 3) fail(`Ben ist ${answered}-mal zu hören statt dreimal`);
 log('Verloren:', await ben.textContent('#fence-foot'));
 if ((await you(ben)).gold !== 500) fail('Ben hat Gold verloren');
 const after = await ben.evaluate(() => { const s = window.piraten.session; return s.sampleShips().find((one) => one.id === s.selfId); });
