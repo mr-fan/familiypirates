@@ -119,6 +119,9 @@ log('Gehört:', noises.filter((n) => n.includes('kart') || n.includes('taverne_'
 for (const start of ['karten_mischen', 'karte_ziehen_', 'karte_ablegen', 'stimmen/wirt/karten_tafel', 'stimmen/wirt/karten_start', 'stimmen/wirt/karten_russ']) if (!noises.some((n) => n.startsWith(start))) fail(`Nicht zu hören: ${start}`);
 
 // --- Noch eine Runde, Ben steht mittendrin auf und kommt zurück ---
+// Nach einer Niederlage reicht Bens Gold nicht mehr für 10: Jetzt geht es nur noch zum Spaß.
+await anna.click('#cards-board [data-stake="0"]');
+await ben.waitForFunction(() => window.piraten.cards.state.stake === 0, null, { timeout: 4000 }).catch(() => fail('Der neue Einsatz kommt nicht an'));
 await ben.keyboard.press('Enter');
 await anna.waitForFunction(() => window.piraten.cards.state.phase === 'playing', null, { timeout: 4000 }).catch(async () => fail(`Die zweite Runde beginnt nicht: ${await ben.textContent('#cards-board')}`));
 await ben.click('#cards-leave'); await ben.waitForSelector('#cards', { state: 'hidden', timeout: 3000 }).catch(() => fail('Ben kann nicht aufstehen'));

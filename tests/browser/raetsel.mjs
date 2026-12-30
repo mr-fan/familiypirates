@@ -141,10 +141,10 @@ async function walk(page, goal) {
   if (!info.dark || !info.relative) fail('In der Höhle ist es hell, oder niemand wartet');
   await hears(page, `stimmen/${info.relative}/hoehle_`); await hears(page, 'stimmen/papagei/start_maze');
   await picture(page, 'hoehle');
-  // Mit der Maus geht es auch: dorthin drücken, wo es weitergeht.
+  // Mit der Maus geht es auch: dorthin drücken, wo es weitergeht. Nur ein Feld weit, sonst liegt die Stelle am Rand schon außerhalb des Fensters.
   const box = await page.locator('.maze-walker').boundingBox(); const dir = DIRS[route(info, info.goal)[0]];
-  await page.mouse.move(box.x + box.width / 2 + dir.dx * 200, box.y + box.height * 0.66 + dir.dy * 200); await page.mouse.down(); await sleep(250); await page.mouse.up(); await sleep(300);
-  if ((await state(page)).turn <= info.turn) fail('Mit der Maus läuft niemand');
+  await page.mouse.move(box.x + box.width / 2 + dir.dx * 80, box.y + box.height * 0.66 + dir.dy * 80); await page.mouse.down(); await sleep(250); await page.mouse.up(); await sleep(300);
+  if ((await state(page)).turn <= info.turn) fail(`Mit der Maus läuft niemand (Feld ${info.at}, Richtung ${dir.key})`);
   await walk(page, info.goal);
   await finish(page, 'hoehle', 'gefunden!', 'schon lange auf Rettung');
   await end();
