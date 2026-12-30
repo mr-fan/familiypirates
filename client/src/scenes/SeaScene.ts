@@ -35,6 +35,7 @@ import type { ChartPanel } from '../chartPanel.ts';
 import type { LogPanel } from '../logPanel.ts';
 import { prefs } from '../prefs.ts';
 import { chooseOccasion } from '../musicChoice.ts';
+import { rushOf, ShipNoises } from '../seaSound.ts';
 import { EXTRA_SHIPS, KENNEY_SHIPS, NATION_SHIPS, WRECK, colorOf, damageState, shipFrame } from '../shipArt.ts';
 import { placeFlag } from '../flagArt.ts';
 import { FORT_TILES, buildMapTiles, landGrid, sheetPosition, type Grid } from '../tiles.ts';
@@ -155,6 +156,8 @@ export class SeaScene extends Phaser.Scene {
   private lastOwnHp = -1;
   /** Wo das eigene Schiff zuletzt war: Von dort aus hört man die Geräusche. */
   private ear = { x: 0, y: 0 };
+  /** Knarrendes Holz und Segel des eigenen Schiffs. */
+  private readonly shipNoises = new ShipNoises();
   private readonly ships = new Map<number, ShipView>();
   /** Flaschenpost im Meer und das Kreuz am Schatzort. Wird neu aufgebaut, wenn sich etwas ändert. */
   private questObjects: Phaser.GameObjects.GameObject[] = [];
@@ -341,7 +344,7 @@ export class SeaScene extends Phaser.Scene {
     };
   }
 
-  override update(): void {
+  override update(_time: number, delta: number): void {
     this.syncKeyboard();
     // Die Tastenhilfe lässt sich im Menü ein- und ausschalten.
     if (prefs.keyHelp !== this.shownKeyHelp) {
@@ -410,6 +413,11 @@ export class SeaScene extends Phaser.Scene {
     // An Land klingt der Ort, auf See höchstens der Sturm.
     const stormy = this.session.weather === 'storm' && !this.bay.isOpen;
     this.sounds.setAmbience(this.trade.ambience ?? (stormy ? 'storm' : null));
+
+    // Das Meer: ruhig oder in Fahrt, dazu knarrendes Holz und Segel. Im Sturm tost schon der Sturm.
+    const sailing = own && !this.trade.isOpen && !this.bay.isOpen ? own : null;
+    this.sounds.setSea(sailing && !stormy ? rushOf(sailing.v) : null);
+    for (const noise of this.shipNoises.step(delta / 1000, this.fence.isOpen ? null : sailing)) this.sounds.play(noise);
 
     this.showNearbyThings();
 

@@ -22,6 +22,8 @@ interface EffectDef {
   steady?: boolean;
   /** true: ein gemeinsames Ereignis. Solange es klingt, tritt die Musik zurück. */
   duck?: boolean;
+  /** true: gehört zum Meer und hängt an dessen Regler. Dieselbe Datei kommt nie zweimal hintereinander. */
+  sea?: boolean;
 }
 
 /** Welches Geräusch aus welchen Dateien besteht. Hier lässt sich alles umhängen. */
@@ -55,6 +57,9 @@ const EFFECTS = {
   menuSettings: { files: [`${GAME}/menue_einstellungen`], rate: 1, volume: 0.7, steady: true },
   // Fechtkampf: das Klirren der Säbel.
   sword: { files: [`${GAME}/saebel_1`, `${GAME}/saebel_2`, `${GAME}/saebel_3`], rate: 1, volume: 0.8 },
+  // Das eigene Schiff auf See: wann, steht in seaSound.ts.
+  creak: { files: [`${GAME}/holz_1`, `${GAME}/holz_2`, `${GAME}/holz_3`], rate: 1, volume: 0.35, sea: true },
+  sail: { files: [`${GAME}/segel_1`, `${GAME}/segel_2`, `${GAME}/segel_3`], rate: 1, volume: 0.45, sea: true },
   dig: { files: [`${KENNEY}/impactMining_000`, `${KENNEY}/impactMining_001`, `${KENNEY}/impactMining_002`], rate: 1, volume: 0.9 },
   bell: { files: [`${KENNEY}/impactBell_heavy_000`, `${KENNEY}/impactBell_heavy_001`], rate: 1, volume: 0.9 },
   coin: { files: [`${KENNEY}/impactTin_medium_000`, `${KENNEY}/impactTin_medium_001`, `${KENNEY}/impactTin_medium_002`], rate: 1.5, volume: 0.6 },
@@ -79,6 +84,18 @@ const AMBIENCES = {
 } satisfies Record<string, string[]>;
 
 export type Ambience = keyof typeof AMBIENCES;
+
+/**
+ * Das Meer: zwei Schleifen, die immer zusammen laufen. Steht das Schiff, plätschert die erste,
+ * in voller Fahrt rauscht die zweite, dazwischen gehen sie ineinander über.
+ */
+const SEA_LOOPS = { calm: `${GAME}/meer_loop`, rush: `${GAME}/fahrt_loop` };
+/** Lautstärke der beiden bei voll aufgedrehtem Regler. In voller Fahrt bleibt vom Plätschern noch etwas übrig. */
+const SEA_CALM_VOLUME = 0.9;
+const SEA_CALM_LEFT = 0.4;
+const SEA_RUSH_VOLUME = 1;
+/** Beim Fechten soll man die Stimmen gut verstehen. */
+const SEA_BEHIND_TALK = 0.35;
 
 /** Das Rauschen der Strudel, im Wechsel: Der nächste Strudel klingt immer anders als der letzte. */
 const WHIRLPOOL_LOOPS = [`${GAME}/strudel_loop_1`, `${GAME}/strudel_loop_2`];
@@ -129,18 +146,21 @@ interface Prefs {
   effects: number;
   /** Die Stimmen beim Fechten. 0 heißt: nur lesen. */
   voices: number;
+  /** Wellen, Fahrt, Holz und Segel auf See. */
+  sea: number;
   /** Welcher Ton beim Zuklappen eines Fensters erklingt. */
   close: CloseSound;
 }
 
 function loadPrefs(): Prefs {
-  const prefs: Prefs = { on: true, music: 0.5, effects: 0.8, voices: 0.9, close: CLOSE_SOUNDS[0].id };
+  const prefs: Prefs = { on: true, music: 0.5, effects: 0.8, voices: 0.9, sea: 0.5, close: CLOSE_SOUNDS[0].id };
   try {
     const saved = JSON.parse(window.localStorage.getItem('piraten.ton') ?? '{}') as Partial<Prefs>;
     if (typeof saved.on === 'boolean') prefs.on = saved.on;
     if (typeof saved.music === 'number' && saved.music >= 0 && saved.music <= 1) prefs.music = saved.music;
     if (typeof saved.effects === 'number' && saved.effects >= 0 && saved.effects <= 1) prefs.effects = saved.effects;
     if (typeof saved.voices === 'number' && saved.voices >= 0 && saved.voices <= 1) prefs.voices = saved.voices;
+    if (typeof saved.sea === 'number' && saved.sea >= 0 && saved.sea <= 1) prefs.sea = saved.sea;
     const close = CLOSE_SOUNDS.find((one) => one.id === saved.close);
     if (close) prefs.close = close.id;
   } catch {
@@ -173,6 +193,9 @@ export class Sound {
   /** Der Strudel, der gerade zu hören ist. gain ist null, solange die Datei noch lädt. */
   private pool: { id: number; volume: number; file: string; source: AudioBufferSourceNode | null; gain: GainNode | null } | null = null;
   private nextPoolLoop = 0;
+  /** Das Meer. Die Knoten sind leer, solange die Dateien noch laden. */
+  private sea: { calm: number; rush: number; nodes: { source: AudioBufferSourceNode; gain: GainNode }[] } | null = null;
+  private readonly lastFile = new Map<string, string>();
   /** Die letzten Geräusche, zum Nachsehen in Tests. */
   private readonly recent: string[] = [];
   private readonly counts = new Map<string, number>();
@@ -184,12 +207,13 @@ export class Sound {
   private readonly fadeTurn = new WeakMap<HTMLAudioElement, number>();
 
   /** Zum Nachsehen in Tests und in der Browser-Konsole. */
-  get state(): { running: boolean; loaded: number; occasion: MusicOccasion | null; track: string; playing: boolean; ambience: string; whirlpool: { file: string; volume: number; playing: boolean } | null; recent: string[]; counts: Record<string, number>; ducked: boolean; voice: string } {
+  get state(): { running: boolean; loaded: number; occasion: MusicOccasion | null; track: string; playing: boolean; ambience: string; whirlpool: { file: string; volume: number; playing: boolean } | null; sea: { calm: number; rush: number; playing: boolean } | null; recent: string[]; counts: Record<string, number>; ducked: boolean; voice: string } {
     return {
       running: this.context?.state === 'running',
       loaded: this.buffers.size,
       ambience: this.loop?.file ?? '',
       whirlpool: this.pool ? { file: this.pool.file, volume: this.pool.volume, playing: this.pool.gain !== null } : null,
+      sea: this.sea ? { calm: this.sea.calm, rush: this.sea.rush, playing: this.sea.nodes.length > 0 } : null,
       recent: [...this.recent],
       counts: Object.fromEntries(this.counts),
       ducked: performance.now() < this.duckedUntil,
@@ -257,8 +281,8 @@ export class Sound {
     }
   }
 
-  /** Lautstärke für Musik, Geräusche oder Stimmen, von 0 bis 1. */
-  setVolume(kind: 'music' | 'effects' | 'voices', value: number): void {
+  /** Lautstärke für Musik, Geräusche, Stimmen oder das Meer, von 0 bis 1. */
+  setVolume(kind: 'music' | 'effects' | 'voices' | 'sea', value: number): void {
     this.prefs[kind] = Math.min(1, Math.max(0, value));
     this.save();
     if (kind === 'music' && this.current && this.prefs.on) this.current.volume = this.musicVolume();
@@ -312,7 +336,7 @@ export class Sound {
     const file =
       name === 'close'
         ? CLOSE_SOUNDS.find((one) => one.id === this.prefs.close)?.file
-        : effect.files[Math.floor(Math.random() * effect.files.length)];
+        : this.pick(name, effect);
     if (!file) return;
     const buffer = this.buffers.get(file);
     if (!buffer) return;
@@ -322,7 +346,7 @@ export class Sound {
     // Kleine Schwankung in der Tonhöhe, damit zwei Schüsse nie ganz gleich klingen.
     source.playbackRate.value = effect.steady ? effect.rate : effect.rate * (0.94 + Math.random() * 0.12);
     const gain = context.createGain();
-    gain.gain.value = Math.min(1, effect.volume * volume * this.prefs.effects);
+    gain.gain.value = Math.min(1, effect.volume * volume * (effect.sea ? this.prefs.sea : this.prefs.effects));
     source.connect(gain).connect(context.destination);
     source.start();
     const short = file.split('/').pop() ?? file;
@@ -330,6 +354,14 @@ export class Sound {
     if (this.recent.length > 12) this.recent.shift();
     this.counts.set(short, (this.counts.get(short) ?? 0) + 1);
     if (effect.duck) this.duckMusic(buffer.duration / effect.rate);
+  }
+
+  /** Lost eine Datei aus. Was zum Meer gehört, klingt nie zweimal hintereinander gleich. */
+  private pick(name: EffectName, effect: EffectDef): string | undefined {
+    const choices = effect.sea && effect.files.length > 1 ? effect.files.filter((file) => file !== this.lastFile.get(name)) : effect.files;
+    const file = choices[Math.floor(Math.random() * choices.length)];
+    if (file !== undefined) this.lastFile.set(name, file);
+    return file;
   }
 
   /** Lädt Stimmen im Voraus, damit sie ohne Pause einsetzen. */
@@ -517,6 +549,59 @@ export class Sound {
     old.gain.gain.cancelScheduledValues(now);
     old.gain.gain.setTargetAtTime(0, now, 0.25);
     old.source.stop(now + 1.5);
+  }
+
+  /**
+   * Das Meer rund um das eigene Schiff, einmal je Bild. rush ist die Fahrt von 0 bis 1 (siehe seaSound.ts).
+   * null heißt: an Land, ohne Schiff oder im Sturm, der sein eigenes Geräusch hat.
+   */
+  setSea(rush: number | null): void {
+    const context = this.context;
+    if (!context || !this.prefs.on || this.prefs.sea <= 0 || rush === null) {
+      this.stopSea();
+      return;
+    }
+    const all = this.prefs.sea * (this.talking ? SEA_BEHIND_TALK : 1);
+    const calm = all * SEA_CALM_VOLUME * (1 - (1 - SEA_CALM_LEFT) * rush);
+    const fast = all * SEA_RUSH_VOLUME * rush;
+    if (this.sea) {
+      const sea = this.sea;
+      // Kleine Schwankungen erst sammeln, ganz still wird es aber immer.
+      if (Math.abs(sea.calm - calm) + Math.abs(sea.rush - fast) < 0.01 && (fast > 0 || sea.rush === 0)) return;
+      sea.calm = calm;
+      sea.rush = fast;
+      sea.nodes.forEach((node, i) => node.gain.gain.setTargetAtTime(i === 0 ? calm : fast, context.currentTime, 0.5));
+      return;
+    }
+    const sea: NonNullable<Sound['sea']> = { calm, rush: fast, nodes: [] };
+    this.sea = sea;
+    void Promise.all([this.load(SEA_LOOPS.calm), this.load(SEA_LOOPS.rush)]).then((buffers) => {
+      // Inzwischen an Land gegangen oder stumm geschaltet: dann nicht mehr anfangen.
+      if (this.sea !== sea) return;
+      buffers.forEach((buffer, i) => {
+        const source = context.createBufferSource();
+        source.buffer = buffer;
+        source.loop = true;
+        const gain = context.createGain();
+        gain.gain.setValueAtTime(0, context.currentTime);
+        gain.gain.setTargetAtTime(i === 0 ? sea.calm : sea.rush, context.currentTime, 0.5);
+        source.connect(gain).connect(context.destination);
+        source.start();
+        sea.nodes.push({ source, gain });
+      });
+    });
+  }
+
+  private stopSea(): void {
+    const old = this.sea;
+    this.sea = null;
+    if (!old || !this.context) return;
+    const now = this.context.currentTime;
+    for (const { source, gain } of old.nodes) {
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setTargetAtTime(0, now, 0.3);
+      source.stop(now + 2);
+    }
   }
 
   /** Ein Geräusch auf See: je weiter weg vom eigenen Schiff, desto leiser. */

@@ -141,4 +141,5 @@ So hat es der Projektinhaber festgelegt:
    - Stimmen für Blackbeard und die Verwandten (getestet, in `main`).
    - Übungsduell in der Taverne: zurückgestellt (Entscheidung des Projektinhabers: nicht spannend genug).
    - Säbelklirren beim Fechten: drei eigene Geräusche, ausgesucht vom Projektinhaber (getestet, in `main`).
+   - Das Meer ist zu hören: Wellen, Fahrt, Holz und Segel mit eigenem Regler (getestet, in `main`). Zu beobachten: Ist es neben der Musik zu laut oder zu leise? Knarrt es zu oft?
    - Danach offen: was der Spieltest ergibt.

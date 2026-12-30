@@ -50,6 +50,12 @@ if (!s.running) fail('Der Ton läuft nicht');
 if (s.loaded < 52) fail(`Nur ${s.loaded} Geräusche geladen`);
 if (await page.isHidden('#toolbar')) fail('Die Symbolleiste fehlt');
 
+// --- Das Meer: Beide Schleifen laufen, vor Anker plätschert es nur ---
+const sea = () => page.evaluate(() => window.piraten.sound.state.sea);
+await page.waitForFunction(() => window.piraten.sound.state.sea?.playing, null, { timeout: 10000 }).catch(() => fail('Das Meer ist nicht zu hören'));
+log('Meer vor Anker:', JSON.stringify(await sea()));
+if ((await sea())?.rush !== 0 || !((await sea())?.calm > 0)) fail('Vor Anker rauscht das Meer wie in voller Fahrt');
+
 if (withMusic) {
   await waitFor('sea', 'Pirate_5.mp3');
   // Im Hafen und in der Taverne wechselt die Musik.
@@ -107,6 +113,7 @@ const waitLoop = async (prefix, where) => {
 if ((await ambience()) !== '') fail(`Auf See läuft eine Schleife: ${await ambience()}`);
 await page.keyboard.press('KeyH'); await page.waitForSelector('#port:not([hidden])');
 await waitLoop('stadt_loop_', 'Stadt');
+if (await sea()) fail('An Land ist das Meer noch zu hören');
 const town = await ambience();
 await page.click('#go-harbor'); await waitLoop('hafen_loop_', 'Hafen');
 await page.keyboard.press('Escape'); await waitLoop('stadt_loop_', 'zurück in der Stadt');
@@ -164,6 +171,17 @@ for (let i = 0; i < 6 && shots.size < 2; i++) {
   await sleep(2600);
 }
 log('Kanonen:', [...shots].join(', '));
+// In Fahrt rauscht es, und beim Segelsetzen haben die Segel geflattert.
+const moving = await sea();
+const speed = await page.evaluate(() => { const s = window.piraten.session; return Math.round(s.sampleShips().find((x) => x.id === s.selfId)?.v ?? 0); });
+log('Meer bei Fahrt', speed, JSON.stringify(moving));
+if (!(moving?.rush > 0.1) || moving.calm >= 0.45) fail('In Fahrt rauscht das Meer nicht lauter');
+if (!Object.keys(await counts()).some((file) => file.startsWith('segel_'))) fail('Beim Segelsetzen flattert nichts');
+// Der eigene Regler: ganz links ist das Meer aus, die übrigen Geräusche bleiben.
+await page.evaluate(() => window.piraten.sound.setVolume('sea', 0)); await sleep(200);
+if (await sea()) fail('Das Meer läuft weiter, obwohl sein Regler auf null steht');
+await page.evaluate(() => window.piraten.sound.setVolume('sea', 0.5));
+await page.waitForFunction(() => window.piraten.sound.state.sea?.playing, null, { timeout: 5000 }).catch(() => fail('Das Meer kommt nicht zurück'));
 if (shots.size === 0) fail('Die Kanone ist nicht zu hören');
 if (shots.size < 2) fail('Die Kanone klingt immer gleich, die Varianten werden nicht ausgelost');
 // Wenden und zurück ins Becken: Dann erklingt die Einfahrt, genau einmal.
@@ -191,6 +209,8 @@ if (withMusic) {
 }
 await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown');
 await sleep(1500);
+log('Holz und Segel:', JSON.stringify(Object.fromEntries(Object.entries(await counts()).filter(([f]) => /^(holz|segel)_/.test(f)))));
+if (!Object.keys(await counts()).some((file) => file.startsWith('holz_'))) fail('Bei der Wende knarrt kein Holz');
 log('Hafeneinfahrt gehört:', await count('hafen_einfahrt'), 'mal');
 if ((await count('hafen_einfahrt')) !== 1) fail('Die Hafeneinfahrt erklingt mehr als einmal');
 
