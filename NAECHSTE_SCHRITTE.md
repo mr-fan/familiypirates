@@ -138,7 +138,7 @@ So hat es der Projektinhaber festgelegt:
    - Eigene Sprüche dichten (getestet, in `main`). Zu beobachten: Kommen eigene Sprüche zu oft oder zu selten (`ownShare` in `data/fencing.json`, jetzt 35 %)?
    - Stimmen beim Fechten (getestet, in `main`). Zu beobachten: Versteht man das Reimwort? Ist Blackbeard zu langsam oder zu gruselig? Einzelne Stimmen lassen sich mit `tools/stimmen_erzeugen.mts` neu sprechen.
    - Stimmen an Land und bei Signalen (getestet, in `main`). Wer ins Wasser fällt, platscht jetzt wie ein untergehendes Schiff. Zu beobachten: Redet jemand zu oft?
-   - Stimmen für Blackbeard und die Verwandten (gebaut auf dem Zweig `claude/blackbeard-stimme`, noch nicht getestet).
+   - Stimmen für Blackbeard und die Verwandten (getestet, in `main`).
    - Übungsduell in der Taverne: zurückgestellt (Entscheidung des Projektinhabers: nicht spannend genug).
-   - Säbelklirren beim Fechten: drei eigene Geräusche, ausgesucht vom Projektinhaber (auf demselben Zweig).
+   - Säbelklirren beim Fechten: drei eigene Geräusche, ausgesucht vom Projektinhaber (getestet, in `main`).
    - Danach offen: was der Spieltest ergibt.
