@@ -260,7 +260,7 @@ describe('Schatzkarte', () => {
     const relative = game.relativeInfos.find((one) => one.id === anna.family[0]);
     const scene = game.drainEvents().find((e) => e.type === 'scene');
     // Jeder Verwandte hat sein eigenes Bild am Strand.
-    expect(scene).toMatchObject({ picture: `gefunden_${relative?.id}`, title: `${relative?.name} gefunden!` });
+    expect(scene).toMatchObject({ picture: `gefunden_${relative?.id}`, title: `${relative?.name} gefunden!`, say: { who: relative?.id, kind: 'gefunden', turn: 0 } });
     // Im Text steht, was er oder sie in der Bucht bewirkt.
     expect(scene && 'text' in scene ? scene.text : '').toContain(relative?.benefit);
     expect(game.youState(anna).family).toEqual(anna.family);

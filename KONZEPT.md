@@ -116,6 +116,7 @@ Entscheidung des Projektinhabers: Fechtkampf an Deck mit lustigen Beleidigungen.
 - Eigene Sprüche (Idee und Entscheidung des Projektinhabers): Die Kinder dichten im Spruchbuch, der Spruch gilt sofort für alle, mit dem Namen des Dichters. Der Spielleiter kann jeden löschen.
 - Stimmen (Wunsch des Projektinhabers): Gegner und Kapitän rufen ihre Sprüche laut, das hilft Kindern, die noch langsam lesen. Zu selbst gedichteten Sprüchen gibt es eine Floskel.
 - Stimmen an Land und bei Signalen (Wunsch des Projektinhabers): Wirt, Gouverneur, Händlerin, Schiffsbauer, Piratenkönig und Piratenkönigin.
+- Stimmen für Blackbeard und die Verwandten (Wunsch des Projektinhabers): Er droht und jammert, sie bedanken sich und reden im Stammbaum.
 - Noch nicht gebaut: Übungsduell zwischen zwei Kapitänen in der Taverne, Rettung durch Entern.
 
 ### Schatzflotte (gemeinsame Aktion)

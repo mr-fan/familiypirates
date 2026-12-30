@@ -37,9 +37,14 @@ function captains(session: Session): Captain[] {
   return list.sort((a, b) => Number(b.id === self) - Number(a.id === self));
 }
 
-function person(relative: RelativeInfo, found: boolean, color: string): HTMLElement {
-  const node = make('div', '', found ? 'family-person found' : 'family-person');
+/** Wer gefunden ist, redet mit einem, wenn man das Porträt anklickt. */
+function person(relative: RelativeInfo, found: boolean, color: string, talk: (id: string) => void): HTMLElement {
+  const node = make(found ? 'button' : 'div', '', found ? 'family-person found' : 'family-person');
   node.dataset.relative = relative.id;
+  if (node instanceof HTMLButtonElement) {
+    node.type = 'button';
+    node.addEventListener('click', () => talk(relative.id));
+  }
   const picture = make('img');
   picture.alt = '';
   picture.src = `${PICTURES}/${found ? relative.id : 'leer'}.webp`;
@@ -61,8 +66,16 @@ function person(relative: RelativeInfo, found: boolean, color: string): HTMLElem
 /**
  * Zeichnet den Stammbaum in den Behälter. shown ist die Nummer des Kapitäns, dessen Familie zu sehen ist
  * (null = man selbst). pick wird aufgerufen, wenn der Spieler einen anderen Kapitän wählt.
+ * talk wird beim Klick auf einen Gefundenen aufgerufen, said ist, was zuletzt jemand gesagt hat.
  */
-export function renderFamily(container: HTMLElement, session: Session, shown: number | null, pick: (id: number) => void): void {
+export function renderFamily(
+  container: HTMLElement,
+  session: Session,
+  shown: number | null,
+  pick: (id: number) => void,
+  talk: (id: string) => void,
+  said: { id: string; text: string } | null,
+): void {
   const relatives = session.relatives;
   const all = captains(session);
   const captain = all.find((one) => one.id === shown) ?? all[0];
@@ -106,12 +119,15 @@ export function renderFamily(container: HTMLElement, session: Session, shown: nu
     line.append(...nodes);
     return line;
   };
-  const cards = relatives.map((one) => person(one, captain.family.includes(one.id), color));
+  const cards = relatives.map((one) => person(one, captain.family.includes(one.id), color, talk));
   if (cards.length === 6) {
     // Oben die Großeltern, in der Mitte Onkel und Tante neben dem Kapitän, unten die Geschwister.
     tree.append(row(cards.slice(0, 2)), row([cards[2] as HTMLElement, centre, cards[3] as HTMLElement]), row(cards.slice(4, 6)));
   } else {
     tree.append(row([centre]), row(cards));
   }
-  container.replaceChildren(tabs, make('p', intro, 'family-intro'), tree);
+  // Der Satz steht auch zum Lesen da: Ohne Ton passiert beim Klick sonst scheinbar nichts.
+  const speaker = relatives.find((one) => one.id === said?.id);
+  const words = said && speaker ? `${speaker.name}: „${said.text}“` : have > 0 ? 'Klick jemanden an, der gefunden ist!' : '';
+  container.replaceChildren(tabs, make('p', intro, 'family-intro'), make('p', words, 'family-said'), tree);
 }

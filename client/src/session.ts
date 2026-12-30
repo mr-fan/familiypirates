@@ -49,6 +49,7 @@ import {
   type TradeAction,
   type WorldInfo,
   type YouState,
+  type Say,
 } from '../../shared/protocol.ts';
 import { SnapshotBuffer, type View } from './interpolation.ts';
 
@@ -254,7 +255,7 @@ export class Session {
   /** Wird aufgerufen, wenn es etwas zu zeigen gibt: Treffer, Einschlag, versenktes Schiff. */
   onFx: (fx: FxMsg) => void = () => {};
   /** Wird aufgerufen, wenn der Server eine kurze Meldung für diesen Spieler hat. */
-  onToast: (text: string) => void = () => {};
+  onToast: (text: string, say?: Say) => void = () => {};
   /** Wird aufgerufen, wenn sich im eigenen Fechtkampf etwas tut. */
   onDuel: (duel: DuelInfo) => void = () => {};
   /** Jemand hat einen Spruch gedichtet oder gelöscht. */
@@ -755,7 +756,7 @@ export class Session {
         window.setTimeout(() => this.onFx(msg), this.delayMs);
         break;
       case 'toast':
-        this.onToast(msg.text);
+        this.onToast(msg.text, msg.say);
         break;
       case 'signal':
         // Je Kapitän zählt nur sein letztes Signal.

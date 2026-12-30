@@ -37,7 +37,12 @@ const feast = await page.evaluate(() => ({ title: document.querySelector('#scene
 log('Fest:', feast.title, '|', feast.text, '|', feast.picture);
 if (feast.title !== 'Die Familie ist wieder vereint!' || !feast.picture.includes('piratenfest_frau.jpg') || !feast.text.includes('Alle 6 Verwandten von Anna')) fail('Das Fest zeigt nicht das richtige Bild oder den richtigen Text');
 await page.screenshot({ path: `${OUT}/familie-fest.png` });
+// Beim Fest redet die ganze Familie, einer nach dem anderen. Wer das Bild wegklickt, hört nichts mehr.
+const spoken = () => page.evaluate(() => Object.keys(window.piraten.sound.state.counts).filter((name) => name.startsWith('stimmen/')).map((name) => name.slice(8)));
+await page.waitForFunction(() => Object.keys(window.piraten.sound.state.counts).filter((name) => name.endsWith('/fest_1')).length >= 2, null, { timeout: 20000 }).catch(() => fail('Beim Fest reden nicht mehrere Verwandte'));
 await page.click('#scene-next'); await sleep(400);
+if (await page.evaluate(() => window.piraten.sound.state.voice)) fail('Die Familie redet weiter, obwohl das Bild zu ist');
+log('Beim Fest geredet:', (await spoken()).join(' '));
 if (await page.isVisible('#scene')) fail('Das Bild zum Fest geht nicht zu');
 
 // --- Die Vorteile kommen beim Kapitän an ---
@@ -61,7 +66,16 @@ if (!loaded) fail('Ein Porträt lädt nicht');
 const rope = await page.evaluate(() => [getComputedStyle(document.querySelector('.family-tree'), '::before').backgroundImage, getComputedStyle(document.querySelector('.family-row'), '::before').backgroundImage]);
 if (!rope[0].includes('seil_hoch.webp') || !rope[1].includes('seil.webp')) fail('Die Verbindungen im Stammbaum sind nicht aus Seil');
 if ((await page.textContent('#family .family-captain .family-role')) !== 'Kapitänin') fail('Unter Anna steht nicht „Kapitänin“');
+// Ein Klick auf ein Porträt: Man hört und liest, was die Großmutter sagt.
+if (!(await page.textContent('#family .family-said')).includes('Klick jemanden an')) fail('Der Hinweis zum Anklicken fehlt');
+await page.click('#family .family-person[data-relative="grossmutter"]');
+await page.waitForFunction(() => Object.keys(window.piraten.sound.state.counts).some((name) => name.includes('grossmutter/bucht_')), null, { timeout: 5000 }).catch(() => fail('Die Großmutter sagt nichts'));
+const first = await page.textContent('#family .family-said');
+log('Im Stammbaum:', first);
+if (!first.startsWith('Großmutter: „')) fail('Was die Großmutter sagt, steht nicht da');
 await page.screenshot({ path: `${OUT}/familie-stammbaum.png` });
+await page.click('#family .family-person[data-relative="grossmutter"]'); await sleep(300);
+if ((await page.textContent('#family .family-said')) === first) fail('Die Großmutter wiederholt sich');
 
 // Die Familie von Ben: zwei gefunden, vier leere Porträts.
 const buttons = await page.$$eval('#family .family-captains button', (nodes) => nodes.map((n) => n.textContent.trim()));
@@ -70,12 +84,14 @@ if (buttons.join('|') !== 'Deine Familie: 6 von 6|Ben: 2 von 6') fail('Die Knöp
 await page.click('#family .family-captains button[data-captain="2"]'); await sleep(300);
 people = await tree();
 log('Bens Stammbaum:', people.map((p) => `${p.lines[0]} ${p.found ? '✔' : '?'}`).join(', '));
+if (await page.$('#family button.family-person:not(.found)')) fail('Wer verschollen ist, lässt sich anklicken');
 if (people.filter((p) => p.found).map((p) => p.id).join() !== 'onkel,schwester') fail('Bens Stammbaum zeigt nicht Onkel und Schwester');
 const lost = people.find((p) => p.id === 'tante');
 if (lost.picture !== 'leer.webp' || !lost.lines.includes('noch verschollen') || !lost.lines.includes('bringt: 1 Zucker alle 5 Minuten ins Lager')) fail('Ein fehlender Verwandter hat kein leeres Porträt');
 await page.screenshot({ path: `${OUT}/familie-stammbaum-ben.png` });
 await page.keyboard.press('Escape'); await sleep(300);
 if (await page.isVisible('#logbook')) fail('Esc schließt den Stammbaum nicht');
+if (await page.evaluate(() => window.piraten.sound.state.voice)) fail('Die Großmutter redet weiter, obwohl das Buch zu ist');
 
 // --- Im Menü: Kapitän oder Kapitänin, gespeichert beim Kapitän ---
 await page.click('#menu-button'); await page.waitForSelector('#settings:not([hidden])');

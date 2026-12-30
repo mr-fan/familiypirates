@@ -16,6 +16,7 @@ import {
   type PortPrice,
   type QuestsInfo,
   type ScenePicture,
+  type Say,
 } from '../../shared/protocol.ts';
 import { ConfigError, type Config, type EventsConfig, type NpcDef, type OfferConfig, type Relative } from './config.ts';
 import type { Game, Player } from './game.ts';
@@ -576,6 +577,7 @@ export class Quests {
 
     let picture: ScenePicture = 'schatzsuche';
     let title = 'Schatz gefunden!';
+    let say: Say | undefined;
     let text =
       `${landmark.name}, ${landmark.island}: ${player.name} hat gegraben und eine Truhe voller Gold gefunden. ` +
       `Piratenehre: Wer ein Kartenteil beigesteuert hat, teilt mit. ${each}`;
@@ -592,11 +594,12 @@ export class Quests {
         `${relative.name}, ${relative.role}, wohnt jetzt in der Bucht von ${owner.name}: ${benefit}. ` +
         `Zum Dank gibt es Gold für alle, die geholfen haben. ${each}`;
       game.addRelative(owner, relative);
+      say = { who: relative.id, kind: 'gefunden', turn: game.chronicle.relatives };
       // Wer nicht dabei war, erfährt es trotzdem gleich.
       if (!helpers.has(owner.id) && owner.online) {
         const whose = relative.female ? `deine ${relative.name}` : `deinen ${relative.name}`;
         const lives = relative.female ? 'Sie' : 'Er';
-        game.emit({ type: 'toast', playerId: owner.id, text: `${names} ${sharers.length > 1 ? 'haben' : 'hat'} ${whose} gefunden! ${lives} wohnt jetzt in deiner Bucht: ${benefit}.` });
+        game.emit({ type: 'toast', playerId: owner.id, text: `${names} ${sharers.length > 1 ? 'haben' : 'hat'} ${whose} gefunden! ${lives} wohnt jetzt in deiner Bucht: ${benefit}.`, say: { ...say, kind: 'bucht' } });
       }
     }
 
@@ -610,7 +613,7 @@ export class Quests {
       else sharer.deeds.treasures++;
       // Solange die Szene läuft, ist das Schiff geschützt.
       if (sharer.online) sharer.protectedFor = Math.max(sharer.protectedFor, game.combat.protectSeconds);
-      game.emit({ type: 'scene', playerId: sharer.id, picture, title, text });
+      game.emit({ type: 'scene', playerId: sharer.id, picture, title, text, say });
     }
     const have = sharers.length > 1 ? 'haben' : 'hat';
     const others = found ? `${names} ${have} jemanden aus der Familie von ${found.owner.name} gerettet!` : `${names} ${have} einen Schatz gefunden!`;

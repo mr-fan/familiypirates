@@ -36,6 +36,7 @@ import {
   type SignalKind,
   type TradeAction,
   type YouState,
+  type Say,
 } from '../../shared/protocol.ts';
 import { firstFlag, flagCode, parseFlag } from '../../shared/flag.ts';
 import { Boarding } from './boarding.ts';
@@ -263,11 +264,11 @@ export type GameEvent =
   | { type: 'sea' }
   | { type: 'signal'; from: number; name: string; look: number; female: boolean; kind: SignalKind; x: number; y: number }
   | { type: 'you'; playerId: number }
-  | { type: 'toast'; playerId: number; text: string }
-  | { type: 'toastAll'; text: string }
+  | { type: 'toast'; playerId: number; text: string; say?: Say | undefined }
+  | { type: 'toastAll'; text: string; say?: Say | undefined }
   | { type: 'duel'; playerId: number; duel: DuelInfo }
   | { type: 'sayings' }
-  | { type: 'scene'; playerId: number; picture: ScenePicture; title: string; text: string }
+  | { type: 'scene'; playerId: number; picture: ScenePicture; title: string; text: string; say?: Say | undefined }
   | { type: 'fired'; playerId: number; side: 'left' | 'right'; reloadMs: number }
   | { type: 'fx'; kind: FxMsg['kind']; x: number; y: number; id?: number };
 
@@ -971,6 +972,7 @@ export class Game {
       picture: player.female ? 'piratenfest_frau' : 'piratenfest_mann',
       title: 'Die Familie ist wieder vereint!',
       text: `Alle ${all.length} Verwandten von ${player.name} sind gefunden. Heute Abend gibt es ein großes Fest in der Bucht!`,
+      say: { who: 'familie', kind: 'fest', turn: 0 },
     });
     for (const other of this.onlinePlayers()) {
       if (other.id !== player.id) this.emit({ type: 'toast', playerId: other.id, text: `Die Familie von ${player.name} ist wieder vereint. In der Bucht wird gefeiert!` });

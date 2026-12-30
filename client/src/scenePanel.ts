@@ -3,7 +3,7 @@
 // Alles ist überspringbar. Das Spiel läuft auf dem Server weiter, deshalb
 // schützt er das Schiff so lange.
 
-import type { ScenePicture } from '../../shared/protocol.ts';
+import type { Say, ScenePicture } from '../../shared/protocol.ts';
 import { wantsScene } from './prefs.ts';
 import type { Session } from './session.ts';
 import { element } from './ui.ts';
@@ -12,6 +12,8 @@ export interface Scene {
   picture: ScenePicture;
   title: string;
   text: string;
+  /** Wer dazu etwas ruft. */
+  say?: Say | undefined;
 }
 
 /**
@@ -27,6 +29,8 @@ const OWN_BANNER: Partial<Record<ScenePicture, 'top' | 'bottom'>> = {
 export class ScenePanel {
   /** Wird aufgerufen, sobald eine Szene erscheint (für den Ton). */
   onShow: (scene: Scene) => void = () => {};
+  /** Wird aufgerufen, wenn ein Bild zugeht, auch wenn gleich das nächste kommt. */
+  onHide: () => void = () => {};
   private readonly panel = element<HTMLDivElement>('scene');
   private readonly card = element<HTMLDivElement>('scene-card');
   private readonly image = element<HTMLImageElement>('scene-image');
@@ -43,7 +47,7 @@ export class ScenePanel {
     // Wer im Menü Szenenbilder abgewählt hat, bekommt den Text als gewöhnliche Meldung.
     session.onScene = (scene) => {
       if (wantsScene(scene.picture)) this.show(scene);
-      else session.onToast(`${scene.title} ${scene.text}`);
+      else session.onToast(`${scene.title} ${scene.text}`, scene.say);
     };
     element<HTMLButtonElement>('scene-next').addEventListener('click', () => this.next());
   }
@@ -68,6 +72,7 @@ export class ScenePanel {
   /** Zeigt die nächste Szene oder schließt das Bild. */
   next(): void {
     const scene = this.held ? undefined : this.waiting.shift();
+    if (this.open) this.onHide();
     this.open = scene !== undefined;
     this.panel.hidden = !scene;
     if (!scene) return;

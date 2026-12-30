@@ -122,7 +122,9 @@ Auch an Land wird geredet: Der Wirt begrüßt dich in der Taverne, der Gouverneu
 
 Signale hören alle mit der Stimme des Kapitäns oder der Kapitänin, die gerade rufen. Wer ficht oder jemandem zuhört, wird nicht unterbrochen.
 
-Die 365 Aufnahmen liegen in `client/public/assets/stimmen/`. Wer in `data/fencing.json` einen Spruch ändert oder anhängt, erzeugt die fehlenden mit `npx tsx tools/stimmen_erzeugen.mts` (braucht ffmpeg und einen Schlüssel von openrouter.ai, Kosten etwa ein Zehntel Cent je Aufnahme). Ohne Aufnahme bleibt es an der Stelle einfach still.
+Auf See meldet sich Blackbeard: wenn er auftaucht, wenn er das Feuer eröffnet, wenn er plündert und wenn sein Schiff untergeht. Gerettete Verwandte begrüßen ihre Retter, und beim großen Fest redet die ganze Familie. Im Stammbaum sagt jeder etwas, der gefunden ist: einfach anklicken.
+
+Die 411 Aufnahmen liegen in `client/public/assets/stimmen/`. Wer in `data/fencing.json` einen Spruch ändert oder anhängt, erzeugt die fehlenden mit `npx tsx tools/stimmen_erzeugen.mts` (braucht ffmpeg und einen Schlüssel von openrouter.ai, Kosten etwa ein Zehntel Cent je Aufnahme). Ohne Aufnahme bleibt es an der Stelle einfach still.
 
 ### Eigene Sprüche dichten
 

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { currentTasks, FOE_HIT, FOE_WINS, OWN_INTRO, recordings, taskTexts, turn } from '../client/src/voiceLines.ts';
+import { currentTasks, FOE_HIT, FOE_WINS, OWN_INTRO, recordings, RELATIVE_VOICES, storyFiles, storyLine, taskTexts, turn } from '../client/src/voiceLines.ts';
 import { projectRoot, realConfig } from './helpers.ts';
 
 const assets = join(projectRoot, 'client', 'public', 'assets');
@@ -58,6 +58,28 @@ describe('Stimmen', () => {
     }
     // Und umgekehrt: Keine Aufnahme ist umsonst.
     expect([...keys].sort()).toEqual(Object.keys(texts).sort());
+  });
+
+  it('lassen Blackbeard und jeden Verwandten zu jedem Anlass reden', () => {
+    const files = new Set(all.map((one) => one.file));
+    const relatives = config.events.hunt.relatives.map((one) => one.id);
+    expect([...RELATIVE_VOICES].sort()).toEqual([...relatives].sort());
+    const occasions = [
+      ...['sichtung', 'angriff', 'insel', 'beschuss', 'pluendert', 'versenkt', 'besiegt'].map((kind) => ({ who: 'blackbeard', kind })),
+      ...relatives.flatMap((who) => ['gefunden', 'bucht'].map((kind) => ({ who, kind }))),
+    ];
+    for (const one of occasions) {
+      for (const round of [0, 1, 7]) {
+        const said = storyFiles({ ...one, turn: round });
+        expect(said, `${one.who} ${one.kind}`).toHaveLength(1);
+        expect(files.has(said[0] ?? '')).toBe(true);
+      }
+    }
+    // Beim Fest reden alle, einer nach dem anderen.
+    expect(storyFiles({ who: 'familie', kind: 'fest', turn: 0 })).toHaveLength(relatives.length);
+    // Wer neu in den Daten steht, bleibt still, statt das Spiel zu stören.
+    expect(storyFiles({ who: 'cousine', kind: 'gefunden', turn: 0 })).toEqual([]);
+    expect(storyLine('constructor', 'gefunden', 0)).toBeNull();
   });
 
   it('wechseln die Ausrufe von Runde zu Runde ab', () => {
