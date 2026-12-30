@@ -143,6 +143,6 @@ So hat es der Projektinhaber festgelegt:
    - Säbelklirren beim Fechten: drei eigene Geräusche, ausgesucht vom Projektinhaber (getestet, in `main`).
    - Das Meer ist zu hören: Wellen, Fahrt, Holz und Segel mit eigenem Regler (getestet, in `main`). Zu beobachten: Ist es neben der Musik zu laut oder zu leise? Knarrt es zu oft?
    - Rätsel am Schatzort (getestet, in `main`): Labyrinth, heiß oder kalt, Schloss knacken. Zu beobachten: Ist „leicht“ für Achtjährige leicht genug, und macht „schwer“ den Erwachsenen Spaß? Hilft der Papagei zu früh oder zu spät (`hintAfter`)?
-   - Schwarzer Pirat, das Kartenspiel in den Tavernen (gebaut auf dem Zweig `claude/schwarzer-pirat`, noch nicht getestet). Zu beobachten: Dauert eine Runde zu lang (`drawSeconds`, `showSeconds`)? Reden die Gäste zu viel?
+   - Schwarzer Pirat, das Kartenspiel in den Tavernen (getestet, in `main`). Zu beobachten: Dauert eine Runde zu lang (`drawSeconds`, `showSeconds`)? Reden die Gäste zu viel?
    - Als Nächstes: die Rettungsmission (Entwurf in `KONZEPT.md`).
    - Danach offen: was der Spieltest ergibt.
