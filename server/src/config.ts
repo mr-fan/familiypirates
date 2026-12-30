@@ -30,6 +30,8 @@ import {
   type FoeVoice,
   type FoeKind,
   type LandmarkInfo,
+  CARD_FIGURES,
+  type CardGuest,
   PUZZLE_KINDS,
   PUZZLE_LOOKS,
   type PuzzleKind,
@@ -250,6 +252,35 @@ export interface LandmarkData extends LandmarkInfo {
   /** Welches Rätsel dort wartet, und wie es aussieht. */
   puzzle: PuzzleKind;
   look: PuzzleLook;
+}
+
+/** Das Kartenspiel in den Tavernen, aus cards.json. */
+export interface CardsConfig {
+  /** Um so viel Gold kann man spielen. 0 heißt: nur zum Spaß. */
+  stakes: number[];
+  /** So lange überlegt ein Gast, von bis. */
+  drawSeconds: [number, number];
+  /** So lange ist zu sehen, was gezogen wurde. */
+  showSeconds: number;
+  /** Tut ein Kapitän so lange nichts, zieht er irgendeine Karte. */
+  idleSeconds: number;
+  /** Wird so lange nicht gespielt, stehen alle auf. */
+  closeSeconds: number;
+  /** So oft ruft ein Kapitän höchstens alle anderen an den Tisch. */
+  callSeconds: number;
+  guests: Record<CardGuest, string>;
+  levels: Record<
+    Difficulty,
+    {
+      /** Wie oft das Gesicht eines Gastes die Wahrheit sagt, und wie oft es lügt. Sonst bleibt es ruhig. */
+      honest: number;
+      bluff: number;
+      /** Wie oft ein Gast auf eine herausgeschobene Karte hereinfällt. */
+      fooled: number;
+      /** Wie oft er selbst den Piraten herausschiebt, wenn er ihn hat. */
+      lure: number;
+    }
+  >;
 }
 
 /** Die Rätsel am Schatzort, aus puzzles.json. */
@@ -680,6 +711,7 @@ export interface Config {
   contracts: ContractsConfig;
   fencing: FencingConfig;
   puzzles: PuzzleConfig;
+  cards: CardsConfig;
   diplomacy: DiplomacyConfig;
   boss: BossConfig;
   fame: FameConfig;
@@ -1359,6 +1391,36 @@ function parseFencing(raw: unknown): FencingConfig {
   };
 }
 
+function parseCards(raw: unknown): CardsConfig {
+  const file = 'cards.json';
+  if (!isObject(raw) || !isObject(raw.guests) || !isObject(raw.levels)) return fail(file, 'erwartet die Abschnitte "guests" und "levels".');
+  const { guests, levels, stakes, drawSeconds } = raw;
+  const whole = (one: unknown): one is number => typeof one === 'number' && Number.isInteger(one) && one >= 0 && one <= 1000;
+  if (!Array.isArray(stakes) || !stakes.every(whole) || !stakes.includes(0)) return fail(file, '"stakes" braucht ganze Zahlen, und 0 (nur zum Spaß) muss dabei sein.');
+  if (!Array.isArray(drawSeconds) || drawSeconds.length !== 2 || !drawSeconds.every((one) => typeof one === 'number' && one >= 0.2 && one <= 30) || drawSeconds[0] > drawSeconds[1]) {
+    return fail(file, '"drawSeconds" braucht zwei Zahlen: von und bis.');
+  }
+  return {
+    stakes,
+    drawSeconds: [drawSeconds[0] as number, drawSeconds[1] as number],
+    showSeconds: num(file, raw, 'showSeconds', 0.2, 20),
+    idleSeconds: num(file, raw, 'idleSeconds', 5, 600),
+    closeSeconds: num(file, raw, 'closeSeconds', 10, 3600),
+    callSeconds: num(file, raw, 'callSeconds', 0, 3600),
+    guests: Object.fromEntries(CARD_FIGURES.map((id) => [id, str(`${file} ("guests")`, guests, id)])) as CardsConfig['guests'],
+    levels: Object.fromEntries(
+      DIFFICULTIES.map((id) => {
+        const where = `${file} ("${id}")`;
+        const level = levels[id];
+        if (!isObject(level)) return fail(where, 'fehlt.');
+        const part = (key: string): number => num(where, level, key, 0, 1);
+        if (part('honest') + part('bluff') > 1) return fail(where, '"honest" und "bluff" dürfen zusammen höchstens 1 sein.');
+        return [id, { honest: part('honest'), bluff: part('bluff'), fooled: part('fooled'), lure: part('lure') }];
+      }),
+    ) as CardsConfig['levels'],
+  };
+}
+
 function parsePuzzles(raw: unknown): PuzzleConfig {
   const file = 'puzzles.json';
   if (!isObject(raw) || !isObject(raw.levels)) return fail(file, 'erwartet den Abschnitt "levels".');
@@ -1783,10 +1845,11 @@ export function loadConfig(dataDir: string): Config {
   const events = parseEvents(readJson(dataDir, 'events.json'), ships, goods);
   const contracts = parseContracts(readJson(dataDir, 'contracts.json'), ships, goods);
   const fencing = parseFencing(readJson(dataDir, 'fencing.json'));
+  const cards = parseCards(readJson(dataDir, 'cards.json'));
   const puzzles = parsePuzzles(readJson(dataDir, 'puzzles.json'));
   const diplomacy = parseDiplomacy(readJson(dataDir, 'nations.json'));
   const campaign = parseCampaign(readJson(dataDir, 'campaign.json'), ships);
   const music = parseMusic(readJson(dataDir, 'music.json'));
   const settings = parseSettings(readJson(dataDir, 'settings.json'), game, ships);
-  return { game, ships, world, goods, ports, npcs, upgrades, buildings, island, events, contracts, fencing, puzzles, diplomacy, ...campaign, music, settings };
+  return { game, ships, world, goods, ports, npcs, upgrades, buildings, island, events, contracts, fencing, puzzles, cards, diplomacy, ...campaign, music, settings };
 }

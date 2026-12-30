@@ -11,6 +11,7 @@ import { ChartPanel } from './chartPanel.ts';
 import { ExamCard } from './examCard.ts';
 import { FencePanel } from './fencePanel.ts';
 import { PuzzlePanel } from './puzzlePanel.ts';
+import { CardPanel } from './cardPanel.ts';
 import { HideoutHint } from './hideoutHint.ts';
 import { LogPanel } from './logPanel.ts';
 import { MapPanel } from './mapPanel.ts';
@@ -60,7 +61,7 @@ const session = new Session({
       audio: { noAudio: true },
       banner: false,
       disableContextMenu: true,
-      scene: [new SeaScene(session, trade, bay, map, scene, rank, sound, menu, hideout, chart, logbook, market, fence, puzzle)],
+      scene: [new SeaScene(session, trade, bay, map, scene, rank, sound, menu, hideout, chart, logbook, market, fence, puzzle, cards)],
     });
   },
   onLoginError(text) {
@@ -81,6 +82,7 @@ const session = new Session({
       logbook.close();
       fence.close();
       puzzle.close();
+      cards.close();
     }
     notice.hidden = text === null;
     noticeText.textContent = text ?? '';
@@ -166,7 +168,13 @@ applyPrefs();
 const fence = new FencePanel(session, sound);
 // Das Rätsel am Schatzort. Dafür gilt dasselbe.
 const puzzle = new PuzzlePanel(session, sound);
-fence.onClose = puzzle.onClose = () => scene.hold(false);
+// Der Kartentisch liegt über der Taverne. Sie bleibt offen, nur die Bücher gehen zu.
+const cards = new CardPanel(session, sound);
+cards.onOpen = () => {
+  scene.hold(true);
+  for (const window of [map, rank, menu, chart, logbook]) window.close();
+};
+fence.onClose = puzzle.onClose = cards.onClose = () => scene.hold(false);
 fence.onOpen = puzzle.onOpen = () => {
   // Szenenbilder warten, bis Kampf oder Rätsel vorbei sind.
   scene.hold(true);
@@ -320,4 +328,4 @@ form.addEventListener('submit', (event) => {
 noticeReload.addEventListener('click', () => window.location.reload());
 
 // Zum Nachsehen in der Browser-Konsole und für automatische Tests.
-Object.assign(window, { piraten: { session, sound, menu, prefs, fence, puzzle, game: () => game } });
+Object.assign(window, { piraten: { session, sound, menu, prefs, fence, puzzle, cards, game: () => game } });

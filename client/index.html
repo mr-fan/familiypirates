@@ -140,6 +140,12 @@
           <div id="tavern-crew"></div>
         </div>
 
+        <div id="port-cards" class="parchment port-text" hidden>
+          <button class="panel-close" type="button" data-close="cards" aria-label="Schließen">×</button>
+          <h3>Schwarzer Pirat</h3>
+          <div id="card-box"></div>
+        </div>
+
         <div id="port-island" class="parchment" hidden>
           <button class="panel-close" type="button" data-close="island" aria-label="Schließen">×</button>
           <div id="island-box"></div>
@@ -287,6 +293,19 @@
     </div>
 
     <!-- Fechtkampf an Deck eines geenterten Schiffs -->
+    <div id="cards" class="overlay" hidden>
+      <div id="cards-card">
+        <div id="cards-seats"></div>
+        <div id="cards-reveal"></div>
+        <div id="cards-hand"></div>
+        <button id="cards-shuffle" type="button" hidden>Karten mischen</button>
+        <div id="cards-board" class="parchment" hidden></div>
+        <p id="cards-words" class="fence-words" aria-live="polite" hidden></p>
+        <p id="cards-stake" class="parchment"></p>
+        <p id="cards-goal" class="parchment" aria-live="polite"></p>
+        <button id="cards-leave" type="button">Aufstehen</button>
+      </div>
+    </div>
     <div id="puzzle" class="overlay" hidden>
       <div id="puzzle-card">
         <div id="puzzle-field"></div>

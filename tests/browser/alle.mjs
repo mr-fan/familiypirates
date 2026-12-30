@@ -86,6 +86,11 @@ const fencing = (ownShare) => (edit) => {
 variant('data12', fencing(0));
 // Dichten: Der Admiral ruft nur, was die Kapitäne selbst gedichtet haben, solange er etwas Neues findet.
 variant('data13', fencing(1));
+// Kartentisch: Die Gäste überlegen kürzer, und keine Schatzflotte kommt dazwischen.
+variant('data14', (edit) => {
+  edit('cards.json', (d) => { d.drawSeconds = [0.8, 1.2]; d.showSeconds = 0.9; });
+  edit('events.json', (d) => { d.fleet.firstAfterSeconds = 9000; d.hunt.pauseSeconds = 9000; });
+});
 // Blackbeard: Er kommt nach gut einer Minute und schießt kürzer.
 variant('data6', (edit) => {
   edit('events.json', (d) => { d.demand.pauseSeconds = 3; d.hunt.pauseSeconds = 600; d.fleet.firstAfterSeconds = 25; });
@@ -101,7 +106,7 @@ variant('data7', (edit) => {
 });
 
 // Die langen zuerst, dann sind am Ende beide Plätze etwa gleich lang belegt.
-const all = ['blackbeard', 'ueberfall', 'schatzsuche', 'raetsel', 'ton', 'bucht', 'drei_kapitaene', 'see', 'auftraege', 'begegnungen', 'wal_und_geist', 'schiff', 'ansehen', 'fechten', 'dichten', 'stimmen', 'menue', 'handel', 'karte', 'hilfen', 'familie', 'kampf', 'hafen', 'szenenbilder'];
+const all = ['blackbeard', 'ueberfall', 'schatzsuche', 'raetsel', 'ton', 'bucht', 'drei_kapitaene', 'see', 'auftraege', 'begegnungen', 'wal_und_geist', 'schiff', 'ansehen', 'fechten', 'dichten', 'stimmen', 'menue', 'handel', 'karte', 'hilfen', 'familie', 'kampf', 'hafen', 'karten', 'szenenbilder'];
 const wanted = process.argv.slice(2);
 // Ein Name darf mehrfach vorkommen, um einen Durchlauf mehrmals zu prüfen.
 const runs = wanted.length > 0 ? wanted.filter((name) => all.includes(name)) : all;

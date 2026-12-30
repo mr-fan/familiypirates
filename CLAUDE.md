@@ -75,7 +75,7 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 - Was im Spiel passiert (Treffer, Beute, Meldungen), sammelt `Game` als Ereignisse. `server/src/net.ts` verteilt sie nach jedem Schritt.
 - Zufall kommt immer aus `game.random`, nie direkt aus `Math.random`. So bleiben Tests mit `seededRandom` wiederholbar.
 - Wegsuche auf dem groben Kartenraster in `server/src/nav.ts`. Neue Karten oder Häfen mit `tests/npc.test.ts` prüfen: Die Computerschiffe müssen zehn Minuten fahren, ohne festzustecken. Enge Durchfahrten (schmaler als zwei Blöcke) vermeiden.
-- Kindgerecht: Versenkt werden kostet nur einen Teil der Ladung, nie Gold. Neue Kapitäne starten im sicheren Hafenbecken.
+- Kindgerecht: Versenkt werden kostet nur einen Teil der Ladung, nie Gold. (Gold verlieren kann man nur freiwillig, am Kartentisch.) Neue Kapitäne starten im sicheren Hafenbecken.
 
 ## Entern und Fechten
 
@@ -139,6 +139,16 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 - Client: `puzzlePanel.ts` ist der Rahmen mit Papagei, Ton und Tasten, je Spiel eine Datei (`puzzleDig.ts`, `puzzleMaze.ts`, `puzzleLock.ts`). Neue Rätsel: `PUZZLE_KINDS`, `PUZZLE_LOOKS`, eine Klasse `PuzzleView`, Sätze unter `papagei` in `STORY_LINES`.
 - Maße stehen in Hundertsteln der Bildbreite (`cqw`). Links unten braucht der Papagei mit seiner Sprechblase Platz bis 17,5.
 - Bilder: `client/public/assets/raetsel/`, Bildstreifen schneidet `tools/raetselbilder.py`, die Reihenfolge der Felder steht in `puzzleArt.ts`. Die Schlüssellöcher im Bild stehen als `KEYHOLES` in `puzzleLock.ts`.
+
+## Schwarzer Pirat (Kartentisch in der Taverne)
+
+- Regeln in `server/src/cards.ts`, Werte in `data/cards.json`, Fenster `client/src/cardPanel.ts`, Bilder und Texte `cardArt.ts`, die Tafel davor in `portPanel.ts` (`renderCards`). Je Hafen ein Tisch, nichts davon steht im Spielstand.
+- Entscheidung des Projektinhabers: Kapitäne spielen zusammen, Einsatz 0, 5, 10 oder 20 Gold. „Nur zum Spaß“ kann jeder wählen, der Schonmodus ändert hier nichts.
+- Der Einsatz wandert nur vom Verlierer zum Gewinner, abgerechnet wird erst am Ende (`finish`). Es darf keine Goldquelle werden. Aufstehen schützt nicht vor dem Einsatz: Ein Freund spielt zu Ende (`present: false`), und sind alle Kapitäne weg, läuft der Rest sofort ab (`rush`).
+- Fremde Karten gehen nie an einen Client. `describe` baut für jeden seine eigene Sicht, `drawn.card` ist für Unbeteiligte `null`. `tests/cards.test.ts` prüft das.
+- Das Gesicht eines Gastes zu einer Karte wird je Zug einmal ausgelost (`faces`), sonst verriete mehrmaliges Hinsehen alles. Wie ehrlich sie schauen, hängt am Regler `puzzles`.
+- Der Schwarze Pirat ist Blackbeard mit schwarzem Bart, der Verlierer bekommt einen Bart aus Ruß. Bei keinem anderen Motiv etwas schwarz anmalen.
+- Bildstreifen: `gaeste.webp` (je Gast ruhig, grinst, bangt), `kapitaene.webp` (mit und ohne Ruß), `motive.webp` (Reihenfolge `CARD_MOTIFS`, Pirat, Rückseite).
 
 ## Ereignisse auf See
 

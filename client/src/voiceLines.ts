@@ -2,7 +2,7 @@
 // Nur Texte und Namen, kein Browser: Auch tools/stimmen_erzeugen.mts und die Tests lesen das hier.
 // Wer einen Text ändert, muss seine Aufnahme neu erzeugen (npx tsx tools/stimmen_erzeugen.mts).
 
-import { FOE_VOICES, SIGNALS, SIGNAL_TEXT, type BossInfo, type FoeVoice, type IslandInfo, type QuestsInfo, type Say, type SignalKind } from '../../shared/protocol.ts';
+import { FOE_VOICES, SIGNALS, SIGNAL_TEXT, type BossInfo, type CardGuest, type FoeVoice, type IslandInfo, type QuestsInfo, type Say, type SignalKind } from '../../shared/protocol.ts';
 
 /** Die beiden Stimmen der Spieler. Sie heißen wie ihre Figuren. */
 export const CAPTAIN_VOICES = ['kapitaen', 'kapitaenin'] as const;
@@ -13,7 +13,7 @@ export type LandVoice = (typeof LAND_VOICES)[number];
 /** Die verschollenen Verwandten. Sie heißen wie in data/events.json. */
 export const RELATIVE_VOICES = ['grossvater', 'grossmutter', 'onkel', 'tante', 'schwester', 'bruder'] as const;
 export type RelativeVoice = (typeof RELATIVE_VOICES)[number];
-export type Voice = FoeVoice | CaptainVoice | LandVoice | RelativeVoice | 'papagei';
+export type Voice = FoeVoice | CaptainVoice | LandVoice | RelativeVoice | CardGuest | 'papagei';
 
 /** Ordner unter client/public/assets. */
 export const VOICE_DIR = 'stimmen';
@@ -80,6 +80,48 @@ export const LAND_LINES = {
  * geholfen hat: Alles muss auch für Kapitäne passen, zu deren Familie sie nicht gehören.
  */
 export const STORY_LINES: Partial<Record<Voice, Record<string, string[]>>> = {
+  // Am Kartentisch (cardPanel.ts). Was die Gäste sagen, steht auch in ihrer Sprechblase.
+  wirt: {
+    karten_tafel: ['Lust auf eine Runde Schwarzer Pirat?'],
+    karten_start: ['Die Karten sind gemischt! Viel Glück!', 'Wer den Piraten behält, bekommt einen Bart!'],
+    karten_russ: ['Her mit dem Ruß! Jetzt wird gemalt!', 'So ein schöner schwarzer Bart!'],
+  },
+  karl: {
+    setzt: ['Setz dich! Aber pass auf, ich spiele seit hundert Jahren!'],
+    paar: ['Und zack, ein Paar!'],
+    zieht: ['Dann zeig mal her!'],
+    lockt: ['Nimm die da. Die ist gut. Ehrlich!'],
+    fertig: ['Keine Karten mehr!'],
+    gewonnen: ['Gewonnen! Ich bin eben ein alter Fuchs!'],
+    verloren: ['Zum Klabautermann! Schon wieder der Pirat!'],
+  },
+  rieke: {
+    setzt: ['Na, traust du dich?'],
+    paar: ['Passt! Weg damit!'],
+    zieht: ['Gib her, ich nehme eine!'],
+    lockt: ['Diese hier würde ich nehmen!'],
+    fertig: ['Tschüss, Karten!'],
+    gewonnen: ['Gewonnen! Gegen mich hat keiner eine Chance!'],
+    verloren: ['Was? Ich? Das will ich sofort noch mal spielen!'],
+  },
+  smutje: {
+    setzt: ['Erst spielen wir, dann gibt es Pfannkuchen!'],
+    paar: ['Zwei gleiche! Wie zwei Klößchen!'],
+    zieht: ['Ich nehme mir mal eine.'],
+    lockt: ['Probier doch mal diese!'],
+    fertig: ['Alles aufgegessen!'],
+    gewonnen: ['Gewonnen! Heute gibt es Nachtisch für alle!'],
+    verloren: ['Oje! Jetzt habe ich einen Bart wie ein Besen!'],
+  },
+  viola: {
+    setzt: ['Ich bitte um ein faires Spiel. Ein wenig Flunkern ist erlaubt.'],
+    paar: ['Ein Pärchen. Wie hübsch.'],
+    zieht: ['Du erlaubst?'],
+    lockt: ['Ich empfehle dir diese Karte.'],
+    fertig: ['Ich bin fertig. Und ihr?'],
+    gewonnen: ['Gewonnen. Ganz ohne Eile.'],
+    verloren: ['Der Bart steht mir ausgezeichnet, findest du nicht?'],
+  },
   // Der Papagei begleitet die Rätsel am Schatzort (puzzlePanel.ts). Was er sagt, steht auch in seiner Sprechblase.
   papagei: {
     start_dig: ['Hier irgendwo muss es sein! Grab mal!', 'Kraaah! Ich sage dir, ob es heiß oder kalt ist!'],

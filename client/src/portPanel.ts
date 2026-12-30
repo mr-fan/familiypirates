@@ -12,16 +12,17 @@ import type { Nation, PortInfo, ScenePicture, TradeAction } from '../../shared/p
 import { renderContracts } from './contractBoard.ts';
 import type { ScenePanel } from './scenePanel.ts';
 import type { Session } from './session.ts';
+import { rules, stakeButtons, stakeText } from './cardArt.ts';
 import { colorOf } from './shipArt.ts';
 import { amountOf, buildRow, button, canPay, costText, element, make, shipPicture, spotButton, symbol, type Spot } from './ui.ts';
-import { currentTasks, landFile, LAND_LINES, taskFile, taskTexts } from './voiceLines.ts';
+import { currentTasks, landFile, LAND_LINES, storyLine, taskFile, taskTexts } from './voiceLines.ts';
 
 const AMOUNTS = [1, 5, 10];
 const SCENES = 'assets/szenen';
 
 type Room = 'overview' | 'harbor' | 'tavern' | 'governor' | 'king';
 /** Tafeln, die über dem Bild aufklappen. */
-type Board = 'yard' | 'trade' | 'crew' | 'rumours' | 'audience' | 'contracts' | 'tasks' | 'island';
+type Board = 'yard' | 'trade' | 'crew' | 'rumours' | 'audience' | 'contracts' | 'tasks' | 'island' | 'cards';
 
 /** Bild je Raum. Der Überblick nimmt das Stadtbild des Hafens. */
 const ROOM_PICTURE: Partial<Record<Room, string>> = {
@@ -55,6 +56,7 @@ const ROOM_SPOTS: Record<Exclude<Room, 'overview'>, PortSpot[]> = {
   tavern: [
     { id: 'open-crew', label: 'Crew anheuern', symbol: 'crew', x: 38, y: 44, board: 'crew' },
     { id: 'open-rumours', label: 'Gerüchte', symbol: 'fernrohr', x: 70, y: 76, board: 'rumours' },
+    { id: 'open-cards', label: 'Kartentisch', symbol: 'piratenkoenig', x: 57, y: 88, board: 'cards' },
   ],
   governor: [
     { id: 'open-audience', label: 'Gouverneur', symbol: 'ruhm', x: 29, y: 40, board: 'audience' },
@@ -89,6 +91,7 @@ export class PortPanel {
     contracts: element('port-contracts'),
     tasks: element('port-tasks'),
     island: element('port-island'),
+    cards: element('port-cards'),
   };
   private readonly backButton = element<HTMLButtonElement>('port-back');
   private readonly message = element<HTMLParagraphElement>('port-message');
@@ -104,6 +107,9 @@ export class PortPanel {
   private readonly governorBox = element<HTMLDivElement>('governor-box');
   private readonly contractBox = element<HTMLDivElement>('contract-box');
   private readonly islandBox = element<HTMLDivElement>('island-box');
+  private readonly cardBox = element<HTMLDivElement>('card-box');
+  /** Um wie viel Gold man am Kartentisch spielen möchte. */
+  private stake = 0;
 
   /** Hafen, in dessen Becken das eigene Schiff gerade liegt. */
   private nearby: PortInfo | null = null;
@@ -146,6 +152,7 @@ export class PortPanel {
     session.onIsland(() => this.render());
     session.onQuests(() => this.render());
     session.onBoss(() => this.render());
+    session.onCardTables(() => this.render());
     session.onFailed((text) => {
       if (this.open) this.showMessage(text);
     });
@@ -266,7 +273,10 @@ export class PortPanel {
     this.announced.add(`${this.room}/${board}`);
     const session = this.session;
     const { you, quests } = session;
-    if (board === 'yard') this.talk('schiffsbauer', 'gruss');
+    if (board === 'cards') {
+      const line = storyLine('wirt', 'karten_tafel', 0);
+      if (line) this.sound.speak(line.file);
+    } else if (board === 'yard') this.talk('schiffsbauer', 'gruss');
     else if (board === 'trade') {
       const wanted = quests.market.some((offer) => offer.kind === 'wanted' && offer.portId === port.id);
       this.talk('haendlerin', session.boss.closedPorts.includes(port.id) ? 'zu' : wanted ? 'gesucht' : session.respected(port.flag) ? 'freund' : 'gruss');
@@ -336,8 +346,7 @@ export class PortPanel {
       ...this.spotsHere(port)
         .filter((spot) => !spot.board || !this.shown.has(spot.board))
         .map((spot) =>
-          // Hat der Gouverneur etwas zu erzählen, steht es auf seinem Schild.
-          spotButton(spot.id === 'open-audience' && this.session.you.news.ready.includes(port.flag) ? { ...spot, label: `${spot.label}: Neuigkeiten!` } : spot, () => {
+          spotButton({ ...spot, label: this.spotLabel(spot, port) }, () => {
             if (spot.room) this.enter(spot.room);
             else if (spot.board) this.setBoard(spot.board, true);
           }),
@@ -355,6 +364,48 @@ export class PortPanel {
     if (this.shown.has('contracts')) renderContracts(this.contractBox, this.session, port);
     if (this.shown.has('tasks')) this.renderTasks();
     if (this.shown.has('island')) this.renderIsland();
+    if (this.shown.has('cards')) this.renderCards(port);
+  }
+
+  /** Hat der Gouverneur etwas zu erzählen oder sitzt jemand am Kartentisch, steht es auf dem Schild. */
+  private spotLabel(spot: PortSpot, port: PortInfo): string {
+    if (spot.id === 'open-audience' && this.session.you.news.ready.includes(port.flag)) return `${spot.label}: Neuigkeiten!`;
+    const names = this.session.cardTables.find((table) => table.portId === port.id)?.names ?? [];
+    if (names.length > 0 && (spot.board === 'cards' || spot.room === 'tavern')) return `${spot.label}: ${names.join(', ')} spielt Karten`.replace(/, ([^,]*) spielt/, ' und $1 spielen');
+    return spot.label;
+  }
+
+  // -------------------------------------------------------------------------
+  // Taverne: der Kartentisch. Gespielt wird im eigenen Fenster (cardPanel.ts).
+  // -------------------------------------------------------------------------
+
+  private renderCards(port: PortInfo): void {
+    const session = this.session;
+    const table = session.cardTables.find((one) => one.portId === port.id);
+    const nodes: HTMLElement[] = [rules()];
+    const sit = (label: string, enabled = true): void => {
+      const node = button(label, enabled, () => session.cards({ action: 'sit', stake: this.stake }));
+      node.classList.add('fence-next');
+      nodes.push(node);
+    };
+    if (!table) {
+      nodes.push(make('p', 'Um wie viel möchtest du spielen? Der Verlierer zahlt es dem Gewinner.', 'card-ask'));
+      if (session.you.gold < this.stake) this.stake = 0;
+      nodes.push(
+        stakeButtons(session.cardStakes, this.stake, session.you.gold, (stake) => {
+          this.stake = stake;
+          this.render();
+        }),
+      );
+      sit('An den Tisch setzen');
+    } else if (session.selfId !== null && table.players.includes(session.selfId)) sit('Zurück an den Tisch');
+    else {
+      const names = table.names.join(' und ');
+      nodes.push(make('p', `${names} ${table.names.length > 1 ? 'sitzen' : 'sitzt'} schon am Tisch. Einsatz: ${stakeText(table.stake)}.${table.playing ? ' Gerade läuft eine Runde, gleich kannst du einsteigen.' : ''}`, 'card-ask'));
+      sit('Dazusetzen', !table.playing && session.you.gold >= table.stake);
+      if (session.you.gold < table.stake) nodes.push(make('p', 'Dafür reicht dein Gold nicht. Bitte um einen kleineren Einsatz.'));
+    }
+    this.cardBox.replaceChildren(...nodes);
   }
 
   // -------------------------------------------------------------------------

@@ -16,6 +16,7 @@ import {
 } from '../../shared/protocol.ts';
 import type { Admin } from './server.ts';
 import type { BoardingProblem } from './boarding.ts';
+import type { CardProblem } from './cards.ts';
 import type { SayingProblem } from './ownSayings.ts';
 import type { DiplomacyProblem } from './diplomacy.ts';
 import type { EconomyProblem } from './economy.ts';
@@ -125,6 +126,17 @@ const DIPLOMACY_TEXT: Record<DiplomacyProblem, string> = {
   noNews: 'Es gibt gerade nichts Neues. Komm in ein paar Minuten wieder.',
 };
 
+const CARD_TEXT: Record<CardProblem, string> = {
+  port: 'Karten gespielt wird nur in der Taverne eines Hafens.',
+  none: 'Du sitzt an keinem Kartentisch.',
+  gold: 'Dafür reicht dein Gold nicht. Zum Spaß kannst du immer mitspielen.',
+  poor: 'Jemand am Tisch hat nicht genug Gold für diesen Einsatz. Wählt einen kleineren!',
+  full: 'Am Tisch ist kein Platz mehr frei.',
+  running: 'Hier läuft gerade eine Runde. Gleich kannst du einsteigen.',
+  host: 'Den Einsatz bestimmt, wer zuerst am Tisch saß.',
+  stake: 'Diesen Einsatz gibt es hier nicht.',
+};
+
 /** Mehr Nachrichten pro Sekunde werden verworfen. */
 const MAX_MESSAGES_PER_SECOND = 40;
 /** Ab so vielen Nachrichten pro Sekunde wird die Verbindung getrennt. */
@@ -214,6 +226,7 @@ export function attachNet(
     let settingsChanged = false;
     let seaChanged = false;
     let sayingsChanged = false;
+    let cardsChanged = false;
     const youChanged = new Set<number>();
     for (const event of game.drainEvents()) {
       switch (event.type) {
@@ -259,6 +272,12 @@ export function attachNet(
         case 'puzzle':
           sendTo(event.playerId, { type: 'puzzle', puzzle: event.puzzle });
           break;
+        case 'cardTable':
+          sendTo(event.playerId, { type: 'cardTable', table: event.table });
+          break;
+        case 'cardTables':
+          cardsChanged = true;
+          break;
         case 'sayings':
           sayingsChanged = true;
           break;
@@ -283,6 +302,7 @@ export function attachNet(
     if (island) broadcast({ type: 'island', island });
     if (questsChanged) broadcast({ type: 'quests', quests: game.quests.info() });
     if (seaChanged) broadcast({ type: 'sea', things: [...game.sea.info(), ...game.encounters.info()], weather: game.encounters.weather });
+    if (cardsChanged) broadcast({ type: 'cardTables', tables: game.cards.info() });
     if (sayingsChanged) broadcast({ type: 'sayings', own: [...game.own.list] });
     if (bossChanged) broadcast({ type: 'boss', boss: game.boss.info() });
     if (settingsChanged) broadcast({ type: 'settings', settings: game.settingsInfo() });
@@ -370,6 +390,17 @@ export function attachNet(
               ? contracts.callRace(player)
               : game.encounters.buy(player, msg.amount);
       if (!result.ok) send(ws, { type: 'failed', text: CONTRACT_TEXT[result.problem] });
+      return;
+    }
+
+    if (msg.type === 'cards') {
+      const player = conn.playerId === null ? undefined : game.getPlayer(conn.playerId);
+      if (!player) {
+        stats.dropped++;
+        return;
+      }
+      const result = game.cards.act(player, msg);
+      if (!result.ok) send(ws, { type: 'failed', text: CARD_TEXT[result.problem] });
       return;
     }
 
@@ -588,6 +619,8 @@ export function attachNet(
       options,
       exam: game.examInfo ?? { rewards: { sea: 0, buy: 0, sell: 0, build: 0, pirate: 0 }, bonus: -1 },
       fencing: game.boarding.info,
+      cardTables: game.cards.info(),
+      cardStakes: game.cards.stakes,
       you: game.youState(player),
       ships: game.shipInfos(),
     });
@@ -596,6 +629,8 @@ export function attachNet(
     if (duel) send(ws, { type: 'duel', duel });
     const puzzle = game.puzzles.current(player);
     if (puzzle) send(ws, { type: 'puzzle', puzzle });
+    const table = game.cards.current(player);
+    if (table) send(ws, { type: 'cardTable', table });
     broadcastRoster();
     log(`${player.name} ${result.resumed ? 'ist wieder an Bord' : 'sticht in See'} (${game.onlinePlayers().length} auf See)`);
   };
