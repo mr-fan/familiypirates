@@ -236,7 +236,7 @@ export class MenuPanel {
     return group;
   }
 
-  private volume(label: string, kind: 'music' | 'effects' | 'voices'): HTMLLabelElement {
+  private volume(label: string, kind: 'music' | 'effects' | 'voices' | 'sea'): HTMLLabelElement {
     const row = make('label', '', 'set-slider');
     const value = make('output', `${Math.round(this.sound.prefs[kind] * 100)} %`);
     const slider = make('input');
@@ -252,6 +252,7 @@ export class MenuPanel {
     });
     // Zum Probehören: ein Klick, sobald der Regler losgelassen wird.
     if (kind === 'effects') slider.addEventListener('change', () => this.sound.play('coin'));
+    if (kind === 'sea') slider.addEventListener('change', () => this.sound.play('sail'));
     if (kind === 'voices') slider.addEventListener('change', () => this.sound.speak(introFile('rotbart', 0)));
     row.append(make('strong', label), slider, value);
     return row;
@@ -268,7 +269,9 @@ export class MenuPanel {
       this.check('Ton an', 'Schaltet Musik, Geräusche und Stimmen zusammen ein oder aus.', this.sound.prefs.on, true, () => this.sound.toggle()),
       this.volume('Musik', 'music'),
       this.volume('Geräusche', 'effects'),
+      this.volume('Meer', 'sea'),
       this.volume('Stimmen', 'voices'),
+      make('p', 'Meer: Wellen, knarrendes Holz und flatternde Segel auf See.', 'set-note'),
       make('p', 'Beim Fechten, an Land und bei Signalen wird laut gesprochen. Ganz links bleiben alle still.', 'set-note'),
       make('p', 'Ton beim Zuklappen eines Fensters. Ein Klick spielt ihn zur Probe.', 'set-note'),
       this.choice(

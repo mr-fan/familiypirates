@@ -258,7 +258,7 @@ Die Buchten liegen an echten Orten: Bluefields Bay (Jamaika), Bucht von Guantán
 
 ## Ton und Musik
 
-Geräusche sind immer dabei: Kanonen, Treffer, die Schiffsglocke bei Gefahr, Münzen und Klicks. Was weiter weg passiert, klingt leiser. Musik, Geräusche und Stimmen haben je einen eigenen Regler, jeder Kapitän stellt sie an seinem Rechner ein. Im Menü (Steuerrad unten rechts, Bereich „Ton“) schaltet jeder an seinem Rechner den Ton aus und wieder an. Dort lässt sich auch der Ton beim Zuklappen eines Fensters aussuchen: fünf zur Wahl oder gar keiner.
+Geräusche sind immer dabei: Kanonen, Treffer, die Schiffsglocke bei Gefahr, Münzen und Klicks. Was weiter weg passiert, klingt leiser. Musik, Geräusche, Meer und Stimmen haben je einen eigenen Regler, jeder Kapitän stellt sie an seinem Rechner ein. Im Menü (Steuerrad unten rechts, Bereich „Ton“) schaltet jeder an seinem Rechner den Ton aus und wieder an. Dort lässt sich auch der Ton beim Zuklappen eines Fensters aussuchen: fünf zur Wahl oder gar keiner.
 
 Welches Geräusch wann erklingt (Dateien in `client/public/assets/sounds/`):
 
@@ -272,6 +272,9 @@ Welches Geräusch wann erklingt (Dateien in `client/public/assets/sounds/`):
 | `verwandter_gefunden` | mit dem Bild zum geretteten Verwandten, bei allen Beteiligten |
 | `krake_1`, `_2` | wenn die Krake auftaucht, je näher, desto lauter |
 | `strudel_loop_1`, `_2` | Endlosschleife am Strudel, im Wechsel. Je näher das Schiff, desto lauter |
+| `meer_loop`, `fahrt_loop` | Endlosschleifen auf See: ruhiges Wasser, solange das Schiff steht, Rauschen am Rumpf in voller Fahrt, dazwischen weich gemischt. Still an Land und im Sturm, leise beim Fechten |
+| `holz_1` bis `_3` | wenn das eigene Schiff wendet, sonst alle halbe bis ganze Minute |
+| `segel_1` bis `_3` | beim Segelsetzen und Segeleinholen und bei einer weiten Wende |
 | `treibgut_1` bis `_3` | wenn jemand in der Nähe Treibgut auffischt, zufällig eine |
 | `delfine_1` | wenn Delfine das Schiff begleiten, alle zehn Sekunden wieder |
 | `wal_1`, `_2` | wenn in der Nähe ein Wal auftaucht |
@@ -561,7 +564,7 @@ Der Server entscheidet alles (Positionen, Kollisionen, Handel, Treffer, Beute). 
 
 ## Grafik, Ton und Lizenzen
 
-- Soundeffekte: [elevenlabs.io](https://elevenlabs.io). Die 48 Geräusche des Spiels (Kanonen, Säbel, Untergänge, Ereignisse, Fenster, Hintergrund an Land) hat der Projektinhaber dort erzeugt, sie liegen in `client/public/assets/sounds/`.
+- Soundeffekte: [elevenlabs.io](https://elevenlabs.io). Die 56 Geräusche des Spiels (Kanonen, Säbel, Meer, Untergänge, Ereignisse, Fenster, Hintergrund an Land) hat der Projektinhaber dort erzeugt, sie liegen in `client/public/assets/sounds/`.
 - Klicks, Treffer, Glocke und Münzen: [Interface Sounds](https://kenney.nl/assets/interface-sounds) und [Impact Sounds](https://kenney.nl/assets/impact-sounds) von Kenney, Lizenz CC0, in `client/public/assets/ton/kenney/`.
 - Stimmen: künstlich erzeugt mit Gemini 3.8 Flash TTS über openrouter.ai, in `client/public/assets/stimmen/`. Es sind keine Aufnahmen echter Menschen.
 - Musik: [AlkaKrab](https://alkakrab.itch.io/free-pirate-game-music-pack). Nicht im Repository, siehe „Ton und Musik".
