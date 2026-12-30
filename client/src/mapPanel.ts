@@ -3,15 +3,18 @@
 // sieht man auf einen Blick, ob es für den nächsten Ausbau reicht.
 // Darunter die Schatzkarte: drei Teile, die auf die Kapitäne verteilt sind. Das
 // Fenster zeigt, wo jedes Teil gerade ist, die Hinweise auf den eigenen
-// Teilen und, mit der ganzen Karte, das Ziel. Hier wird auch gegraben.
+// Teilen und, mit der ganzen Karte, das Ziel. Hier beginnt auch das Rätsel am Schatzort.
 // Wie überall zeigt der Client nur an. Wo der Schatz liegt, weiß er erst,
 // wenn der Server es mit der ganzen Karte verrät.
 
-import { MAP_PIECES, type LandmarkInfo, type PieceInfo } from '../../shared/protocol.ts';
+import { MAP_PIECES, type LandmarkInfo, type PieceInfo, type PuzzleKind } from '../../shared/protocol.ts';
 import type { Session } from './session.ts';
 import { amountOf, button, element, make, symbol } from './ui.ts';
 
 const PICTURES = 'assets/piratenspiel/einzeln/PNG/schatz';
+
+/** Was die Taste H am Schatzort tut, je Rätsel. */
+const START_TEXT: Record<PuzzleKind, string> = { maze: 'Hineingehen', dig: 'Graben', lock: 'Schloss knacken' };
 
 export class MapPanel {
   private readonly session: Session;
@@ -80,7 +83,7 @@ export class MapPanel {
     this.renderHint();
   }
 
-  /** Taste H vor einem Schatzort. Gibt zurück, ob es hier etwas zu graben gab. */
+  /** Taste H vor einem Schatzort. Gibt zurück, ob es hier etwas zu holen gab. */
   dig(): boolean {
     if (!this.nearby || !this.session.you.map.target) return false;
     this.session.dig();
@@ -100,11 +103,12 @@ export class MapPanel {
     const landmark = this.nearby;
     this.hint.hidden = landmark === null;
     if (!landmark) return;
-    const complete = this.session.you.map.target !== null;
+    const target = this.session.you.map.target;
+    const complete = target !== null;
     this.hintButton.disabled = !complete;
     this.hintButton.textContent = complete
-      ? `${landmark.name}: Graben mit Taste H`
-      : `${landmark.name}: Hier könnte etwas vergraben sein. Zum Graben brauchst du die ganze Karte.`;
+      ? `${landmark.name}: ${START_TEXT[target.puzzle]} mit Taste H`
+      : `${landmark.name}: Hier könnte ein Schatz sein. Dafür brauchst du die ganze Karte.`;
   }
 
   /** Wo ein Teil gerade ist, in einem Satz. */
@@ -203,7 +207,7 @@ export class MapPanel {
     this.goal.hidden = false;
     this.goal.classList.toggle('complete', target !== null);
     this.goal.textContent = target
-      ? `Die Karte ist vollständig! Das rote Kreuz auf der Seekarte zeigt den Ort: ${target.name}. Fahr hin und grabe mit Taste H.`
+      ? `Die Karte ist vollständig! Das rote Kreuz auf der Seekarte zeigt den Ort: ${target.name}. Fahr hin, dort wartet ein Rätsel: ${START_TEXT[target.puzzle]} mit Taste H.`
       : mine > 0
         ? 'Dir fehlen noch Teile. Triff dich auf See mit den anderen Kapitänen: Liegen eure Schiffe nah beieinander, könnt ihr Teile weitergeben. Verkaufen kannst du ein Teil in jeder Taverne.'
         : 'Du hast noch kein Teil. In den Tavernen hört man, wo die Teile zu finden sind.';

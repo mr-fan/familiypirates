@@ -5,7 +5,7 @@
 import { flagCode, parseFlag } from './flag.ts';
 
 /** Wird erhöht, sobald sich das Nachrichtenformat ändert. */
-export const PROTOCOL_VERSION = 26;
+export const PROTOCOL_VERSION = 27;
 
 export const NAME_MAX_LENGTH = 16;
 /** So lang darf der Name eines Schiffs sein. */
@@ -129,10 +129,24 @@ export interface GivePieceMsg {
   to: number;
 }
 
-/** Am Schatzort graben. Geht nur mit der ganzen Karte. */
+/** Am Schatzort das Rätsel beginnen oder fortsetzen. Geht nur mit der ganzen Karte. */
 export interface DigMsg {
   type: 'dig';
 }
+
+/**
+ * Eine Eingabe zum Rätsel am Schatzort.
+ * dig: hier graben. step: im Labyrinth ein Feld weiter (0 oben, 1 rechts, 2 unten, 3 links).
+ * pick: den Stift im Schloss festdrücken, mit dem Winkel des Dietrichs und wie lange der Stift schon hüpft.
+ * hint: der Papagei soll helfen. leave: aufhören, das Rätsel wartet.
+ */
+export type PuzzleAction =
+  | { action: 'dig'; cell: number }
+  | { action: 'step'; dir: number }
+  | { action: 'pick'; angle: number; ms: number }
+  | { action: 'hint' }
+  | { action: 'leave' };
+export type PuzzleMsg = { type: 'puzzle' } & PuzzleAction;
 
 /**
  * Signale an die anderen Kapitäne: kurze Rufe ohne Tippen. Was gerufen wird,
@@ -223,6 +237,7 @@ export interface PardonMsg {
  * sinkLoss: Verlust beim Versenken. bossHull: wie viel der böse Pirat aushält.
  * bossPace: wie oft er kommt (2 = doppelt so oft).
  * hazards: wie oft Strudel und Krake kommen (0 = gar nicht).
+ * puzzles: wie knifflig die Rätsel am Schatzort sind (unter 1 leicht, 1 mittel, darüber schwer).
  */
 export const SETTING_RANGES = {
   pirates: { min: 0, max: 2, step: 0.5 },
@@ -232,6 +247,7 @@ export const SETTING_RANGES = {
   bossHull: { min: 0.5, max: 2, step: 0.25 },
   bossPace: { min: 0.5, max: 2, step: 0.25 },
   hazards: { min: 0, max: 2, step: 0.5 },
+  puzzles: { min: 0.5, max: 1.5, step: 0.5 },
 } as const;
 export type SettingKey = keyof typeof SETTING_RANGES;
 export const SETTING_KEYS = Object.keys(SETTING_RANGES) as SettingKey[];
@@ -260,6 +276,7 @@ export interface GameSettings {
   bossHull: number;
   bossPace: number;
   hazards: number;
+  puzzles: number;
   /** Dürfen Kapitäne sich gegenseitig beschießen? */
   pvp: boolean;
   /** Kommt der böse Pirat überhaupt? */
@@ -460,6 +477,7 @@ export type ClientMsg =
   | SellPieceMsg
   | GivePieceMsg
   | DigMsg
+  | PuzzleMsg
   | BuyLetterMsg
   | PardonMsg
   | NewsMsg
@@ -905,8 +923,91 @@ export interface MapState {
   /** Hinweis je Kartenteil. Leer, wenn man das Teil nicht hat. */
   hints: string[];
   /** Mit der ganzen Karte: der Schatzort in Pixeln. */
-  target: { x: number; y: number; name: string } | null;
+  target: { x: number; y: number; name: string; puzzle: PuzzleKind } | null;
 }
+
+/** Die Rätsel am Schatzort: Labyrinth, heiß oder kalt, Schloss knacken. */
+export const PUZZLE_KINDS = ['maze', 'dig', 'lock'] as const;
+export type PuzzleKind = (typeof PUZZLE_KINDS)[number];
+
+/** Wie es dort aussieht: drei Labyrinthe, ein Strand, zwei Schlösser. */
+export const PUZZLE_LOOKS = { maze: ['tempel', 'hoehle', 'lava'], dig: ['strand'], lock: ['truhe', 'huette'] } as const satisfies Record<PuzzleKind, readonly string[]>;
+export type PuzzleLook = (typeof PUZZLE_LOOKS)[PuzzleKind][number];
+
+/** Wie heiß es an einem Loch ist. Auf der schweren Stufe heißt es nur wärmer, kälter oder gleich. */
+export const DIG_HEATS = ['kalt', 'lau', 'warm', 'heiss', 'waermer', 'kaelter', 'gleich', 'schatz'] as const;
+export type DigHeat = (typeof DIG_HEATS)[number];
+
+/** Was man beim Graben sonst noch findet. */
+export const DIG_JUNK = ['stiefel', 'krebs', 'holzbein', 'flasche', 'knochen', 'kokosnuss', 'seestern', 'gabel'] as const;
+export type DigJunk = (typeof DIG_JUNK)[number];
+
+export interface DigHole {
+  cell: number;
+  heat: DigHeat;
+  junk: DigJunk | null;
+}
+
+interface PuzzleBase {
+  /** running: läuft. solved: geschafft. left: Der Kapitän macht eine Pause, das Rätsel wartet. */
+  state: 'running' | 'solved' | 'left';
+  /** Zählt bei jeder Änderung hoch. */
+  turn: number;
+  level: Difficulty;
+  place: string;
+  look: PuzzleLook;
+  /** Beim Hilferuf: Kennung des Verwandten, der hier wartet. Sonst leer. */
+  relative: string;
+  /** Extra-Münzen bisher, und was eine wert ist. */
+  coins: number;
+  coinGold: number;
+  /** Bietet der Papagei gerade Hilfe an? */
+  hint: boolean;
+}
+
+export interface DigInfo extends PuzzleBase {
+  kind: 'dig';
+  cols: number;
+  rows: number;
+  holes: DigHole[];
+  /** Hilfe: In einem dieser Felder liegt die Truhe. */
+  zone: number[];
+}
+
+export interface MazeInfo extends PuzzleBase {
+  kind: 'maze';
+  cols: number;
+  rows: number;
+  /** Ein Zeichen (0 bis f) je Feld: in welche Richtungen es offen ist (DIRECTIONS in shared/puzzle.ts). */
+  cells: string;
+  at: number;
+  goal: number;
+  /** Felder, auf denen noch eine Münze liegt. */
+  money: number[];
+  /** Hilfe: die nächsten Felder auf dem richtigen Weg. */
+  trail: number[];
+  /** Nur der Schein der Fackel ist zu sehen. */
+  dark: boolean;
+}
+
+export interface LockInfo extends PuzzleBase {
+  kind: 'lock';
+  pins: number;
+  /** So viele Stifte sitzen schon. */
+  set: number;
+  last: 'set' | 'miss' | null;
+  helped: boolean;
+  /** Wo der Dietrich greift (Grad), und wie genau man treffen muss. */
+  angle: number;
+  tolerance: number;
+  /** Zwischen diesen Höhen (0 bis 1) lässt sich der Stift festdrücken. */
+  low: number;
+  high: number;
+  /** So lange dauert ein Hüpfer des Stifts. */
+  seconds: number;
+}
+
+export type PuzzleInfo = DigInfo | MazeInfo | LockInfo;
 
 /**
  * Die Kapitänsprüfung: fünf kleine Aufgaben zum Einstieg. Für jede gibt es
@@ -1360,6 +1461,12 @@ export interface ErrorMsg {
   text: string;
 }
 
+/** Der Stand des Rätsels am Schatzort, nach jeder Eingabe vollständig. */
+export interface PuzzleStateMsg {
+  type: 'puzzle';
+  puzzle: PuzzleInfo;
+}
+
 /** Der eigene Fechtkampf: neue Runde oder Ausgang. */
 export interface DuelMsg {
   type: 'duel';
@@ -1386,6 +1493,7 @@ export type ServerMsg =
   | RankingMsg
   | SceneMsg
   | DuelMsg
+  | PuzzleStateMsg
   | SayingsMsg
   | FiredMsg
   | FxMsg
@@ -1485,6 +1593,16 @@ export function parseClientMsg(raw: string): ClientMsg | null {
 
   if (data.type === 'buyPiece' || data.type === 'dig' || data.type === 'buyLetter' || data.type === 'pardon' || data.type === 'news' || data.type === 'claim' || data.type === 'board' || data.type === 'giveUp') {
     return { type: data.type };
+  }
+
+  if (data.type === 'puzzle') {
+    const whole = (value: unknown, least: number, most: number): value is number => typeof value === 'number' && Number.isInteger(value) && value >= least && value <= most;
+    const { action } = data;
+    if (action === 'hint' || action === 'leave') return { type: 'puzzle', action };
+    if (action === 'dig') return whole(data.cell, 0, 999) ? { type: 'puzzle', action, cell: data.cell } : null;
+    if (action === 'step') return whole(data.dir, 0, 3) ? { type: 'puzzle', action, dir: data.dir } : null;
+    if (action === 'pick') return whole(data.angle, -90, 90) && whole(data.ms, 0, 3_600_000) ? { type: 'puzzle', action, angle: data.angle, ms: data.ms } : null;
+    return null;
   }
 
   if (data.type === 'addSaying') {

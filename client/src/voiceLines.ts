@@ -13,7 +13,7 @@ export type LandVoice = (typeof LAND_VOICES)[number];
 /** Die verschollenen Verwandten. Sie heißen wie in data/events.json. */
 export const RELATIVE_VOICES = ['grossvater', 'grossmutter', 'onkel', 'tante', 'schwester', 'bruder'] as const;
 export type RelativeVoice = (typeof RELATIVE_VOICES)[number];
-export type Voice = FoeVoice | CaptainVoice | LandVoice | RelativeVoice;
+export type Voice = FoeVoice | CaptainVoice | LandVoice | RelativeVoice | 'papagei';
 
 /** Ordner unter client/public/assets. */
 export const VOICE_DIR = 'stimmen';
@@ -80,6 +80,29 @@ export const LAND_LINES = {
  * geholfen hat: Alles muss auch für Kapitäne passen, zu deren Familie sie nicht gehören.
  */
 export const STORY_LINES: Partial<Record<Voice, Record<string, string[]>>> = {
+  // Der Papagei begleitet die Rätsel am Schatzort (puzzlePanel.ts). Was er sagt, steht auch in seiner Sprechblase.
+  papagei: {
+    start_dig: ['Hier irgendwo muss es sein! Grab mal!', 'Kraaah! Ich sage dir, ob es heiß oder kalt ist!'],
+    start_maze: ['Dunkel hier drin! Bleib bloß bei mir!', 'Immer der Fackel nach! Ich fliege hinterher!'],
+    start_lock: ['Ein dickes Schloss! Das knacken wir!', 'Psst! Dreh ganz langsam und schau gut hin!'],
+    kalt: ['Eiskalt! Brrr!', 'Kalt, kalt, kalt!', 'Brrr! Mir frieren die Federn ab!'],
+    lau: ['Lauwarm! Such weiter!', 'Na ja! Ein kleines bisschen warm!'],
+    warm: ['Warm! Du kommst näher!', 'Schön warm! Weiter so!'],
+    heiss: ['Heiß, heiß, heiß!', 'Autsch, ist das heiß! Gleich daneben!'],
+    waermer: ['Wärmer!', 'Ja, wärmer! Weiter so!'],
+    kaelter: ['Kälter!', 'Kälter! Falsche Richtung!'],
+    gleich: ['Nicht wärmer und nicht kälter!'],
+    muenze: ['Eine Münze! Hübsch!', 'Klimper, klimper! Wie das glänzt!'],
+    greift: ['Da wackelt was! Drück im richtigen Moment!'],
+    sitzt: ['Klick! Der sitzt!', 'Prima! Und jetzt der nächste!'],
+    daneben: ['Hoppla! Noch mal!', 'Knapp daneben! Das macht nichts!'],
+    angebot: ['Soll ich dir helfen?'],
+    hilfe_dig: ['Grab da, wo es glitzert!'],
+    hilfe_maze: ['Folge den goldenen Punkten!'],
+    hilfe_lock: ['Ich halte fest! Jetzt ist es leichter!'],
+    schatz: ['Schatz! Schatz! Wir sind reich!', 'Kraaah! So viel Gold!'],
+    gerettet: ['Gerettet! Kraaah! Gerettet!'],
+  },
   blackbeard: {
     sichtung: ['Har har! Ich bin Blackbeard! Versteckt eure Schätze, ihr Landratten!'],
     angriff: ['Da bin ich wieder! Habt ihr mich vermisst?', 'Achtung, ihr Krümel! Blackbeard hat Hunger auf Beute!', 'Setzt die Segel, Männer! Heute wird geplündert!'],
@@ -92,31 +115,43 @@ export const STORY_LINES: Partial<Record<Voice, Record<string, string[]>>> = {
   grossvater: {
     gefunden: ['Na endlich! Mein Bart ist schon bis zum Bauch gewachsen!', 'Da bist du ja! Ich habe schon jeder Kokosnuss einen Namen gegeben!'],
     bucht: ['Zeig mir dein Schiff! Das flicke ich im Handumdrehen!', 'Wo ist nur mein Hammer? Ach, der steckt ja in meinem Gürtel!'],
+    hoehle: ['Hallo? Hier hinten! Aber tritt mir nicht auf den Bart!'],
+    huette: ['Die Tür klemmt! Und mein Hammer liegt draußen!'],
     fest: ['Auf die Familie! Wer tanzt mit mir?'],
   },
   grossmutter: {
     gefunden: ['Lass dich drücken! Hast du auch genug gegessen?', 'Da bist du ja! Und ohne Mütze, bei dem Wind!'],
     bucht: ['Ich habe das Lager aufgeräumt. Jetzt passt viel mehr hinein!', 'Ich habe Kekse gebacken. Nimm dir zwei!'],
+    hoehle: ['Hier bin ich! Hast du dich auch warm angezogen?'],
+    huette: ['Mach bitte auf! Ich muss dringend Kekse backen!'],
     fest: ['Esst, Kinder, esst! Es ist genug für alle da!'],
   },
   onkel: {
     gefunden: ['Gerettet! Darauf einen Kokossaft!', 'Endlich Besuch! Leider sind mir die Kokosnüsse ausgegangen.'],
     bucht: ['Ich kenne die besten Matrosen der Karibik. Ein paar schlafen noch!', 'Setz dich! Ich erzähle dir von einem Fisch, der so groß war wie ein Wal!'],
+    hoehle: ['Hierher! Ich habe mich nur ein kleines bisschen verlaufen!'],
+    huette: ['Das Schloss ist ganz rostig! Hast du Öl dabei? Oder Kuchen?'],
     fest: ['Hoch die Becher! Heute gibt es Kokossaft für alle!'],
   },
   tante: {
     gefunden: ['Hurra, ein Schiff! Ich kann keine Krabben mehr sehen!', 'Du hast mich gefunden! Ich habe schon mit den Möwen geredet!'],
     bucht: ['Mein Garten wächst prächtig. Nur die Möwen klauen alles!', 'Frisch geerntet! Das habe ich dir ins Lager gelegt.'],
+    hoehle: ['Juhu, hier drüben! Immer meiner Stimme nach!'],
+    huette: ['Ich komme nicht raus! Die Krabben lachen schon über mich!'],
     fest: ['So viele Lieben an einem Tisch! Mir kommen die Tränen!'],
   },
   schwester: {
     gefunden: ['Das hat ja gedauert! Bist du etwa rückwärts gesegelt?', 'Juhu! Ich wusste, dass du kommst!'],
     bucht: ['Ich habe deine Segel geflickt. Jetzt fliegst du übers Wasser!', 'Wettrennen bis zur Palme? Ich gewinne sowieso!'],
+    hoehle: ['Hier bin ich! Beeil dich, sonst finde ich dich zuerst!'],
+    huette: ['Beeil dich bitte! Hier drin ist es so langweilig!'],
     fest: ['Endlich sind wir alle wieder zusammen!'],
   },
   bruder: {
     gefunden: ['Bin ich froh, dich zu sehen! Hast du Kanonen dabei?', 'Da bist du ja! Ich habe dir eine halbe Kokosnuss aufgehoben!'],
     bucht: ['Laden, zielen, bumm! Ich zeige dir, wie es schneller geht!', 'Was? Sprich lauter! Ich stand zu lange neben der Kanone!'],
+    hoehle: ['Hier! Hier! Hörst du mein Echo? Echo! Echo!'],
+    huette: ['Soll ich die Tür sprengen? Nein? Na gut, dann du!'],
     fest: ['Achtung, jetzt kommt der Salut! Haltet euch die Ohren zu!'],
   },
 };

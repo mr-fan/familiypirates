@@ -1,0 +1,22 @@
+{
+  "idleSeconds": 300,
+  "coinGold": 10,
+  "maxCoins": 5,
+  "levels": {
+    "leicht": {
+      "dig": { "cols": 6, "rows": 4, "par": 7, "relative": false, "hintAfter": 6 },
+      "maze": { "cols": 9, "rows": 6, "coins": 3, "loops": 4, "dark": false, "hintAfter": 40 },
+      "lock": { "pins": 3, "tolerance": 14, "zone": 0.42, "seconds": 2.8, "hintAfter": 2 }
+    },
+    "mittel": {
+      "dig": { "cols": 8, "rows": 5, "par": 8, "relative": false, "hintAfter": 9 },
+      "maze": { "cols": 13, "rows": 8, "coins": 4, "loops": 2, "dark": false, "hintAfter": 90 },
+      "lock": { "pins": 3, "tolerance": 10, "zone": 0.3, "seconds": 2.1, "hintAfter": 3 }
+    },
+    "schwer": {
+      "dig": { "cols": 10, "rows": 6, "par": 9, "relative": true, "hintAfter": 12 },
+      "maze": { "cols": 17, "rows": 10, "coins": 5, "loops": 0, "dark": true, "hintAfter": 180 },
+      "lock": { "pins": 3, "tolerance": 7, "zone": 0.2, "seconds": 1.6, "hintAfter": 4 }
+    }
+  }
+}

@@ -15,6 +15,7 @@ import {
   type CrewStats,
   type Difficulty,
   type DuelInfo,
+  type PuzzleInfo,
   type ErrorCode,
   type ExamInfo,
   type ExamTask,
@@ -40,6 +41,7 @@ import {
 } from '../../shared/protocol.ts';
 import { firstFlag, flagCode, parseFlag } from '../../shared/flag.ts';
 import { Boarding } from './boarding.ts';
+import { Puzzles } from './puzzles.ts';
 import { Boss, type SavedBoss } from './boss.ts';
 import type { CombatConfig, Config, FameConfig, Relative, ShipType } from './config.ts';
 import { Diplomacy, emptyReputation } from './diplomacy.ts';
@@ -267,6 +269,7 @@ export type GameEvent =
   | { type: 'toast'; playerId: number; text: string; say?: Say | undefined }
   | { type: 'toastAll'; text: string; say?: Say | undefined }
   | { type: 'duel'; playerId: number; duel: DuelInfo }
+  | { type: 'puzzle'; playerId: number; puzzle: PuzzleInfo }
   | { type: 'sayings' }
   | { type: 'scene'; playerId: number; picture: ScenePicture; title: string; text: string; say?: Say | undefined }
   | { type: 'fired'; playerId: number; side: 'left' | 'right'; reloadMs: number }
@@ -393,6 +396,7 @@ export class Game {
   readonly diplomacy: Diplomacy;
   readonly boss: Boss;
   readonly boarding: Boarding;
+  readonly puzzles: Puzzles;
   /** Selbst gedichtete Fechtsprüche. Sie überleben ein neues Spiel (siehe server.ts). */
   readonly own: OwnSayings;
   tick = 0;
@@ -443,6 +447,7 @@ export class Game {
     this.contracts = new Contracts(this, config);
     this.boss = new Boss(this, config);
     this.boarding = new Boarding(this, config, own);
+    this.puzzles = new Puzzles(this, config);
     this.npcs.applyCounts();
   }
 
@@ -612,6 +617,7 @@ export class Game {
     if (!player) return;
     player.online = false;
     this.boarding.leave(id);
+    this.puzzles.leave(id);
     player.lastSeen = this.tick;
     player.rudder = 0;
     player.sails = 0;
@@ -619,10 +625,14 @@ export class Game {
     this.dirty = true;
   }
 
+  /** Ficht dieser Kapitän gerade, oder sitzt er an einem Rätsel? Dann steht er nicht am Steuer. */
+  isBusy(id: number): boolean {
+    return this.boarding.holds(id) || this.puzzles.holds(id);
+  }
+
   setInput(id: number, rudder: Rudder, sails: Sails): void {
     const player = this.players.get(id);
-    // Wer an Deck eines anderen Schiffs ficht, steht nicht am Steuer.
-    if (!player || !player.online || this.boarding.holds(id)) return;
+    if (!player || !player.online || this.isBusy(id)) return;
     player.rudder = rudder;
     player.sails = sails;
   }
@@ -636,6 +646,7 @@ export class Game {
     this.tick++;
     this.wind.step(dt);
     this.boarding.step(dt);
+    this.puzzles.step(dt);
     this.npcs.step(dt);
     this.economy.step(dt);
     this.quests.step(dt);
@@ -677,7 +688,7 @@ export class Game {
       const speedBefore = vessel.speed;
       this.stepVessel(vessel, dt);
       if (vessel.kind !== 'player') continue;
-      if (!this.boarding.holds(vessel.id)) this.sea.push(vessel as Player, dt);
+      if (!this.isBusy(vessel.id)) this.sea.push(vessel as Player, dt);
       const tally = (vessel as Player).tally;
       tally.distance += vessel.speed * dt;
       if (vessel.aground && !wasAground && speedBefore >= GROUNDING_SPEED) tally.grounded++;
@@ -749,7 +760,7 @@ export class Game {
   /** Spieler möchte feuern. Gibt zurück, ob mindestens eine Seite geschossen hat. */
   firePlayer(id: number, side: FireSide): boolean {
     const player = this.players.get(id);
-    if (!player || !player.online || player.sunkFor > 0 || this.boarding.holds(id)) return false;
+    if (!player || !player.online || player.sunkFor > 0 || this.isBusy(id)) return false;
     return this.fire(player, side);
   }
 

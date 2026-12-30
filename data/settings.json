@@ -9,7 +9,8 @@
       "sinkLoss": 0.5,
       "bossHull": 0.75,
       "bossPace": 0.75,
-      "hazards": 0.5
+      "hazards": 0.5,
+      "puzzles": 0.5
     },
     "mittel": {
       "name": "Seebär",
@@ -20,7 +21,8 @@
       "sinkLoss": 1,
       "bossHull": 1,
       "bossPace": 1,
-      "hazards": 1
+      "hazards": 1,
+      "puzzles": 1
     },
     "schwer": {
       "name": "Piratenschreck",
@@ -31,7 +33,8 @@
       "sinkLoss": 1.5,
       "bossHull": 1.5,
       "bossPace": 1.25,
-      "hazards": 1.5
+      "hazards": 1.5,
+      "puzzles": 1.5
     }
   },
   "gentle": {

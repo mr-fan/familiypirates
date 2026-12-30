@@ -91,8 +91,9 @@ const QUEST_TEXT: Record<QuestProblem, string> = {
   notYours: 'Dieses Kartenteil hast du nicht.',
   unknown: 'Diesen Kapitän gibt es gerade nicht auf See.',
   far: 'Ihr seid zu weit auseinander. Fahrt näher zusammen.',
-  incomplete: 'Zum Graben brauchst du alle drei Teile der Karte.',
-  wrongPlace: 'Hier ist nichts vergraben. Sieh noch einmal auf deine Karte.',
+  incomplete: 'Dafür brauchst du alle drei Teile der Karte.',
+  wrongPlace: 'Hier ist kein Schatz. Sieh noch einmal auf deine Karte.',
+  held: 'Die Krake hält dein Schiff fest! Schieß sie zuerst weg.',
 };
 
 const BOARDING_TEXT: Record<BoardingProblem, string> = {
@@ -255,6 +256,9 @@ export function attachNet(
         case 'duel':
           sendTo(event.playerId, { type: 'duel', duel: event.duel });
           break;
+        case 'puzzle':
+          sendTo(event.playerId, { type: 'puzzle', puzzle: event.puzzle });
+          break;
         case 'sayings':
           sayingsChanged = true;
           break;
@@ -343,7 +347,7 @@ export function attachNet(
             ? quests.sellPiece(player, msg.piece)
             : msg.type === 'givePiece'
               ? quests.givePiece(player, msg.piece, msg.to)
-              : quests.dig(player);
+              : game.puzzles.start(player);
       if (!result.ok) send(ws, { type: 'failed', text: QUEST_TEXT[result.problem] });
       return;
     }
@@ -366,6 +370,12 @@ export function attachNet(
               ? contracts.callRace(player)
               : game.encounters.buy(player, msg.amount);
       if (!result.ok) send(ws, { type: 'failed', text: CONTRACT_TEXT[result.problem] });
+      return;
+    }
+
+    if (msg.type === 'puzzle') {
+      const player = conn.playerId === null ? undefined : game.getPlayer(conn.playerId);
+      if (!player || !game.puzzles.act(player, msg)) stats.dropped++;
       return;
     }
 
@@ -584,6 +594,8 @@ export function attachNet(
     // Hat nur das Fenster gewechselt, geht ein laufender Fechtkampf dort weiter.
     const duel = game.boarding.current(player);
     if (duel) send(ws, { type: 'duel', duel });
+    const puzzle = game.puzzles.current(player);
+    if (puzzle) send(ws, { type: 'puzzle', puzzle });
     broadcastRoster();
     log(`${player.name} ${result.resumed ? 'ist wieder an Bord' : 'sticht in See'} (${game.onlinePlayers().length} auf See)`);
   };

@@ -57,6 +57,15 @@ const EFFECTS = {
   menuSettings: { files: [`${GAME}/menue_einstellungen`], rate: 1, volume: 0.7, steady: true },
   // Fechtkampf: das Klirren der Säbel.
   sword: { files: [`${GAME}/saebel_1`, `${GAME}/saebel_2`, `${GAME}/saebel_3`], rate: 1, volume: 0.8 },
+  // Rätsel am Schatzort (puzzlePanel.ts).
+  shovel: { files: [`${GAME}/schaufel_1`, `${GAME}/schaufel_2`], rate: 1, volume: 0.8 },
+  step: { files: [`${GAME}/schritt_1`, `${GAME}/schritt_2`], rate: 1, volume: 0.35 },
+  lockRattle: { files: [`${GAME}/schloss_ruettelt`], rate: 1, volume: 0.7 },
+  pinSet: { files: [`${GAME}/stift_klick_1`, `${GAME}/stift_klick_2`], rate: 1, volume: 0.8 },
+  pinDrop: { files: [`${GAME}/stift_faellt`], rate: 1, volume: 0.7 },
+  lockOpen: { files: [`${GAME}/schloss_auf`], rate: 1, volume: 0.9, steady: true },
+  doorOpen: { files: [`${GAME}/tuer_auf`], rate: 1, volume: 0.8, steady: true },
+  parrot: { files: [`${GAME}/papagei_1`, `${GAME}/papagei_2`], rate: 1, volume: 0.5 },
   // Das eigene Schiff auf See: wann, steht in seaSound.ts.
   creak: { files: [`${GAME}/holz_1`, `${GAME}/holz_2`, `${GAME}/holz_3`], rate: 1, volume: 0.35, sea: true },
   sail: { files: [`${GAME}/segel_1`, `${GAME}/segel_2`, `${GAME}/segel_3`], rate: 1, volume: 0.45, sea: true },
@@ -80,6 +89,7 @@ const AMBIENCES = {
   harbor: [`${GAME}/hafen_loop_1`, `${GAME}/hafen_loop_2`],
   tavern: [`${GAME}/taverne_loop`],
   governor: [`${GAME}/gouverneur_loop`],
+  cave: [`${GAME}/hoehle_loop`],
   storm: [`${GAME}/sturm_loop_1`, `${GAME}/sturm_loop_2`],
 } satisfies Record<string, string[]>;
 

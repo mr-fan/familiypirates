@@ -123,7 +123,8 @@ describe('Texte im Menü', () => {
     expect(settingValueText('enemyDamage', 0.5)).toBe('weniger (50 %)');
     expect(settingValueText('bossHull', 1.5)).toBe('stärker (150 %)');
     expect(settingValueText('bossPace', 0.75)).toBe('seltener (75 %)');
-    for (const key of SETTING_KEYS) expect(settingValueText(key, 1)).toBe('normal');
+    expect([0.5, 1, 1.5].map((v) => settingValueText('puzzles', v))).toEqual(['leicht', 'mittel', 'knifflig']);
+    for (const key of SETTING_KEYS) if (key !== 'puzzles') expect(settingValueText(key, 1)).toBe('normal');
   });
 });
 

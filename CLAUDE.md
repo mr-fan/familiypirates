@@ -83,7 +83,7 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 - Kennungen der Sprüche (`id`) nie umbenennen: Sie stehen als `player.sayings` in Spielständen. Neue Sprüche anhängen. `rhyme` muss bei allen Sprüchen gleich sein, deren Antworten sich aufeinander reimen, sonst gäbe es zwei richtige Antworten.
 - Sprüche sind eigene, nie aus anderen Spielen. Frech ja, verletzend nein, keine Witze über Mütter, passend für Kapitän und Kapitänin (`tests/boarding.test.ts`).
 - Der Server schickt nie mit, welche Antwort richtig ist. Das steht erst in `last` nach der Wahl. (Die Sprüche mit Antworten kennt der Client fürs Spruchbuch. Das ist für die Familie in Ordnung.)
-- Wer ficht, hat ein stehendes, geschütztes Schiff: `boarding.holds` fragen alle, die Schiffe bewegen oder treffen. Kein Zeitdruck, nur `idleSeconds` gegen vergessene Kämpfe.
+- Wer ficht, hat ein stehendes, geschütztes Schiff: `boarding.holds` (für Kapitäne `game.isBusy`) fragen alle, die Schiffe bewegen oder treffen. Kein Zeitdruck, nur `idleSeconds` gegen vergessene Kämpfe.
 - Ein geentertes Schiff bleibt nicht auf See (Wunsch nach dem Spieltest): Es liegt noch acht Sekunden still und sinkt dann (`npcs.scuttle`). Nach einem verlorenen Kampf fährt es ganz normal weiter und lässt sich nur eine Weile nicht entern (`noBoarding`).
 - Versenken und Entern laufen beide über `defeatNpc` in `game.ts`. Neue Folgen eines Siegs gehören dorthin.
 - Figuren: `client/public/assets/fechten/<Figur>.webp`, sechs Posen von 560 × 480 nebeneinander, Blick nach rechts, Füße bei 210 / 470. Neue Figuren macht `tools/figuren_freistellen.py` aus einem Bogen auf Magenta. Der Gegner wird gespiegelt, deshalb keine Schrift auf der Kleidung.
@@ -126,6 +126,19 @@ Vor jedem Abschluss müssen `npm run typecheck` und `npm test` fehlerfrei durchl
 - Texte baut der Server zusammen (Gerüchte, Szenen). Auf Mehrzahl achten: „Tortuga sucht dringend Kanonen“ statt „wird gesucht“.
 - Die laufende Suche steht im Spielstand (`quests.exportState`). Angebote und Schatzflotte nicht.
 - Zum Ausprobieren mit kurzen Wartezeiten: `data/` kopieren, in der Kopie `events.json` ändern und mit `DATA_DIR=/pfad npm start` starten.
+
+## Rätsel am Schatzort
+
+- Regeln in `server/src/puzzles.ts`, Werte in `data/puzzles.json`, Art und Aussehen je Ort in `data/world.json` (`puzzle`, `look`, ohne Angabe Strand). Taste H ruft `puzzles.start`. Den Schatz verteilt `quests.dig` erst, wenn das Rätsel gelöst ist.
+- Kein Zeitdruck, kein Verlieren, nichts kostet etwas. Aufhören (`leave`) hebt das Rätsel auf. Es steht nicht im Spielstand: Nach einem Neustart gibt es ein neues.
+- Verwandte sind nie vergraben (Wunsch des Projektinhabers): `puzzleAt` in `quests.ts` macht beim Hilferuf aus jedem Ort ohne Labyrinth eine verschlossene Hütte.
+- Schwierigkeit: `puzzles.levelFor`. Es gilt der Regler `puzzles` des Spielleiters, im Schonmodus immer „leicht“ (Entscheidung des Projektinhabers). Keine eigene Einstellung je Spieler.
+- Wer rätselt oder ficht, steht nicht am Steuer: `game.isBusy` fragen alle, die das Schiff eines Kapitäns bewegen oder feuern lassen.
+- Der Client schickt nur Eingaben: Feld, Richtung, Winkel. Beim Schloss schickt er die Zeit seines Stifts mit, sonst käme jeder Druck um die Laufzeit im Netz zu spät. Der Server rechnet damit nach (`pinHeight` in `shared/puzzle.ts`) und prüft, ob sie zu seiner Uhr passt. Wo die Truhe liegt, steht nie in `DigInfo`.
+- Einzelne Rätsel ansehen: `npm run probe -- <Ort> [Stufe] [hilferuf]` (`tools/raetsel_probe.mts`).
+- Client: `puzzlePanel.ts` ist der Rahmen mit Papagei, Ton und Tasten, je Spiel eine Datei (`puzzleDig.ts`, `puzzleMaze.ts`, `puzzleLock.ts`). Neue Rätsel: `PUZZLE_KINDS`, `PUZZLE_LOOKS`, eine Klasse `PuzzleView`, Sätze unter `papagei` in `STORY_LINES`.
+- Maße stehen in Hundertsteln der Bildbreite (`cqw`). Links unten braucht der Papagei mit seiner Sprechblase Platz bis 17,5.
+- Bilder: `client/public/assets/raetsel/`, Bildstreifen schneidet `tools/raetselbilder.py`, die Reihenfolge der Felder steht in `puzzleArt.ts`. Die Schlüssellöcher im Bild stehen als `KEYHOLES` in `puzzleLock.ts`.
 
 ## Ereignisse auf See
 

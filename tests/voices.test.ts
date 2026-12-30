@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { DIG_HEATS, PUZZLE_KINDS } from '../shared/protocol.ts';
 import { currentTasks, FOE_HIT, FOE_WINS, OWN_INTRO, recordings, RELATIVE_VOICES, storyFiles, storyLine, taskTexts, turn } from '../client/src/voiceLines.ts';
 import { projectRoot, realConfig } from './helpers.ts';
 
@@ -66,7 +67,7 @@ describe('Stimmen', () => {
     expect([...RELATIVE_VOICES].sort()).toEqual([...relatives].sort());
     const occasions = [
       ...['sichtung', 'angriff', 'insel', 'beschuss', 'pluendert', 'versenkt', 'besiegt'].map((kind) => ({ who: 'blackbeard', kind })),
-      ...relatives.flatMap((who) => ['gefunden', 'bucht'].map((kind) => ({ who, kind }))),
+      ...relatives.flatMap((who) => ['gefunden', 'bucht', 'hoehle', 'huette'].map((kind) => ({ who, kind }))),
     ];
     for (const one of occasions) {
       for (const round of [0, 1, 7]) {
@@ -75,6 +76,9 @@ describe('Stimmen', () => {
         expect(files.has(said[0] ?? '')).toBe(true);
       }
     }
+    // Der Papagei kennt zu jedem Rätsel und jedem Loch einen Satz.
+    const parrot = [...PUZZLE_KINDS.flatMap((kind) => [`start_${kind}`, `hilfe_${kind}`]), ...DIG_HEATS, 'muenze', 'greift', 'sitzt', 'daneben', 'angebot', 'gerettet'];
+    for (const kind of parrot) expect(storyLine('papagei', kind, 3), kind).not.toBeNull();
     // Beim Fest reden alle, einer nach dem anderen.
     expect(storyFiles({ who: 'familie', kind: 'fest', turn: 0 })).toHaveLength(relatives.length);
     // Wer neu in den Daten steht, bleibt still, statt das Spiel zu stören.
