@@ -5,7 +5,7 @@
 import { flagCode, parseFlag } from './flag.ts';
 
 /** Wird erhöht, sobald sich das Nachrichtenformat ändert. */
-export const PROTOCOL_VERSION = 27;
+export const PROTOCOL_VERSION = 28;
 
 export const NAME_MAX_LENGTH = 16;
 /** So lang darf der Name eines Schiffs sein. */
@@ -147,6 +147,18 @@ export type PuzzleAction =
   | { action: 'hint' }
   | { action: 'leave' };
 export type PuzzleMsg = { type: 'puzzle' } & PuzzleAction;
+
+/**
+ * Eine Eingabe am Kartentisch einer Taverne.
+ * sit: hinsetzen (der Einsatz gilt nur, wenn der Tisch noch leer ist). stake: Einsatz ändern. start: Runde beginnen.
+ * hover: die Hand schwebt über einer Karte des Nachbarn (-1: über keiner). draw: diese Karte ziehen.
+ * raise: eine eigene Karte ein Stück herausschieben. shuffle: die eigenen Karten mischen. leave: aufstehen.
+ */
+export type CardAction =
+  | { action: 'sit' | 'stake'; stake: number }
+  | { action: 'hover' | 'draw' | 'raise'; index: number }
+  | { action: 'start' | 'shuffle' | 'leave' };
+export type CardsMsg = { type: 'cards' } & CardAction;
 
 /**
  * Signale an die anderen Kapitäne: kurze Rufe ohne Tippen. Was gerufen wird,
@@ -478,6 +490,7 @@ export type ClientMsg =
   | GivePieceMsg
   | DigMsg
   | PuzzleMsg
+  | CardsMsg
   | BuyLetterMsg
   | PardonMsg
   | NewsMsg
@@ -1162,6 +1175,9 @@ export interface WelcomeMsg {
   options: SettingsOptions;
   exam: ExamInfo;
   fencing: FencingInfo;
+  /** Kartentische in den Tavernen, und um wie viel Gold man spielen kann. */
+  cardTables: CardTableInfo[];
+  cardStakes: number[];
   you: YouState;
   ships: ShipInfo[];
 }
@@ -1461,6 +1477,80 @@ export interface ErrorMsg {
   text: string;
 }
 
+/** Schwarzer Pirat: So viele sitzen am Tisch. */
+export const CARD_SEATS = 4;
+/** Von jedem Motiv gibt es zwei Karten, vom Piraten nur eine. */
+export const CARD_MOTIFS = ['papagei', 'krake', 'truhe', 'wal', 'kokosnuss', 'anker', 'steuerrad', 'kompass', 'kanone', 'delfin'] as const;
+export type Card = (typeof CARD_MOTIFS)[number] | 'pirat';
+/** Gäste, die auf freien Stühlen mitspielen. So heißen auch ihre Bilder und Stimmen. */
+export const CARD_FIGURES = ['karl', 'rieke', 'smutje', 'viola'] as const;
+export type CardGuest = (typeof CARD_FIGURES)[number];
+export type CardFace = 'ruhig' | 'grinst' | 'bangt';
+
+/** Ein Tisch, an dem jemand sitzt. Das wissen alle. */
+export interface CardTableInfo {
+  portId: string;
+  stake: number;
+  playing: boolean;
+  names: string[];
+  /** Nummern der Kapitäne, denen ein Platz gehört, auch wenn sie gerade aufgestanden sind. */
+  players: number[];
+}
+
+export interface CardSeat {
+  name: string;
+  figure: CardGuest | 'kapitaen' | 'kapitaenin';
+  look: number;
+  guest: boolean;
+  /** So viele Karten hat er noch. */
+  cards: number;
+  /** Als Wievielter er fertig war. 0: Er spielt noch. */
+  place: number;
+  face: CardFace;
+  /** Diese Karte schaut ein Stück heraus. -1: keine. */
+  raised: number;
+  /** Er hat die letzte Runde verloren und trägt einen Bart aus Ruß. */
+  soot: boolean;
+  /** Er ist aufgestanden, ein Freund spielt für ihn zu Ende. */
+  away: boolean;
+}
+
+/** Der Kartentisch aus der Sicht eines Kapitäns. Fremde Karten stehen nie darin. */
+export interface CardTable {
+  portId: string;
+  stake: number;
+  phase: 'waiting' | 'playing' | 'over';
+  /** Darf er den Einsatz ändern? */
+  host: boolean;
+  me: number;
+  hand: Card[];
+  seats: CardSeat[];
+  turn: number;
+  /** Wer zieht, und bei wem. -1, wenn keine Runde läuft. */
+  drawer: number;
+  from: number;
+  choosing: boolean;
+  /** Über dieser Karte schwebt gerade die Hand. -1: über keiner. */
+  hover: number;
+  /** Was zuletzt gezogen wurde. card ist null, wenn es ihn nichts angeht. */
+  drawn: { to: number; from: number; index: number; card: Card | null; pair: Card | null } | null;
+  winner: number;
+  loser: number;
+  /** So viel Gold hat der Verlierer dem Gewinner gezahlt. */
+  paid: number;
+}
+
+/** Der Tisch, an dem man sitzt. null: Man ist aufgestanden. */
+export interface CardTableMsg {
+  type: 'cardTable';
+  table: CardTable | null;
+}
+
+export interface CardTablesMsg {
+  type: 'cardTables';
+  tables: CardTableInfo[];
+}
+
 /** Der Stand des Rätsels am Schatzort, nach jeder Eingabe vollständig. */
 export interface PuzzleStateMsg {
   type: 'puzzle';
@@ -1494,6 +1584,8 @@ export type ServerMsg =
   | SceneMsg
   | DuelMsg
   | PuzzleStateMsg
+  | CardTableMsg
+  | CardTablesMsg
   | SayingsMsg
   | FiredMsg
   | FxMsg
@@ -1603,6 +1695,15 @@ export function parseClientMsg(raw: string): ClientMsg | null {
     if (action === 'step') return whole(data.dir, 0, 3) ? { type: 'puzzle', action, dir: data.dir } : null;
     if (action === 'pick') return whole(data.angle, -90, 90) && whole(data.ms, 0, 3_600_000) ? { type: 'puzzle', action, angle: data.angle, ms: data.ms } : null;
     return null;
+  }
+
+  if (data.type === 'cards') {
+    const { action, stake, index } = data;
+    if (action === 'start' || action === 'shuffle' || action === 'leave') return { type: 'cards', action };
+    if (action === 'sit' || action === 'stake') return typeof stake === 'number' && Number.isInteger(stake) && stake >= 0 && stake <= 1000 ? { type: 'cards', action, stake } : null;
+    if (action !== 'hover' && action !== 'draw' && action !== 'raise') return null;
+    const least = action === 'hover' ? -1 : 0;
+    return typeof index === 'number' && Number.isInteger(index) && index >= least && index < 30 ? { type: 'cards', action, index } : null;
   }
 
   if (data.type === 'addSaying') {

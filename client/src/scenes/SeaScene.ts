@@ -28,6 +28,7 @@ import type { Sound } from '../sound.ts';
 import type { MenuPanel } from '../menuPanel.ts';
 import type { FencePanel } from '../fencePanel.ts';
 import type { PuzzlePanel } from '../puzzlePanel.ts';
+import type { CardPanel } from '../cardPanel.ts';
 import type { HideoutHint } from '../hideoutHint.ts';
 import { SeaThings } from '../seaThings.ts';
 import { EncounterArt, loadEncounters } from '../encounterArt.ts';
@@ -167,6 +168,7 @@ export class SeaScene extends Phaser.Scene {
   encounters!: EncounterArt;
   private readonly fence: FencePanel;
   private readonly puzzle: PuzzlePanel;
+  private readonly cards: CardPanel;
   private readonly market: MarketHint;
   /** Goldener Pfeil am eigenen Schiff: Dort geht es zum Ziel des Auftrags oder der Wettfahrt. */
   private goalArrow!: Phaser.GameObjects.Triangle;
@@ -197,7 +199,7 @@ export class SeaScene extends Phaser.Scene {
   private mapHeight = 0;
   private shownRosterVersion = -1;
 
-  constructor(session: Session, trade: PortPanel, bay: BayPanel, map: MapPanel, scenes: ScenePanel, rank: RankPanel, sound: Sound, menu: MenuPanel, hideout: HideoutHint, chart: ChartPanel, logbook: LogPanel, market: MarketHint, fence: FencePanel, puzzle: PuzzlePanel) {
+  constructor(session: Session, trade: PortPanel, bay: BayPanel, map: MapPanel, scenes: ScenePanel, rank: RankPanel, sound: Sound, menu: MenuPanel, hideout: HideoutHint, chart: ChartPanel, logbook: LogPanel, market: MarketHint, fence: FencePanel, puzzle: PuzzlePanel, cards: CardPanel) {
     super('sea');
     this.session = session;
     this.trade = trade;
@@ -213,6 +215,7 @@ export class SeaScene extends Phaser.Scene {
     this.market = market;
     this.fence = fence;
     this.puzzle = puzzle;
+    this.cards = cards;
   }
 
   preload(): void {
@@ -533,7 +536,7 @@ export class SeaScene extends Phaser.Scene {
    */
   private syncKeyboard(): void {
     const keyboard = this.input.keyboard;
-    const off = this.menu.isOpen || this.fence.isOpen || this.puzzle.isOpen || this.logbook.isWriting;
+    const off = this.menu.isOpen || this.fence.isOpen || this.puzzle.isOpen || this.cards.isOpen || this.logbook.isWriting;
     if (!keyboard || off === this.keysOff) return;
     this.keysOff = off;
     keyboard.manager.enabled = !off;

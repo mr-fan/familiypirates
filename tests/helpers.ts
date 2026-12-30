@@ -267,6 +267,7 @@ export function testConfig(overrides: Partial<Config['game']> = {}): Config {
       ],
     },
     puzzles: realConfig().puzzles,
+    cards: realConfig().cards,
     diplomacy: {
       nations: {
         england: { name: 'England', enemies: ['spanien', 'frankreich'] },

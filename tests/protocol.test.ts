@@ -61,6 +61,16 @@ describe('parseClientMsg', () => {
     expect(parseClientMsg(raw)).toEqual({ type: 'trade', port: 'scherenhafen', good: 'holz', action: 'buy', amount: 5 });
   });
 
+  it('nimmt Eingaben am Kartentisch an und verwirft unmögliche', () => {
+    expect(parseClientMsg('{"type":"cards","action":"sit","stake":10,"gold":99}')).toEqual({ type: 'cards', action: 'sit', stake: 10 });
+    expect(parseClientMsg('{"type":"cards","action":"hover","index":-1}')).toEqual({ type: 'cards', action: 'hover', index: -1 });
+    expect(parseClientMsg('{"type":"cards","action":"draw","index":4,"card":"pirat"}')).toEqual({ type: 'cards', action: 'draw', index: 4 });
+    for (const action of ['start', 'shuffle', 'leave']) expect(parseClientMsg(`{"type":"cards","action":"${action}"}`)).toEqual({ type: 'cards', action });
+    for (const bad of ['"action":"win"', '"action":"sit"', '"action":"sit","stake":-5', '"action":"stake","stake":2.5', '"action":"draw","index":-1', '"action":"raise","index":99', '"action":"draw"']) {
+      expect(parseClientMsg(`{"type":"cards",${bad}}`), bad).toBeNull();
+    }
+  });
+
   it('nimmt Eingaben zu den Rätseln am Schatzort an und verwirft unmögliche', () => {
     expect(parseClientMsg('{"type":"puzzle","action":"dig","cell":12,"gold":5}')).toEqual({ type: 'puzzle', action: 'dig', cell: 12 });
     expect(parseClientMsg('{"type":"puzzle","action":"step","dir":3}')).toEqual({ type: 'puzzle', action: 'step', dir: 3 });

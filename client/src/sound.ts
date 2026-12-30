@@ -57,6 +57,12 @@ const EFFECTS = {
   menuSettings: { files: [`${GAME}/menue_einstellungen`], rate: 1, volume: 0.7, steady: true },
   // Fechtkampf: das Klirren der Säbel.
   sword: { files: [`${GAME}/saebel_1`, `${GAME}/saebel_2`, `${GAME}/saebel_3`], rate: 1, volume: 0.8 },
+  // Schwarzer Pirat in der Taverne (cardPanel.ts).
+  cardDraw: { files: [`${GAME}/karte_ziehen_1`, `${GAME}/karte_ziehen_2`], rate: 1, volume: 0.6 },
+  cardDrop: { files: [`${GAME}/karte_ablegen`], rate: 1, volume: 0.7 },
+  cardShuffle: { files: [`${GAME}/karten_mischen`], rate: 1, volume: 0.7, steady: true },
+  tavernLaugh: { files: [`${GAME}/taverne_lacht_1`], rate: 1, volume: 0.6, steady: true },
+  tavernCheer: { files: [`${GAME}/taverne_jubelt_1`], rate: 1, volume: 0.5, steady: true },
   // Rätsel am Schatzort (puzzlePanel.ts).
   shovel: { files: [`${GAME}/schaufel_1`, `${GAME}/schaufel_2`], rate: 1, volume: 0.8 },
   step: { files: [`${GAME}/schritt_1`, `${GAME}/schritt_2`], rate: 1, volume: 0.35 },

@@ -14,6 +14,9 @@ import {
   type ClientMsg,
   type Difficulty,
   type DuelInfo,
+  type CardAction,
+  type CardTable,
+  type CardTableInfo,
   type PuzzleAction,
   type PuzzleInfo,
   type ExamInfo,
@@ -244,13 +247,14 @@ export class Session {
   island: IslandInfo | null = null;
   private readonly listeners: {
     you: (() => void)[];
+    cards: (() => void)[];
     island: (() => void)[];
     quests: (() => void)[];
     boss: (() => void)[];
     ranking: (() => void)[];
     menu: (() => void)[];
     failed: ((text: string) => void)[];
-  } = { you: [], island: [], quests: [], boss: [], ranking: [], menu: [], failed: [] };
+  } = { you: [], island: [], quests: [], boss: [], ranking: [], menu: [], cards: [], failed: [] };
   /** Wird aufgerufen, wenn der Server ein Szenenbild zeigen lässt (z. B. Schatz gefunden). */
   onScene: (scene: SceneMsg) => void = () => {};
   /** Bis wann (eigene Uhr) die linke und rechte Breitseite nachladen, und wie lange das dauert. */
@@ -261,6 +265,11 @@ export class Session {
   onToast: (text: string, say?: Say) => void = () => {};
   /** Wird aufgerufen, wenn sich im eigenen Fechtkampf etwas tut. */
   onDuel: (duel: DuelInfo) => void = () => {};
+  /** Der Kartentisch, an dem man sitzt. null: aufgestanden. */
+  onCardTable: (table: CardTable | null) => void = () => {};
+  /** Kartentische in den Tavernen, an denen jemand sitzt. */
+  cardTables: CardTableInfo[] = [];
+  cardStakes: number[] = [0];
   /** Es geht weiter mit dem Rätsel am Schatzort. */
   onPuzzle: (puzzle: PuzzleInfo) => void = () => {};
   /** Jemand hat einen Spruch gedichtet oder gelöscht. */
@@ -295,6 +304,11 @@ export class Session {
   }
 
   /** Meldet sich, wenn sich beim bösen Piraten etwas getan hat. */
+  /** An einem Kartentisch hat sich jemand hingesetzt oder ist aufgestanden. */
+  onCardTables(listener: () => void): void {
+    this.listeners.cards.push(listener);
+  }
+
   onBoss(listener: () => void): void {
     this.listeners.boss.push(listener);
   }
@@ -457,6 +471,11 @@ export class Session {
   /** Das beschädigte Schiff nebenan entern. */
   board(): void {
     if (this.phase === 'playing') this.send({ type: 'board' });
+  }
+
+  /** Eine Eingabe am Kartentisch. */
+  cards(action: CardAction): void {
+    if (this.phase === 'playing') this.send({ type: 'cards', ...action });
   }
 
   /** Eine Eingabe zum Rätsel am Schatzort. */
@@ -645,6 +664,8 @@ export class Session {
         this.options = msg.options;
         this.exam = msg.exam;
         this.fencing = msg.fencing;
+        this.cardTables = msg.cardTables;
+        this.cardStakes = msg.cardStakes;
         this.stats = null;
         this.slots = null;
         this.you = msg.you;
@@ -733,6 +754,13 @@ export class Session {
         break;
       case 'duel':
         this.onDuel(msg.duel);
+        break;
+      case 'cardTable':
+        this.onCardTable(msg.table);
+        break;
+      case 'cardTables':
+        this.cardTables = msg.tables;
+        for (const listener of this.listeners.cards) listener();
         break;
       case 'puzzle':
         this.onPuzzle(msg.puzzle);

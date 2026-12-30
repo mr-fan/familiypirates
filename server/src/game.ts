@@ -16,6 +16,7 @@ import {
   type Difficulty,
   type DuelInfo,
   type PuzzleInfo,
+  type CardTable,
   type ErrorCode,
   type ExamInfo,
   type ExamTask,
@@ -42,6 +43,7 @@ import {
 import { firstFlag, flagCode, parseFlag } from '../../shared/flag.ts';
 import { Boarding } from './boarding.ts';
 import { Puzzles } from './puzzles.ts';
+import { CardTables } from './cards.ts';
 import { Boss, type SavedBoss } from './boss.ts';
 import type { CombatConfig, Config, FameConfig, Relative, ShipType } from './config.ts';
 import { Diplomacy, emptyReputation } from './diplomacy.ts';
@@ -270,6 +272,8 @@ export type GameEvent =
   | { type: 'toastAll'; text: string; say?: Say | undefined }
   | { type: 'duel'; playerId: number; duel: DuelInfo }
   | { type: 'puzzle'; playerId: number; puzzle: PuzzleInfo }
+  | { type: 'cardTable'; playerId: number; table: CardTable | null }
+  | { type: 'cardTables' }
   | { type: 'sayings' }
   | { type: 'scene'; playerId: number; picture: ScenePicture; title: string; text: string; say?: Say | undefined }
   | { type: 'fired'; playerId: number; side: 'left' | 'right'; reloadMs: number }
@@ -397,6 +401,7 @@ export class Game {
   readonly boss: Boss;
   readonly boarding: Boarding;
   readonly puzzles: Puzzles;
+  readonly cards: CardTables;
   /** Selbst gedichtete Fechtsprüche. Sie überleben ein neues Spiel (siehe server.ts). */
   readonly own: OwnSayings;
   tick = 0;
@@ -448,6 +453,7 @@ export class Game {
     this.boss = new Boss(this, config);
     this.boarding = new Boarding(this, config, own);
     this.puzzles = new Puzzles(this, config);
+    this.cards = new CardTables(this, config);
     this.npcs.applyCounts();
   }
 
@@ -618,6 +624,7 @@ export class Game {
     player.online = false;
     this.boarding.leave(id);
     this.puzzles.leave(id);
+    this.cards.leave(id);
     player.lastSeen = this.tick;
     player.rudder = 0;
     player.sails = 0;
@@ -647,6 +654,7 @@ export class Game {
     this.wind.step(dt);
     this.boarding.step(dt);
     this.puzzles.step(dt);
+    this.cards.step(dt);
     this.npcs.step(dt);
     this.economy.step(dt);
     this.quests.step(dt);

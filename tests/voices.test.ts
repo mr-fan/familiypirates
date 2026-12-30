@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { DIG_HEATS, PUZZLE_KINDS } from '../shared/protocol.ts';
+import { CARD_FIGURES, DIG_HEATS, PUZZLE_KINDS } from '../shared/protocol.ts';
 import { currentTasks, FOE_HIT, FOE_WINS, OWN_INTRO, recordings, RELATIVE_VOICES, storyFiles, storyLine, taskTexts, turn } from '../client/src/voiceLines.ts';
 import { projectRoot, realConfig } from './helpers.ts';
 
@@ -79,6 +79,9 @@ describe('Stimmen', () => {
     // Der Papagei kennt zu jedem Rätsel und jedem Loch einen Satz.
     const parrot = [...PUZZLE_KINDS.flatMap((kind) => [`start_${kind}`, `hilfe_${kind}`]), ...DIG_HEATS, 'muenze', 'greift', 'sitzt', 'daneben', 'angebot', 'gerettet'];
     for (const kind of parrot) expect(storyLine('papagei', kind, 3), kind).not.toBeNull();
+    // Am Kartentisch redet der Wirt, und jeder Gast hat zu allem etwas zu sagen.
+    for (const kind of ['karten_tafel', 'karten_start', 'karten_russ']) expect(storyLine('wirt', kind, 5), kind).not.toBeNull();
+    for (const who of CARD_FIGURES) for (const kind of ['setzt', 'paar', 'zieht', 'lockt', 'fertig', 'gewonnen', 'verloren']) expect(storyLine(who, kind, 2), `${who} ${kind}`).not.toBeNull();
     // Beim Fest reden alle, einer nach dem anderen.
     expect(storyFiles({ who: 'familie', kind: 'fest', turn: 0 })).toHaveLength(relatives.length);
     // Wer neu in den Daten steht, bleibt still, statt das Spiel zu stören.

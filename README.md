@@ -99,6 +99,20 @@ Der Pfeil unter der Seekarte zeigt, wohin der Wind weht. Mit dem Wind im Rücken
 - **Wer versenkt wird,** verliert die halbe Ladung und ein paar Matrosen, behält sein Gold und taucht nach ein paar Sekunden repariert im nächsten Hafen auf. Danach ist das Schiff kurz geschützt (es erscheint durchscheinend), bis es selbst schießt.
 - Spieler können sich gegenseitig nicht treffen. Das lässt sich mit `"pvp": true` in `data/game.json` ändern.
 
+### Schwarzer Pirat
+
+In jeder Taverne steht ein Kartentisch (Schild „Kartentisch“). Gespielt wird wie Schwarzer Peter:
+
+1. Zieh reihum eine Karte aus der Hand deines Nachbarn.
+2. Hast du zwei gleiche, legst du sie ab.
+3. Wer zuerst keine Karten mehr hat, gewinnt.
+4. Wer am Ende auf dem Schwarzen Piraten sitzt, verliert und bekommt einen Bart aus Ruß.
+
+- **Zusammen spielen:** Wer im selben Hafen liegt, setzt sich dazu. Setzt sich jemand hin, erfahren es alle. Auf freien Stühlen sitzen Gäste: Krabben-Karl, Rote Rieke, Smutje Sven und Käpt'n Viola.
+- **Einsatz:** nur zum Spaß, 5, 10 oder 20 Gold. Der Verlierer zahlt ihn dem Gewinner, alle anderen behalten ihren. Den Einsatz bestimmt, wer zuerst am Tisch saß.
+- **Flunkern:** Ein Klick auf eine eigene Karte schiebt sie heraus, das lockt. „Karten mischen“ mischt die eigene Hand. Schwebt deine Hand über den Karten eines Gastes, schau ihm ins Gesicht: Grinst er, hat er dort vielleicht den Piraten. Auf den höheren Stufen lügt er öfter (Regler „Rätsel und Kartenspiel“).
+- Wer mitten in der Runde aufsteht, für den spielt ein Freund zu Ende. Man kann sich auch wieder hinsetzen.
+
 ### Entern und Fechten
 
 Ein Computerschiff, das höchstens noch den halben Rumpf hat, lässt sich entern statt versenken: nah heranfahren und `H` drücken. Dann wird an Deck gefochten, mit frechen Sprüchen statt mit schnellen Fingern.
@@ -124,9 +138,9 @@ Signale hören alle mit der Stimme des Kapitäns oder der Kapitänin, die gerade
 
 Auf See meldet sich Blackbeard: wenn er auftaucht, wenn er das Feuer eröffnet, wenn er plündert und wenn sein Schiff untergeht. Gerettete Verwandte begrüßen ihre Retter, und beim großen Fest redet die ganze Familie. Im Stammbaum sagt jeder etwas, der gefunden ist: einfach anklicken.
 
-Bei den Rätseln am Schatzort redet der Papagei, und wer gerettet werden will, ruft nach Hilfe.
+Am Kartentisch reden der Wirt und die Gäste. Bei den Rätseln am Schatzort redet der Papagei, und wer gerettet werden will, ruft nach Hilfe.
 
-Die 457 Aufnahmen liegen in `client/public/assets/stimmen/`. Wer in `data/fencing.json` einen Spruch ändert oder anhängt, erzeugt die fehlenden mit `npx tsx tools/stimmen_erzeugen.mts` (braucht ffmpeg und einen Schlüssel von openrouter.ai, Kosten etwa ein Zehntel Cent je Aufnahme). Ohne Aufnahme bleibt es an der Stelle einfach still.
+Die 490 Aufnahmen liegen in `client/public/assets/stimmen/`. Wer in `data/fencing.json` einen Spruch ändert oder anhängt, erzeugt die fehlenden mit `npx tsx tools/stimmen_erzeugen.mts` (braucht ffmpeg und einen Schlüssel von openrouter.ai, Kosten etwa ein Zehntel Cent je Aufnahme). Ohne Aufnahme bleibt es an der Stelle einfach still.
 
 ### Eigene Sprüche dichten
 
@@ -191,7 +205,7 @@ Jeder Hafen hat eigene Preise. Billig einkaufen, woanders teurer verkaufen: Welc
 - Bei einem Hilferuf ist niemand vergraben: In Höhlen und Tempeln hat sich der Verwandte verlaufen, überall sonst klemmt das Schloss seiner Hütte.
 - Es gibt keinen Zeitdruck und kein Verlieren. Das Schiff ist so lange geschützt. Mit `Esc` oder „Später weiter“ macht man Pause, das Rätsel wartet am Ort. (Startet der Server neu, gibt es dort ein neues.)
 - Hängt jemand fest, bietet der Papagei Hilfe an: Er zeigt, wo zu graben ist, legt eine goldene Spur oder hält das Schloss fest.
-- Wie knifflig es ist, bestimmt die Stufe des Spielleiters (einzeln: Regler „Rätsel am Schatzort“). Im Schonmodus sind Rätsel immer leicht. Auf der höchsten Stufe sagt der Papagei nur noch „wärmer“ und „kälter“, und im Labyrinth leuchtet nur die Fackel.
+- Wie knifflig es ist, bestimmt die Stufe des Spielleiters (einzeln: Regler „Rätsel und Kartenspiel“). Im Schonmodus sind Rätsel immer leicht. Auf der höchsten Stufe sagt der Papagei nur noch „wärmer“ und „kälter“, und im Labyrinth leuchtet nur die Fackel.
 - Extra-Münzen teilen sich alle Helfer wie den Schatz: Jeder bekommt gleich viel.
 - **Zum Ausprobieren** ohne Kartensuche: `npm run probe -- maya_tempel leicht` startet einen zweiten Server auf Port 3001 mit eigenem Spielstand. Dort als „Probe“ anmelden und `H` drücken. `npm run probe` allein zeigt alle Orte.
 
@@ -301,6 +315,7 @@ Welches Geräusch wann erklingt (Dateien in `client/public/assets/sounds/`):
 | `schaufel_1`, `_2`, `schritt_1`, `_2`, `papagei_1`, `_2` | bei den Rätseln am Schatzort: Graben, Schritte im Labyrinth, der Papagei |
 | `schloss_ruettelt`, `stift_klick_1`, `_2`, `stift_faellt`, `schloss_auf`, `tuer_auf` | beim Schlossknacken |
 | `hoehle_loop` | Endlosschleife im Labyrinth |
+| `karten_mischen`, `karte_ziehen_1`, `_2`, `karte_ablegen`, `taverne_lacht_1`, `taverne_jubelt_1` | am Kartentisch |
 | `sturm_loop_1`, `_2` | Endlosschleife, solange auf See ein Sturm tobt |
 | `wettrennen_start` | beim Start der Wettfahrt, bei allen, die mitfahren |
 | `auftrag_erfuellt_1` bis `_3` | wenn ein Auftrag oder die große Lieferung geschafft ist |
@@ -527,6 +542,7 @@ Spielwerte stehen in `data/` und nicht im Code. Nach einer Änderung den Server 
 | `data/settings.json` | Was das Menü zur Auswahl hat: die drei Stufen der Schwierigkeit mit ihren Reglern, der Schonmodus, Startgold und Startschiffe, die Längen der Kampagne |
 | `data/music.json` | Welche Musikdatei zu welchem Anlass spielt. Mehrere Dateien wechseln sich ab. |
 | `data/puzzles.json` | Rätsel am Schatzort: Größe, Schwierigkeit und Extra-Münzen je Stufe. Welches Rätsel zu welchem Ort gehört, steht in `data/world.json` (`puzzle`, `look`) |
+| `data/cards.json` | Schwarzer Pirat: Einsätze, wie schnell die Gäste spielen und wie gut sie je Stufe flunkern |
 | `data/fencing.json` | Entern und Fechten: ab wann, wie nah, wie viel Beute, die Gegner und alle Sprüche |
 | `data/contracts.json` | Aufträge: wie oft welcher kommt, Mengen und Lohn, Schiffe beim Geleitschutz, große Lieferung und Wettfahrt |
 | `data/events.json` | Gemeinsame Aufgaben: wie oft, wie viele zugleich und wie stark eine Ware gesucht (`demand`) oder billig (`bargain`) ist, Preise und Reichweiten rund um die Schatzkarte, Gold im Schatz, Weg, Stärke und Beute der Schatzflotte |
@@ -585,7 +601,7 @@ Der Server entscheidet alles (Positionen, Kollisionen, Handel, Treffer, Beute). 
 
 ## Grafik, Ton und Lizenzen
 
-- Soundeffekte: [elevenlabs.io](https://elevenlabs.io). Die 69 Geräusche des Spiels (Kanonen, Rätsel, Säbel, Meer, Untergänge, Ereignisse, Fenster, Hintergrund an Land) hat der Projektinhaber dort erzeugt, sie liegen in `client/public/assets/sounds/`.
+- Soundeffekte: [elevenlabs.io](https://elevenlabs.io). Die 75 Geräusche des Spiels (Kanonen, Karten, Rätsel, Säbel, Meer, Untergänge, Ereignisse, Fenster, Hintergrund an Land) hat der Projektinhaber dort erzeugt, sie liegen in `client/public/assets/sounds/`.
 - Klicks, Treffer, Glocke und Münzen: [Interface Sounds](https://kenney.nl/assets/interface-sounds) und [Impact Sounds](https://kenney.nl/assets/impact-sounds) von Kenney, Lizenz CC0, in `client/public/assets/ton/kenney/`.
 - Stimmen: künstlich erzeugt mit Gemini 3.8 Flash TTS über openrouter.ai, in `client/public/assets/stimmen/`. Es sind keine Aufnahmen echter Menschen.
 - Musik: [AlkaKrab](https://alkakrab.itch.io/free-pirate-game-music-pack). Nicht im Repository, siehe „Ton und Musik".
@@ -597,6 +613,6 @@ Der Server entscheidet alles (Positionen, Kollisionen, Handel, Treffer, Beute). 
 - Schiffe und Flaggen der vier Nationen: Ergänzungspaket vom Projektinhaber, in `client/public/assets/piratenspiel/nationen/`.
 - Startbild und Szenenbilder (Städte, Piratennest, Hafen, Taverne, Gouverneur, Piratenbucht, Piratenkönig, Schatzsuche, Verwandte, Schatzgaleone, Piratenangriff, Steckbrief, Kaperbriefe, Familienfest, die Verwandten am Strand), die Porträts der Familie in `client/public/assets/familie/` und die Symbole in `client/public/assets/symbole/`: vom Projektinhaber bereitgestellt, in `client/public/assets/szenen/`.
 - Schiffsdeck, Figuren und Platscher beim Fechten in `client/public/assets/fechten/`: im Auftrag des Projektinhabers mit dem Bildmodell Nano Banana 3 erzeugt, freigestellt mit `tools/figuren_freistellen.py`.
-- Bilder der Rätsel am Schatzort in `client/public/assets/raetsel/`: ebenso erzeugt, geschnitten mit `tools/raetselbilder.py`.
+- Bilder der Rätsel am Schatzort in `client/public/assets/raetsel/` und des Kartenspiels in `client/public/assets/karten/`: ebenso erzeugt, geschnitten mit `tools/raetselbilder.py`.
 - Engine: [Phaser](https://phaser.io) 4, MIT-Lizenz.
 - Der eigene Code steht unter der Lizenz in [LICENSE](LICENSE).

@@ -35,7 +35,7 @@ export const SETTING_LABELS: Record<SettingKey, { name: string; text: string }> 
   bossHull: { name: 'Blackbeards Schiff', text: 'Wie viel sein Schiff aushält.' },
   bossPace: { name: 'Blackbeards Eile', text: 'Wie oft er kommt.' },
   hazards: { name: 'Gefahren auf See', text: 'Wie oft Strudel und die Krake auftauchen. Treibgut gibt es immer.' },
-  puzzles: { name: 'Rätsel am Schatzort', text: 'Wie knifflig Labyrinth, Graben und Schlösser sind. Im Schonmodus sind sie immer leicht.' },
+  puzzles: { name: 'Rätsel und Kartenspiel', text: 'Wie knifflig Labyrinth, Graben und Schlösser sind und wie gut die Gäste beim Schwarzen Piraten flunkern. Im Schonmodus sind Rätsel immer leicht.' },
 };
 
 const COUNT_WORDS: Record<string, string> = { '0': 'keine', '0.5': 'wenige', '1': 'normal', '1.5': 'viele', '2': 'sehr viele' };

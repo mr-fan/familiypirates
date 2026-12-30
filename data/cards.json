@@ -1,0 +1,14 @@
+{
+  "stakes": [0, 5, 10, 20],
+  "drawSeconds": [2.4, 3.8],
+  "showSeconds": 2.2,
+  "idleSeconds": 45,
+  "closeSeconds": 300,
+  "callSeconds": 90,
+  "guests": { "karl": "Krabben-Karl", "rieke": "Rote Rieke", "smutje": "Smutje Sven", "viola": "Käpt'n Viola" },
+  "levels": {
+    "leicht": { "honest": 0.95, "bluff": 0, "fooled": 0.6, "lure": 0.75 },
+    "mittel": { "honest": 0.65, "bluff": 0.1, "fooled": 0.45, "lure": 0.5 },
+    "schwer": { "honest": 0.4, "bluff": 0.35, "fooled": 0.25, "lure": 0.35 }
+  }
+}

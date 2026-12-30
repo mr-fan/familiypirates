@@ -3073,14 +3073,16 @@ html.big-text .family-intro {
 }
 
 #fence,
-#puzzle {
+#puzzle,
+#cards {
   background: rgba(10, 30, 45, 0.9);
   z-index: 7;
 }
 
 /* Alles im Bild misst sich an seiner Breite (cqw), damit Figuren und Schrift auf jedem Schirm zusammenpassen. */
 #fence-card,
-#puzzle-card {
+#puzzle-card,
+#cards-card {
   container-type: inline-size;
   position: relative;
   width: min(96vw, calc((100vh - 28px) * 16 / 9), 1344px);
@@ -3093,7 +3095,8 @@ html.big-text .family-intro {
 }
 
 #fence-goal,
-#puzzle-goal {
+#puzzle-goal,
+#cards-goal {
   position: absolute;
   top: 2%;
   left: 50%;
@@ -3106,7 +3109,8 @@ html.big-text .family-intro {
 }
 
 #fence-quit,
-#puzzle-quit {
+#puzzle-quit,
+#cards-leave {
   position: absolute;
   top: 2%;
   right: 1.2%;
@@ -4188,4 +4192,372 @@ html.big-text #puzzle-count {
   .maze-goal > * {
     animation: none;
   }
+}
+
+/* ---------------------------------------------------------------------------
+   Schwarzer Pirat: der Kartentisch in der Taverne (cardPanel.ts, cardArt.ts).
+   Maße in Hundertsteln der Bildbreite (cqw).
+   ------------------------------------------------------------------------- */
+
+#cards-card {
+  background-image: url('/assets/karten/tisch.jpg');
+  user-select: none;
+}
+
+#cards-stake {
+  position: absolute;
+  top: 2%;
+  left: 1.2%;
+  margin: 0;
+  padding: 0.5cqw 1.4cqw;
+  font-size: max(14px, 1.45cqw);
+  font-weight: 700;
+}
+
+.game-card {
+  --card: 4cqw;
+  position: relative;
+  box-sizing: border-box;
+  flex: none;
+  width: var(--card);
+  height: calc(var(--card) * 1.4);
+  padding: 0;
+  border: calc(var(--card) * 0.035) solid #6b4a26;
+  border-radius: calc(var(--card) * 0.12);
+  background: linear-gradient(160deg, #fffaea, #f1dfb8);
+  box-shadow: 0 calc(var(--card) * 0.05) calc(var(--card) * 0.12) rgba(20, 10, 0, 0.5);
+  transition:
+    transform 0.15s ease-out,
+    margin 0.15s ease-out;
+}
+
+.game-card-picture {
+  position: absolute;
+  inset: 0;
+  width: 86%;
+  margin: auto;
+  aspect-ratio: 1;
+}
+
+.game-card.back {
+  background: repeating-linear-gradient(45deg, #7c2f24 0 calc(var(--card) * 0.08), #8f3a2c calc(var(--card) * 0.08) calc(var(--card) * 0.16));
+  border-color: #f1dfb8;
+}
+
+.game-card.back .game-card-picture {
+  width: 72%;
+}
+
+.game-card[data-card='pirat'] {
+  border-color: #1d1a18;
+  background: linear-gradient(160deg, #d9c6a0, #8f7a58);
+}
+
+button.game-card {
+  cursor: pointer;
+}
+
+.card-seat {
+  position: absolute;
+  width: 13cqw;
+  translate: -50% -50%;
+}
+
+.card-seat[data-place='left'] {
+  top: 25cqw;
+  left: 11cqw;
+}
+
+.card-seat[data-place='top'] {
+  top: 19.5cqw;
+  left: 50cqw;
+}
+
+.card-seat[data-place='right'] {
+  top: 25cqw;
+  left: 89cqw;
+}
+
+.card-seat[data-place='me'] {
+  top: 47cqw;
+  left: 8cqw;
+  width: 11cqw;
+}
+
+.card-portrait {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: 1;
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 0.4cqw 0.4cqw rgba(20, 10, 0, 0.6));
+}
+
+/* Wer zieht, beugt sich vor. */
+.drawing .card-portrait {
+  animation: puzzle-pulse 0.7s ease-in-out infinite alternate;
+}
+
+.card-soot {
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  width: 34%;
+  height: 34%;
+  translate: -50% 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 22 C36 10 20 18 8 8 C10 30 30 34 50 28 C70 34 90 30 92 8 C80 18 64 10 50 22 Z' fill='%23141210'/%3E%3Cpath d='M14 34 C10 70 34 98 50 98 C66 98 90 70 86 34 C78 48 68 50 64 46 C56 40 44 40 36 46 C32 50 22 48 14 34 Z' fill='%23141210' opacity='.93'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+
+.card-name {
+  position: absolute;
+  bottom: -0.6cqw;
+  left: 50%;
+  translate: -50% 0;
+  padding: 0.15cqw 0.9cqw;
+  border: 0.2cqw solid var(--ring, #8a5a2b);
+  border-radius: 1cqw;
+  background: rgba(251, 233, 198, 0.95);
+  font-size: max(12px, 1.3cqw);
+  color: #3c2a16;
+  white-space: nowrap;
+}
+
+.drawing .card-name {
+  background: #ffe27a;
+}
+
+/* Die Karten der anderen liegen als Fächer vor ihnen. Bei wem gezogen wird, dessen Fächer ist groß. */
+.card-fan {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  z-index: 1;
+  display: flex;
+  translate: -50% 1.4cqw;
+}
+
+.card-fan .game-card + .game-card {
+  margin-left: calc(var(--card) * -0.45);
+}
+
+[data-place='left'] .card-fan {
+  left: 150%;
+}
+
+[data-place='right'] .card-fan {
+  left: -50%;
+}
+
+.target .card-fan {
+  z-index: 2;
+}
+
+.target .card-fan .game-card {
+  --card: 6cqw;
+}
+
+.card-fan.open .game-card {
+  --card: 7cqw;
+  border-color: #ffd23c;
+}
+
+.card-fan.open .game-card + .game-card {
+  margin-left: calc(var(--card) * -0.22);
+}
+
+.game-card.raised {
+  transform: translateY(-28%);
+}
+
+.game-card.hovered {
+  z-index: 3;
+  outline: 0.35cqw solid #ffd23c;
+  transform: translateY(-10%) scale(1.07);
+}
+
+.game-card.raised.hovered {
+  transform: translateY(-36%) scale(1.07);
+}
+
+#cards-hand {
+  position: absolute;
+  bottom: 1.4cqw;
+  left: 54%;
+  display: flex;
+  gap: 0.5cqw;
+  translate: -50% 0;
+}
+
+#cards-hand .game-card {
+  --card: 7.8cqw;
+}
+
+/* Viele Karten rücken zusammen. */
+#cards-hand:has(.game-card:nth-child(8)) .game-card {
+  --card: 6.8cqw;
+}
+
+#cards-hand.target .game-card {
+  border-color: #ffb43c;
+}
+
+#cards-hand .game-card.fresh {
+  animation: puzzle-pop 0.45s ease-out;
+}
+
+#cards-shuffle {
+  position: absolute;
+  right: 1.2%;
+  bottom: 2%;
+  padding: 0.6cqw 1.2cqw;
+  border: 2px solid #8a5a2b;
+  border-radius: 8px;
+  background: rgba(251, 233, 198, 0.95);
+  font: inherit;
+  font-size: max(13px, 1.25cqw);
+  font-weight: 700;
+  color: #5c4630;
+  cursor: pointer;
+}
+
+#cards-shuffle[hidden],
+#cards-board[hidden] {
+  display: none;
+}
+
+#cards-reveal {
+  position: absolute;
+  top: 27cqw;
+  left: 50%;
+  z-index: 4;
+  display: flex;
+  gap: 0.8cqw;
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+#cards-reveal .game-card {
+  --card: 10cqw;
+  animation: puzzle-pop 0.45s cubic-bezier(0.2, 1.5, 0.5, 1);
+}
+
+#cards-words {
+  z-index: 5;
+  max-width: 24cqw;
+  padding: 0.8cqw 1.2cqw;
+  border-radius: 1.6cqw;
+  font-size: max(13px, 1.6cqw);
+  pointer-events: none;
+}
+
+#cards-words[data-place='left'] {
+  top: 9cqw;
+  left: 3cqw;
+}
+
+#cards-words[data-place='top'] {
+  top: 8cqw;
+  left: 58cqw;
+}
+
+#cards-words[data-place='right'] {
+  top: 9cqw;
+  right: 3cqw;
+}
+
+#cards-words::after {
+  left: 5cqw;
+}
+
+#cards-words[data-place='right']::after {
+  right: 5cqw;
+  left: auto;
+}
+
+#cards-board {
+  position: absolute;
+  top: 28.5cqw;
+  left: 50%;
+  z-index: 4;
+  box-sizing: border-box;
+  width: 54cqw;
+  max-height: 27cqw;
+  padding: 1cqw 2cqw;
+  overflow-y: auto;
+  translate: -50% 0;
+  font-size: max(14px, 1.45cqw);
+  text-align: center;
+}
+
+#cards-board h3 {
+  margin: 0;
+  font-size: max(18px, 2.2cqw);
+}
+
+#cards-board p {
+  margin: 0.5cqw 0;
+}
+
+.card-rules {
+  margin: 0.4em 0;
+  padding-left: 1.6em;
+  text-align: left;
+  line-height: 1.35;
+}
+
+.card-ask {
+  font-weight: 700;
+}
+
+#card-box {
+  text-align: center;
+}
+
+#card-box .fence-next {
+  font-size: 18px;
+}
+
+#card-box .fence-next:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.card-failed {
+  color: #a03020;
+  font-weight: 700;
+}
+
+.card-stakes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin: 0.5em 0;
+}
+
+.card-stakes button {
+  padding: 5px 14px;
+  border: 2px solid #b08a4e;
+  border-radius: 8px;
+  background: #fff8e6;
+  font: inherit;
+  font-weight: 700;
+  color: #5c4630;
+  cursor: pointer;
+}
+
+.card-stakes button.active {
+  border-color: #8a5a2b;
+  background: #ffe27a;
+}
+
+.card-stakes button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+html.big-text #cards-goal,
+html.big-text #cards-stake,
+html.big-text #cards-board {
+  font-size: max(18px, 1.8cqw);
 }
